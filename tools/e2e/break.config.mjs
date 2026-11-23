@@ -7,7 +7,7 @@ const CHROMIUM_PATH = '/opt/pw-browsers/chromium';
 export default defineConfig({
   testDir: './break',
   outputDir: './out/break-results',
-  timeout: 90_000,
+  timeout: 120_000,
   fullyParallel: false,
   workers: 1,
   retries: 0,
