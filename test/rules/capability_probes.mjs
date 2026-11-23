@@ -10,6 +10,8 @@ import { DEFAULT_CAPS, OWNER, PRES, appoint, as, bump, name, seed } from './help
 export const IN = { campus: 'goa', dept: 'ELEC', course: 'EEE F211', n: 1 };
 export const OUT = { campus: 'hyderabad', dept: 'CS', course: 'CS F211', n: 2 };
 export const CR = 'f20240010@goa.bits-pilani.ac.in'; // holds the course grant for EEE F211
+/// Everyone who writes as a CR (names `actingFor`); break tests add their CR personas.
+export const CR_ACTORS = new Set([CR]);
 
 /// Rows with no site of their own in B4, so no probe:
 ///  - degreeRequirements: no writer exists yet.
@@ -204,7 +206,7 @@ const departmentResources = mk(seedLinks(() => ({})), (db, actor, t) => editLink
 
 const courseResources = mk(
   seedLinks((t) => ({ scope: 'course', courseIds: [t.course] })),
-  (db, actor, t) => editLink(db, actor, t, actor === CR ? { actingFor: t.course } : {}),
+  (db, actor, t) => editLink(db, actor, t, CR_ACTORS.has(actor) ? { actingFor: t.course } : {}),
 );
 
 /// A live (approved) department link, created in one batch.
