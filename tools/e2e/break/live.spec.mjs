@@ -69,10 +69,13 @@ test('a CR grant reaches the grantee\'s open app, and so does the revocation', a
   const revoked = goneAt ? Math.max(0, (goneAt - clicked) / 1000) : null;
   console.log(`revocation reached the open app after ${revoked}s`);
   goneAt ??= -1; // stops the watcher
+  const endPath = new URL(b.page.url()).pathname;
+  console.log(`grantee ends on ${endPath}`);
   await b.context.close();
   await o.context.close();
   expect(granted, `BRK: appointment did not show live within ${WITHIN}s`).not.toBeNull();
   expect(granted).toBeLessThanOrEqual(WITHIN);
+  expect(endPath, 'BRK-012: the revoked person is not left on the profile screen').not.toBe('/welcome');
   expect(revoked, `BRK: revocation did not show live within ${WITHIN}s`).not.toBeNull();
   expect(revoked).toBeLessThanOrEqual(WITHIN);
 });
