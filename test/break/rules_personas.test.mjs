@@ -79,7 +79,7 @@ for (const p of SAMPLE) {
           // Rules differ from the table in two documented places: a contributor's links are
           // queued (the probe passes at their campus), built-in staff publish directly instead.
           const builtin = p.grants.some((g) => ['admin', 'dept', 'course'].includes(g.role) && g.state !== 'expired' && g.state !== 'revoked');
-          if (cap === 'contribute' && builtin && !p.grants.some((g) => g.role === 'custom')) return false; // staff publish directly instead
+          if (cap === 'contribute' && builtin && !p.owner && !p.grants.some((g) => g.role === 'custom')) return false; // staff publish directly instead
           if (cap === 'contribute' && hasContributor) return site === (p.campus === 'hyderabad' ? 'hyderabad' : 'goa');
           if (p.grants.some((g) => g.role === 'custom') && !builtin && APPOINT_ROWS.includes(cap)) return false;
           return ui.table[site];

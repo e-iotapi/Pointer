@@ -69,15 +69,6 @@ RouteBase stub(RouteBase r) =>
         )
         : r;
 
-/// Findings already reported (bugs/bug_tracker.md BRK-*): hidden unless
-/// `--dart-define=BREAK_STRICT=true`, so the suite stays green until one regresses
-/// or a new one appears.
-const strict = bool.fromEnvironment('BREAK_STRICT');
-bool known(String line) =>
-    !strict && RegExp(r'(faculty|outsider)-with-').hasMatch(line); // BRK-001, BRK-002
-
-List<String> fresh(List<String> bad) => [for (final b in bad) if (!known(b)) b];
-
 void main() {
   final all = loadPersonas();
   final classes = roleClasses(all);
@@ -114,7 +105,7 @@ void main() {
         bad.add('${p.label}: $c');
       }
     }
-    expect(fresh(bad), isEmpty, reason: bad.take(30).join('\n'));
+    expect(bad, isEmpty, reason: bad.take(30).join('\n'));
   });
 
   test('every persona: may/reach agree with the §4 table, and with each other', () async {
@@ -152,7 +143,7 @@ void main() {
     }
     Directory('build/break').createSync(recursive: true);
     File('build/break/ui_may.json').writeAsStringSync(jsonEncode(uiMay));
-    expect(fresh(bad), isEmpty, reason: '${bad.length} mismatches:\n${fresh(bad).take(40).join('\n')}');
+    expect(bad, isEmpty, reason: '${bad.length} mismatches:\n${bad.take(40).join('\n')}');
   });
 
   group('routes', () {
@@ -216,7 +207,7 @@ void main() {
             if (await opens(path) != want) bad.add('$path opens=${!want}');
           }
         }
-        expect(known(p.label) ? <String>[] : bad, isEmpty, reason: bad.join('\n'));
+        expect(bad, isEmpty, reason: bad.join('\n'));
       });
     }
   });

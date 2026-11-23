@@ -69,7 +69,16 @@ class Persona {
   bool get isOwner => owner && !ownerRevoked;
   String get label => '$id $kind/$state/$email';
 
-  Iterable<PGrant> get live => grants.where((g) => g.live);
+  /// Live grants the rules honour: built-in roles need a student address, and a president's or
+  /// CR's grant must be on the address's own campus (Decision 11).
+  Iterable<PGrant> get live => grants.where((g) {
+    if (!g.live) return false;
+    return switch (g.role) {
+      'admin' => studentAddress,
+      'dept' || 'course' => studentAddress && g.campus == home,
+      _ => true,
+    };
+  });
 
   /// Writes this person's documents the way the app finds them.
   Future<void> seed(FirebaseFirestore db) async {
