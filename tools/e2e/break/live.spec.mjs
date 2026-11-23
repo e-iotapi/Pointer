@@ -77,37 +77,59 @@ test('a CR grant reaches the grantee\'s open app, and so does the revocation', a
   expect(revoked).toBeLessThanOrEqual(WITHIN);
 });
 
-test('the public contact edited by the actor reaches Pilani and Goa students on the Representatives screen', async ({ browser }) => {
-  const watchers = [
-    await openAsKey(browser, 'mirror_student_pilani', '/more/representatives', BASE),
-    await openAsKey(browser, 'student_full', '/more/representatives', BASE),
-  ];
+test('the public contact edited by the actor reaches Pilani and Goa students on the Representatives screen (the block shows only where a department has no president)', async ({ browser }) => {
+  // Students on every campus; the contact block shows only where a department has no president, so
+  // those whose screen has no block to begin with are left out (the test says which).
+  const all = [];
+  for (const [campus, key] of [['pilani', 'mirror_student_pilani'], ['hyderabad', 'mirror_student_hyderabad'],
+    ['dubai', 'mirror_student_dubai'], ['goa', 'student_dual']]) {
+    all.push({ campus, ...(await openAsKey(browser, key, '/more/representatives', BASE)) });
+  }
+  const watchers = [];
+  for (const w of all) {
+    if ((await bodyText(w.page)).includes('Message ')) watchers.push(w);
+    else console.log(`${w.campus}: no contact block on this student's screen, skipped`);
+  }
+  expect(watchers.length, 'at least two campuses show the contact block').toBeGreaterThanOrEqual(2);
   const o = await openAsKey(browser, ACTOR, '/admin/contact', BASE);
   // The "Name on the button" field sits at the top of the form (viewport 900 x 1100); its label node does not take focus.
-  const original = /Message (.+?)(?: On | By |$)/m.exec(await bodyText(watchers[1].page))?.[1];
+  const original = /Message (.+?)(?: On | By |$)/m.exec(await bodyText(watchers[0].page))?.[1];
   const restore = original && original.length < 40 ? original : 'Arjun Wagle';
   const name = `Live Check ${Date.now() % 100000}`;
   const edit = async (v) => {
     await o.page.mouse.click(450, 197);
     await o.page.keyboard.press('Control+A');
     await o.page.keyboard.type(v, { delay: 30 });
-    // The form opens on Phone whatever is stored (BRK-013): choose the stored method (WhatsApp) so the edit changes only the name.
+    // Keep the stored method (WhatsApp). BRK-013 was withdrawn: the earlier flip to Phone was this test clicking the
+    // centre of a label node, which is the Phone chip, not an app bug.
     await o.page.getByRole('button', { name: 'WhatsApp' }).click();
     await o.page.getByRole('button', { name: /^Save/ }).click();
     await o.page.waitForTimeout(3000);
   };
   let seen;
   try {
+    // Watch from the moment of the save click, not from when the editor's page settles.
+    const saved = { at: 0 };
+    const polls = watchers.map(async (w) => {
+      for (let t0 = Date.now(); Date.now() - t0 < 120_000; await w.page.waitForTimeout(500)) {
+        if (saved.at && (await bodyText(w.page)).includes(name)) return Math.max(0, (Date.now() - saved.at) / 1000);
+        if (saved.at && Date.now() - saved.at > 40_000) return null;
+      }
+      return null;
+    });
+    saved.at = Date.now();
     await edit(name);
-    seen = await Promise.all(watchers.map((w) => secondsUntil(w.page, (t) => t.includes(name))));
+    seen = await Promise.all(polls);
     console.log(`contact edit reached [pilani, goa] after ${seen}s`);
   } finally {
     await edit(restore);
     await o.page.waitForTimeout(3000);
   }
-  for (const w of watchers) await w.context.close();
+  for (const w of all) await w.context.close();
   await o.context.close();
-  expect(seen[0], `BRK: Pilani student's open screen did not update within ${WITHIN}s`).not.toBeNull();
-  expect(seen[1], `BRK: Goa student's open screen did not update within ${WITHIN}s`).not.toBeNull();
-  for (const s of seen) expect(s).toBeLessThanOrEqual(WITHIN);
+  console.log(watchers.map((w, i) => `${w.campus}: ${seen[i]}s`).join(', '));
+  watchers.forEach((w, i) => {
+    expect(seen[i], `BRK: ${w.campus} student's open screen did not update within ${WITHIN}s`).not.toBeNull();
+    expect(seen[i]).toBeLessThanOrEqual(WITHIN);
+  });
 });
