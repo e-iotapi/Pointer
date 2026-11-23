@@ -1,7 +1,7 @@
 // Break test 4: damaged, missing, old-format and extreme data must not crash the app or lose the
 // person's data. Every test names the finding it hunts (BRK-n in bugs/bug_tracker.md).
 //   flutter test test/break/hostile_test.dart            (known findings skipped)
-//   flutter test test/break/hostile_test.dart --dart-define=BREAK_STRICT=true   (all of them)
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,8 +16,6 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
-const strict = bool.fromEnvironment('BREAK_STRICT');
-Object? known(String id) => strict ? false : 'known finding $id (run with BREAK_STRICT=true)';
 
 Course course(String id, {String sem = '1 - 1', int g = 8, double credits = 3, String title = 'T'}) => Course(
   title: title, sem: sem, id: id, grade1: g, grade2: g, discipline: 'A7', credits: credits, elective: 'CDC',
@@ -77,7 +75,7 @@ void main() {
         await serverReplaces(3, (d) => withRows(d, rows));
         await Sync.pull(full: true);
         expect(courses().length, 3, reason: 'Sync.apply clears coursesBox before decoding the rows (BRK-004)');
-      }, skip: known('BRK-004'));
+      });
     }
 
     test('after a failed apply the next push must not wipe the server copy', () async {
@@ -86,7 +84,7 @@ void main() {
       await Sync.push();
       final data = jsonDecode((await db.doc('users/u1').get()).data()!['data'] as String) as Map;
       expect((data['coursesBox'] as List), isNotEmpty, reason: 'the empty local boxes were pushed over the server copy (BRK-004)');
-    }, skip: known('BRK-004'));
+    });
 
     for (final (label, doc) in <(String, Map<String, dynamic>)>[
       ('data is null', {'rev': 9, 'uid': 'u1', 'data': null}),
@@ -117,7 +115,7 @@ void main() {
       final raw = (await db.doc('users/u1').get()).data()!['data'] as String;
       // Firestore documents are capped at 1 MiB: a power user must not be silently unsynced.
       expect(utf8.encode(raw).length, lessThan(1000000), reason: '5000 courses exceed the 1 MiB document cap (BRK-005)');
-    }, skip: known('BRK-005'));
+    });
 
     test('Unicode, emoji, dotted and huge titles survive a round trip', () async {
       await Sync.init('u1');
@@ -145,13 +143,13 @@ void main() {
       test('credits $cr', () {
         final t = tally([course('A', credits: cr), course('B')], Profile.actual);
         expect(t.gpa.isNaN || t.gpa.isInfinite, isFalse, reason: 'a damaged credit value poisons the CGPA (BRK-006)');
-      }, skip: cr == 0.0 || cr == 1e300 ? false : known('BRK-006'));
+      });
     }
     for (final d in ['', 'A', 'A7', 'B3A7', 'B3A7XX', 'ü', '🎓🎓🎓🎓']) {
       test('discipline "$d"', () {
         expect(() => inDiscipline(course('A'), d), returnsNormally,
             reason: 'discipline.substring(2, 4) throws on a short string (BRK-007)');
-      }, skip: d.length >= 4 ? false : known('BRK-007'));
+      });
     }
   });
 
@@ -189,7 +187,7 @@ void main() {
         await db.collection('grants').doc('course|goa|CS F211|$me').set(grant({'role': 'course', 'scope': 'CS F211'}));
         final m = await store(me).loadMine();
         expect(m.courses.length, 1, reason: 'one unreadable grant document must be skipped, not fail the load (BRK-008)');
-      }, skip: known('BRK-008'));
+      });
     }
 
     test('an owner document with active as text is not an owner', () async {
