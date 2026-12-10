@@ -30,15 +30,14 @@
   "mirror": [
     {"key": "mirror_owner", "email": "f20239985@goa.bits-pilani.ac.in"},
     {"key": "mirror_admin", "email": "f20205113@goa.bits-pilani.ac.in"},
-    {"key": "mirror_president", "email": "f20255420@dubai.bits-pilani.ac.in"},
-    {"key": "mirror_secretary", "email": "f20216118@dubai.bits-pilani.ac.in"},
-    {"key": "mirror_cr", "email": "f20237379@dubai.bits-pilani.ac.in"},
-    {"key": "mirror_contributor", "email": "f20229372@dubai.bits-pilani.ac.in"},
-    {"key": "mirror_custom", "email": "f20210498@dubai.bits-pilani.ac.in"},
+    {"key": "mirror_president", "email": "f20259001@goa.bits-pilani.ac.in"},
+    {"key": "mirror_secretary", "email": "f20219002@hyderabad.bits-pilani.ac.in"},
+    {"key": "mirror_cr", "email": "f20239003@pilani.bits-pilani.ac.in"},
+    {"key": "mirror_contributor", "email": "f20229004@goa.bits-pilani.ac.in"},
+    {"key": "mirror_custom", "email": "f20219005@hyderabad.bits-pilani.ac.in"},
     {"key": "mirror_expired", "email": "f20207477@pilani.bits-pilani.ac.in"},
     {"key": "mirror_student_goa", "email": "f20200056@goa.bits-pilani.ac.in"},
     {"key": "mirror_student_pilani", "email": "f20200051@pilani.bits-pilani.ac.in"},
-    {"key": "mirror_student_hyderabad", "email": "h20200083@hyderabad.bits-pilani.ac.in"},
-    {"key": "mirror_student_dubai", "email": "f20204153@dubai.bits-pilani.ac.in"}
+    {"key": "mirror_student_hyderabad", "email": "h20200083@hyderabad.bits-pilani.ac.in"}
   ]
 }

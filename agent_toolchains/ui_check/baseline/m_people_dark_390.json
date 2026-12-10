@@ -1,12 +1,11 @@
 {
  "errors": [],
  "issues": [
-  "tap: \"All\" 54x36",
+  "tap: \"All\" 66x36",
   "tap: \"Back\" 42x42",
-  "tap: \"Dubai\" 54x36",
-  "tap: \"Expiring\" 54x36",
-  "tap: \"Goa\" 54x36",
-  "tap: \"Hyd\" 54x36",
-  "tap: \"Pilani\" 54x36"
+  "tap: \"Expiring\" 66x36",
+  "tap: \"Goa\" 66x36",
+  "tap: \"Hyd\" 66x36",
+  "tap: \"Pilani\" 66x36"
  ]
 }

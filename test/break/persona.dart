@@ -149,10 +149,17 @@ class Persona {
   }
 }
 
-List<Persona> loadPersonas() => [
-  for (final m in (jsonDecode(File('test/break/personas.json').readAsStringSync())['personas'] as List))
-    Persona(m as Map),
-];
+/// The persona matrix, built on the fly by test/break/personas.mjs (nothing is stored).
+List<Persona> loadPersonas() {
+  final r = Process.runSync('node', ['test/break/personas.mjs', '--print']);
+  if (r.exitCode != 0) {
+    throw StateError('node test/break/personas.mjs --print failed: ${r.stderr}');
+  }
+  return [
+    for (final m in (jsonDecode(r.stdout as String)['personas'] as List))
+      Persona(m as Map),
+  ];
+}
 
 /// One persona per role signature, in order (activity does not change roles).
 List<Persona> roleClasses(List<Persona> all) {

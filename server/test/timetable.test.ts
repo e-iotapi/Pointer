@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import worker, { builtMemo } from "../src/index";
+import worker, { builtMemo, headMemo } from "../src/index";
 import { readDoc } from "../src/firestore";
 import { esc, fold } from "../src/timetable";
 
@@ -12,6 +12,7 @@ const call = (path: string, init?: RequestInit) => worker.fetch(new Request("htt
 
 // Invented data only.
 const docs: Record<string, any> = {
+  "heads/goa": { v: { timetable: 7 } },
   "timetable/goa|current": { sem: "2026-1", marker: 3 },
   "timetable/goa|2026-1": {
     sem: "2026-1", campus: "goa", chunks: 2, marker: 3, publishedAt: "2026-09-01T00:00:00Z",
@@ -28,6 +29,7 @@ const docs: Record<string, any> = {
 beforeEach(() => {
   store.clear();
   builtMemo.clear();
+  headMemo.clear();
   vi.mocked(readDoc).mockReset();
   vi.mocked(readDoc).mockImplementation(async (p: string) => docs[p] ?? null);
   vi.stubGlobal("caches", {
@@ -53,7 +55,7 @@ describe("GET /timetable/:campus.json", () => {
   it("answers 304 to a matching ETag and reads Firestore once", async () => {
     await call("/timetable/goa.json");
     const n = vi.mocked(readDoc).mock.calls.length;
-    expect(n).toBe(4); // current, meta, 2 chunks
+    expect(n).toBe(5); // heads, current, meta, 2 chunks
     const r = await call("/timetable/goa.json", { headers: { "If-None-Match": '"3"' } });
     expect(r.status).toBe(304);
     expect(vi.mocked(readDoc).mock.calls.length).toBe(n);
@@ -68,13 +70,39 @@ describe("GET /timetable/:campus.json", () => {
     expect(readDoc).not.toHaveBeenCalled();
   });
 
+  it("rebuilds without reading timetable docs while the counter is unchanged; a moved counter rebuilds", async () => {
+    const tt = () => vi.mocked(readDoc).mock.calls.filter((c) => String(c[0]).startsWith("timetable/")).length;
+    await call("/timetable/goa.json");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(tt()).toBe(4);
+    expect([...store.keys()]).toContain("https://w.example/timetable/goa.json?m=7");
+    // the isolate memo and the short edge key are gone, the counter has not moved
+    builtMemo.clear();
+    headMemo.clear();
+    store.delete("https://w.example/timetable/goa.json");
+    vi.mocked(readDoc).mockClear();
+    const r = await call("/timetable/goa.json");
+    expect(((await r.json()) as any).marker).toBe(3);
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(tt()).toBe(0);
+    // the counter moves: the build runs again
+    builtMemo.clear();
+    headMemo.clear();
+    store.delete("https://w.example/timetable/goa.json");
+    store.delete("https://w.example/heads/goa");
+    docs["heads/goa"] = { v: { timetable: 8 } };
+    await call("/timetable/goa.json");
+    expect(tt()).toBe(4);
+    docs["heads/goa"] = { v: { timetable: 7 } };
+  });
+
   it("404 {error} when nothing is published, and does not cache it", async () => {
     vi.mocked(readDoc).mockResolvedValue(null);
     const r = await call("/timetable/goa.json");
     expect(r.status).toBe(404);
     expect(await r.json()).toEqual({ error: "not published" });
     await new Promise((r) => setTimeout(r, 0));
-    expect(store.size).toBe(0);
+    expect([...store.keys()].filter((k) => k.includes("/timetable/"))).toEqual([]);
     expect((await call("/timetable/mars.json")).status).toBe(404);
   });
 

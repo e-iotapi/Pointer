@@ -2,7 +2,6 @@
  "errors": [],
  "issues": [
   "contrast: \"Compulsory reviews\" 3.91:1, needs 4.5 (13.0 px)",
-  "contrast: \"Dubai\" 3.58:1, needs 4.5 (12.5 px)",
   "contrast: \"Hyderabad\" 3.58:1, needs 4.5 (12.5 px)",
   "contrast: \"Needed per student = the smaller of the …\" 1.30:1, needs 4.5 (10.5 px)",
   "contrast: \"Pilani\" 3.58:1, needs 4.5 (12.5 px)",

@@ -86,4 +86,17 @@ describe("getAccessToken", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("does not reuse a token minted for a different service account", async () => {
+    const a = await makeServiceAccountJson();
+    const b = await makeServiceAccountJson();
+    let n = 0;
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ access_token: `tok-${++n}`, expires_in: 3600 }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { getAccessToken } = await import("../src/google");
+    const now = Date.parse("2026-01-01T00:00:00Z");
+    expect(await getAccessToken(a.saJson, now)).toBe("tok-1");
+    expect(await getAccessToken(b.saJson, now + 1000)).toBe("tok-2");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

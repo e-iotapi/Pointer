@@ -23,7 +23,7 @@ import { EMULATOR_PROJECT, PROD_PROJECT_ID, decode, pacificDay, parseArgs, readA
 
 const BATCH = 400;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
-const STUDENT = /^[fhp]\d{4}\d+@(goa|hyderabad|pilani|dubai)\.bits-pilani\.ac\.in$/;
+const STUDENT = /^[fhp]\d{4}\d+@(goa|hyderabad|pilani)\.bits-pilani\.ac\.in$/;
 const emailIn = (p) => p.match(EMAIL)?.[0]?.toLowerCase();
 
 // ---- who is who ----------------------------------------------------------
@@ -63,7 +63,7 @@ export function pickIdentities(docs, auth) {
   g('custom', (x) => !['admin', 'dept', 'course', 'contributor'].includes(x.role) && x.live, 'custom role');
   g('expired', (x) => !x.live && x.role !== 'contributor', 'lapsed grant');
   const held = new Set(grants.map((x) => x.email));
-  for (const campus of ['goa', 'pilani', 'hyderabad', 'dubai']) {
+  for (const campus of ['goa', 'pilani', 'hyderabad']) {
     const e = [...uidOf.keys()].sort().find((m) => STUDENT.test(m) && m.endsWith(`@${campus}.bits-pilani.ac.in`) && !held.has(m) && hasUserDoc.has(uidOf.get(m)));
     add(`student_${campus}`, e, `student, ${campus}`);
   }
@@ -119,7 +119,7 @@ export function selectSample(docs, auth, n, { now = Math.floor(Date.now() / 1000
     return [u ? 'u' : '-', j.marksBox?.length ? 'm' : '-', /^[AB]\d[AB]\d$/.test(disc) ? 'd' : '-', seen && seen < (now - 90 * 86400) * 1000 ? 'z' : '-', volunteering.has(e) ? 'v' : '-'].join('');
   };
   const students = byColl('people').map((d) => d.path.slice(7)).filter((e) => STUDENT.test(e));
-  for (const campus of ['goa', 'pilani', 'hyderabad', 'dubai']) {
+  for (const campus of ['goa', 'pilani', 'hyderabad']) {
     const here = students.filter((e) => e.endsWith(`@${campus}.bits-pilani.ac.in`)).sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
     const picked = new Set(), shapes = new Set();
     for (const e of here) { const f = feature(e); if (!shapes.has(f) && picked.size < Math.max(n, 1)) { shapes.add(f); picked.add(e); } }

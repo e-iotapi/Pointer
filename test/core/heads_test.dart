@@ -78,8 +78,8 @@ void main() {
     expect(goa.version(Paths.reps), 2);
     expect(goa.version('reviews/CS F372'), 1);
     expect(goa.version(Paths.owners), 1);
-    expect((await headFor('dubai', db: db))!.version(Paths.owners), 1);
-    expect((await headFor('dubai', db: db))!.version(Paths.reps), isNull);
+    expect((await headFor('pilani', db: db))!.version(Paths.owners), 1);
+    expect((await headFor('pilani', db: db))!.version(Paths.reps), isNull);
   });
 
   test('fromMap skips values that are not numbers', () {

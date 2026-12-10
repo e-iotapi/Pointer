@@ -7,7 +7,7 @@
 // a professor, course or offering (the only delete is a chunk doc a shorter timetable no longer fills).
 
 export const ACTOR = { email: 'timetable-script@pointer.local', name: 'Timetable extractor' };
-export const CAMPUSES = ['goa', 'pilani', 'hyderabad', 'dubai'];
+export const CAMPUSES = ['goa', 'pilani', 'hyderabad'];
 export const MAX_MARKER_KEYS = 4; // heads rule: at most 4 `v` keys move per head write
 const MAX_WRITES = 450; // a Firestore batch holds 500
 const OFFERING_CHUNK = 100;

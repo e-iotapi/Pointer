@@ -47,7 +47,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 
 ## Break suite
 
-Tests that try to break Pointer for every kind of user: a persona matrix (`test/break/personas.mjs`, 4 campuses x role x grant state x activity), reachability (`may`/`reach` against `contracts/capabilities.json`, every router redirect), hostile data (damaged, old-format, extreme), rules probes per persona on the emulator, and staging e2e specs (`tools/e2e/break/`).
+Tests that try to break Pointer for every kind of user: a persona matrix (`test/break/personas.mjs`, built on the fly and never committed; 3 campuses x role x grant state x activity), reachability (`may`/`reach` against `contracts/capabilities.json`, every router redirect), hostile data (damaged, old-format, extreme), rules probes per persona on the emulator, and staging e2e specs (`tools/e2e/break/`).
 - Run: `bash test/break/run.sh` (Dart, then rules personas; `BREAK_FULL=1` for all role classes, about an hour). The e2e specs: `cd tools/e2e && E2E_BASE_URL=<url> npx playwright test -c break.config.mjs`.
 - Known findings are hidden unless `BREAK_STRICT=true`, so the suite stays green until one regresses. The rules personas expect today's refusal for a known case (BRK-015) and the table's answer under strict.
 - `tools/qa/run.sh` runs it in tier 2 as `t2-break` (`--no-e2e`; the e2e specs are not part of any tier). Details: `test/break/README.md`.

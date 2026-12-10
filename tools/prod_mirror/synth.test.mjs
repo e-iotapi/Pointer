@@ -38,10 +38,10 @@ test('the same seed gives the same data; another seed does not', () => {
 test('paths are unique and every address is well formed', () => {
   assert.equal(new Set(R.docs.map((d) => d.path)).size, R.docs.length);
   const students = R.people.filter((p) => p.kind === 'student' || p.kind === 'cr' || p.kind === 'president');
-  for (const p of students) assert.match(p.email, /^[fhp]20(2\d)\d{4}@(goa|hyderabad|pilani|dubai)\.bits-pilani\.ac\.in$/);
+  for (const p of students) assert.match(p.email, /^[fhp]20(2\d)\d{4}@(goa|hyderabad|pilani)\.bits-pilani\.ac\.in$/);
   assert.equal(new Set(R.people.map((p) => p.email)).size, R.people.length);
   assert.equal(new Set(R.auth.map((u) => u.uid)).size, R.auth.length);
-  for (const p of R.people.filter((x) => x.refused)) assert.ok(!/^[fhp]\d{4}\d+@(goa|hyderabad|pilani|dubai)\./.test(p.email), p.email);
+  for (const p of R.people.filter((x) => x.refused)) assert.ok(!/^[fhp]\d{4}\d+@(goa|hyderabad|pilani)\./.test(p.email), p.email);
 });
 
 test('the staff index agrees with the grants, and states read as the rules read them', () => {
@@ -130,10 +130,10 @@ test('--like takes its distributions from an anonymised export', () => {
   const f = buildFixture();
   const anon = anonymise(f.docs, f.auth, { salt: 'synth-test-salt-0123456789' });
   const prof = profileFrom(anon.docs);
-  assert.ok(prof.campusShare.goa > 0.2 && prof.campusShare.dubai > 0);
+  assert.ok(prof.campusShare.goa > 0.2);
   assert.equal(Math.round(Object.values(prof.campusShare).reduce((a, b) => a + b, 0) * 100), 100);
   assert.ok(prof.coursesPerUser > 0);
-  const skew = synthesise({ users: 800, seed: 2, now: NOW, like: { ...prof, campusShare: { goa: 1, pilani: 0, hyderabad: 0, dubai: 0 } } });
+  const skew = synthesise({ users: 800, seed: 2, now: NOW, like: { ...prof, campusShare: { goa: 1, pilani: 0, hyderabad: 0 } } });
   const goa = skew.people.filter((p) => p.campus === 'goa').length;
   assert.ok(goa > 500, goa);
 });
@@ -188,7 +188,7 @@ test('the delta adds every kind of shared data, in every campus, and stays withi
   for (const k of ['resources', 'resourceReports', 'resourceFlags', 'contributors', 'usernames', 'contributorRequests', 'grants', 'courses', 'timetable', 'courseClaims', 'volunteers', 'directory', 'staffContacts', 'searchHints', 'activity', 'leaderboard', 'repIndex', 'resourceVersions', 'heads', 'pending', 'audit', 'reviews']) assert.ok(kinds[k] > 0, k);
   assert.ok(D.changed.length < 6000, D.changed.length);
   assert.equal(D.docs.length, base.docs.length + D.changed.filter((d) => isNew(d.path)).length);
-  for (const c of ['goa', 'pilani', 'hyderabad', 'dubai']) assert.ok(D.changed.some((d) => d.path.startsWith('resources/') && d.data.campus === c), c);
+  for (const c of ['goa', 'pilani', 'hyderabad']) assert.ok(D.changed.some((d) => d.path.startsWith('resources/') && d.data.campus === c), c);
   const statuses = new Set(D.changed.filter((d) => d.path.startsWith('contributorRequests/')).map((d) => d.data.status));
   for (const s of ['pending', 'approved', 'declined', 'withdrawn']) assert.ok(statuses.has(s), s);
   const pts = new Set(D.changed.filter((d) => d.path.startsWith('contributors/')).map((d) => d.data.points));
@@ -215,7 +215,7 @@ test('links in every state, and the resource list mirrors exactly the live ones'
 });
 
 test('contributors: leaderboard, usernames, requests and grants agree', () => {
-  for (const c of ['goa', 'pilani', 'hyderabad', 'dubai']) {
+  for (const c of ['goa', 'pilani', 'hyderabad']) {
     const lb = M.get(`leaderboard/${c}`);
     const mine = D.changed.filter((d) => d.path.startsWith('contributors/') && d.data.campus === c);
     for (const { path: p, data: x } of mine) {

@@ -58,7 +58,6 @@ test('commit on the emulator, then again: the second run has nothing to write', 
   const head = (await db.doc('heads/goa').get()).data();
   assert.equal(head.catalog, marker.version);
   assert.equal(head.v.timetable, 2); // run 2 republished with the Aduri link
-  assert.equal((await db.doc('heads/dubai').get()).data().catalog, marker.version);
   assert.ok(head.offerings['ZZZ F202|2026-27-1'] >= 1);
   const tt = (await db.doc('timetable/goa|2026-1').get()).data();
   assert.equal(tt.marker, 2);

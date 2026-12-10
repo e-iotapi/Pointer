@@ -347,11 +347,11 @@ void main() {
 
     test('every shared write moves its path on its campus head', () async {
       await roles.addOwner('o@goa.bits-pilani.ac.in', 'O');
-      for (final c in ['goa', 'hyderabad', 'pilani', 'dubai']) {
+      for (final c in ['goa', 'hyderabad', 'pilani']) {
         expect(await marker(c, Paths.owners), 1, reason: c);
       }
       await roles.saveTerms((crDays: 1, presidentDays: 2, adminDays: 3));
-      expect(await marker('dubai', Paths.terms), 1);
+      expect(await marker('pilani', Paths.terms), 1);
       await roles.setOwnerActive('o@goa.bits-pilani.ac.in', false);
       expect(await marker('goa', Paths.owners), 2);
 

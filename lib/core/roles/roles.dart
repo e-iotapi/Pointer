@@ -9,18 +9,16 @@ import 'package:cgpa_calculator/core/roles/claim_store.dart' show CourseClaim;
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 
 final _student = RegExp(
-  r'^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)\.bits-pilani\.ac\.in$',
+  r'^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)\.bits-pilani\.ac\.in$',
 );
-final _bits = RegExp(
-  r'^[^@]+@(goa|pilani|dubai|hyderabad)\.bits-pilani\.ac\.in$',
-);
+final _bits = RegExp(r'^[^@]+@(goa|pilani|hyderabad)\.bits-pilani\.ac\.in$');
 
 /// [typed] with the campus domain filled in: `f20230800@goa` becomes
 /// `f20230800@goa.bits-pilani.ac.in`. Anything else comes back trimmed and pii-ok
 /// lower-cased.
 String fullBitsAddress(String typed) {
   final t = typed.trim().toLowerCase();
-  return RegExp(r'^[^@\s]+@(goa|pilani|dubai|hyderabad)$').hasMatch(t)
+  return RegExp(r'^[^@\s]+@(goa|pilani|hyderabad)$').hasMatch(t)
       ? '$t.bits-pilani.ac.in'
       : t;
 }
@@ -69,7 +67,6 @@ const campusNames = {
   'goa': 'Goa',
   'hyderabad': 'Hyderabad',
   'pilani': 'Pilani',
-  'dubai': 'Dubai',
   'all': 'Every campus',
 };
 

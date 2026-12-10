@@ -13,7 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hive_ce/hive.dart';
 
 const _previewKey = 'previewCampus';
-const _campuses = ['goa', 'hyderabad', 'pilani', 'dubai'];
+const _campuses = ['goa', 'hyderabad', 'pilani'];
 
 /// The campus More's pages show: an owner's or admin's pick on this device
 /// (Settings › Campus), else the address's own, else the pick. View only:

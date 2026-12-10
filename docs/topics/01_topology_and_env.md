@@ -31,12 +31,11 @@ What is deployed, where, and how a build picks its backend.
 | goa | Goa |
 | pilani | Pilani |
 | hyderabad | Hyderabad |
-| dubai | Dubai |
 <!-- /gen:campuses -->
 
-- The same four appear in `enum Campus` (`lib/core/models/programmes.dart`), the Worker's `CAMPUSES` (`server/src/hub.ts`), the sign-in regex (`lib/auth_util.dart`) and `firestore.rules`.
+- The same three appear in `enum Campus` (`lib/core/models/programmes.dart`), the Worker's `CAMPUSES` (`server/src/hub.ts`), the sign-in regex (`lib/auth_util.dart`) and `firestore.rules`.
 - A person's campus comes from their email domain, never from a stored field.
-- Programmes: `programmes` in `programmes.dart` lists each discipline code with the campuses that run it. Goa and Hyderabad have their own lists. Pilani and Dubai have no list, so they see every programme.
+- Programmes: `programmes` in `programmes.dart` lists each discipline code with the campuses that run it. Goa and Hyderabad have their own lists. Pilani has no list, so it sees every programme.
 - A9 runs nowhere (`campuses: {}`). AB runs at Pilani only. A2 and A5 run at Hyderabad only. AC runs at Goa only. AJ has the common core only (its `gap` text says so).
 - A dual degree is stored as the M.Sc. code followed by the B.E. code (`B3A7` = M.Sc. Economics + B.E. Computer Science). An M.Sc. code starts with `B`.
 
@@ -97,17 +96,18 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 
 - Config: `server/wrangler.toml`. Top level = production. `[env.staging]` = worker `pointer-heads-staging`, `PROJECT_ID=pointer-staging`, own Durable Object binding.
 - Vars: `PROJECT_ID`, `ALLOWED_ORIGINS` (prod: `https://pointer-bits-pilani.pages.dev`; staging: `https://pointer-staging.web.app`). Binding: `HUB`.
+- Secrets (set by the owner before deploying, never in `wrangler.toml`): `FIREBASE_SA`, and `OWNER_EMAILS` (comma-separated owner addresses allowed on `/live` besides students; unset = students only).
 - Routes, GET only (OPTIONS answers 204 with CORS):
 
 | Route | Answers |
 |---|---|
-| `/live/<campus>` | WebSocket (426 without Upgrade) |
+| `/live/<campus>` | WebSocket (426 without Upgrade, 401 bad token, 403 unless a verified student address or in `OWNER_EMAILS`) |
 | `/heads/<campus>` | the `heads/<campus>` doc; 502 if Firestore fails |
 | `/timetable/<campus>.json` | the published timetable |
 | `/calendar/<campus>.ics` | the timetable as a calendar |
 
 - Unknown campus or path: 404. Auth and abuse limits: `docs/topics/03_roles_and_rules.md`. Cost: `docs/topics/04_quota_and_perf.md`.
-- Local Worker for the live suite: `wrangler.live.toml` (`tools/e2e/live.sh`).
+- Local Worker for the live suite: `wrangler.live.toml` (`tools/e2e/live.sh`, which sets `OWNER_EMAILS=owner@pointer.test`, the test owner in `test_env/accounts.json`).
 
 ## Open points
 

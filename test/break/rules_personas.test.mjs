@@ -23,7 +23,7 @@ const byEmail = Object.fromEntries(Object.entries(UI).map(([id, v]) => [v.email,
 const FULL = !!process.env.BREAK_FULL;
 const ROLE_CLASSES = classes();
 // Sample: one persona per kind x state on goa and hyderabad (the two campuses the probes target),
-// plus one of each kind on pilani/dubai, and every special person.
+// plus one of each kind on pilani, and every special person.
 const pick = (p) => FULL || !p.campus || p.campus === 'goa' || (p.campus === 'hyderabad' && p.state === 'live');
 const SAMPLE = ROLE_CLASSES.filter(pick);
 

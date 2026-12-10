@@ -36,7 +36,7 @@ export { normName } from './plan.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PROD_PROJECT_ID = 'cgpa-calculator-fb90c';
-const CAMPUSES = ['goa', 'pilani', 'hyderabad', 'dubai'];
+const CAMPUSES = ['goa', 'pilani', 'hyderabad'];
 export const CHUNK_BYTES = 900_000;
 
 export function parseArgs(argv) {

@@ -4,6 +4,7 @@ export interface Env {
   PROJECT_ID: string;
   FIREBASE_SA: string;
   ALLOWED_ORIGINS?: string;
+  OWNER_EMAILS?: string; // secret: comma-separated owner addresses allowed on /live besides students
   HUB: DurableObjectNamespace;
 }
 

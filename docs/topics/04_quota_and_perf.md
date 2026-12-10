@@ -79,7 +79,7 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 | Path | Cost |
 |---|---|
 | `/heads/<campus>` | memo in the isolate 60 s, then edge cache 60 s (a no-op on workers.dev), then 1 Firestore read |
-| `/timetable/<campus>.json`, `/calendar/<campus>.ics` | memo 300 s per isolate; a rebuild reads `timetable/{campus}\|current`, the meta doc and every chunk (up to 40): 2 + n reads |
+| `/timetable/<campus>.json`, `/calendar/<campus>.ics` | memo 300 s per isolate, then the edge copy; after both miss, the head doc's `v.timetable` counter (the `/heads` path, memo 60 s) selects an edge copy `?m=<counter>` kept a week. Only a moved counter (or none) rebuilds: `timetable/{campus}\|current`, the meta doc and every chunk (up to 40), 2 + n reads |
 | `CampusHub` alarm | a `poke` arms one alarm; it reads `heads/<campus>` at most once per 20 s (1.5 s delay) and sends a `head` frame only if a number moved. Worst case 4,320 reads a day per campus, 17,280 for four |
 | `hello` | reuses a head cached under 60 s, else 1 read |
 

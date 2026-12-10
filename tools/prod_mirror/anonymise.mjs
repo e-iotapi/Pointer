@@ -24,8 +24,8 @@ import { fileURLToPath } from 'node:url';
 import { assertSafeDir, parseArgs, readAuth, readDocs, sha256, writeDocs, root } from './lib.mjs';
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
-const STUDENT = /^([fhp])(\d{4})(\d+)@(goa|hyderabad|pilani|dubai)\.bits-pilani\.ac\.in$/;
-const BITS = /^[^@]+@(goa|hyderabad|pilani|dubai)\.bits-pilani\.ac\.in$/;
+const STUDENT = /^([fhp])(\d{4})(\d+)@(goa|hyderabad|pilani)\.bits-pilani\.ac\.in$/;
+const BITS = /^[^@]+@(goa|hyderabad|pilani)\.bits-pilani\.ac\.in$/;
 const TOKEN = /[A-Za-z0-9]{20,64}/g;
 const PHONE = /(?<![\w.])\+?\d[\d ()-]{8,18}\d(?![\w])/g;
 const TITLE = /^(dr|prof|mr|ms|mrs)\.?\s+/i;
@@ -34,7 +34,7 @@ const LAST = 'Agarwal Bansal Bhatt Chopra Das Desai Dutta Gill Goyal Gupta Iyer 
 const WORDS = 'the course was really helpful and clear with good notes tutorials quiz paper exam lecture lab project grading fair easy hard heavy light interesting practical theory examples slides doubts doubt office hours attendance marks scheme midsem compre average relative topics syllabus covered pace slow fast engaging boring recommended avoid notes drive folder resource link sheet solved previous year papers problems concepts basics advanced'.split(' ');
 
 // Words that are ordinary language or course vocabulary: a one-word "name" made of them is not a person.
-const COMMON = new Set([...WORDS, ...'profile admin owner test tester user student students teacher staff faculty president secretary actual expected third fourth fifth quiz assignment assignments lab labs midsem compre project tutorial lecture course courses new old none all null true false the and for with from this that department dept campus goa pilani hyderabad dubai role custom support pointer team sir madam mr ms mrs dr prof'.split(' '),
+const COMMON = new Set([...WORDS, ...'profile admin owner test tester user student students teacher staff faculty president secretary actual expected third fourth fifth quiz assignment assignments lab labs midsem compre project tutorial lecture course courses new old none all null true false the and for with from this that department dept campus goa pilani hyderabad role custom support pointer team sir madam mr ms mrs dr prof'.split(' '),
   ...(() => { try { return readFileSync(path.join(root, 'assets', 'catalog.json'), 'utf8').match(/[A-Za-z]{3,}/g).map((w) => w.toLowerCase()); } catch { return []; } })()]);
 /** A normalised name that is worth hunting for in free text: not made only of common words; one word needs 4+ letters. */
 const eligible = (base) => {
@@ -184,7 +184,7 @@ export function anonymise(docs, auth, { salt, shiftDays = 0, shiftSeconds }) {
       // a professor's id is built from a name: it is replaced whole, wherever it is named
       const hit = M.id.get(s);
       if (hit) return hit;
-      const m = /^(goa|pilani|hyderabad|dubai)_(.+)$/.exec(s);
+      const m = /^(goa|pilani|hyderabad)_(.+)$/.exec(s);
       if (m && M.id.has(m[2])) return `${m[1]}_${M.id.get(m[2])}`;
       if (s.includes('professors/')) s = s.replace(/(?<=professors\/)[^/]+/g, (id) => M.id.get(id) ?? id);
     }
