@@ -17,7 +17,7 @@ const reviewsBoxName = 'reviewsBox';
 /// Opens the [reviewsBoxName] box.
 Future<void> openReviews() => Hive.openBox(reviewsBoxName);
 
-/// Reviews and their counters (ARCHITECTURE.md §10.3). Every write moves the
+/// Reviews and their counters (docs/topics/03_roles_and_rules.md). Every write moves the
 /// course counter — and the professor's, when there is one — in the same
 /// batch; the rules check the delta. Read live, only on the screens that
 /// show them, never on app open.

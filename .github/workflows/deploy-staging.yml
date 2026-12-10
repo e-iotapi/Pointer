@@ -1,18 +1,24 @@
 name: deploy-staging
-# Every push to pointer-dev redeploys https://pointer-staging.web.app, the
-# same steps as tools/test_env/staging.sh. The data is reseeded only when the
-# seed changed or on a manual run with "reseed" ticked, so a push never wipes
-# what testers set up. Staging only: the production project is never touched.
-# Put [reseed] in a push's head commit message to reseed anyway.
+# Every pointer-dev commit that passes `check` redeploys https://pointer-staging.web.app,
+# the same steps as tools/test_env/staging.sh. check.yml calls this workflow (job
+# `staging`, needs: check) on a push to pointer-dev, so a failed check never deploys.
+# (workflow_run is not used: GitHub reads it only from the default branch, master.) The data is
+# reseeded only when the seed changed or on a manual run with "reseed" ticked, so a
+# push never wipes what testers set up. Staging only: the production project is never
+# touched. Put [reseed] in the message of the pushed head commit to reseed anyway; with squash
+# merges the PR's commit messages land in that message.
 on:
-  push:
-    branches: [pointer-dev]
+  workflow_call:
   workflow_dispatch:
     inputs:
       reseed:
         description: Wipe and reseed the staging data
         type: boolean
         default: false
+
+permissions:
+  contents: read
+  actions: read
 
 # A newer push replaces a deploy still in progress.
 concurrency:
@@ -22,19 +28,31 @@ concurrency:
 jobs:
   staging:
     runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.sha }}
     steps:
       - name: Secrets present?
         id: secrets
         env:
           SA: ${{ secrets.STAGING_DEPLOY_SA }}
           PW: ${{ secrets.STAGING_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$SA" ] && [ -n "$PW" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::STAGING_DEPLOY_SA or STAGING_PASSWORD is not set; skipping the staging deploy."; fi
+          if [ -z "$SA" ] || [ -z "$PW" ]; then
+            echo "::warning::STAGING_DEPLOY_SA or STAGING_PASSWORD is not set; skipping the staging deploy."; exit 0
+          fi
+          # A newer commit is already on its way (its own check run will deploy it): do not
+          # let a slow older run overwrite staging with older code.
+          if [ "${{ github.event_name }}" = push ]; then
+            tip=$(gh api "repos/${{ github.repository }}/git/ref/heads/pointer-dev" --jq .object.sha)
+            if [ "$tip" != "$SHA" ]; then echo "::notice::$SHA is no longer the tip of pointer-dev; its successor deploys."; exit 0; fi
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         if: steps.secrets.outputs.ok == 'true'
         with:
+          ref: ${{ env.SHA }}
           fetch-depth: 0
 
       - name: Reseed this time?
@@ -43,8 +61,8 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           MANUAL: ${{ inputs.reseed }}
-          # workflow_dispatch only works once this file is on master, so a
-          # push asks for a reseed with [reseed] in its head commit message.
+          # Inside a called workflow github.event is the caller's push event. A push asks
+          # for a reseed with [reseed] in its head commit message.
           ASKED: ${{ contains(github.event.head_commit.message, '[reseed]') }}
         run: |
           if [ "$MANUAL" = "true" ] || [ "$ASKED" = "true" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; exit 0; fi

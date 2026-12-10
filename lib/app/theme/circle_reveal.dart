@@ -209,7 +209,7 @@ class ThemeReveal extends StatefulWidget {
   }
 
   /// Starts a snapshot now, so it is ready by the time the finger lifts and
-  /// [run] is called (UI_OPT O1.3). Call this from `onPointerDown` on every
+  /// [run] is called (docs/topics/05_ui_and_routing.md). Call this from `onPointerDown` on every
   /// theme-toggle button.
   static void prepare() => _key.currentState?._prepare();
 

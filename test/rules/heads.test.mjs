@@ -1,4 +1,4 @@
-// heads/{campus} (PERF_TEST_PLAN.md §A): campus-readable; offering versions
+// heads/{campus} (docs/topics/04_quota_and_perf.md): campus-readable; offering versions
 // move only by staff of that campus; the catalogue and contact fields only
 // alongside the documents they mirror.
 import { describe, test } from 'node:test';

@@ -30,7 +30,7 @@ void _say(BuildContext context, String text) =>
 /// Drives a reported pulse: runs only while [active] and its page is on top
 /// (a pushed page pauses it). Under reduced motion it keeps a slower, dot-only
 /// pulse, 1 ↔ 0.4 over 2400 ms: the board keeps the Reported dot pulsing
-/// (UI.md §10.1.2; UI_OPT O6.1).
+/// (docs/topics/05_ui_and_routing.md).
 mixin _Pulse<T extends StatefulWidget>
     on State<T>, SingleTickerProviderStateMixin<T> {
   late final pulse = AnimationController(vsync: this);
@@ -72,7 +72,7 @@ mixin _Pulse<T extends StatefulWidget>
 
 /// A tab label that turns amber and pulses while anything is reported
 /// (§16.3 fix 17). Only a ring layer and the dot animate, by transform and
-/// opacity; the pill itself never rebuilds per tick (UI_OPT O6.1).
+/// opacity; the pill itself never rebuilds per tick (docs/topics/05_ui_and_routing.md).
 class PulsingTab extends StatefulWidget {
   const PulsingTab({super.key, required this.label, required this.active});
   final String label;

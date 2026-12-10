@@ -1,5 +1,5 @@
 /// The programmes a discipline code stands for, and where they run
-/// (`DISCIPLINES_GOA_HYD.md`).
+/// (`docs/topics/02_data_sync_and_hive.md`).
 library;
 
 /// A BITS campus.

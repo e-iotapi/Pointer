@@ -1,4 +1,4 @@
-// UI_OPT O6.1: the Reported pulse moves layers, not widgets, and stops when
+// docs/topics/05_ui_and_routing.md: the Reported pulse moves layers, not widgets, and stops when
 // its page is covered.
 import 'package:cgpa_calculator/admin/dept_resources.dart';
 import 'package:cgpa_calculator/app/theme/palette.dart';

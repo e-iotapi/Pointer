@@ -108,7 +108,7 @@ class _SemesterPillsState extends State<SemesterPills> {
                 return false;
               },
               // It scrolls on its own; the page around it doesn't repaint
-              // (UI_OPT O4.3).
+              // (docs/topics/05_ui_and_routing.md).
               child: RepaintBoundary(child: strip),
             ),
           ),

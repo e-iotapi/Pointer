@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Paths of the screens that exist today (ARCHITECTURE.md §16.1), relative
+/// Paths of the screens that exist today (docs/topics/05_ui_and_routing.md), relative
 /// to the `/calculator/` base href.
 abstract final class Routes {
   static const home = '/';

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs on every commit: only tools/hooks/precommit.py (forbidden files, secrets/PII, legacy reformat). Docs checks run in pre-push and CI.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! python3 tools/hooks/precommit.py; then
+  echo "pre-commit: commit refused. Fix the lines above, re-stage, commit again." >&2
+  exit 1
+fi

@@ -1,6 +1,6 @@
 // GENERATED FILE - do not edit by hand.
 // Regenerate with: node tools/test_env/gen_accounts.mjs
-// Source: test_env/accounts.json (PERF_TEST_PLAN.md T3).
+// Source: test_env/accounts.json (docs/topics/07_testing_and_tooling.md).
 library;
 
 const testAccounts = <String, String>{

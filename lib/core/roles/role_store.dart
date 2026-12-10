@@ -1,5 +1,5 @@
 /// Reads and writes for people, owners, grants, the staff index, the audit log
-/// and config (ARCHITECTURE.md §4). Every shared write goes out in one batch
+/// and config (docs/topics/03_roles_and_rules.md). Every shared write goes out in one batch
 /// with its audit entry; firestore.rules refuses it otherwise.
 library;
 

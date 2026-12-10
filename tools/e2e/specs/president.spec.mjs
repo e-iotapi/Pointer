@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { assertNoErrors, goto, signIn, visitAndCheck } from './helpers.mjs';
 
-// ELEC president on Goa (PERF_TEST_PLAN.md T6).
+// ELEC president on Goa (docs/topics/07_testing_and_tooling.md).
 test.describe('president', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, 'president');

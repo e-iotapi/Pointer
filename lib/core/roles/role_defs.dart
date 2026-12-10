@@ -1,6 +1,6 @@
 /// Roles as data: the built-in admin, president and CR rows and terms
 /// (`roles/builtin`) and owner-made custom roles (`roles/{id}`). The rules'
-/// `may()` and `MyRoles.may` both read these (CUSTOM_ROLES_DESIGN.md).
+/// `may()` and `MyRoles.may` both read these (docs/topics/03_roles_and_rules.md).
 library;
 
 import 'package:cgpa_calculator/core/roles/capabilities.dart';

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes test_env/accounts.json's Auth users and every shared Firestore
 // collection they need, plus each account's users/{uid} doc from the
-// snapshots build_snapshots_test.dart writes (PERF_TEST_PLAN.md T4b).
+// snapshots build_snapshots_test.dart writes (docs/topics/07_testing_and_tooling.md).
 //
 // Run against the emulator (default): node tools/test_env/seed.mjs
 // Run against staging:    node tools/test_env/seed.mjs --project staging

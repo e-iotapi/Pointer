@@ -1,6 +1,8 @@
 name: release
 # Promotes pointer-dev -> pointer-beta, or pointer-beta -> master
-# (docs/ARCHITECTURE.md §11). The release is one commit on top of the target
+# (docs/topics/06_release_and_deploy.md). To beta: check and qa (tiers 3,4) on pointer-dev.
+# To master: gate (beta = a pointer-dev commit minus DEV_ONLY, old enough), then check
+# and qa tiers 0,1,2 on that commit. The release is one commit on top of the target
 # branch holding the source's files minus the dev-only paths below, opened as
 # a pull request for the owner to merge. The target's history stays one commit
 # per release, and a pull request never shows a dev file.
@@ -22,15 +24,15 @@ permissions:
   pull-requests: write
 
 env:
-  # Kept on pointer-dev only.
+  # Kept on pointer-dev only. Must equal pointer.toml [repo].dev_only (tools/state/config.py check).
   DEV_ONLY: >-
-    test test_env tools tools/prod_mirror agent_instructions agent_toolchains demo
-    docs/DEVELOPMENT.md server/test server/vitest.config.ts CLAUDE.md
+    test test_env tools tools/prod_mirror agent_toolchains demo
+    server/test server/vitest.config.ts CLAUDE.md
     .github/workflows/check.yml .github/workflows/e2e.yml .github/workflows/qa.yml
+    AGENTS.md debts.toml ratchet.toml docs/annotations.toml docs contracts pointer.toml .githooks .claude .graphifyignore
 
 jobs:
-  # The full checks run once, before pointer-dev becomes a beta. A beta is
-  # released to master as it is: it was checked on its way in.
+  # ---- to pointer-beta: check + qa on pointer-dev, both must succeed (skipped or cancelled is a failure).
   check:
     if: inputs.to == 'pointer-beta'
     uses: e-iotapi/Pointer/.github/workflows/check.yml@pointer-dev
@@ -45,9 +47,70 @@ jobs:
       ref: pointer-dev
       tiers: '3,4'
 
+  # ---- to master: only a beta that is an unchanged, checked, old-enough pointer-dev commit.
+  gate:
+    if: inputs.to == 'master'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.g.outputs.sha }}
+      beta: ${{ steps.g.outputs.beta }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: g
+        name: Source commit, beta tree, beta age
+        run: |
+          set -euo pipefail
+          # The pointer-dev commit the latest beta release came from: "Release from pointer-dev (<sha12>)".
+          subj=$(git log -1 --format=%s --grep='^Release from pointer-dev (' origin/pointer-beta)
+          short=$(printf '%s' "$subj" | sed -n 's/^Release from pointer-dev (\([0-9a-f]\{7,40\}\)).*/\1/p')
+          [ -n "$short" ] || { echo "::error::No 'Release from pointer-dev (<sha>)' commit on pointer-beta."; exit 1; }
+          sha=$(git rev-parse --verify "$short^{commit}")
+          git merge-base --is-ancestor "$sha" origin/pointer-dev || { echo "::error::$short is not on pointer-dev."; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "beta=$(git rev-parse origin/pointer-beta)" >> "$GITHUB_OUTPUT"
+          # The beta's tree must be that commit's tree minus DEV_ONLY: no hotfix or edit slipped in.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/gate.index"
+          git read-tree "$sha"
+          git rm -rqf --cached --ignore-unmatch $DEV_ONLY
+          if ! git diff-index --quiet --cached origin/pointer-beta --; then
+            echo "::error::pointer-beta differs from ${sha:0:12} minus DEV_ONLY. Release pointer-dev to pointer-beta again."
+            git diff-index --cached --name-status origin/pointer-beta -- | head -20
+            exit 1
+          fi
+          unset GIT_INDEX_FILE
+          # The beta has been in people's hands for at least [release].min_beta_days.
+          days=$(python3 tools/state/config.py get release.min_beta_days)
+          age=$(( ( $(date +%s) - $(git log -1 --format=%ct origin/pointer-beta) ) / 86400 ))
+          if [ "$age" -lt "$days" ]; then
+            echo "::error::pointer-beta is $age day(s) old; releasing to master needs $days."
+            exit 1
+          fi
+          echo "pointer-beta = ${sha:0:12} minus DEV_ONLY, $age day(s) old."
+
+  # The same checks the beta passed, on that exact commit; tiers 0,1,2 diff against what master has now.
+  check_master:
+    needs: gate
+    uses: e-iotapi/Pointer/.github/workflows/check.yml@pointer-dev
+    with:
+      ref: ${{ needs.gate.outputs.sha }}
+
+  qa_master:
+    needs: gate
+    uses: e-iotapi/Pointer/.github/workflows/qa.yml@pointer-dev
+    with:
+      ref: ${{ needs.gate.outputs.sha }}
+      tiers: '0,1,2'
+      base: origin/master
+
   release:
-    needs: [check, qa]
-    if: ${{ !cancelled() && needs.check.result != 'failure' && needs.qa.result != 'failure' }}
+    needs: [check, qa, gate, check_master, qa_master]
+    # Success, not "not failed": a skipped or cancelled needed job blocks the release.
+    if: >-
+      ${{ !cancelled() && (
+        (inputs.to == 'pointer-beta' && needs.check.result == 'success' && needs.qa.result == 'success') ||
+        (inputs.to == 'master' && needs.gate.result == 'success' && needs.check_master.result == 'success' && needs.qa_master.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,10 +120,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TO: ${{ inputs.to }}
+          BETA_CHECKED: ${{ needs.gate.outputs.beta }}
         run: |
           set -euo pipefail
           from=$([ "$TO" = master ] && echo pointer-beta || echo pointer-dev)
           src=$(git rev-parse "origin/$from")
+          # To master, release the beta commit the gate verified, not whatever it moved to since.
+          if [ "$TO" = master ] && [ "$src" != "$BETA_CHECKED" ]; then
+            echo "::error::pointer-beta moved after the gate ran; run the release again."; exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898728+github-actions[bot]@users.noreply.github.com"
           exists=$(git rev-parse -q --verify "origin/$TO" >/dev/null && echo yes || echo no)

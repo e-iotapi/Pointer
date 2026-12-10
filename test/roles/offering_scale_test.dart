@@ -1,4 +1,4 @@
-// "Graded out of" (UI_REBUILD_HANDOFF.md §3.2): the offering stores the
+// "Graded out of" (docs/topics/02_data_sync_and_hive.md): the offering stores the
 // scale; without one, every scale is the course's own units.
 import 'package:cgpa_calculator/admin/offering_scale.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';

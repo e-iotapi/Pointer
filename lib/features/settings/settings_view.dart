@@ -63,7 +63,7 @@ class SettingsView extends StatelessWidget {
   final ValueChanged<bool> onPickDiscipline;
 
   /// "Goa"; null until known. Read from the sign-in address and final, like
-  /// the batch, so neither row can be tapped (ARCHITECTURE.md §11).
+  /// the batch, so neither row can be tapped (docs/topics/02_data_sync_and_hive.md).
   final String? campus;
   final ValueChanged<bool> onTheme;
 

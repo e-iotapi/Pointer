@@ -3,7 +3,7 @@
 // a published offering, reviews (reported and hidden), resources (rolled up
 // and reported), volunteer offers, a publish draft, audit entries, and a
 // student's grades, marks and Offshoot. Screens render from it as they would
-// for a real account, so a test sees them full, not empty (UI.md §14).
+// for a real account, so a test sees them full, not empty (docs/topics/07_testing_and_tooling.md).
 //
 // Everything is written through the app's own stores where one exists, so
 // the shapes match what the screens read. No real people: every address is
@@ -48,7 +48,7 @@ final shotsOut = Platform.environment['SHOTS_DIR'];
 typedef Frame = (String label, Size size, double scale);
 
 /// 390 at the board's height, 320 × 640, and 320 at 150% text (light only);
-/// 200% is not checked (UI.md §13.2.10).
+/// 200% is not checked (docs/topics/07_testing_and_tooling.md).
 List<Frame> framesFor(double tall) => [
   ('390', Size(390, tall), 1),
   ('320', const Size(320, 640), 1),
@@ -170,7 +170,7 @@ void expectRender(String name, List<String> errors, Map<String, String> known) {
       isNotEmpty,
       reason:
           '$name is listed as broken ($why) but renders clean now: '
-          'remove it from the known list and log the fix in UI.md §13',
+          'remove it from the known list and log the fix in docs/topics/07_testing_and_tooling.md',
     );
   }
 }

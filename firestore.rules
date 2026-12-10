@@ -27,12 +27,12 @@ service cloud.firestore {
     }
 
     // A student: a letter, the four-digit batch year, the serial, a campus
-    // (ARCHITECTURE.md §4). Faculty and alumni addresses do not match.
+    // (docs/topics/03_roles_and_rules.md). Faculty and alumni addresses do not match.
     function isStudent(email) {
       return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
     }
 
-    // 'goa' from f20230802@goa.bits-pilani.ac.in.
+    // 'goa' from f20230802@goa.bits-pilani.ac.in. pii-ok
     function campusOf(email) { return email.split('@')[1].split('[.]')[0]; }
 
     // Departments are keyed by course prefix; electronics is one (§4). A
@@ -91,12 +91,12 @@ service cloud.firestore {
     function isPresident(c, dept) { return isStudent(me()) && holds('dept', c, dept); }
     function isCr(c, course) { return isStudent(me()) && holds('course', c, course); }
 
-    // ---- Roles as data (CUSTOM_ROLES_DESIGN.md) ----------------------------
+    // ---- Roles as data (docs/topics/03_roles_and_rules.md) ----------------------------
 
     // roles/builtin holds the rows of admin, president and CR. Until an owner
     // saves it, the defaults below apply, so no deploy can lock staff out.
     // THE DEFAULTS: they must equal defaultBuiltinCaps() and defaultTermDays in
-    // lib/core/roles/capabilities.dart (the ticked cells of ARCHITECTURE.md §4;
+    // lib/core/roles/capabilities.dart (the ticked cells of docs/topics/03_roles_and_rules.md;
     // "✓ own campus" and the like count as ticked). Change them together.
     function builtin() {
       let p = /databases/$(db)/documents/roles/builtin;
@@ -207,7 +207,7 @@ service cloud.firestore {
       return s.campus == c && request.time < s.expiresAt && s.get('courses', []).size() > 0;
     }
 
-    // A row of campus reach (ARCHITECTURE.md §4 "own campus" and the like):
+    // A row of campus reach (docs/topics/03_roles_and_rules.md and the like):
     // sites pass d == 'all', which only a campus or everywhere role covers. A
     // built-in president reaches it on their own campus through the
     // department grant [pd] the site names ('' when it names none).
@@ -343,7 +343,7 @@ service cloud.firestore {
                      : request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']);
     }
 
-    // ---- Site analytics (PERF_TEST_PLAN.md §D) ------------------------------
+    // ---- Site analytics (docs/topics/04_quota_and_perf.md) ------------------------------
 
     // One doc per IST day. A sampled client adds 1 to its own campus's day
     // count (once a day) and hour count; owners read it. ponytail: sampling
@@ -581,7 +581,7 @@ service cloud.firestore {
       return s.lastGrant == id && s.reach is list && (reachOf(d) in s.reach) == d.active;
     }
 
-    // The staff index's reach entry for a grant (CUSTOM_ROLES_DESIGN M3): who,
+    // The staff index's reach entry for a grant (docs/topics/03_roles_and_rules.md): who,
     // where. A custom grant's entry is its role's scope, not the holder's.
     // ponytail: rules cannot scan a list of maps, so the readers (readsRoster,
     // staffOn, isPresidentOn, readsFlags) keep using presidentOf / courses /
@@ -980,7 +980,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ---- Contributors (B7, DATA_SYNC_PLAN 5.2) ------------------------------
+    // ---- Contributors (B7, docs/topics/03_roles_and_rules.md) ------------------------------
 
     function contribDoc(p) { return afterPath(p); }
 
@@ -1303,7 +1303,7 @@ service cloud.firestore {
 
     // ---- Configuration (§4, §10.5) -----------------------------------------
 
-    // ---- Roles (CUSTOM_ROLES_DESIGN.md) ------------------------------------
+    // ---- Roles (docs/topics/03_roles_and_rules.md) ------------------------------------
 
     function capsOk(l) { return l is list && l.size() <= 60; }
     function termOk(n) { return n is int && n >= 1 && n <= 1095; }
@@ -1402,7 +1402,7 @@ service cloud.firestore {
         && pathBumped('goa', 'terms');
     }
 
-    // ---- Campus heads (PERF_TEST_PLAN.md §A) -----------------------------
+    // ---- Campus heads (docs/topics/04_quota_and_perf.md) -----------------------------
 
     // One small doc per campus says what moved, so an app open reads it
     // instead of polling the catalogue marker, the contact and each offering.
@@ -1456,7 +1456,7 @@ service cloud.firestore {
     function headPath(campus) { return /databases/$(db)/documents/heads/$(campus); }
 
     // A write to a shared path moves that path's marker by exactly one in the
-    // same batch (DATA_SYNC_PLAN Stage 1).
+    // same batch (docs/topics/04_quota_and_perf.md).
     function pathBumped(campus, path) {
       let h = headPath(campus);
       let now = getAfter(h).data.get('v', {}).get(path, 0);
@@ -1960,7 +1960,7 @@ service cloud.firestore {
     // https links to known hosts only, the same list as lib/core/resources.
     function linkOk(url) {
       return url is string && url.size() <= 500
-        // Any website (UI_REBUILD_HANDOFF.md §3.10): http(s) and a dotted host.
+        // Any website (docs/topics/05_ui_and_routing.md): http(s) and a dotted host.
         && url.matches('^https?://[^/?#@\\s]+[.][^/?#@\\s]+([/?#].*)?$');
     }
 
@@ -2213,7 +2213,7 @@ service cloud.firestore {
         && request.resource.data.prefs.get('tourSeen', false) is bool;
       // rev moves by exactly one per push, so a plain update is safe without
       // a transaction read: another device's push makes this one fail, and
-      // the app pulls (PERF_TEST_PLAN.md §A.4).
+      // the app pulls (docs/topics/04_quota_and_perf.md).
       allow create, update: if mayUse() && request.auth.uid == uid
         && request.resource.data.rev is int
         && (resource == null || request.resource.data.rev == resource.data.rev + 1)

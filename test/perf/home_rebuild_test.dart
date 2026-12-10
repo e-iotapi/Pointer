@@ -1,4 +1,4 @@
-// UI_OPT O3.1: Home saves a setting only when that setting changes.
+// docs/topics/05_ui_and_routing.md: Home saves a setting only when that setting changes.
 import 'package:cgpa_calculator/features/semester/home_persist.dart';
 import 'package:flutter_test/flutter_test.dart';
 

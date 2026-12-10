@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { assertNoErrors, goto, signIn, visitAndCheck } from './helpers.mjs';
 
 // --A3 (EEE), batch 24, 3rd year, currently in 3-1: EEE F311 and EEE F313
-// (PERF_TEST_PLAN.md T6). Seed data: student_full already has an open
+// (docs/topics/07_testing_and_tooling.md). Seed data: student_full already has an open
 // volunteer offer and a review on EEE F311, and nothing yet on EEE F313.
 test.describe('student_full', () => {
   test.beforeEach(async ({ page }) => {

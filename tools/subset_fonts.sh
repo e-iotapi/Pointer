@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# UI_OPT O7.1: subsets fonts/*.ttf to the characters tools/font_chars.txt
+# docs/topics/05_ui_and_routing.md: subsets fonts/*.ttf to the characters tools/font_chars.txt
 # lists (built from lib/**/*.dart plus the printable ASCII and Latin-1
 # ranges). Keeps every layout feature (kerning, ligatures) — only glyphs
 # drop. Run from the repo root: tools/subset_fonts.sh

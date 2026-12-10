@@ -34,7 +34,7 @@ class LinkExpired extends StoreError {
 String reportId(String uid, String resourceId) =>
     sha256.convert(utf8.encode(uid + resourceId)).toString();
 
-/// Resources and their reports (ARCHITECTURE.md §6, §16.3 fix 3). Students
+/// Resources and their reports (docs/topics/03_roles_and_rules.md). Students
 /// read one department on one campus at a time, cached, re-read only when
 /// `resourceVersions/{campus}` has moved; every write bumps it in the same
 /// batch, with its audit entry.

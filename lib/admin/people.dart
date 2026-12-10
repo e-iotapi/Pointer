@@ -262,7 +262,7 @@ class _AdminPeopleState extends State<AdminPeople> {
           if (shown.isEmpty)
             const Note('Nobody here yet.')
           else
-            // Lazy: a campus roster runs to hundreds (UI_OPT O5.1).
+            // Lazy: a campus roster runs to hundreds (docs/topics/05_ui_and_routing.md).
             SliverRowGroup(
               count: shown.length,
               row: (context, i) {

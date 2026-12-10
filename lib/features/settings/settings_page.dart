@@ -138,7 +138,7 @@ class _SettingsPageState extends State<SettingsPage> {
               installed: kIsWeb && isStandalone(),
               onEmail: () => openUrl('mailto:mishra.siddharth@icloud.com'),
               onGithub: () => openUrl('https://github.com/e-iotapi'),
-              // Your roles (ARCHITECTURE.md §16.4): owners and live grants.
+              // Your roles (docs/topics/03_roles_and_rules.md): owners and live grants.
               workingAs: myRoles.value.owner
                   ? (viewAs.value?.label ?? 'Owner')
                   : roleLabel(workingAs.value),

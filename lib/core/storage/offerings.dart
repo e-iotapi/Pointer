@@ -1,5 +1,5 @@
 /// Published offerings: read live, cached in `offeringsBox`, and applied to
-/// the student's marks (ARCHITECTURE.md §1 "two cadences", §5).
+/// the student's marks (docs/topics/02_data_sync_and_hive.md).
 library;
 
 import 'package:cgpa_calculator/core/grading/official_scheme.dart';

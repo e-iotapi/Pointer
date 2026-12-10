@@ -2,7 +2,7 @@ import 'package:cgpa_calculator/app/theme/palette.dart';
 import 'package:cgpa_calculator/app/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
-/// A long card of rows that builds only the rows on screen (UI_OPT O5.1):
+/// A long card of rows that builds only the rows on screen (docs/topics/05_ui_and_routing.md):
 /// the same rounded `surface` card and inset hairlines as `RowGroup`, as a
 /// sliver. `PageFrame` places it among its children as it is; elsewhere put
 /// it in a `CustomScrollView`. Keep `RowGroup` for groups under about 12

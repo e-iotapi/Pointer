@@ -38,7 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_data.dart';
 import '../helpers/fonts.dart';
 
-/// Screens that still fail, and why (UI.md §15).
+/// Screens that still fail, and why (docs/topics/07_testing_and_tooling.md).
 const known = <String, String>{};
 
 void main() {

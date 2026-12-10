@@ -1,5 +1,5 @@
 /// Who the signed-in person is acting as, this session and on this device
-/// (ARCHITECTURE.md §16.3 fixes 1 and 15). Nothing here grants anything: the
+/// (docs/topics/03_roles_and_rules.md). Nothing here grants anything: the
 /// rules check every write against the person's own grants.
 library;
 

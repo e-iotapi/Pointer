@@ -1,6 +1,6 @@
 import 'package:cgpa_calculator/course.dart';
 
-/// What kind of semester a label is (ARCHITECTURE.md §16.3 fix 10). Summer
+/// What kind of semester a label is (docs/topics/02_data_sync_and_hive.md). Summer
 /// terms and Practice School are left out of "your best three semesters".
 enum SemesterKind { regular, summer, practiceSchool }
 

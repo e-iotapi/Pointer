@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one entry point for the test tiers (docs/DEVELOPMENT.md, "Testing").
+# The one entry point for the test tiers (docs/topics/07_testing_and_tooling.md).
 #   tools/qa/run.sh --tier 0|1|2|3|4[,…]|all [--base origin/master]   (all: ~30 min here)
 #   T0 fast       analyzer vs baseline, Dart unit/widget, Worker vitest, tool unit tests, fixture/allow-list checks, ui_check (local)
 #   T1 rules      firestore.rules suite, files in parallel (one emulator project per file)
@@ -16,13 +16,14 @@ export PATH="$HOME/.local/bin:$HOME/development/flutter/bin:$HOME/.pub-cache/bin
 TIERS="" BASE="origin/master"
 while [ $# -gt 0 ]; do
   case "$1" in
-    --tier) TIERS="$2"; shift 2 ;;
-    --base) BASE="$2"; shift 2 ;;
+    --tier) TIERS="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
+    --base) BASE="${2:-}"; shift $(( $# > 1 ? 2 : 1 )) ;;
     *) sed -n '2,11p' "$0"; exit 2 ;;
   esac
 done
 [ -n "$TIERS" ] || { sed -n '2,11p' "$0"; exit 2; }
 [ "$TIERS" = all ] && TIERS=0,1,2,3,4
+[[ "$TIERS" =~ ^[0-4](,[0-4])*$ ]] || { echo "unknown --tier '$TIERS'" >&2; sed -n '2,11p' "$0"; exit 2; }
 OUT=build/qa/run; rm -rf "$OUT"; mkdir -p "$OUT"
 H="$ROOT/tools/qa/heavy.sh"
 # The backtests queue their own emulator steps through /tmp/pointer-heavy.sh when it
@@ -41,7 +42,7 @@ if has 0; then
   step t0-worker  compute 'cd server && npm test'
   # Renders differ between machines (agent_toolchains/README.md), so CI leaves ui_check out.
   [ -n "${CI:-}" ] || step t0-ui compute 'python3 agent_toolchains/ui_check/ui_check.py run'
-  step t0-tools   compute 'node tools/qa/fixtures.mjs check && node tools/qa/allowlists.mjs && node --test tools/test_env/markers.test.mjs && (cd tools/prod_mirror && { [ -e node_modules ] || ln -s ../test_env/node_modules node_modules; } && npm test)'
+  step t0-tools   compute 'node tools/qa/fixtures.mjs check && node tools/qa/allowlists.mjs && node --test tools/test_env/markers.test.mjs tools/qa/*.test.mjs tools/fresh/*.test.mjs tools/state/*.test.mjs && python3 -m unittest discover -s tools/state -p "*_test.py" && python3 tools/state/config.py check && node tools/fresh/check.mjs && node tools/fresh/gen.mjs --check && node tools/fresh/ratchet.mjs && python3 -m unittest discover -s tools/hooks -p "*_test.py" && python3 agent_toolchains/code/commit_test.py && bash tools/qa/run_usage.test.sh && (cd tools/prod_mirror && { [ -e node_modules ] || ln -s ../test_env/node_modules node_modules; } && npm test)'
 fi
 has 1 && step t1-rules emu 'cd test/rules && npm test'
 if has 2; then

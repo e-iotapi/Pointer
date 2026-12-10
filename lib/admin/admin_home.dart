@@ -419,7 +419,7 @@ String _thousands(int n) =>
     n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// Owners only (§4, "Publishing, analytics"): Controls' structure over the
-/// sampled day docs and exact people counts (PERF_TEST_PLAN.md §D). Rows of
+/// sampled day docs and exact people counts (docs/topics/04_quota_and_perf.md). Rows of
 /// numbers, no charts; about 40 reads an open.
 class SiteAnalytics extends StatefulWidget {
   const SiteAnalytics({super.key, this.now});

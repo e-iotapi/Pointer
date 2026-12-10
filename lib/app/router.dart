@@ -507,7 +507,7 @@ bool _staff() =>
 /// An admin screen behind [caps]: one row, or a list of which any opens it.
 /// An admin-level route: owners, admins and custom holders, gated by [caps]
 /// (a [Capability] or a list). Built-in presidents keep exactly today's
-/// Controls access (CUSTOM_ROLES_DESIGN.md M4): only routes marked
+/// Controls access (docs/topics/03_roles_and_rules.md): only routes marked
 /// [presidents] let them in, still gated by [caps].
 GoRoute _admin(
   String path,

@@ -184,7 +184,7 @@ class _MyHomePageState extends State<MyHomePage> {
     ),
   };
 
-  /// Saves what [c] changed. Build saves nothing (UI_OPT O3.1).
+  /// Saves what [c] changed. Build saves nothing (docs/topics/05_ui_and_routing.md).
   void _persist(HomeChange c) {
     for (final w in writesFor(c)) {
       switch (w) {
@@ -244,7 +244,7 @@ class _MyHomePageState extends State<MyHomePage> {
             // rail they do not, so they are shown the body's width instead.
             // Height is left alone until the MediaQuery × n sizing goes.
             // Size only: a keyboard opening in a sheet re-runs _Resized
-            // below, not this builder (UI_OPT O3.2).
+            // below, not this builder (docs/topics/05_ui_and_routing.md).
             var wid = c.maxWidth;
             final hei = MediaQuery.sizeOf(context).height;
             if (kIsWeb && hei < wid) {
@@ -457,7 +457,7 @@ class _MyHomePageState extends State<MyHomePage> {
         if (mounted) setState(() {});
       },
       onOpenSettings: _openSettings,
-      // UI_OPT O1.7: no Home rebuild here until O3.1 makes that build cheap;
+      // docs/topics/05_ui_and_routing.md: no Home rebuild here until O3.1 makes that build cheap;
       // the theme still flips because MyApp rebuilds this subtree already.
       onToggleTheme: () => switchTheme(!thm.isDark),
       offshoot:

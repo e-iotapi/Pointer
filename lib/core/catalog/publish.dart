@@ -1,4 +1,4 @@
-/// Draft → live (ARCHITECTURE.md §2, §11). Course identity edits wait in
+/// Draft → live (docs/topics/02_data_sync_and_hive.md). Course identity edits wait in
 /// `courses/{id}` until an owner reads the diff — stated in CGPA terms — and
 /// presses Publish, which writes the next `catalog/v{n}` and moves the marker.
 library;

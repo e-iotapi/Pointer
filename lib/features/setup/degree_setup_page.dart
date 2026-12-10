@@ -78,7 +78,7 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     text: _address.year?.toString() ?? '',
   );
 
-  /// Campus and batch are final once read from the address (ARCHITECTURE.md
+  /// Campus and batch are final once read from the address (docs/topics/02_data_sync_and_hive.md
   /// §11); they are asked only when the address has neither, as an owner's
   /// non-BITS account does.
   late final bool _asks = _campus == null || _address.year == null;

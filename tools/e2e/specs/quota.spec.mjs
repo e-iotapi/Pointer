@@ -1,12 +1,12 @@
-// The "busy student day" from PERF_TEST_PLAN.md §0.5, played against
+// The "busy student day" from docs/topics/04_quota_and_perf.md, played against
 // window.pointerPerf's counters (P0). Skipped until P0 exists; the budgets
-// below (≤8 reads, ≤3 writes per user per day) are §0.5's, not guesses.
+// below (pointer.toml [budget] user_daily_reads_target and user_daily_writes_target) are not guesses. Writes nothing tracked.
 //
 // window.pointerPerf resets on every fresh app load (it's in-memory), but a
 // real day is many separate opens — so this snapshots the counters right
 // before each reload discards them and sums those snapshots in the test
 // itself, rather than trusting one final in-app total.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
@@ -68,21 +68,8 @@ async function busyDay(page, accountKey) {
   return totals;
 }
 
-function updateQuotaMd(rowLabel, counters) {
-  const file = path.join(root, 'agent_instructions', 'QUOTA.md');
-  let text;
-  try {
-    text = readFileSync(file, 'utf8');
-  } catch {
-    return; // QUOTA.md not created yet
-  }
-  const marker = `<!-- measured:${rowLabel} -->`;
-  const line = `${marker} reads=${counters.reads} writes=${counters.writes} (${new Date().toISOString()})`;
-  text = text.includes(marker)
-    ? text.replace(new RegExp(`${marker}.*`), line)
-    : `${text.trimEnd()}\n${line}\n`;
-  writeFileSync(file, text);
-}
+// The per-user budget comes from pointer.toml [budget], never a literal here.
+const budget = JSON.parse(execFileSync('python3', ['tools/state/config.py', 'get', 'budget'], { cwd: root, encoding: 'utf8' }));
 
 test.describe('quota', () => {
   // Several full app loads per test; the budgets are asserted inside.
@@ -90,16 +77,14 @@ test.describe('quota', () => {
   test('a busy day as student_full stays within budget', async ({ page }) => {
     const counters = await busyDay(page, 'student_full');
     test.skip(counters == null, 'window.pointerPerf not built yet (P0)');
-    updateQuotaMd('student_full', counters);
-    expect(counters.reads, 'reads/user/day').toBeLessThanOrEqual(8);
-    expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(3);
+    expect(counters.reads, 'reads/user/day').toBeLessThanOrEqual(budget.user_daily_reads_target);
+    expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(budget.user_daily_writes_target);
   });
 
   test('a busy day as president stays within budget', async ({ page }) => {
     const counters = await busyDay(page, 'president');
     test.skip(counters == null, 'window.pointerPerf not built yet (P0)');
-    updateQuotaMd('president', counters);
-    expect(counters.reads, 'reads/user/day').toBeLessThanOrEqual(8);
-    expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(3);
+    expect(counters.reads, 'reads/user/day').toBeLessThanOrEqual(budget.user_daily_reads_target);
+    expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(budget.user_daily_writes_target);
   });
 });

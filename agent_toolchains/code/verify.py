@@ -83,7 +83,7 @@ def gate_analyze():
     line = f'analyze  {"ok" if ok else "FAIL"}  {sum(found.values())} findings, {len(extra)} new'
     detail = extra[:30]
     if gone:
-        detail.append(f'  note: known finding(s) fixed, update KNOWN_ANALYZE: {gone}')
+        detail.append(f'  note: known finding(s) fixed, update ratchet.toml [analyzer].baseline: {gone}')
     return ok, line, detail
 
 

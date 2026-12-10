@@ -1,4 +1,4 @@
-/// Which class average is in play, and why (ARCHITECTURE.md §8). At each
+/// Which class average is in play, and why (docs/topics/02_data_sync_and_hive.md). At each
 /// level separately — the course, each component, each part — a number the
 /// student typed wins, then the published one, then the sum of the parts.
 library;

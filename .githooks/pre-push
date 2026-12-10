@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Runs before every push: config, generated docs, ratchets, doc co-change (warn only) against pointer-dev.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+fail=0
+run() { # <fix hint> <cmd...>
+  hint="$1"; shift
+  if ! "$@"; then echo "pre-push: '$*' failed. $hint" >&2; fail=1; fi
+}
+run "Fix pointer.toml or the workflows it names." python3 tools/state/config.py check
+run "Run: node tools/fresh/gen.mjs, then commit the result." node tools/fresh/gen.mjs --check
+run "A count went up. Fix the cause (tightening ratchet.toml is fine; loosening needs an allow_loosen entry in pointer.toml, owner only)." node tools/fresh/ratchet.mjs
+run "ratchet.toml loosened a value vs pointer-dev; revert it, or the owner adds an allow_loosen entry in pointer.toml." node tools/fresh/ratchet.mjs --base origin/pointer-dev
+run "Update the doc the line names, or add 'Docs-Unaffected: <reason>' to a commit message." node tools/fresh/check.mjs --base origin/pointer-dev --warn-cochange
+[ "$fail" = 0 ] || { echo "pre-push: push refused." >&2; exit 1; }

@@ -1,5 +1,5 @@
 /// Which backend the app talks to: real production, the staging project, or
-/// local emulators (PERF_TEST_PLAN.md Phase T1). Test-only paths gated on
+/// local emulators (docs/topics/01_topology_and_env.md). Test-only paths gated on
 /// [isTestEnv] must be `const`-foldable so dart2js tree-shakes them out of
 /// the production build.
 library;

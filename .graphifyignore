@@ -1,0 +1,7 @@
+landing/__/auth/**
+build/**
+docs/ideas.md
+tools/demo_video/**
+security audit/**
+.claude/**
+node_modules

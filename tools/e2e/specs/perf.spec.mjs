@@ -1,4 +1,4 @@
-// Cold and warm timing budgets under throttling (PERF_TEST_PLAN.md T6).
+// Cold and warm timing budgets under throttling (docs/topics/07_testing_and_tooling.md).
 // window.pointerPerf (P0) counts by store-method name (rule 3 keeps P0 out
 // of lib/features/**, so there is no per-route counter): the read-count
 // check compares window.pointerPerf.summary().reads before and after the

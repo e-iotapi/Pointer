@@ -197,7 +197,7 @@ void main() {
         ),
       );
       await t.enterText(find.byType(TextField), 'long');
-      // Hits follow a pause in typing (UI_OPT O5.2).
+      // Hits follow a pause in typing (docs/topics/05_ui_and_routing.md).
       await t.pump(const Duration(milliseconds: 200));
       await t.tap(find.text(_long).last);
       await t.pump();
@@ -236,7 +236,7 @@ void main() {
       ),
     );
     await t.enterText(find.byType(TextField), 'long');
-    // Hits follow a pause in typing (UI_OPT O5.2).
+    // Hits follow a pause in typing (docs/topics/05_ui_and_routing.md).
     await t.pump(const Duration(milliseconds: 200));
     await t.tap(find.text(_long).last);
     await t.pump();

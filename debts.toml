@@ -1,0 +1,230 @@
+# Known debts: bugs and gaps found in the code, and features in progress. Agents may edit this file (pointer.toml is owner-locked).
+# Shape: [[debts]] with id (unique), what, where, target. Tag a doc line with (debt: ID).
+# features_in_progress (top-level key): one table per feature being built:
+#   [[features_in_progress]]
+#   name = "..."; branch = "..."; status = "..."; owner = "..."
+features_in_progress = []
+#
+# Read by tools/state/config.py (`get debts`), tools/fresh/check.mjs and tools/state/state.mjs.
+
+[[debts]]
+id = "import-cycle"
+what = "lib/ has 9 import cycles; the largest is 11 files (tools/state/inventory.mjs)."
+where = "lib/"
+target = "no cycles"
+[[debts]]
+id = "admin-boundary"
+what = "Deferred admin boundary is broken by eager imports of lib/admin/widgets.dart."
+where = "lib/admin/widgets.dart"
+target = "students never download admin code"
+[[debts]]
+id = "hive-in-ui"
+what = "UI code calls Hive directly."
+where = "lib/features/"
+target = "UI goes through lib/core stores"
+[[debts]]
+id = "script-globals"
+what = "lib/script.dart holds legacy globals."
+where = "lib/script.dart"
+target = "globals moved into stores"
+[[debts]]
+id = "rules-not-in-graph"
+what = "firestore.rules is not covered by graphify."
+where = "graphify-out/"
+target = "rules in the graph"
+[[debts]]
+id = "security-contact"
+what = "No SECURITY.md contact (owner to supply)."
+where = "SECURITY.md"
+target = "contact published"
+
+[[debts]]
+id = "SYNC-01"
+what = "syncMeta['backup'] is written on a server-wins conflict but nothing reads it, and clearLocal wipes it."
+where = "lib/sync.dart:208"
+target = "a restore UI, or the backup dropped"
+[[debts]]
+id = "SYNC-02"
+what = "Sync.stop() cancels the 30 s push debounce without pushing, then sign-out wipes the box: edits from the last 30 s are lost."
+where = "lib/features/settings/settings_page.dart:41"
+target = "flush before sign-out, with a test"
+[[debts]]
+id = "SYNC-04"
+what = "Starred courses, resource bookmarks and calendar overrides are neither synced nor refetchable, and sign-out clears them."
+where = "lib/core/prefs/prefs_store.dart"
+target = "owner decides to sync them or document it"
+[[debts]]
+id = "ROLE-04"
+what = "The analytics rule's keys().hasOnly list omits dubai, so Dubai pings are refused while the app writes them."
+where = "firestore.rules:355"
+target = "rule allows dubai, with a test"
+[[debts]]
+id = "UI-09"
+what = "/maintain sub-routes have no redirect of their own; a deep link is guarded only by the parent's _mayMaintain."
+where = "lib/app/router.dart"
+target = "each sub-route guarded"
+[[debts]]
+id = "REL-03"
+what = "origin/master's release.yml is older than pointer-dev's (no qa job, shorter DEV_ONLY), so dispatching from master uses it."
+where = ".github/workflows/release.yml"
+target = "release is always run from pointer-dev"
+[[debts]]
+id = "REL-11"
+what = "DEV_ONLY keeps CODEOWNERS and deploy-staging files on master, and ships server/wrangler.live.toml without its test entry."
+where = "release.yml:26"
+target = "DEV_ONLY matches what should ship"
+[[debts]]
+id = "REL-16"
+what = "The release replaces the tree wholesale, so a hotfix committed only on the target is silently dropped."
+where = "release.yml:73"
+target = "owner decides how hotfixes flow"
+[[debts]]
+id = "TOOL-12"
+what = "heavy.sh's wait loop has no timeout and is Linux-only (/proc/meminfo, flock)."
+where = "tools/qa/heavy.sh:22"
+target = "timeout added"
+[[debts]]
+id = "TOOL-16"
+what = "The e2e page helper asserts non-empty text, not the URL or a heading, so a redirect passes."
+where = "tools/e2e/specs/helpers.mjs:104"
+target = "helper asserts URL and heading"
+[[debts]]
+id = "SYNC-09"
+what = "Fast-path push treats any permission-denied or not-found as a conflict and does a full pull."
+where = "lib/sync.dart:297"
+target = "a test pins which errors count as a conflict"
+[[debts]]
+id = "SYNC-10"
+what = "pullLive/Sync.init race handling is documented in comments only; no unit test covers pullLive."
+where = "lib/sync.dart:223"
+target = "a unit test covers the race"
+[[debts]]
+id = "ROLE-11"
+what = "Several rules (review votes and reports, resourceReports, resourceFlags, usernames) use bare isBits() instead of mayUse()."
+where = "firestore.rules:1919"
+target = "doc states reality, or rules use mayUse()"
+[[debts]]
+id = "ROLE-19"
+what = "The rules' inline default capabilities are copied by hand; the capabilities test checks only Dart against the JSON."
+where = "test/core/capabilities_test.dart"
+target = "a test parses the rules defaults against contracts/capabilities.json"
+[[debts]]
+id = "ROLE-21"
+what = "Two hand-kept lists of 16 department keys (rules and Dart departments) are equal today with no test comparing them."
+where = "firestore.rules:40"
+target = "a test compares the two lists"
+[[debts]]
+id = "QUOTA-01"
+what = "PrefsStore.pull() reads users/{uid} on every app open, with no age gate, so the per-user read budget is understated."
+where = "lib/core/prefs/prefs_store.dart:91"
+target = "budget doc states it, or the pull is gated"
+[[debts]]
+id = "QUOTA-05"
+what = "The Worker read ceiling counts only alarm reads; anonymous /heads, /timetable and /calendar also read Firestore."
+where = "server/src/index.ts:103"
+target = "budget doc counts them"
+[[debts]]
+id = "QUOTA-10"
+what = "Three different DAU and per-user read targets are written down, including timings.dart."
+where = "lib/core/timings.dart:3"
+target = "one target, stated once"
+[[debts]]
+id = "QUOTA-11"
+what = "Any student can set any marker on their own campus (+2 or large jumps) and every client on that campus re-reads that path."
+where = "firestore.rules:1515"
+target = "owner decides on enforcing +1"
+[[debts]]
+id = "QUOTA-12"
+what = "The measured-quota placeholders hold no data, so the busy-day spec cannot gate."
+where = "tools/e2e/specs/quota.spec.mjs"
+target = "a measured table and a gating spec"
+[[debts]]
+id = "QUOTA-13"
+what = "A stranger forging pokes costs the victim extra role reads on top of the Worker's own bound."
+where = "server/src/hub.ts:129"
+target = "budget doc states the victim cost"
+[[debts]]
+id = "UI-03"
+what = "minor_progress.dart computes grade points itself and forecast.withPlanned derives a tally without calling tally."
+where = "lib/core/grading/minor_progress.dart:190"
+target = "every GPA and credit figure goes through tally"
+[[debts]]
+id = "UI-07"
+what = "Same-named classes exist in two places (SheetButton, CodeBadge); nothing flags it."
+where = "lib/shared/widgets/icon_dialog.dart"
+target = "a check rejects duplicate public widget names"
+[[debts]]
+id = "REL-01"
+what = "release.yml runs check and qa tiers 3 and 4 only; tier 2 runs only on path-filtered pushes or by hand."
+where = "release.yml:34"
+target = "docs say so, or the release runs tier 2"
+[[debts]]
+id = "REL-02"
+what = "Nothing blocks a prod rules deploy; tier 2 defaults to origin/master as base and is not in release.yml."
+where = "release.yml"
+target = "owner decides on a rules-deploy gate"
+[[debts]]
+id = "REL-08"
+what = "deploy.yml rebuilds master and beta from branch heads on any push, so a Pages rollback is overwritten by the next push."
+where = "deploy.yml:22"
+target = "runbook says so"
+[[debts]]
+id = "REL-12"
+what = "CODEOWNERS lines 2, 3, 14 and 15 name paths that do not exist."
+where = "CODEOWNERS:2"
+target = "dead lines removed"
+[[debts]]
+id = "REL-13"
+what = "commit.py pushes straight to the branch, which a ruleset without direct-push bypass would refuse."
+where = "tools/state/github_rules.sh:13"
+target = "owner decides how pushes meet the ruleset"
+[[debts]]
+id = "REL-15"
+what = "Beta and master carry deploy-staging workflows and release.yml, which do nothing there."
+where = "release.yml:26"
+target = "DEV_ONLY drops them, or docs say so"
+[[debts]]
+id = "TOPO-01"
+what = "The test-sign-in leak check greps only for the literal pointer-test-only; a changed default password or a leaked account map would pass."
+where = "check.yml:56"
+target = "a check covers more than the literal"
+[[debts]]
+id = "TOPO-06"
+what = "functions/api/signin-log.js is a public unauthenticated POST that logs request JSON, with no rate limit and no test."
+where = "functions/api/signin-log.js"
+target = "a test and a limit"
+[[debts]]
+id = "TOOL-08"
+what = "Tool unit tests (tools/import, tools/timetable, tools/state, backtest) run in no tier or workflow."
+where = "tools/qa/run.sh"
+target = "T0 runs them"
+[[debts]]
+id = "TOOL-19"
+what = "perf_run.mjs, export_course_reviews.py and edit.py have no caller in the repo."
+where = "tools/e2e/perf_run.mjs"
+target = "owner decides to delete or keep"
+[[debts]]
+id = "TOOL-21"
+what = "T4 builds with --profile, which deploy-staging-profile.yml says hangs in firebase_auth_web."
+where = "tools/qa/t4.sh"
+target = "owner decides the build mode"
+[[debts]]
+id = "SETUP-14"
+what = "Nothing checks that the legacy and CRLF files stay unformatted; inventory.mjs lists 7 of rules.py's 8 legacy paths."
+where = "tools/state/inventory.mjs"
+target = "one legacy list, enforced by a check"
+[[debts]]
+id = "HEALTH-02"
+what = "About 42 files, such as progression_view.dart and evaluative_card.dart, have no direct test import."
+where = "lib/features/stats/widgets/progression_view.dart"
+target = "tests for them"
+[[debts]]
+id = "HEALTH-04"
+what = "Duplicate public names (SheetButton, CodeBadge, SchemeEditorPage, CourseEdit) are flagged by no check."
+where = "lib/"
+target = "a check flags them"
+[[debts]]
+id = "HEALTH-07"
+what = "10 files exceed 900 lines; 5 are admin (maintain, config_pages, widgets, professors, dept_resources)."
+where = "lib/admin/maintain.dart"
+target = "files under 900 lines"

@@ -1,29 +1,26 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The role table rows of ARCHITECTURE.md §4, as [label, owner, admin,
-/// president, cr], skipping the descriptive Who / Account / Scope rows.
+/// The rows of contracts/capabilities.json, as [label, owner, admin,
+/// president, cr].
 List<List<String>> documentTable() {
-  final lines = File('agent_instructions/ARCHITECTURE.md').readAsLinesSync();
-  final start = lines.indexWhere(
-    (l) => l.startsWith('| | Owner | Admin | Department president'),
+  final json = jsonDecode(
+    File('contracts/capabilities.json').readAsStringSync(),
   );
-  expect(start, isNot(-1), reason: 'the §4 role table header moved');
-  final rows = <List<String>>[];
-  for (final l in lines.skip(start + 2)) {
-    if (!l.startsWith('|')) break;
-    final cells = l.split('|').map((c) => c.trim()).toList();
-    final row = cells.sublist(1, cells.length - 1);
-    row[0] = row[0].replaceAll('**', '');
-    if (!{'Who', 'Account', 'Scope'}.contains(row[0])) rows.add(row);
-  }
-  return rows;
+  return [
+    for (final r in json['capabilities'] as List)
+      [
+        for (final k in ['label', 'owner', 'admin', 'president', 'cr'])
+          r[k] as String,
+      ],
+  ];
 }
 
 void main() {
-  test('the Dart table is a literal copy of ARCHITECTURE.md §4', () {
+  test('the Dart table is a literal copy of contracts/capabilities.json', () {
     expect([
       for (final c in Capability.values)
         [c.label, c.owner, c.admin, c.president, c.cr],

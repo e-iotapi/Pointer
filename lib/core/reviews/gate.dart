@@ -1,6 +1,6 @@
 import 'package:cgpa_calculator/core/models/semesters.dart';
 
-/// Where a student stands at the review gate (BUILDOUT_CONTRACTS.md B6).
+/// Where a student stands at the review gate (docs/topics/03_roles_and_rules.md).
 /// The UI shows reviews for [open] and [exempt] as well as [unlocked].
 enum GateState { open, locked, unlocked, exempt }
 

@@ -68,7 +68,7 @@ class _GradeScrubberState extends State<GradeScrubber> {
           (_) => Positioned(
             left: left,
             top: top,
-            // Its own layer: the wheel turns under a finger (UI_OPT O4.3).
+            // Its own layer: the wheel turns under a finger (docs/topics/05_ui_and_routing.md).
             child: RepaintBoundary(
               child: Material(
                 color: p.surface,

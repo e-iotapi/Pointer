@@ -1,6 +1,6 @@
 // The pointer-staging web app, from `firebase apps:sdkconfig WEB
 // 1:8768962364:web:339acd421cd0b1d990a839 --project pointer-staging`
-// (PERF_TEST_PLAN.md T1/T5). Same API as lib/firebase_options.dart.
+// (docs/topics/01_topology_and_env.md). Same API as lib/firebase_options.dart.
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -9,7 +9,7 @@ class StagingFirebaseOptions {
   /// The options for this platform; throws off the web.
   static FirebaseOptions get currentPlatform {
     if (!kIsWeb) {
-      throw UnsupportedError('Staging only targets web (PERF_TEST_PLAN.md T1).');
+      throw UnsupportedError('Staging only targets web (docs/topics/01_topology_and_env.md).');
     }
     return web;
   }

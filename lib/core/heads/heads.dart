@@ -1,7 +1,7 @@
 /// `heads/{campus}`: one small document per campus that says what moved —
 /// the catalogue version, the public contact, and a version per offering —
 /// so an app open reads it (at most every [headMaxAge]) instead of polling
-/// each of those (PERF_TEST_PLAN.md §A.1, §A.2).
+/// each of those (docs/topics/04_quota_and_perf.md).
 ///
 /// Budget: ≤ 1 read per open older than [headMaxAge] per user; writers add
 /// one merge-set to a batch they already commit (no extra read).

@@ -1,0 +1,1 @@
+# One JSON object per line: {"env","what","ref","at"}. Append with tools/state/record-deploy.sh <env> <what> <ref>; STATE.md shows the last line per env.

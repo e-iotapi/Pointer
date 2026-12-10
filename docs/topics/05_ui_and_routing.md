@@ -1,0 +1,115 @@
+---
+covers: [lib/app/**, lib/features/**, lib/admin/**, lib/shared/**, lib/home_page.dart, lib/script.dart, lib/core/grading/**, agent_toolchains/ui_check/**, test/ui/**]
+---
+# UI and routing
+
+## Layers
+
+```
+main.dart -> app (router, theme) -> features/* and admin -> shared/widgets -> core -> Hive + Firestore
+```
+
+That is the intended direction. The real import graph has exceptions:
+
+| Edge | Count | Note |
+|---|---|---|
+| feature -> core | 271 | intended |
+| feature -> shared | 212 | intended |
+| feature -> app | 151 | theme, routes |
+| feature -> admin | 29 | all of them import `lib/admin/widgets.dart` |
+| admin -> feature | 17 | |
+| core -> legacy | 16 | `cgpa.dart`, `forecast.dart`, `requirements.dart`, `minor_progress.dart`, `catalog.dart`, `publish.dart` import `course.dart` or `mastercourselist.dart` |
+| legacy -> feature | 32 | |
+| shared -> app | 51 | widgets read theme tokens |
+| core -> features, admin, app | 0 | holds |
+
+- There are 9 import cycles; the largest has 11 files (contribute and resources pages). The router is in a cycle with `home_page`, `calendar_page`, `settings_page` and the tour (debt: import-cycle).
+- Thirteen files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- `lib/script.dart` (617 lines) is imported by 21 files and holds legacy globals (debt: script-globals).
+- Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).
+- Six `*_web.dart` files look unimported. They are chosen by conditional imports (`if (dart.library.js_interop)`) and are not dead.
+
+### Legacy files
+
+Never run `dart format` on these. It rewrites them wholesale. Edit them by hand. Check any other file with `dart format --output=none` before formatting it.
+
+<!-- gen:legacy -->
+- `lib/main.dart`
+- `lib/home_page.dart`
+- `lib/script.dart`
+- `lib/course.dart`
+- `lib/mastercourselist.dart`
+- `lib/sync.dart`
+- `lib/features/settings/settings_page.dart`
+- `test/settings/settings_test.dart`
+<!-- /gen:legacy -->
+
+`tools/state/inventory.mjs` lists the first seven; `agent_toolchains/code/rules.py` and `pointer.toml` list all eight (debt: SETUP-14).
+
+## Deferred admin code
+
+- `lib/app/router.dart` imports `admin/admin.dart deferred as admin`. Every admin route builds through `DeferredPage`, which calls `admin.loadLibrary()`.
+- Of the 27 files in `lib/admin`, 26 (12,702 lines) are reachable only through `admin.dart`. `lib/admin/widgets.dart` (1,045 lines, the maintainer widget kit) is imported eagerly by 29 feature files, so it ships in the main bundle (debt: admin-boundary).
+- `/admin/terms` is a redirect to `/admin/roles`, not a deferred page.
+- `prefetchPresidentPages()` loads the library and calls `admin.prefetchDeptScreens` for presidents.
+
+## Routes
+
+`lib/app/router.dart`, `lib/app/routes.dart`. The global redirect first runs `leaveRoleOutside(location)`, then `profileGate(location) ?? movedPath(uri)`.
+
+- `profileGate`: while `ownerSetupDue`, every location goes to `/setup/owner`. While `profileDue`, every location except `/welcome` goes to `/welcome`.
+- `movedPath`: `/` goes to the selected tab (`/home`, `/expected`, `/compare` or `/offshoot`). Old paths `/resources`, `/leaderboard`, `/contribute`, `/representatives`, `/reviews` are rewritten under `/more`.
+- `leaveRoleOutside`: outside `/admin`, `/maintain`, `/roles` and `/campus`, it clears `workingAs` and `viewAs`. "Switch role" and "Open as" last only while role pages are open.
+- Route guards are UI only. Firestore rules are the backend.
+
+<!-- gen:routes -->
+| Path | Page | Guard |
+|---|---|---|
+| `/`, `/home`, `/expected`, `/compare`, `/offshoot` | `MyHomePage` (the four tabs are profiles 1-4) | none |
+| `/stats` | `StatsPage` | none |
+| `/calendar` | `CalendarPage` | none |
+| `/settings` | `SettingsPage` | none |
+| `/more` | `MorePage` | none |
+| `/more/resources`, `/more/resources/courses`, `/more/resources/bookmarked`, `/more/resources/:id` | resources pages (`:id` is a degree or a course) | none |
+| `/more/leaderboard` | `LeaderboardPage` | none |
+| `/more/contribute`, `/more/contribute/apply`, `/more/contribute/add`, `/more/contribute/edit/:id` | contribute pages | none |
+| `/more/representatives` | `RepresentativesPage` | none |
+| `/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId` | review pages | `compulsory` needs a campus |
+| `/course/:id` | `MarksPage` | Home if the course id is unknown |
+| `/setup/owner` | `OwnerSetupPage` | reached by `profileGate` |
+| `/welcome` | `RepProfilePage` | Home unless privileged |
+| `/campus` | `CampusPickPage` | owner only |
+| `/roles` | `RoleSwitchPage` | privileged only |
+| `/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `course-tools`, `reviews`, `professors/merge` | deferred admin pages | `_admin(path, page, caps, presidents:)`: staff, and some capability with reach |
+| `/maintain/:campus/:dept` and children `approvals`, `professors`, `professors/add`, `succession`, `succession/confirm`, `reviews`, `resources`, `courses` | `DeptHome` and pages | any of 6 capabilities on the parent; children have no redirect of their own (debt: UI-09) |
+| `/maintain/:campus/course/:courseId` | `CrHome` | any of courseStructures, averages, courseResources |
+<!-- /gen:routes -->
+
+## Widget kit
+
+- Compose new screens from `lib/shared/widgets` (26 files) and `lib/admin/widgets.dart`. Do not add styles.
+- Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge.
+- Not enforced: feature code re-defines kit names. `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`), `CourseEdit` (`core/catalog/publish.dart` and `semester/edit_course_sheet.dart`) (debt: UI-07, HEALTH-04).
+- Staging is the UI spec. Screens or parts that your task does not name must not change.
+- New or changed screens for backend work are drawn first. The plan lists every screen it changes, including screens that only change who can open them.
+
+## One GPA function
+
+- `tally` in `lib/core/grading/cgpa.dart` turns grades into points and credits. `semesterTally` and `cumulativeTally` wrap it; `progression` uses `semesterTally`.
+- Callers: `script.dart` (`sgcalc`, `cgcalc`, `creditTotals`), `requirements.dart`, `stats_controller.dart`, `semester_controller.dart`, `add_course_controller.dart`, `import_plan.dart`. `home_page.dart` calls `sgcalc` and `cgcalc`.
+- Not through `tally`: `core/grading/minor_progress.dart` sums `grade1 * credits` in its own loop (ignores GD and NC rules and the profile), and `forecast.dart` `withPlanned` builds a `GpaTally` from a prior tally plus planned credits (debt: UI-03).
+- Lists and GPA share one `inDiscipline` filter.
+
+## Programmes in the UI
+
+- `programmes` (`lib/core/models/programmes.dart`) drives which discipline codes a campus offers (see `docs/topics/01_topology_and_env.md`).
+- AJ shows only the common-core courses (no branch courses entered yet).
+- `Programme.gap` carries the reason a course list is incomplete.
+
+## ui_check
+
+- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1090 files).
+- Subcommands: `run`, `compare`, `accept`, `sheet`, `show`, `audit`, `atlas`. Exit 0 clean, 1 look at it, 2 tooling broken.
+- Needs Flutter, `pillow` and `numpy`. Tier T0 runs it locally and skips it when `$CI` is set.
+- Widget tests: give them in-memory data (`test/helpers/fake_seed.dart`). See `docs/topics/02_data_sync_and_hive.md` for the Hive limit.
+- Files no test imports directly: 42 of 257, including `progression_view.dart`, `evaluative_card.dart`, `timings_sheet.dart`, `cal_sheet.dart`, `class_sheet.dart` (debt: HEALTH-02). Most are reached through their parent screen's test.

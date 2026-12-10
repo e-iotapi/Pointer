@@ -16,7 +16,7 @@ bool isBitsEmail(String? email) =>
     email != null && _bitsEmail.hasMatch(email.trim());
 
 /// A non-BITS account gets in only as an owner: `owners/{email}` exists and
-/// is active (ARCHITECTURE.md §5). Null when Firestore could not say, so a
+/// is active (docs/topics/03_roles_and_rules.md). Null when Firestore could not say, so a
 /// dropped connection does not sign an owner out.
 Future<bool?> isOwner(User user, {FirebaseFirestore? db}) async {
   final email = user.email?.trim().toLowerCase();
@@ -36,7 +36,7 @@ Future<bool?> isOwner(User user, {FirebaseFirestore? db}) async {
 Future<bool?> mayUseApp(User user, {FirebaseFirestore? db}) async =>
     isStudentAddress(user.email ?? '') ? true : isOwner(user, db: db);
 
-/// What a BITS address says: f20230802@goa.bits-pilani.ac.in is a first
+/// What a BITS address says: f20230802@goa.bits-pilani.ac.in is a first pii-ok
 /// degree, 2023 batch, at Goa.
 enum DegreeLevel { first, higher, phd }
 

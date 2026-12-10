@@ -49,7 +49,7 @@ import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
 
 void main() async {
-  // Real paths (/calculator/stats), not #/stats (ARCHITECTURE.md §7).
+  // Real paths (/calculator/stats), not #/stats (docs/topics/05_ui_and_routing.md).
   usePathUrlStrategy();
   // Pages opened with push show their path too, so they can be bookmarked.
   GoRouter.optionURLReflectsImperativeAPIs = true;
@@ -128,7 +128,7 @@ void main() async {
 /// Pulls the user's data down before basicStartup() reads settings into globals.
 Future<void> startApp(User user) async {
   // Boot from the cached or shipped catalogue; a newer published one is
-  // fetched in the background and used from then on (ARCHITECTURE.md §3).
+  // fetched in the background and used from then on (docs/topics/02_data_sync_and_hive.md).
   // Before Sync: stored courses link to it by id.
   // Budget: timing only (P0); loadCatalog/Sync.init read no Firestore
   // documents worth counting on their own — Sync.pull's users/{uid} get is
@@ -150,7 +150,7 @@ Future<void> startApp(User user) async {
   ));
   await Perf.time('startup.basicStartup', basicStartup);
   unawaited(refreshCurrentOfferings());
-  // Roles (ARCHITECTURE.md §4): the last known set opens at once, the live
+  // Roles (docs/topics/03_roles_and_rules.md): the last known set opens at once, the live
   // one follows.
   await Perf.time(
     'startup.openLocalBoxes',
@@ -177,7 +177,7 @@ Future<void> startApp(User user) async {
       name: user.displayName ?? '',
     );
     final rolesDone = refreshMyRolesIfDue().then((_) => checkProfile());
-    // ARCHITECTURE.md §13: screens load ahead, level by level, after the
+    // docs/topics/05_ui_and_routing.md: screens load ahead, level by level, after the
     // first frame.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(rolesDone.then((_) {}, onError: (Object _) {}).whenComplete(() {
@@ -189,7 +189,7 @@ Future<void> startApp(User user) async {
         }
       })),
     );
-    // The live socket (LOADING_SERVER_PLAN.md D3): moved markers and this
+    // The live socket (docs/topics/04_quota_and_perf.md): moved markers and this
     // account's version, after the first frame. Off without POINTER_LIVE_URL.
     // An owner's address names no campus and their pick counts only once
     // roles load: wait for them, then take any hub — grants and roles frames
@@ -314,7 +314,7 @@ class _SignInAppState extends State<SignInApp>
     );
     // Reduced motion: everything is in place at once.
     if (MediaQuery.disableAnimationsOf(context)) return child;
-    // UI_OPT O4.1: the fade is a FadeTransition (no Opacity layer per frame);
+    // docs/topics/05_ui_and_routing.md: the fade is a FadeTransition (no Opacity layer per frame);
     // only the 18 px lift is a transform.
     return FadeTransition(
       opacity: curve,
@@ -460,7 +460,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // UI_OPT O0.2: once per app run, after the first frame, never from
+    // docs/topics/05_ui_and_routing.md: once per app run, after the first frame, never from
     // startApp.
     if (!_tierMeasured) {
       _tierMeasured = true;

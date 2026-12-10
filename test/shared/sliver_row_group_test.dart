@@ -1,4 +1,4 @@
-// UI_OPT O5.1: long cards of rows build only what is on screen, and look
+// docs/topics/05_ui_and_routing.md: long cards of rows build only what is on screen, and look
 // like RowGroup.
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/app/theme/palette.dart';

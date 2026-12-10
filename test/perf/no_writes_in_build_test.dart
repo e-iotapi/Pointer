@@ -1,4 +1,4 @@
-// UI_OPT O3.1: Home's build writes nothing to storage. Each setter is called
+// docs/topics/05_ui_and_routing.md: Home's build writes nothing to storage. Each setter is called
 // from the handler that changes its value (see home_persist.dart).
 import 'dart:io';
 

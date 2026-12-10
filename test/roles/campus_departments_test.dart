@@ -1,4 +1,4 @@
-// Departments per campus (UI_REBUILD_HANDOFF.md §3.9): from the programme
+// Departments per campus (docs/topics/02_data_sync_and_hive.md): from the programme
 // list, and branches not run on a campus are left out.
 import 'package:cgpa_calculator/admin/dept_list.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';

@@ -1,5 +1,5 @@
 /// The course catalogue, read from a published bundle instead of compiled in
-/// (ARCHITECTURE.md §1–§3). The app boots from the cached bundle in
+/// (docs/topics/02_data_sync_and_hive.md). The app boots from the cached bundle in
 /// `catalogBox`, else the fallback asset, and checks for a newer one in the
 /// background; nothing waits on the network.
 library;

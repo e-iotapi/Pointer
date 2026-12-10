@@ -1,4 +1,4 @@
-// UI_OPT O4.1: no `Opacity` widget over a subtree. Animated fades use
+// docs/topics/05_ui_and_routing.md: no `Opacity` widget over a subtree. Animated fades use
 // FadeTransition; static ones use colour alpha.
 import 'dart:io';
 

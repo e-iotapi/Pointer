@@ -1,0 +1,143 @@
+---
+covers: [tools/**, agent_toolchains/**, .github/workflows/**, demo/**, test/flutter_test_config.dart, test/helpers/**, test/rules/helpers.mjs, test/rules/capability_probes.mjs, server/vitest.config.ts]
+---
+# Testing and tooling
+
+## Tiers
+
+One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Default base is `origin/master`. `all` is 0,1,2,3,4 and takes about 30 minutes.
+
+<!-- gen:tiers -->
+| Tier | Name | Steps |
+|---|---|---|
+| T0 | fast | `flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests |
+| T1 | rules | `cd test/rules && npm test` (files in parallel, one emulator project each) |
+| T2 | compat | `tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures |
+| T3 | live | release build with emulator and local Worker defines, then `tools/e2e/live.sh local`: local Worker (`wrangler dev`), emulators, browsers |
+| T4 | prod-like | `tools/qa/t4.sh`: base build and new build side by side, e2e journeys on fixtures plus synthetic people |
+<!-- /gen:tiers -->
+
+- Steps start at once. `tools/qa/heavy.sh` queues them in two lanes (`emu`, `compute`), one job per lane, and waits for free RAM (`HEAVY_MIN_GB`, default 2) with no timeout. It needs Linux (`/proc/meminfo`, `flock`). `run.sh` symlinks `/tmp/pointer-heavy.sh` to it if absent.
+- T3 and T4 both serve `build/web`, so they run one after the other.
+- Output: a table of STEP, RESULT, RUN_S, QUEUED, LOG; logs in `build/qa/run/<step>.log`. Exit 0 only if every step passed. A tier outside 0-4 (or `"0, 1"` with a space) prints usage and exits 2.
+- The analyzer gate (`tools/check_analyze_baseline.mjs`) fails a log that has no "issues found" line, and any issue count above the baseline in `ratchet.toml` `[analyzer].baseline` (per file and rule, not per line).
+- T4 builds with `--profile`. `deploy-staging-profile.yml` says a `--profile` build hangs in `firebase_auth_web`; whether the emulator build is exempt is not determined (debt: TOOL-21).
+- T4 excludes the perf and quota specs (`--grep-invert "perf|quota"`). They run only through `e2e.yml` or by hand.
+
+### In CI
+
+| Workflow | Runs |
+|---|---|
+| `check.yml` | T0 + T1, gitleaks, `npm audit --audit-level=high` (fails only on the Worker's runtime packages, `--omit=dev`; dev tooling in `server/`, `test/rules` and `tools/test_env` warns), on PRs the docs co-change check, then a prod build and the `pointer-test-only` grep. Flutter 3.47.5, Java 21, `firebase-tools` unpinned, no `setup-node` |
+| `qa.yml` | the tiers you pass (default 2); 90 min timeout; installs Playwright Chromium |
+| `e2e.yml` | manual: seed, `seed.test.mjs`, full Playwright suite on a `--profile` build |
+
+`release.yml` calls `check.yml` and `qa.yml` tiers 3,4 before a beta release (`docs/topics/06_release_and_deploy.md`).
+
+### Never run by any tier or workflow
+
+`tools/import/plan.test.mjs`, `tools/timetable/*.test.mjs` and `commit.emu.test.mjs`, `test/backtest/rules_toolset.test.mjs`, `prod_mirror` `test:emulator` (roundtrip and `synth_rules`), `tools/test_env/seed.test.mjs` (only in manual `e2e.yml`) (debt: TOOL-08).
+
+### Freshness checks (T0, step `t0-tools`)
+
+- `node tools/fresh/check.mjs [--staged] [--base <ref>] [--warn-cochange] [--message-file <f>]`: every repo path named in a tracked `.md` or in a code comment exists (a github.com `blob` URL of this repo resolves to its path); each `docs/topics/*.md` has `covers:` globs that match files; line caps from `pointer.toml` `[docs].caps`; with `--base` (`--warn-cochange` prints co-change problems without failing), judged on the PR's final state per topic: a changed covered file needs that topic changed or a `Docs-Unaffected: <topic file or NN> <reason, 10+ chars>` line in a commit message (one trailer excuses only the topic it names); every `(debt: ID)` is a `[[debts]]` id in `debts.toml` (agents may edit that file; `pointer.toml` is owner-locked).
+- `node tools/fresh/gen.mjs [--check]`: fills the `<!-- gen:NAME -->` blocks from `pointer.toml`, the source files and the inventory. Facts the code cannot show (Hive box sync, route guards, workflow triggers, tier steps) are in `docs/annotations.toml`; a workflow or tier without an annotation fails the run; a new box, route or define without one renders an empty cell (annotations are optional there, a stale annotation still fails).
+- `node tools/state/state.mjs`: writes `./STATE.md` on demand. It is generated and gitignored; `check.yml` publishes it to the run summary on a push to `pointer-dev`.
+- `node tools/fresh/ratchet.mjs [--base <ref>]`: counts against `ratchet.toml` `[ratchet]`. With `--base`, `ratchet.toml` may not loosen any value vs `<ref>` (a count raised, a test count lowered, an analyzer entry added or raised) unless `pointer.toml` `[test_ratchet]` allows it (`allow_removed` ids for test counts, `allow_loosen = { key = amount }`); tightening is always fine. Test counts (`dart_tests`, `dart_groups`, `rules_tests`) must not drop (`[test_ratchet].allow_removed` excuses that many); import edges, cycles, Hive files, `script.dart` importers, skipped tests, `// ignore:` comments and the analyzer baseline total must not rise. When one improves, the tool says to edit the baseline.
+
+## Test locations
+
+| Suite | Where | Run |
+|---|---|---|
+| Dart unit and widget | `test/**` (153 `*_test.dart` files) | `flutter test [file] [--plain-name "..."]` |
+| Firestore rules | `test/rules/*.test.mjs` (22 files), helpers in `helpers.mjs` | `cd test/rules && npm install && npm test`; `npm run test:warm` against a running emulator. `RULES_JOBS` = parallel files, default 4 |
+| Worker | `server/test` (6 vitest files) | `cd server && npm test` |
+| e2e | `tools/e2e/specs` (13 specs, 4 live specs) | `cd tools/e2e && npm test`; `npm run live -- local` |
+| Tool tests | `tools/**/*.test.mjs` | `node --test <file>` |
+| Backtest | `test/backtest`, `tools/backtest` | T2 |
+
+- Tests that need the owner's private data (`test/fixtures/transcript.csv`, `performance_sheet.json`) skip themselves when the files are absent. They are gitignored, so on a clone and in CI `flutter test` skips them.
+- e2e workers: `E2E_WORKERS` (default 2). With more than one, each worker uses emulator project `demo-e2e-<n>`, read by the app from `window.pointerEmulatorProject`.
+- Dart test conventions: widget tests get in-memory data; storage is unit-tested (`docs/topics/02_data_sync_and_hive.md`). `test/flutter_test_config.dart` configures all tests.
+- `visitAndCheck` in `tools/e2e/specs/helpers.mjs` proves a route renders non-empty text, not that it landed on the right URL, so a redirect passes (debt: TOOL-16).
+- Env vars read by tests and tools: `POINTER_SEED`, `SHOTS_DIR`, `BACKTEST_RUN`, `RULES_JOBS`, `E2E_WORKERS`, `E2E_DATA`, `LIVE_FIXTURES`, `STAGING_PASSWORD`, `POINTER_LANE`, `HEAVY_MIN_GB`, `HEAVY_SETTLE`, `T4_USERS`, `BASE`, `UI_CHECK_DIR`, `UI_CHECK_BASE`.
+
+## Emulators and the test environment
+
+- `tools/test_env/up.sh` starts the Auth and Firestore emulators (`firebase emulators:start --only auth,firestore --project demo-pointer`), installs `tools/test_env`, seeds, prints a `?as=<key>` URL for each account, then runs `flutter run -d web-server --web-port 5000` with `POINTER_ENV=emulator`. It stops the emulators when it exits. `HOST` defaults to `localhost`.
+- `tools/test_env/seed.mjs` seeds from `test_env/accounts.json` and `test_env/fixtures`. It refuses the production project.
+- `tools/test_env/staging.sh` deploys rules and indexes, seeds and builds against the staging project; it cannot deploy to production.
+- `demo/build.sh` builds a UI-only demo (`-t demo/main.dart`, fake Firestore) into `build/demo`.
+
+## agent_toolchains
+
+| Tool | Does |
+|---|---|
+| `code/verify.py` | format check (changed `.dart` files; legacy and unformatted-at-HEAD files skipped), analyzer vs the baseline in `ratchet.toml`, `flutter test`, rules tests when rules or `test/rules` changed. Flags: `--fast`, `--affected` (follows import edges; a change to pubspec, `main.dart`, `sync.dart` or `analysis_options.yaml` runs everything), `--ui <card>`, `--selftest`. It does not run Worker tests, tool tests or `ui_check` unless `--ui` |
+| `code/commit.py` | `python3 agent_toolchains/code/commit.py -m "msg" <files>`: stages only the named files, refuses forbidden files, runs verify (`--fast` skips the tests), commits, pushes. PR flow: on `pointer-dev` it switches to a new `agent/<slug>-<date>` branch (a name taken locally or on `origin` gets `-2`, `-3`, ...), pushes it, opens a PR into `pointer-dev` and enables squash auto-merge; never `--admin`, never a push to `pointer-dev`. `--no-push` / `--no-pr` stop earlier. Adds no trailer. Refuses `pointer-beta`, `master` and a detached HEAD |
+| `code/rules.py` | `LEGACY`, `FORBIDDEN`, `ALLOWED`, `PROTECTED`, `KNOWN_ANALYZE`, read from `pointer.toml` (`KNOWN_ANALYZE` from `ratchet.toml`) |
+| `code/edit.py` | dry-run-first exact text replacement; refuses legacy and protected files. No caller (debt: TOOL-19) |
+| `ui_check/` | screen renders vs baseline (`docs/topics/05_ui_and_routing.md`) |
+
+- One analyzer baseline: `ratchet.toml` `[analyzer].baseline` (file, rule, count). CI (`check_analyze_baseline.mjs`) and `verify.py` both read it.
+- Python 3.11 or newer for `tools/state/config.py` and `agent_toolchains/code/rules.py` (`tomllib`).
+
+<!-- gen:forbidden -->
+Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` refuses it, and `.gitignore` covers most of it.
+
+- Forbidden: `test/fixtures/transcript.csv`, `test/fixtures/performance_sheet.json`, `*.pdf`, `sensitive_data_NO_COMMIT/*`, `idthp`, `*.png`, `*.jpg`, `test/ui/zz_*`, `build/*`, `bugs/*`, `bug_*.md`, `tools/perf_out/*`, `tools/course_reviews_out/*`, `tools/who_signed_in*`, `*.jpeg`, `security audit/*`, `*service-account*.json`, `*firebase-adminsdk*.json`
+- Allowed exceptions: `ui_sheet/ui_sheet.png`, `agent_toolchains/ui_check/baseline/*`
+<!-- /gen:forbidden -->
+
+## tools/*
+
+| Path | Purpose | Run by |
+|---|---|---|
+| `tools/qa/` | tier runner `run.sh`, lanes `heavy.sh`, `t4.sh`, `fixtures.mjs` (merge backtest fixtures into `test_env/fixtures/prod_shapes.json`), `allowlists.mjs`, `base_shim.py` | CI, you |
+| `tools/backtest/rules`, `tools/backtest/app` | compatibility backtests vs a base ref | T2 |
+| `tools/e2e/` | Playwright specs, live suite (`live.sh`), `perf_run.mjs` (no caller), `serve.mjs` | `e2e.yml`, T3, T4 |
+| `tools/test_env/` | emulators, seed, staging helper, `gen_accounts.mjs` | `up.sh`, CI |
+| `tools/prod_mirror/` | export prod, anonymise, load into staging, synthetic people (`synth.mjs`), `combine.mjs` | T4, owner |
+| `tools/import/` | course reviews and faculty import, `rebuild` backfill | owner (runbook) |
+| `tools/timetable/` | timetable PDF extractor with a prod guard | owner (runbook) |
+| `tools/state/` | `inventory.mjs` (repo facts as JSON), `config.py` (validates and merges `pointer.toml`, `ratchet.toml`, `docs/annotations.toml`, `debts.toml`), `state.mjs` (writes `STATE.md` on demand), `record-deploy.sh` (appends to `deploys.jsonl`), `github_rules.sh` | you, CODEOWNERS-protected |
+| `tools/fresh/` | `check.mjs` (references, `covers:`, size caps, co-change, debt tags), `gen.mjs` (fills gen blocks), `ratchet.mjs` (test counts must not drop, debt counts must not rise) | T0 |
+| `tools/check_analyze_baseline.mjs` | CI analyzer gate | T0 |
+| `tools/export_catalog.dart` | writes `assets/catalog.json` from a bundle | owner |
+| `tools/subset_fonts.sh` | font subsetting; needs `pyftsubset` (fonttools) | manual |
+| `tools/export_course_reviews.py` | one-off scrape of the old reviews site | nothing |
+
+- `lib/core/env/test_accounts.g.dart` must equal `node tools/test_env/gen_accounts.mjs` output. T0's fixture check covers the fixtures; regenerate the accounts file yourself after you edit `test_env/accounts.json`.
+- Untracked owner tools (not in a clone): the owner's backend tools and prod-export scripts under `tools/`, and `graphify-out`.
+
+## Hooks and Claude guard rails
+
+Set once per clone: `git config core.hooksPath .githooks` (or `node tools/qa/doctor.mjs --fix`); Claude sessions set it automatically (`doctor.mjs --brief` on `SessionStart`). `node tools/qa/doctor.mjs` lists tools, caches and which tiers can run here.
+
+Principle: a blocking gate stops only high-signal failures (secrets and PII, forbidden files, prod deploys and admin overrides, broken tests, loosened baselines, broken references). Doc co-change nags warn locally and block only in CI on PRs.
+
+### Gates: what blocks where
+
+`guard` is `tools/hooks/claude_guard.py` (Claude `PreToolUse`). `CI push` and `CI PR` are `check.yml`; `release` is `release.yml`, which calls `check.yml`.
+
+| Check | guard | pre-commit | pre-push | CI push | CI PR | release |
+|---|---|---|---|---|---|---|
+| Forbidden paths (`[repo].forbidden`) | block (secret paths) | block | - | - | block (`precommit.py --range`) | - |
+| Secrets, BITS student emails in added lines | - | block | - | block (gitleaks) | block (gitleaks, `precommit.py --range`) | block |
+| Legacy-file reformat; `dart format` on a legacy file or a folder containing one | block | block | - | - | - | - |
+| `--no-verify`, `-c core.hooksPath`, `GIT_CONFIG_*`, `git add -A`, `git commit -a` | block | - | - | - | - | - |
+| Push to `master`, `pointer-beta`, `pointer-dev` | block | - | - | - | - | - |
+| Deploys (`firebase`/`wrangler` beyond emulators, `dev`, dry runs), `gh pr merge` without `--auto`, PR approvals, `gh api` writes, `gh auth` | block | - | - | - | - | - |
+| Edits to `.githooks`, `settings.json`, `tools/hooks`, `pointer.toml` | block | - | - | - | - | - |
+| Doc references, `covers:`, caps, debt tags | - | - | block | block | block | block |
+| Release PR into `pointer-beta` / `master` needs 1 approval (the code owner's for locked paths) | - | - | - | - | - | block (ruleset) |
+| Doc co-change (`check.mjs --base`) | - | - | warn | - | block | - |
+| Generated blocks (`gen.mjs --check`), config check | - | - | block | block | block | block |
+| Ratchets, and `ratchet.mjs --base` (no loosening) | - | - | block | block (no `--base`) | block | block |
+| Analyzer baseline, Dart, rules, Worker tests | - | - | - | block | block | block |
+
+- pre-commit (`tools/hooks/precommit.py`) scans only added lines for private keys, `AIza`, `ghp_`, `github_pat_`, `sk-` and student emails (allowed under `test/`, `test_env/`, `tools/test_env/`, `tools/prod_mirror/fixtures/`, `tools/backtest/`, `agent_toolchains/ui_check/baseline/`, `lib/core/env/test_accounts.g.dart`). A `pii-ok` marker exempts an email only on a comment line (`//`, `#`, `*`, `/*`, `<!--`), never a secret. `SECRET_OK` is a list of exact files (the public Firebase web keys, `server/` PEM-header code). A legacy-file change over 40% of its lines is refused. CI runs the same scan over a PR's range with `--range`.
+- pre-push runs `config.py check`, `gen.mjs --check`, `ratchet.mjs`, `ratchet.mjs --base origin/pointer-dev` and `check.mjs --base origin/pointer-dev --warn-cochange`.
+- The guard (exit 2 blocks) splits commands on `&&`, `||`, `;`, `|`, `&` and newlines, sees through `env`/`sudo`/`nice`/`time` wrappers, `bash|sh|zsh -c` (also `-xc`, `-lc`), `eval`, and every `$( )`, backtick, `<( )` and `( )` body. It blocks: pushes to `master`, `pointer-beta` and `pointer-dev` (work lands through `commit.py`'s `agent/` branch and PR); `gh pr merge` without `--auto`, `--admin`, `gh pr review --approve`, `gh api` writes and graphql; `firebase` (also via `npx firebase-tools`) except `emulators:*`, `setup:emulators:*`, `--version`, `help`, `login:list`, `projects:list`; `wrangler` except `dev`, `deploy --dry-run`, `types`, `whoami`, `--version`; `dart format` with no path or on a legacy file or a folder above one (`--output=none` is fine); any touch of `sensitive_data_NO_COMMIT`, the two forbidden fixtures and key files; writes to the guarded files (the token after `>`/`>>`, and `tee`/`mv`/`cp`/`rm`/`sed -i` arguments).
+- Known limits: interpreters (`python -c`, `node -e`), `patch`/`git apply`, variables, aliases, scripts and local branch operations get past the guard. CODEOWNERS, the branch rulesets and CI stop them; the guard is a seatbelt against accidents.
+- `.claude/settings.json` `permissions.deny` is only a short backstop for when the guard cannot run: `--no-verify`, `gh pr merge --admin`, `gh auth`, `gh api` on rulesets or protection, `firebase deploy`, `wrangler deploy` and `secret`, reading `sensitive_data_NO_COMMIT/**` and key files, editing `pointer.toml`, `.githooks/**`, `.claude/settings.json`, `tools/hooks/**`. `ratchet.toml`, `debts.toml` and `docs/annotations.toml` are open to agents.

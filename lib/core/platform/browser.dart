@@ -65,10 +65,10 @@ typedef InstallTarget = ({InstallDevice device, InstallBrowser browser});
 InstallTarget installTarget() =>
     parseInstallTarget(impl.userAgent(), touch: impl.hasTouch());
 
-/// Logical CPU cores, when the browser exposes it (UI_OPT O0.2).
+/// Logical CPU cores, when the browser exposes it (docs/topics/05_ui_and_routing.md).
 int? hardwareConcurrency() => impl.hardwareConcurrency();
 
-/// Approximate device RAM in GB, Chrome only (UI_OPT O0.2).
+/// Approximate device RAM in GB, Chrome only (docs/topics/05_ui_and_routing.md).
 double? deviceMemory() => impl.deviceMemory();
 
 /// Reads [ua]. [touch] tells an iPad, which reports itself as a Mac, from a

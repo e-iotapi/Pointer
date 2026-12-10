@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The original lib/constants.dart, verbatim from before the palette existed.
+// The original constants.dart (deleted from lib), verbatim from before the palette existed.
 import '../fixtures/legacy_constants.dart' as legacy;
 
 void main() {
