@@ -56,7 +56,7 @@ For a student address, `mayUseApp` costs 0 reads. For an owner it costs 1.
 
 | Step | Reads |
 |---|---|
-| `PrefsStore.pull()` after the first frame | 1 on every open, no age gate (debt: QUOTA-01) |
+| `PrefsStore.pull()` after the first frame | 1 a day per device |
 | `Sync.init` pull | 1, at most once per 24 h; a whole-doc read weekly |
 | `headFor` (campus head) | 1 per 6 h (up to 4 a day), via the Worker when it is up |
 | `refreshCurrentOfferings` | 1 per in-progress course per day |

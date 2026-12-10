@@ -16,6 +16,7 @@ import 'package:cgpa_calculator/core/env/test_sign_in.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/storage/course_link.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
+import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/features/marks/official.dart';
 import 'package:cgpa_calculator/core/resources/resource_store.dart';
 import 'package:cgpa_calculator/core/reviews/review_store.dart';
@@ -139,6 +140,7 @@ Future<void> startApp(User user) async {
   final offeringsDone = openOfferings();
   final sharedCacheDone = openSharedCache();
   await catalogDone;
+  await runMigrations(); // M1; Sync.init sees the change and pushes it
   await Perf.time('startup.syncInit', () => Sync.init(user.uid));
   await offeringsDone;
   await sharedCacheDone; // before anything reads a campus head

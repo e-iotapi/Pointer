@@ -119,12 +119,21 @@ void main() {
     r = (await me.mine('CS F111'))!;
     expect(r.hidden, isTrue);
     expect(r.reason, 'Names a person');
+    expect(Review.fromMap('x', 'c', r.toMap()).reason, 'Names a person');
     expect((await course()).count, 0);
     final hidden = await me.moderation('goa', 'CS', hidden: true);
     expect(hidden.single.id, r.id);
 
     await me.unhide(r);
     r = (await me.mine('CS F111'))!;
+    final back =
+        await db
+            .collection('reviews')
+            .doc('CS F111')
+            .collection('campus')
+            .doc('goa')
+            .get();
+    expect(back.data()!['r'][r.id]['grade'], 'ND'); // grade survives an unhide
     expect((await course()).count, 1);
     expect((await db.collection('audit').get()).docs, hasLength(2));
   });

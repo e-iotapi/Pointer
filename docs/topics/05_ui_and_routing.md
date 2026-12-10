@@ -24,6 +24,8 @@ That is the intended direction. The real import graph has exceptions:
 | core -> features, admin, app | 0 | holds |
 
 - There are 9 import cycles; the largest has 11 files (contribute and resources pages). The router is in a cycle with `home_page`, `calendar_page`, `settings_page` and the tour (debt: import-cycle).
+- The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. The error screen for it is not drawn yet.
+- `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
 - Thirteen files outside `lib/core` use Hive directly (debt: hive-in-ui).
 - `lib/script.dart` (617 lines) is imported by 21 files and holds legacy globals (debt: script-globals).
 - Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).

@@ -675,6 +675,8 @@ class ReviewStore {
               'stars': r.stars,
               'recommend': r.recommend,
               if (r.text != null) 'text': r.text,
+              if (r.grade != null) 'grade': r.grade,
+              if (r.marks != null) 'marks': r.marks,
               'term': r.term,
               'professorId': r.professorId,
               'helpful': r.helpful,

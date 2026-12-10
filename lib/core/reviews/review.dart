@@ -110,6 +110,8 @@ class Review {
     if (grade != null) 'grade': grade,
     if (marks != null) 'marks': marks,
     'hidden': hidden,
+    if (reason != null) 'reason': reason,
+    if (hiddenByName != null) 'hiddenBy': {'name': hiddenByName},
     'helpful': helpful,
     'reports': reports,
     'createdAt': createdAt,
