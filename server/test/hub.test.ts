@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CampusHub, diffVersions, markers } from "../src/hub";
 import { readDoc } from "../src/firestore";
+import { student } from "./accounts";
+
+const S1 = student("goa"), S2 = student("goa", 1);
 
 vi.mock("../src/firestore", () => ({ readDoc: vi.fn() }));
 
@@ -12,8 +15,7 @@ class FakeWs {
   }
 }
 
-function makeHub(campus = "goa", hubs: Record<string, any> = {}) {
-  const kv = new Map<string, unknown>();
+function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<string, unknown>()) {
   const users = new Map<string, number>();
   const rolesV = new Map<string, number>();
   const sockets: FakeWs[] = [];
@@ -364,11 +366,11 @@ describe("CampusHub", () => {
     it("pokeUser tells the person's sockets on every campus, nobody else, and carries only a counter", async () => {
       const m = await four();
       const owner = await m.goa.connect("owner");
-      const hyd = await m.hyderabad.connect("u2", "sam@x.test");
-      const phone = await m.hyderabad.connect("u2", "sam@x.test");
-      const other = await m.hyderabad.connect("u3", "kim@x.test");
-      const goa = await m.goa.connect("u4", "sam@x.test");
-      await m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: " Sam@X.test " }));
+      const hyd = await m.hyderabad.connect("u2", S1);
+      const phone = await m.hyderabad.connect("u2", S1);
+      const other = await m.hyderabad.connect("u3", S2);
+      const goa = await m.goa.connect("u4", S1);
+      await m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: ` ${S1.toUpperCase()} ` }));
       for (const w of [hyd, phone, goa]) expect(w.sent.at(-1)).toEqual({ t: "roles", v: 1 });
       expect(other.sent.some((f) => f.t === "roles")).toBe(false);
     });
@@ -376,8 +378,8 @@ describe("CampusHub", () => {
     it("pokeUser: a burst is one, 30 an hour per sender, none dropped for the target's sake; the counter shows at hello", async () => {
       const m = await four();
       const owner = await m.goa.connect("owner");
-      const sam = await m.hyderabad.connect("u2", "sam@x.test");
-      const tell = () => m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: "sam@x.test" }));
+      const sam = await m.hyderabad.connect("u2", S1);
+      const tell = () => m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: S1 }));
       await tell();
       await tell(); // same instant: the sender's gap
       expect(sam.sent.filter((f) => f.t === "roles")).toHaveLength(1);
@@ -392,9 +394,9 @@ describe("CampusHub", () => {
       vi.setSystemTime(1_000_000 + 3_700_000);
       await tell();
       expect(sam.sent.filter((f) => f.t === "roles")).toHaveLength(31);
-      const again = await m.hyderabad.connect("u2", "sam@x.test");
+      const again = await m.hyderabad.connect("u2", S1);
       expect(again.sent[0].roles).toBe(31);
-      const stranger = await m.hyderabad.connect("u9", "kim@x.test");
+      const stranger = await m.hyderabad.connect("u9", S2);
       expect(stranger.sent[0].roles).toBe(0);
     });
 
@@ -407,6 +409,68 @@ describe("CampusHub", () => {
     });
   });
 
+  describe("hardening", () => {
+    const STU = S1;
+    const stubs = () => {
+      const hubs: Record<string, any> = {};
+      for (const c of ["hyderabad", "pilani", "dubai"]) hubs[c] = { notifyUser: async () => {}, arm: async () => {} };
+      return hubs;
+    };
+    const tell = (h: any, ws: any, email: string) => h.hub.webSocketMessage(ws, JSON.stringify({ t: "pokeUser", email }));
+
+    it("pokeUser drops a non-student target: no roles row, no frame", async () => {
+      vi.mocked(readDoc).mockResolvedValue({});
+      const h = makeHub("goa", stubs());
+      const owner = await h.connect("owner");
+      const gmail = await h.connect("u2", "someone@gmail.com");
+      const fac = await h.connect("u3", "prof@goa.bits-pilani.ac.in");
+      await tell(h, owner, "someone@gmail.com");
+      vi.setSystemTime(1_000_000 + 300);
+      await tell(h, owner, "prof@goa.bits-pilani.ac.in");
+      expect(gmail.sent.some((f) => f.t === "roles")).toBe(false);
+      expect(fac.sent.some((f) => f.t === "roles")).toBe(false);
+      expect((await h.connect("u4", "someone@gmail.com")).sent[0].roles).toBe(0);
+    });
+
+    it("a full sender table drops only the expired senders, so a live sender keeps its count", async () => {
+      vi.mocked(readDoc).mockResolvedValue({});
+      const h = makeHub("goa", stubs());
+      const target = await h.connect("t", STU);
+      const roles = () => target.sent.filter((f) => f.t === "roles").length;
+      for (let i = 0; i < 400; i++) await tell(h, await h.connect(`old${i}`), STU); // t0: 400 senders
+      vi.setSystemTime(1_000_000 + 1_800_000);
+      const live = await h.connect("live");
+      for (let i = 0; i < 30; i++) {
+        vi.setSystemTime(1_000_000 + 1_800_000 + i * 300);
+        await tell(h, live, STU);
+      }
+      for (let i = 0; i < 81; i++) await tell(h, await h.connect(`mid${i}`), STU); // 400 + 1 + 81 = 482
+      for (let i = 0; i < 30; i++) await tell(h, await h.connect(`fill${i}`), STU); // table now at 512
+      const before = roles();
+      vi.setSystemTime(1_000_000 + 3_700_000); // the 400 are an hour old, the rest are not
+      await tell(h, await h.connect("fresh"), STU);
+      expect(roles()).toBe(before + 1);
+      vi.setSystemTime(1_000_000 + 3_700_300);
+      await tell(h, live, STU); // live already used its 30: still capped
+      expect(roles()).toBe(before + 1);
+    });
+
+    it("the read gap survives hibernation (a new instance on the same storage)", async () => {
+      vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
+      const kv = new Map<string, unknown>();
+      const a = makeHub("goa", {}, kv);
+      await a.connect("u1");
+      vi.setSystemTime(1_000_000 + 1500);
+      await a.hub.alarm();
+      expect(kv.get("lastReadAt")).toBe(1_000_000 + 1500);
+      vi.setSystemTime(1_000_000 + 1600);
+      const b = makeHub("goa", {}, kv); // same storage, fresh memory
+      const ws = await b.connect("u1");
+      await b.hub.webSocketMessage(ws as any, JSON.stringify({ t: "poke", path: "p" }));
+      expect(b.setAlarm).toHaveBeenCalledWith(1_000_000 + 1500 + 20_000);
+    });
+  });
+
   it("a pokeUser right after a poke is not held back by the poke's fan-out gap", async () => {
     vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
     const hubs: Record<string, any> = {};
@@ -414,9 +478,9 @@ describe("CampusHub", () => {
     hubs.pilani = hubs.dubai = { notifyUser: async () => {}, arm: async () => {} };
     await b.ctx.storage.put("campus", "hyderabad");
     const owner = await a.connect("owner");
-    const sam = await b.connect("u2", "sam@x.test");
+    const sam = await b.connect("u2", S1);
     await a.hub.webSocketMessage(owner as any, JSON.stringify({ t: "poke", path: "grants", campuses: ["hyderabad"] }));
-    await a.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: "sam@x.test" }));
+    await a.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: S1 }));
     expect(b.setAlarm).toHaveBeenCalledTimes(1);
     expect(sam.sent.filter((f) => f.t === "roles")).toHaveLength(1);
   });

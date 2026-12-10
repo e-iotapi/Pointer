@@ -36,6 +36,7 @@ if [ "$MODE" = "local" ]; then
       'TEST_PUBLIC_JWK=' + q(JSON.stringify(publicKey.export({ format: 'jwk' }))),
       'FIREBASE_SA=' + q(JSON.stringify({ client_email: 'live@test', private_key: pem })),
       'EMULATOR_FIRESTORE=127.0.0.1:8085',
+      'OWNER_EMAILS=owner@pointer.test',
     ].join('\n') + '\n');
   "
   export TEST_PRIVATE_JWK="$(node -e "console.log(JSON.stringify(require('./out/live/keys.json').priv))")"

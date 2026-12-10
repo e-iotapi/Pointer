@@ -97,17 +97,18 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 
 - Config: `server/wrangler.toml`. Top level = production. `[env.staging]` = worker `pointer-heads-staging`, `PROJECT_ID=pointer-staging`, own Durable Object binding.
 - Vars: `PROJECT_ID`, `ALLOWED_ORIGINS` (prod: `https://pointer-bits-pilani.pages.dev`; staging: `https://pointer-staging.web.app`). Binding: `HUB`.
+- Secrets (set by the owner before deploying, never in `wrangler.toml`): `FIREBASE_SA`, and `OWNER_EMAILS` (comma-separated owner addresses allowed on `/live` besides students; unset = students only).
 - Routes, GET only (OPTIONS answers 204 with CORS):
 
 | Route | Answers |
 |---|---|
-| `/live/<campus>` | WebSocket (426 without Upgrade) |
+| `/live/<campus>` | WebSocket (426 without Upgrade, 401 bad token, 403 unless a verified student address or in `OWNER_EMAILS`) |
 | `/heads/<campus>` | the `heads/<campus>` doc; 502 if Firestore fails |
 | `/timetable/<campus>.json` | the published timetable |
 | `/calendar/<campus>.ics` | the timetable as a calendar |
 
 - Unknown campus or path: 404. Auth and abuse limits: `docs/topics/03_roles_and_rules.md`. Cost: `docs/topics/04_quota_and_perf.md`.
-- Local Worker for the live suite: `wrangler.live.toml` (`tools/e2e/live.sh`).
+- Local Worker for the live suite: `wrangler.live.toml` (`tools/e2e/live.sh`, which sets `OWNER_EMAILS=owner@pointer.test`, the test owner in `test_env/accounts.json`).
 
 ## Open points
 
