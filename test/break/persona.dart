@@ -1,6 +1,6 @@
 // A persona from personas.json, built into the real app's inputs: Firestore
 // documents for RoleStore.loadMine, and the expected answers worked out from
-// the document's own words (the §4 table via `can`, plus Decision 11), not
+// the document's own words (the capability table via `can`, plus Decision 11), not
 // from MyRoles.
 import 'dart:convert';
 import 'dart:io';
@@ -116,7 +116,7 @@ class Persona {
   }
 
   /// Whether [c] is done at [campus]/[dept]/[course] (null = anywhere) by any
-  /// live role, from the §4 table.
+  /// live role, from the capability table.
   bool may(Capability c, {String? campus, String? dept, String? course}) {
     if (isOwner) return true;
     final target = dept ?? (course == null ? null : deptOf(course));

@@ -119,7 +119,7 @@ void main() {
 
     test('Unicode, emoji, dotted and huge titles survive a round trip', () async {
       await Sync.init('u1');
-      final titles = ['प्रोग्रामिंग 🎓', 'a.b.c@x.y', '\u0000nul', 'x' * 100000, 'Ünï cödé ‮rtl', ''];
+      final titles = ['प्रोग्रामिंग 🎓', 'a.b.c@x.y', '\u0000nul', 'x' * 100000, 'Ünï cödé \u202Ertl', ''];
       for (var i = 0; i < titles.length; i++) {
         await courses().put('t$i', course('ZZ F$i', title: titles[i]));
       }

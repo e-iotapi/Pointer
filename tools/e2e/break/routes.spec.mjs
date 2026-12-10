@@ -1,6 +1,6 @@
 // Break test 5a: every seeded account against the role pages, signed in with ?as=.
 // A route either opens (the URL stays) or redirects Home (the URL changes), exactly as the
-// table in agent_instructions/ARCHITECTURE.md §4 says; none shows an error string.
+// table in contracts/capabilities.json says; none shows an error string.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { assertNoErrors, goto, signInRaw } from '../specs/helpers.mjs';
@@ -48,10 +48,9 @@ for (const a of ACCOUNTS.filter((x) => !SKIP.has(x.key))) {
   test.describe(`routes as ${a.key}`, () => {
     // Accounts without a degree land on setup, not Home: signInRaw, not signIn.
     test.beforeEach(async ({ page }) => { await signInSettled(page, a.key); });
-    for (const route of ROUTES) {
+    // No degree on the account: every student page goes to the one-time degree setup first, so those are not declared.
+    for (const route of ROUTES.filter((r) => !(STUDENT.includes(r) && !a.discipline && !a.dataset))) {
       test(route, async ({ page }) => {
-        // No degree on the account: every student page goes to the one-time degree setup first.
-        test.skip(STUDENT.includes(route) && !a.discipline && !a.dataset, 'lands on degree setup');
         await goto(page, route);
         await page.waitForTimeout(400);
         const stayed = new URL(page.url()).pathname === decodeURI(route) || new URL(page.url()).pathname === route;

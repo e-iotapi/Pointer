@@ -1,6 +1,6 @@
 // Break test 1+2: for every persona, the roles the app derives (RoleStore.loadMine
 // against seeded documents) and every route in lib/app/router.dart open or redirect
-// exactly as the §4 table says. Writes build/break/ui_may.json for the rules test.
+// exactly as the capability table says. Writes build/break/ui_may.json for the rules test.
 //   flutter test test/break/reachability_test.dart
 import 'dart:convert';
 import 'dart:io';
@@ -108,7 +108,7 @@ void main() {
     expect(bad, isEmpty, reason: bad.take(30).join('\n'));
   });
 
-  test('every persona: may/reach agree with the §4 table, and with each other', () async {
+  test('every persona: may/reach agree with the capability table, and with each other', () async {
     final bad = <String>[];
     for (final p in classes) {
       final db = FakeFirebaseFirestore();
@@ -150,7 +150,7 @@ void main() {
     tearDown(() => myRoles.value = MyRoles.none);
 
     for (final p in classes) {
-      testWidgets('${p.label}', (t) async {
+      testWidgets(p.label, (t) async {
         final db = FakeFirebaseFirestore();
         await p.seed(db);
         final m = await t.runAsync(
