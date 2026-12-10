@@ -48,6 +48,19 @@ describe('people', () => {
     await assertFails(getDocs(collection(as(ADMIN), 'people')));
     await assertFails(getDocs(collection(as(PRES), 'people')));
   });
+
+  test('a president reads people of their own campus only', async () => {
+    await assertFails(getDoc(doc(as(PRES), 'people', OTHER)));
+    await assertSucceeds(getDoc(doc(as(PRES), 'people', STUDENT)));
+  });
+
+  test('a faculty address with a staff entry reads no staff entry and no person', async () => {
+    await seed((db) => setDoc(doc(db, 'staff', FACULTY), {
+      email: FACULTY, campus: 'goa', admin: false, presidentOf: ['ELEC'], courses: [], owner: false, expiresAt: days(100),
+    }));
+    await assertFails(getDoc(doc(as(FACULTY), 'staff', STUDENT)));
+    await assertFails(getDoc(doc(as(FACULTY), 'people', STUDENT)));
+  });
 });
 
 describe('grants', () => {
@@ -112,6 +125,28 @@ describe('grants', () => {
     await seed((db) => deleteDoc(doc(db, 'config', 'grantTerms')));
     const admin = { role: 'admin', campus: 'all', scope: 'all', email: STUDENT };
     await assertSucceeds(appoint(as(OWNER), OWNER, admin, { admin: true }));
+  });
+
+  test('a staff entry takes the grant\'s campus and expiry, and keeps the later expiry', async () => {
+    await assertFails(appoint(as(PRES), PRES, cr, { courses: ['EEE F211'], expiresAt: days(36500) }));
+    await assertFails(appoint(as(PRES), PRES, cr, { courses: ['EEE F211'], campus: 'hyderabad' }));
+    await assertSucceeds(appoint(as(PRES), PRES, cr, { courses: ['EEE F211'] }));
+    const first = (await getDoc(doc(as(OWNER), 'staff', STUDENT))).data().expiresAt;
+    // A second grant that ends sooner: the entry keeps its later expiry.
+    const cr2 = { ...cr, scope: 'INSTR F311', expiresAt: days(50) };
+    await assertSucceeds(appoint(as(PRES), PRES, cr2, { courses: ['EEE F211', 'INSTR F311'], expiresAt: first }));
+    // Revoking one of the two leaves the expiry alone.
+    const db = as(PRES);
+    const b = writeBatch(db);
+    const a = doc(collection(db, 'audit'));
+    b.update(doc(db, 'grants', grantId(cr2)), { active: false, auditId: a.id });
+    bump(b, db, 'goa', 'grants');
+    b.update(doc(db, 'staff', STUDENT), { courses: ['EEE F211'], lastGrant: grantId(cr2) });
+    b.set(a, {
+      actor: { email: PRES, name: name(PRES), role: 'x' }, action: 'revoke',
+      path: `grants/${grantId(cr2)}`, campus: 'goa', at: serverTimestamp(),
+    });
+    await assertSucceeds(b.commit());
   });
 
   test('a grant cannot outlast its term', async () => {
@@ -371,13 +406,14 @@ describe('one appointment rule', () => {
       const id = grantId(pres);
       const b = writeBatch(db);
       const a = doc(collection(db, 'audit'));
+      const exp = days(n);
       b.set(doc(db, 'grants', id), {
-        ...pres, name: name(STUDENT), active: true, expiresAt: days(n),
+        ...pres, name: name(STUDENT), active: true, expiresAt: exp,
         grantedBy: { email: ADMIN, name: name(ADMIN) }, grantedAt: serverTimestamp(), auditId: a.id,
       });
       b.set(doc(db, 'staff', STUDENT), {
         email: STUDENT, campus: 'goa', owner: false, admin: false, presidentOf: ['CS'], courses: [],
-        expiresAt: days(n), lastGrant: id,
+        expiresAt: exp, lastGrant: id,
       });
       b.set(a, {
         actor: { email: ADMIN, name: name(ADMIN), role: 'admin' }, action: 'grant',

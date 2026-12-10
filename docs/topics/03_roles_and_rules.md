@@ -13,7 +13,7 @@ covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_ut
 - `mayUse() = isBits() || isOwner()`. This is the gate on almost every collection. A non-BITS Google account gets in only through `owners/{email}`.
 - The client mirrors it: `mayUseApp` in `lib/auth_util.dart` (student regex, else read `owners/{email}`). Anyone else is signed out. The Dart regex equals the rules regex (`lib/core/roles/roles.dart`).
 - `campusOf(email)` is the text between `@` and the first `.`. Campus always comes from the token address.
-- Some rules use `isStudent(me())` without `signedIn()` (directory, volunteers, contributorRequests, review create and update). Whether they also depend on a verified email depends on the enabled sign-in providers, which are not in the repo.
+- Directory, volunteers, contributorRequests and review create and update use `isBits()`, so an unverified token is refused. `isPresident`, `isCr` and the roster readers still use `isStudent(me())` beside a live grant.
 - Some rules use bare `isBits()`, so a non-BITS owner cannot do them: review votes and reports, resourceReports, resourceFlags create, usernames and contributors create, searchHints (debt: ROLE-11).
 
 ## Roles
@@ -28,7 +28,7 @@ Owner, then admin, then department president (+ secretary flag), then CR (course
 - **Handover:** the outgoing president shortens their own grant to 20 days or less and records `handedTo`, next to the successor's new grant.
 - **Custom role:** a role doc `roles/{id}` (name, up to 60 caps, `termDays` 1-1095, campus, dept) plus one grant `grants/custom|{email}` (scope `role`) per person. The target must be a student on their own campus, never the appointer. Its term is the role's `termDays`. **Create no custom roles in production.** The stable app crashes on a `custom|{email}` grant.
 - **Appointing:** the appointer needs the row (`appointAdmins`, `appointPresidents`, `appointCrs`, or `manageRoles` for custom), and the target role's rows must be a subset of the appointer's. Owners skip it. Presidents appoint CRs only inside their dept.
-- **Staff index** `staff/{email}`: written in the same batch as a grant, forced to match the grant named by `lastGrant`. Trusted for reads only; writes check the grant.
+- **Staff index** `staff/{email}`: written in the same batch as a grant, forced to match the grant named by `lastGrant`. Trusted for reads only; writes check the grant. A new entry takes the grant's campus and the campus never moves. The expiry stays as it was or becomes the grant's. Only a signed-in student counts as a president for `isPresidentOn`, and a president reads `people/{email}` of their own campus only.
 - **Audit:** shared writes carry `auditId`; `audited(path)` checks the batch's audit entry names the same path and actor and `at == request.time`. Audit entries are create-only.
 - Departments: `deptOf(course)` returns `GEN` if the prefix is not 2-5 letters; `ELEC` for EEE, ECE, INSTR, ECOM; `ECON` for FIN; otherwise the prefix if it is one of 16 known keys (BIO BIOT CE CHE CHEM CS ECON ELEC ENVS MAC MATH ME MF PHA PHY SNS), else `GEN`. A GEN course that a department claimed (`courseClaims/{campus|course}`) is managed by the claimant. The Dart copy is in `lib/core/roles/roles.dart`. The two lists are kept by hand (debt: ROLE-21).
 
@@ -93,7 +93,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - No client deletes except `directory/{self}`, `courseClaims` (claimant dept), `usernames` (clearing) and custom `roles`.
 - **Reviews:** doc id = sha256(uid + course), so no uid or email is stored. Create needs a student address, the own campus, and counters moved in the same batch. Reviews are never deleted: authors edit, staff hide.
 - **Heads:** `pathBumped` forces each shared write to move its marker by exactly +1 in the same batch. Any `mayUse` user on their own campus (owners and admins on any) may write the `v` map (3000 keys at most, 4 keys changed at most, none removed). The rule checks who may write and how many keys, not the new value. A marker moving makes every client on the campus re-read that path (debt: QUOTA-11).
-- **`stats` counters** are written only in a batch that touches a review of that course, but the rule does not tie the stats doc id, campus or professor to that review.
+- **`stats` counters** are written only in a batch that touches a review of that course, and the stats doc id must be that review's campus, or its campus and professor. While the review is hidden a counter moves only in a moderation batch.
 - **`signInLog`:** anyone, signed out included, may create a doc with exactly the listed small string fields. It has no per-client rate limit; its writes count toward the project's daily write quota.
 - **Resource links:** `linkOk` accepts any http or https URL with a dotted host.
 - Collections matched by exactly one rules-test file: signInLog, analytics, activity, searchHints, users, reports, resourceReports, resourceFlags.

@@ -93,11 +93,13 @@ export function scenarios(h) {
     const mine = gid('dept', 'goa', 'ELEC', e); const next = gid('dept', 'goa', 'ELEC', TARGET);
     // expiresBefore must equal the grant's own expiry, so read it as the app does (RoleStore.grant).
     const before = (await getDoc(doc(db, 'grants', mine))).data()?.expiresAt ?? days(100);
+    // The app writes the grant's own expiry into the staff entry, and keeps the outgoing entry's own expiry.
+    const term = days(300); const kept = (await getDoc(doc(db, 'staff', e))).data()?.expiresAt ?? before;
     b.set(doc(db, 'grants', next), { role: 'dept', campus: 'goa', scope: 'ELEC', programme: 'A3', email: TARGET, name: name(TARGET), active: true,
-      expiresAt: days(300), grantedBy: { email: e, name: name(e) }, grantedAt: serverTimestamp(), auditId: audit(b, db, e, w, `grants/${next}`, 'goa') });
-    b.set(doc(db, 'staff', TARGET), { email: TARGET, name: name(TARGET), campus: 'goa', owner: false, admin: false, presidentOf: ['ELEC'], courses: [], expiresAt: days(300), lastGrant: next });
+      expiresAt: term, grantedBy: { email: e, name: name(e) }, grantedAt: serverTimestamp(), auditId: audit(b, db, e, w, `grants/${next}`, 'goa') });
+    b.set(doc(db, 'staff', TARGET), { email: TARGET, name: name(TARGET), campus: 'goa', owner: false, admin: false, presidentOf: ['ELEC'], courses: [], expiresAt: term, lastGrant: next });
     b.update(doc(db, 'grants', mine), { expiresAt: days(19.9), handedTo: TARGET, expiresBefore: before, auditId: audit(b, db, e, w, `grants/${mine}`, 'goa') });
-    b.set(doc(db, 'staff', e), { email: e, name: name(e), campus: 'goa', owner: false, admin: e === A.ADMINPRES, presidentOf: ['ELEC'], courses: [], expiresAt: before, lastGrant: mine });
+    b.set(doc(db, 'staff', e), { email: e, name: name(e), campus: 'goa', owner: false, admin: e === A.ADMINPRES, presidentOf: ['ELEC'], courses: [], expiresAt: kept, lastGrant: mine });
     bumpOne(b, db, 'goa', 'grants');
     await b.commit();
   }, { actors: ['PRES', 'SEC', 'ADMINPRES', 'STUDENT', 'ADMIN_G', 'OWNER'] });
