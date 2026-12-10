@@ -74,7 +74,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 | Tool | Does |
 |---|---|
 | `code/verify.py` | format check (changed `.dart` files; legacy and unformatted-at-HEAD files skipped), analyzer vs the baseline in `ratchet.toml`, `flutter test`, rules tests when rules or `test/rules` changed. Flags: `--fast`, `--affected` (follows import edges; a change to pubspec, `main.dart`, `sync.dart` or `analysis_options.yaml` runs everything), `--ui <card>`, `--selftest`. It does not run Worker tests, tool tests or `ui_check` unless `--ui` |
-| `code/commit.py` | `python3 agent_toolchains/code/commit.py -m "msg" <files>`: stages only the named files, refuses forbidden files, runs verify (skip with `--no-verify`), commits, pushes to `origin` (skip with `--no-push`). Adds no trailer. Refuses `pointer-beta`, `master` and a detached HEAD; pushes the current branch |
+| `code/commit.py` | `python3 agent_toolchains/code/commit.py -m "msg" <files>`: stages only the named files, refuses forbidden files, runs verify (`--fast` skips the tests), commits, pushes. PR flow: on `pointer-dev` it switches to a new `agent/<slug>-<date>` branch (a name taken locally or on `origin` gets `-2`, `-3`, ...), pushes it, opens a PR into `pointer-dev` and enables squash auto-merge; never `--admin`, never a push to `pointer-dev`. `--no-push` / `--no-pr` stop earlier. Adds no trailer. Refuses `pointer-beta`, `master` and a detached HEAD |
 | `code/rules.py` | `LEGACY`, `FORBIDDEN`, `ALLOWED`, `PROTECTED`, `KNOWN_ANALYZE`, read from `pointer.toml` (`KNOWN_ANALYZE` from `ratchet.toml`) |
 | `code/edit.py` | dry-run-first exact text replacement; refuses legacy and protected files. No caller (debt: TOOL-19) |
 | `ui_check/` | screen renders vs baseline (`docs/topics/05_ui_and_routing.md`) |
@@ -112,7 +112,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 
 ## Hooks and Claude guard rails
 
-Set once per clone: `git config core.hooksPath .githooks` (or `node tools/qa/doctor.mjs --fix`). `node tools/qa/doctor.mjs` lists tools, caches and which tiers can run here.
+Set once per clone: `git config core.hooksPath .githooks` (or `node tools/qa/doctor.mjs --fix`); Claude sessions set it automatically (`doctor.mjs --brief` on `SessionStart`). `node tools/qa/doctor.mjs` lists tools, caches and which tiers can run here.
 
 Principle: a blocking gate stops only high-signal failures (secrets and PII, forbidden files, prod deploys and admin overrides, broken tests, loosened baselines, broken references). Doc co-change nags warn locally and block only in CI on PRs.
 
@@ -122,20 +122,22 @@ Principle: a blocking gate stops only high-signal failures (secrets and PII, for
 
 | Check | guard | pre-commit | pre-push | CI push | CI PR | release |
 |---|---|---|---|---|---|---|
-| Forbidden paths (`[repo].forbidden`) | block (secret paths) | block | - | - | - | - |
-| Secrets, BITS student emails in added lines | - | block | - | block (gitleaks) | block (gitleaks) | block |
-| Legacy-file reformat, `dart format` on legacy | block | block | - | - | - | - |
-| `--no-verify`, `git add -A`, `git commit -a` | block | - | - | - | - | - |
+| Forbidden paths (`[repo].forbidden`) | block (secret paths) | block | - | - | block (`precommit.py --range`) | - |
+| Secrets, BITS student emails in added lines | - | block | - | block (gitleaks) | block (gitleaks, `precommit.py --range`) | block |
+| Legacy-file reformat; `dart format` on a legacy file or a folder containing one | block | block | - | - | - | - |
+| `--no-verify`, `-c core.hooksPath`, `GIT_CONFIG_*`, `git add -A`, `git commit -a` | block | - | - | - | - | - |
 | Push to `master`, `pointer-beta`, `pointer-dev` | block | - | - | - | - | - |
-| Prod deploy, `gh pr merge --admin`, `gh auth`, rulesets | block | - | - | - | - | - |
+| Deploys (`firebase`/`wrangler` beyond emulators, `dev`, dry runs), `gh pr merge` without `--auto`, PR approvals, `gh api` writes, `gh auth` | block | - | - | - | - | - |
 | Edits to `.githooks`, `settings.json`, `tools/hooks`, `pointer.toml` | block | - | - | - | - | - |
 | Doc references, `covers:`, caps, debt tags | - | - | block | block | block | block |
+| Release PR into `pointer-beta` / `master` needs 1 approval (the code owner's for locked paths) | - | - | - | - | - | block (ruleset) |
 | Doc co-change (`check.mjs --base`) | - | - | warn | - | block | - |
 | Generated blocks (`gen.mjs --check`), config check | - | - | block | block | block | block |
 | Ratchets, and `ratchet.mjs --base` (no loosening) | - | - | block | block (no `--base`) | block | block |
 | Analyzer baseline, Dart, rules, Worker tests | - | - | - | block | block | block |
 
-- pre-commit (`tools/hooks/precommit.py`) scans only added lines for private keys, `AIza`, `ghp_`, `github_pat_`, `sk-` and student emails (allowed under `test/`, `test_env/`, `tools/test_env/`, `tools/prod_mirror/fixtures/`, `tools/backtest/`, `agent_toolchains/ui_check/baseline/`, `lib/core/env/test_accounts.g.dart`; a `pii-ok` marker exempts an email on a line, never a secret; `SECRET_OK` covers the public Firebase web keys and `server/` PEM-header code). A legacy-file change over 40% of its lines is refused.
+- pre-commit (`tools/hooks/precommit.py`) scans only added lines for private keys, `AIza`, `ghp_`, `github_pat_`, `sk-` and student emails (allowed under `test/`, `test_env/`, `tools/test_env/`, `tools/prod_mirror/fixtures/`, `tools/backtest/`, `agent_toolchains/ui_check/baseline/`, `lib/core/env/test_accounts.g.dart`). A `pii-ok` marker exempts an email only on a comment line (`//`, `#`, `*`, `/*`, `<!--`), never a secret. `SECRET_OK` is a list of exact files (the public Firebase web keys, `server/` PEM-header code). A legacy-file change over 40% of its lines is refused. CI runs the same scan over a PR's range with `--range`.
 - pre-push runs `config.py check`, `gen.mjs --check`, `ratchet.mjs`, `ratchet.mjs --base origin/pointer-dev` and `check.mjs --base origin/pointer-dev --warn-cochange`.
-- The guard parses Bash commands (any flag order, `&&`, `;`, `|`, `bash -c`, `$(...)`, wrapper flags such as `env -i`, `sudo -u x`) and file paths; exit 2 blocks. It does not follow variables or scripts. Work lands on `pointer-dev` through a PR: `commit.py` pushes an `agent/` branch.
+- The guard (exit 2 blocks) splits commands on `&&`, `||`, `;`, `|`, `&` and newlines, sees through `env`/`sudo`/`nice`/`time` wrappers, `bash|sh|zsh -c` (also `-xc`, `-lc`), `eval`, and every `$( )`, backtick, `<( )` and `( )` body. It blocks: pushes to `master`, `pointer-beta` and `pointer-dev` (work lands through `commit.py`'s `agent/` branch and PR); `gh pr merge` without `--auto`, `--admin`, `gh pr review --approve`, `gh api` writes and graphql; `firebase` (also via `npx firebase-tools`) except `emulators:*`, `setup:emulators:*`, `--version`, `help`, `login:list`, `projects:list`; `wrangler` except `dev`, `deploy --dry-run`, `types`, `whoami`, `--version`; `dart format` with no path or on a legacy file or a folder above one (`--output=none` is fine); any touch of `sensitive_data_NO_COMMIT`, the two forbidden fixtures and key files; writes to the guarded files (the token after `>`/`>>`, and `tee`/`mv`/`cp`/`rm`/`sed -i` arguments).
+- Known limits: interpreters (`python -c`, `node -e`), `patch`/`git apply`, variables, aliases, scripts and local branch operations get past the guard. CODEOWNERS, the branch rulesets and CI stop them; the guard is a seatbelt against accidents.
 - `.claude/settings.json` `permissions.deny` is only a short backstop for when the guard cannot run: `--no-verify`, `gh pr merge --admin`, `gh auth`, `gh api` on rulesets or protection, `firebase deploy`, `wrangler deploy` and `secret`, reading `sensitive_data_NO_COMMIT/**` and key files, editing `pointer.toml`, `.githooks/**`, `.claude/settings.json`, `tools/hooks/**`. `ratchet.toml`, `debts.toml` and `docs/annotations.toml` are open to agents.

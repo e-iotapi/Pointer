@@ -118,6 +118,18 @@ def check_flutter_pins(cfg, root):
     return out
 
 
+def check_node_pins(cfg, root):
+    want = cfg['toolchain']['node']
+    out = []
+    for f in sorted(glob.glob(os.path.join(root, '.github/workflows/*.yml'))):
+        with open(f) as fh:
+            for i, l in enumerate(fh.read().splitlines()):
+                m = re.match(r'\s*node-version:\s*[\'"]?([^\'"\s#]+)', l)
+                if m and m.group(1) != want:
+                    out.append(f'{os.path.relpath(f, root)}:{i + 1}: node-version {m.group(1)} != {want}')
+    return out
+
+
 def check_dev_only(cfg, root):
     got = dev_only(root)
     if got is None:
@@ -168,7 +180,7 @@ def check(root=ROOT):
     out = check_schema(cfg)
     if out:
         return out
-    return check_debts(cfg) + check_flutter_pins(cfg, root) + check_dev_only(cfg, root) + check_codeowners(cfg, root)
+    return check_debts(cfg) + check_flutter_pins(cfg, root) + check_node_pins(cfg, root) + check_dev_only(cfg, root) + check_codeowners(cfg, root)
 
 
 def main(argv):

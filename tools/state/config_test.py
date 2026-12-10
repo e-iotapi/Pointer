@@ -42,6 +42,13 @@ class T(unittest.TestCase):
         self.assertEqual(len(config.check_flutter_pins(*tree('flutter-version: 3.0.0'))), 1)
         self.assertEqual(len(config.check_flutter_pins(*tree('channel: stable'))), 1)
 
+    def test_node_pin(self):
+        cfg, d = tree()
+        cfg['toolchain']['node'] = '22'
+        self.assertEqual(config.check_node_pins(cfg, d), [])
+        put(d + '/.github/workflows/n.yml', '      - uses: actions/setup-node@v4\n        with:\n          node-version: 20\n')
+        self.assertEqual(len(config.check_node_pins(cfg, d)), 1)
+
     def test_dev_only(self):
         self.assertEqual(config.check_dev_only(*tree()), [])
         self.assertEqual(len(config.check_dev_only(*tree(dev_only=('test',)))), 1)

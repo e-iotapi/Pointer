@@ -94,3 +94,7 @@ test('--warn-cochange turns co-change problems into warnings', () => {
   assert.deepEqual(routeCochange(['x'], true), { warnings: ['warning: x'], blocking: [] });
   assert.deepEqual(routeCochange(['x'], false), { warnings: [], blocking: ['x'] });
 });
+
+test('covers: an empty list is rejected', () => {
+  assert.match(coversProblems([{ file: 'docs/topics/a.md', covers: [] }], ['lib/x.dart'])[0], /covers: is empty/);
+});

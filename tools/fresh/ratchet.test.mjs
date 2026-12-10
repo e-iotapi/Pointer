@@ -48,3 +48,11 @@ test('loosened: tightening passes; raising a count, lowering a test count or gro
   assert.deepEqual(loosened(b, c({ cycles: 4 }), { allow_loosen: { cycles: 1 } }), []);
   assert.deepEqual(loosened(b, c({ dart_tests: 9 }), { allow_removed: ['x'] }), []);
 });
+
+test('countFiles ignores block comments and counts any non-false skip value', () => {
+  const sk = 'ski' + 'p';
+  const c = countFiles(new Map([
+    ['test/a_test.dart', `/* test('x', () {}); */\ntest('a', () {}, ${sk}: 'why');\ntest('b', () {}, ${sk}:\n  true);\ntest('c', () {}, ${sk}: false);\ntest('d', () {}, ${sk}: null);`],
+  ]), []);
+  assert.deepEqual([c.dart_tests, c.skipped_tests], [4, 2]);
+});

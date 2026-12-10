@@ -14,8 +14,8 @@ export const DEBT_KEYS = ['feature_to_admin', 'admin_to_feature', 'feature_to_fe
   'script_dart_importers', 'cycles', 'largest_scc', 'skipped_tests', 'ignore_comments', 'analyzer_baseline_total'];  // must not rise
 
 const n = (text, re) => (text.match(re) || []).length;
-const code = (t) => t.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-const SKIP = new RegExp(['skip:\\s*true', '\\.skip\\(', '\\bx(?:it|test)\\('].join('|'), 'g');
+const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, '')).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+const SKIP = new RegExp(['\\bskip\\s*:\\s*(?!false\\b|null\\b|\\s)', '\\.skip\\(', '\\bx(?:it|test)\\('].join('|'), 'g');
 
 // srcs: Map path -> text of tracked files. Returns the counts that do not need the import graph.
 export function countFiles(srcs, baseline) {

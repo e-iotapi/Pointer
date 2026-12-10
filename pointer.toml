@@ -64,8 +64,11 @@ min_beta_days = 3                                 # release.yml gate: pointer-be
 [github]
 owner = "e-iotapi"                                 # git remote get-url origin
 locked_paths = [
+  # The two rules-split globs below (firestore, tools) are reserved for the planned rules split.
+  # lib/** and test/rules/** stay unlocked: the prod gate is the release-PR approval, and the rules test count is ratcheted.
   "firestore.rules", "firestore/rules/**", "tools/rules/**", "firebase.json", "firestore.indexes.json",
-  "server/**", ".github/**", "pointer.toml", "agent_toolchains/code/rules.py",
+  "server/**", ".github/**", "pointer.toml", "agent_toolchains/code/**", "tools/fresh/**", "tools/hooks/**",
+  "contracts/**", "functions/**",
   "tools/check_analyze_baseline.mjs", "tools/state/**", "tools/qa/**", ".githooks/**", ".claude/settings.json",
 ]
 

@@ -5,7 +5,8 @@ name: deploy-staging
 # (workflow_run is not used: GitHub reads it only from the default branch, master.) The data is
 # reseeded only when the seed changed or on a manual run with "reseed" ticked, so a
 # push never wipes what testers set up. Staging only: the production project is never
-# touched. Put [reseed] in a commit message of the push to reseed anyway.
+# touched. Put [reseed] in the message of the pushed head commit to reseed anyway; with squash
+# merges the PR's commit messages land in that message.
 on:
   workflow_call:
   workflow_dispatch:

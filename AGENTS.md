@@ -48,7 +48,7 @@ If your change would break one, stop and ask the owner.
 | Every GPA and credit figure uses `tally` (`lib/core/grading/cgpa.dart`) | not enforced yet (debt: UI-03) |
 | Screens use `lib/shared/widgets` and `lib/admin/widgets.dart`, no new styles | not enforced yet (debt: UI-07, HEALTH-04) |
 | Staging is the UI spec: untouched screens do not change | `agent_toolchains/ui_check` baseline compare, T0 locally |
-| Legacy files are never `dart format`ted | `agent_toolchains/code/verify.py` format gate skips them; pre-commit refuses a >40% rewrite; `claude_guard.py` blocks `dart format` on `lib/`, no path or a legacy file |
+| Legacy files are never `dart format`ted | `agent_toolchains/code/verify.py` format gate skips them; pre-commit refuses a >40% rewrite; `claude_guard.py` blocks `dart format` with no path, on a legacy file or a folder containing one |
 | Shared writes bump their heads marker by exactly +1 in the same batch | `firestore.rules` `pathBumped`; `test/rules/heads.test.mjs` |
 | A change that adds Firestore reads states reads per user per day | not enforced yet (reviewer checks the PR) |
 | A new Hive box is opened at startup, synced if personal, cleared on sign-out | `test/core/cache_boxes_test.dart` for cache boxes only. Personal boxes: not enforced yet |
@@ -56,8 +56,8 @@ If your change would break one, stop and ask the owner.
 | Only `release.yml` moves `pointer-dev` to `pointer-beta` to `master` | `release.yml` gates (check, qa, tree and age checks for master); `tools/hooks/claude_guard.py` blocks agent pushes to them; `tools/state/github_rules.sh` ruleset (dry run; debt: REL-13) |
 | Never commit `bugs/`, `bug_*.md`, `tools/perf_out/`, `tools/course_reviews_out/`, `sensitive_data_NO_COMMIT/`, service-account keys | `.gitignore`; `.githooks/pre-commit` and `commit.py` refuse `pointer.toml` `[repo].forbidden`; gitleaks in `check.yml` |
 | No AI co-author or "Generated with" lines in commits or PRs | not enforced yet (agent rule; `git commit -m` is yours to write) |
-| Docs stay true to code | `.githooks/pre-commit` and `check.yml` run `tools/fresh/check.mjs` (co-change with `covers:`, `Docs-Unaffected:` escape); `.githooks/pre-push` runs `gen.mjs --check` and the ratchet |
-| Environment is healthy before work starts | `node tools/qa/doctor.mjs` (Claude `SessionStart` hook prints it); `--fix` sets `core.hooksPath` |
+| Docs stay true to code | `check.yml` runs `tools/fresh/check.mjs` (co-change with `covers:`, `Docs-Unaffected:` escape); `.githooks/pre-commit` runs only `precommit.py` (secrets, forbidden paths, legacy reformat); `.githooks/pre-push` runs `check.mjs`, `gen.mjs --check` and the ratchet |
+| Environment is healthy before work starts | `node tools/qa/doctor.mjs` (the Claude `SessionStart` hook runs `--brief`, which also sets `core.hooksPath` when unset); `--fix` sets it too |
 | Only student addresses at BITS domains (plus listed owners) get in | `firestore.rules` `mayUse()`; `test/rules/*.test.mjs`; `lib/auth_util.dart` |
 
 ## Context routing

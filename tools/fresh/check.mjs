@@ -9,7 +9,7 @@ import { sh, lines, tracked, read, lineCount, config, matches, coversOf } from '
 
 const URL_RE = /https:\/\/github\.com\/e-iotapi\/Pointer\/(?:blob|tree)\/[^/\s]+\/([^\s)`>\]"']+)/g;
 const EXEMPT = /^(build|graphify-out)\//;
-const CODE = /^(lib|test|server\/src|tools|agent_toolchains|\.github|functions|demo|contracts)\/.*\.(dart|ts|js|mjs|py|sh|ya?ml|toml)$|^(firestore\.rules|pointer\.toml|ratchet\.toml|debts\.toml)$|^\.githooks\/[^.\/]+$/;
+const CODE = /^(lib|test|server\/src|tools|agent_toolchains|\.github|functions|demo|contracts)\/.*\.(dart|ts|js|mjs|py|sh|ya?ml|toml)$|^landing\/.*\.(html|js|css)$|^(firestore\.rules|pointer\.toml|ratchet\.toml|debts\.toml)$|^\.githooks\/[^.\/]+$/;
 
 // Comment text of a code file, as [{line, text}].
 export function commentsOf(file, text) {
@@ -52,6 +52,7 @@ export function coversProblems(topics, trackedFiles) {
   const out = [];
   for (const { file, covers } of topics) {
     if (!covers) { out.push(`${file}:1: no covers: front matter`); continue; }
+    if (!covers.length) { out.push(`${file}:1: covers: is empty`); continue; }
     for (const g of covers) if (!trackedFiles.some((f) => matches([g], f))) out.push(`${file}:1: covers glob matches no tracked file: ${g}`);
   }
   return out;

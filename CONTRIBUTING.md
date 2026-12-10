@@ -15,7 +15,7 @@ You need Linux. The helper scripts use `/proc/meminfo`, `flock`, GNU `sed` and b
 | firebase-tools | 15 | emulators, deploys |
 <!-- /gen:toolchain -->
 
-- CI pins Flutter 3.47.5 everywhere except `deploy.yml`. A newer stable deprecates `package:flutter/material.dart`.
+- CI pins Flutter 3.47.5 in every workflow, `deploy.yml` included. A newer stable deprecates `package:flutter/material.dart`.
 - Python 3.11 or newer for `agent_toolchains` and `tools/state/config.py`. `ui_check` also needs `pillow` and `numpy`.
 - Playwright Chromium for e2e: `npx playwright install --with-deps chromium`.
 - `pyftsubset` (fonttools) only for `tools/subset_fonts.sh`.

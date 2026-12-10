@@ -24,9 +24,10 @@ STUDENT_EMAIL = re.compile(r'\b[fhp]\d{4,}@[\w.-]*bits-pilani\.ac\.in', re.I)
 PII_OK = ('test/', 'test_env/', 'tools/test_env/', 'tools/prod_mirror/fixtures/', 'tools/backtest/', 'agent_toolchains/ui_check/baseline/',
           'lib/core/env/test_accounts.g.dart')
 # Public client keys (Firebase web config) and code that only names a private-key header.
-SECRET_OK = ('lib/firebase_options', 'web/index.html', 'server/src/google.ts', 'server/test/google.test.ts',
-             'tools/e2e/specs/helpers.mjs')
-LINE_OK = 'pii-ok'  # per-line marker for deliberate addresses (owner allowlist, doc examples)
+SECRET_OK = ('lib/firebase_options.dart', 'lib/firebase_options_staging.dart', 'web/index.html', 'server/src/google.ts',
+             'server/test/google.test.ts', 'tools/e2e/specs/helpers.mjs')  # exact files, no prefixes
+LINE_OK = 'pii-ok'  # per-line marker for deliberate addresses (owner allowlist, doc examples); honoured on comment lines only
+COMMENT = ('//', '#', '*', '/*', '<!--')
 HINT = 'Fix: remove it from the commit (git restore --staged <file>) and keep it out of the repo.'
 
 
@@ -52,12 +53,13 @@ def added_lines(diff):
 
 
 def scan_diff(diff):
+    """Findings for the added lines of a diff."""
     out = []
     for path, n, text in added_lines(diff):
         for rx, what in SECRETS:
-            if rx.search(text) and not path.startswith(SECRET_OK):
+            if rx.search(text) and path not in SECRET_OK:
                 out.append(f'{path}:{n}: {what} in the staged diff')
-        if STUDENT_EMAIL.search(text) and LINE_OK not in text and not path.startswith(PII_OK):
+        if STUDENT_EMAIL.search(text) and not (LINE_OK in text and text.strip().startswith(COMMENT)) and not path.startswith(PII_OK):
             out.append(f'{path}:{n}: BITS student email outside test fixtures')
     return out
 
@@ -80,9 +82,22 @@ def git(*a):
     return subprocess.run(['git', *a], cwd=ROOT, capture_output=True, text=True).stdout
 
 
-def main():
+def range_problems(rng, repo):
+    """CI mode: forbidden paths and added-line findings for `git diff <rng>` (e.g. origin/pointer-dev...HEAD)."""
+    files = [f for f in git('diff', '--name-only', '--diff-filter=ACMR', rng).splitlines() if f]
+    return forbidden_files(files, repo['forbidden'], repo['allowed']) + scan_diff(git('diff', '-U0', '--no-color', rng))
+
+
+def main(argv=()):
     import config
     repo = config.load(ROOT)['repo']
+    if len(argv) == 2 and argv[0] == '--range':
+        problems = range_problems(argv[1], repo)
+        if problems:
+            print('\n'.join(problems))
+            print(HINT)
+            return 1
+        return 0
     files = [f for f in git('diff', '--cached', '--name-only', '--diff-filter=ACMR').splitlines() if f]
     if not files:
         return 0
@@ -99,4 +114,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -10,7 +10,8 @@ REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 # bypass_mode pull_request: an admin may merge a blocked PR, but never push straight to these branches.
 BYPASS='[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}]'
 
-# pointer-dev: PR required (0 approvals, but code owners must review, so locked paths need the owner),
+# pointer-dev: PR required (0 approvals: the push-time check on the merged commit gates staging, and strict
+# status checks would strand auto-merge PRs, so strict stays off; but code owners must review, so locked paths need the owner),
 # required check `check` (job in check.yml, runs on pull_request into pointer-dev), no force-push/deletion.
 DEV=$(cat <<JSON
 {"name":"pointer-dev","target":"branch","enforcement":"active",
@@ -23,7 +24,7 @@ DEV=$(cat <<JSON
 JSON
 )
 
-# pointer-beta and master: PR + code owner review, no force-push/deletion. NO required status checks:
+# pointer-beta and master: PR + 1 approval + code owner review, no force-push/deletion. NO required status checks:
 # release PRs come from release.yml, which runs its checks before opening the PR; a required check
 # that never runs on those PRs would block them forever.
 REL=$(cat <<JSON
@@ -31,7 +32,7 @@ REL=$(cat <<JSON
  "conditions":{"ref_name":{"include":["refs/heads/pointer-beta","refs/heads/master"],"exclude":[]}},
  "bypass_actors":$BYPASS,
  "rules":[
-  {"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":true,"require_last_push_approval":false,"required_review_thread_resolution":false}},
+  {"type":"pull_request","parameters":{"required_approving_review_count":1,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":true,"require_last_push_approval":false,"required_review_thread_resolution":false}},
   {"type":"non_fast_forward"},{"type":"deletion"}]}
 JSON
 )

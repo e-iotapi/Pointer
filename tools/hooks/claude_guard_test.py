@@ -23,14 +23,35 @@ BLOCK = [
     'git commit -a -m x', 'git commit --all -m x', 'git commit -am "x"', 'git commit -m x -a', 'git commit .', 'git commit -m x .',
     'dart format lib', 'dart format lib/ test/a.dart', 'dart format lib/home_page.dart', 'dart format ./lib/sync.dart',
     'git push origin pointer-dev', 'git push', 'git push origin HEAD', 'git push origin HEAD:pointer-dev', 'git push -u origin pointer-dev',
+    'gh pr merge 5 --squash', 'gh pr merge 5', 'gh pr merge 5 --auto --admin', 'gh pr review 5 --approve', 'gh pr review 5 -a -b ok',
+    'gh api repos/o/r/issues -X POST', 'gh api repos/o/r/issues --method POST', 'gh api repos/o/r/x -f a=b', 'gh api repos/o/r/x -F a=b',
+    'gh api repos/o/r/x --field a=b', 'gh api x --raw-field a=b', 'gh api x --input f.json', 'gh api graphql -f query=x', 'gh api /graphql',
+    'git -c core.hooksPath=/dev/null commit -m x', 'git -c Core.HooksPath=/x push origin agent/x', 'GIT_CONFIG_COUNT=1 git commit -m x',
+    'env GIT_CONFIG_PARAMETERS="x" git status', 'export GIT_CONFIG_COUNT=1',
+    'dart format lib/features', 'dart format lib/features/', 'dart format test/settings', 'dart format lib/features/settings',
+    'bash -xc "git push --no-verify"', 'sh -lc "git add -A"', 'zsh -ec "git push origin master"',
+    'echo $(echo $(git add -A))', 'echo $(git commit -m "$(git add -A)")', 'echo `git add -A`', 'cat <(git add -A)', '(cd x && git add -A)',
+    'ls $(echo ")" ; git add -A)', 'echo "$(git add -A)"',
+    'npx firebase-tools deploy', 'npx firebase-tools@15 deploy --project staging', 'pnpm dlx firebase-tools deploy', 'yarn dlx firebase-tools login',
+    'firebase deploy --only hosting:staging --project staging', 'firebase functions:log', 'firebase login', 'firebase use prod',
+    'wrangler secret put X', 'wrangler deploy --env staging', 'npx wrangler tail', 'wrangler kv key put a b', 'wrangler delete',
+    'cat sensitive_data_NO_COMMIT', 'ls sensitive_data_NO_COMMIT/', 'ls ../x/sensitive_data_NO_COMMIT', 'cat test/fixtures/transcript.csv',
+    'head test/fixtures/performance_sheet.json', 'cat /abs/p/test/fixtures/transcript.csv',
+    'echo x > pointer.toml', 'echo x >.githooks/pre-commit', 'echo x | tee pointer.toml', 'echo x >> tools/hooks/claude_guard.py',
     'echo x >> pointer.toml', 'sed -i s/a/b/ .githooks/pre-commit', 'rm tools/hooks/claude_guard.py',
 ]
 ALLOW = [
     'git status', 'git commit -m "no verify here: n"', 'git commit -m "fix on x"',
     'git push -u origin agent/x-20261210', 'git add lib/a.dart test/a_test.dart', 'git diff --cached',
-    'gh pr create --base pointer-dev --title x', 'gh pr merge 5 --squash', 'gh api repos/o/r/pulls', 'gh api repos/o/r/rulesets',
-    'firebase deploy --only hosting:staging --project staging', 'firebase emulators:start --only auth,firestore',
-    'wrangler dev', 'cd server && npx wrangler dev', 'dart format lib2.dart', 'dart format test/new_test.dart',
+    'gh pr create --base pointer-dev --title x', 'gh pr merge 5 --auto --squash', 'gh pr merge --auto --squash agent/x', 'gh api repos/o/r/pulls',
+    'gh api repos/o/r/rulesets', 'gh api -X GET repos/o/r/pulls', 'gh api repos/o/r/pulls --jq .[].number', 'gh pr review 5 --comment -b hi',
+    'gh pr review 5 -c -b hi', 'git -c user.name=x status', 'GIT_AUTHOR_NAME=x git status',
+    'firebase emulators:start --only auth,firestore', 'firebase emulators:exec "x"', 'firebase setup:emulators:firestore', 'firebase --version',
+    'firebase -V', 'firebase help', 'firebase login:list', 'firebase projects:list', 'npx firebase-tools@15 emulators:start', 'pnpm dlx firebase-tools --version',
+    'wrangler dev', 'cd server && npx wrangler dev', 'wrangler deploy --dry-run', 'wrangler types', 'wrangler --version', 'wrangler whoami',
+    'dart format --output=none lib/', 'dart format --output=none lib/main.dart', 'dart format -o none .', 'dart format lib/features/new',
+    'bash -xc "git status"', 'bash -lc "ls"', 'echo $(git status)', 'cat <(git diff)', '(cd x && git status)', 'echo "a (b) c"', 'echo \'$(git add -A)\'',
+    'echo pointer.toml > /dev/null', 'cat pointer.toml > /tmp/x', 'echo x | tee /tmp/y', 'cat test/fixtures/other.csv', 'ls sensitive_data', 'dart format lib2.dart', 'dart format test/new_test.dart',
     'dart format lib/features/new/new_screen.dart', 'dart format lib/core/new_thing.dart test/new_test.dart',
     'env -i git status', 'sudo -u bob ls', 'nice -n 5 flutter test', 'time -p git commit -m x', 'git commit -m .', 'git commit -m "msg" lib/a.dart',
     'echo x >> ratchet.toml', 'sed -i s/a/b/ debts.toml', 'echo x >> docs/annotations.toml',
@@ -71,6 +92,11 @@ class Guard(unittest.TestCase):
         r = run('git add -A')
         self.assertEqual((r.returncode, 'Blocked' in r.stderr), (2, True))
         self.assertEqual(run('git status').returncode, 0)
+
+    def test_sensitive_tools(self):
+        for tool, path in [('Read', 'sensitive_data_NO_COMMIT'), ('Read', '/x/sensitive_data_NO_COMMIT/'), ('Read', 'test/fixtures/transcript.csv'),
+                           ('Edit', 'test/fixtures/performance_sheet.json')]:
+            self.assertIsNotNone(g.check(tool, {'file_path': path}), (tool, path))
 
 
 if __name__ == '__main__':

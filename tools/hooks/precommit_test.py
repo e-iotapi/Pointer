@@ -39,6 +39,35 @@ class Hook(unittest.TestCase):
         for ok in ['agent_toolchains/ui_check/baseline/a.json', 'lib/core/env/test_accounts.g.dart', 'tools/prod_mirror/fixtures/a.json']:
             self.assertEqual(p.scan_diff(diff(ok, STUDENT)), [], ok)
 
+    def test_pii_ok_comment_only_and_exact_secret_files(self):
+        self.assertEqual(p.scan_diff(diff('a.py', '# ' + STUDENT + ' pii-ok')), [])
+        self.assertEqual(p.scan_diff(diff('a.md', '<!-- ' + STUDENT + ' pii-ok -->')), [])
+        self.assertEqual(len(p.scan_diff(diff('a.py', 'x = "' + STUDENT + '"  # pii-ok'))), 1)  # code line: marker ignored
+        self.assertEqual(len(p.scan_diff(diff('lib/firebase_options_evil.dart', K))), 1)
+        self.assertEqual(p.scan_diff(diff('lib/firebase_options.dart', K)), [])
+
+    def test_range_mode(self):
+        import subprocess, tempfile
+        d = tempfile.mkdtemp()
+        g = lambda *a: subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', *a], check=True, capture_output=True, text=True)
+        g('init', '-q', '-b', 'main')
+        with open(os.path.join(d, 'a.txt'), 'w') as f:
+            f.write('x\n')
+        g('add', '.'); g('commit', '-qm', 'a')
+        os.makedirs(os.path.join(d, 'bugs'))
+        with open(os.path.join(d, 'bugs', 'b.md'), 'w') as f:
+            f.write(K + '\n')
+        g('add', '.'); g('commit', '-qm', 'b')
+        old = p.ROOT
+        p.ROOT = d
+        try:
+            out = p.range_problems('HEAD~1...HEAD', {'forbidden': ['bugs/*'], 'allowed': []})
+            clean = p.range_problems('HEAD...HEAD', {'forbidden': ['bugs/*'], 'allowed': []})
+        finally:
+            p.ROOT = old
+        self.assertEqual(len(out), 2, out)  # forbidden path + key
+        self.assertEqual(clean, [])
+
     def test_every_tracked_line_is_clean(self):
         files = p.git('ls-files').splitlines()
         hits = []

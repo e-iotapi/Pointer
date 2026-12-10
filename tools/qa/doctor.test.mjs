@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVersion, parseToolchain, runChecks, capabilities, brief, table } from './doctor.mjs';
+import { ensureHooks, parseVersion, parseToolchain, runChecks, capabilities, brief, table } from './doctor.mjs';
 
 const outs = {
   flutter: 'Flutter 3.47.5 • channel stable • https://github.com/flutter/flutter.git',
@@ -54,4 +54,13 @@ test('missing origin/master blocks T2 and T4 only', () => {
   e.run = (c, a) => (c === 'git' && a[0] === 'rev-parse' ? null : run(c, a));
   const caps = Object.fromEntries(capabilities(runChecks(e, want)).map((c) => [c.tier, c.ok]));
   assert.deepEqual([caps.T2, caps.T3, caps.T4], [false, true, false]);
+});
+
+test('ensureHooks sets core.hooksPath only when unset', () => {
+  let n = 0;
+  assert.match(ensureHooks({ run: () => '\n' }, () => n++), /set it to \.githooks/);
+  assert.equal(n, 1);
+  assert.equal(ensureHooks({ run: () => null }, () => n++) !== null, true);
+  assert.equal(ensureHooks({ run: () => '.githooks\n' }, () => n++), null);
+  assert.equal(n, 2);
 });

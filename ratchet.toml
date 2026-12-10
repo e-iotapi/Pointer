@@ -15,7 +15,7 @@ non_core_hive_files = 13
 script_dart_importers = 21
 cycles = 9
 largest_scc = 11
-skipped_tests = 9
+skipped_tests = 30
 ignore_comments = 2
 analyzer_baseline_total = 5
 

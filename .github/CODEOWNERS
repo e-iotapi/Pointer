@@ -6,7 +6,11 @@
 /server/ @e-iotapi
 /.github/ @e-iotapi
 /pointer.toml @e-iotapi
-/agent_toolchains/code/rules.py @e-iotapi
+/agent_toolchains/code/ @e-iotapi
+/tools/fresh/ @e-iotapi
+/tools/hooks/ @e-iotapi
+/contracts/ @e-iotapi
+/functions/ @e-iotapi
 /tools/check_analyze_baseline.mjs @e-iotapi
 /tools/state/ @e-iotapi
 /tools/qa/ @e-iotapi

@@ -1,7 +1,7 @@
 // Environment doctor: `node tools/qa/doctor.mjs [--fix] [--brief]`.
 // Checks the toolchain against pointer.toml [toolchain], the emulator JARs, Playwright
 // Chromium, origin/master and core.hooksPath, then says which tiers can run here.
-// --fix sets `git config core.hooksPath .githooks` and nothing else.
+// --fix sets `git config core.hooksPath .githooks` and nothing else; --brief (SessionStart) does the same when it is unset.
 // ~/.config unwritable: prints `export XDG_CONFIG_HOME=/tmp` (never sets it).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, accessSync, constants } from 'node:fs';
@@ -74,6 +74,13 @@ export function capabilities(rows) {
   });
 }
 
+// SessionStart: when core.hooksPath is unset, set it so agent sessions always have the hooks. Returns the line to print, or null.
+export function ensureHooks(env, set) {
+  if ((env.run('git', ['config', 'core.hooksPath']) ?? '').trim()) return null;
+  set();
+  return 'doctor: core.hooksPath was unset; set it to .githooks.';
+}
+
 export function brief(rows, caps) {
   const bad = rows.filter((r) => !r.ok && r.name !== '~/.config');
   const cant = caps.filter((c) => !c.ok).map((c) => c.tier);
@@ -119,6 +126,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (args.includes('--fix')) {
     execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: ROOT });
     console.log('--fix: set git config core.hooksPath to .githooks (the only thing --fix changes).');
+  }
+  if (args.includes('--brief')) {
+    const msg = ensureHooks(env, () => execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: ROOT }));
+    if (msg) console.log(msg);
   }
   const rows = runChecks(env, want);
   const caps = capabilities(rows);

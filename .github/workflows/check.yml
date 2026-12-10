@@ -34,7 +34,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm install -g firebase-tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g firebase-tools@15
 
       - run: flutter pub get
       - run: npm ci
@@ -81,6 +84,13 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node tools/fresh/check.mjs --base "origin/$BASE_REF"
+
+      # Forbidden paths and secrets in what the PR adds (the local pre-commit hook can be skipped).
+      - name: Precommit scan (PR range)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 tools/hooks/precommit.py --range "origin/$BASE_REF...HEAD"
 
       # ratchet.toml may only tighten against the base branch (pointer.toml allowances aside).
       - name: Ratchet vs base (PR)
