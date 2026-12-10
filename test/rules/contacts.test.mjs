@@ -37,19 +37,21 @@ function audit(b, db, path) {
 }
 
 /// The handover batch the app writes; [ends] is the outgoing expiry.
-function handOver(ends, { to = STUDENT, extend, secretary } = {}) {
+async function handOver(ends, { to = STUDENT, extend, secretary } = {}) {
   const db = as(PRES);
   const b = writeBatch(db);
+  const term = days(300); // a staff entry carries its grant's expiry
+  const kept = (await getDoc(doc(db, 'staff', PRES))).data().expiresAt; // the outgoing entry keeps its own
   const next = `dept|goa|ELEC|${to}`;
   b.set(doc(db, 'grants', next), {
     role: 'dept', campus: 'goa', scope: 'ELEC', programme: 'A3', email: to,
-    name: name(to), active: true, expiresAt: days(300),
+    name: name(to), active: true, expiresAt: term,
     grantedBy: { email: PRES, name: name(PRES) }, grantedAt: serverTimestamp(),
     auditId: audit(b, db, `grants/${next}`),
   });
   b.set(doc(db, 'staff', to), {
     email: to, name: name(to), campus: 'goa', owner: false, admin: false,
-    presidentOf: ['ELEC'], courses: [], expiresAt: days(300), lastGrant: next,
+    presidentOf: ['ELEC'], courses: [], expiresAt: term, lastGrant: next,
   });
   b.update(doc(db, 'grants', mine), {
     expiresAt: ends, handedTo: to, expiresBefore: extend ?? days(100),
@@ -57,19 +59,19 @@ function handOver(ends, { to = STUDENT, extend, secretary } = {}) {
   });
   b.set(doc(db, 'staff', PRES), {
     email: PRES, campus: 'goa', owner: false, admin: false,
-    presidentOf: ['ELEC'], courses: [], expiresAt: days(100), lastGrant: mine,
+    presidentOf: ['ELEC'], courses: [], expiresAt: kept, lastGrant: mine,
   });
   if (secretary) {
     const sec = `dept|goa|ELEC|${secretary}`;
     b.set(doc(db, 'grants', sec), {
       role: 'dept', campus: 'goa', scope: 'ELEC', programme: 'A3', email: secretary, secretary: true,
-      name: name(secretary), active: true, expiresAt: days(300),
+      name: name(secretary), active: true, expiresAt: term,
       grantedBy: { email: PRES, name: name(PRES) }, grantedAt: serverTimestamp(),
       auditId: audit(b, db, `grants/${sec}`),
     });
     b.set(doc(db, 'staff', secretary), {
       email: secretary, name: name(secretary), campus: 'goa', owner: false, admin: false,
-      presidentOf: ['ELEC'], courses: [], expiresAt: days(300), lastGrant: sec,
+      presidentOf: ['ELEC'], courses: [], expiresAt: term, lastGrant: sec,
     });
   }
   bump(b, db, 'goa', 'grants');
@@ -208,13 +210,15 @@ describe('succession', () => {
     await seed((db) => updateDoc(doc(db, 'grants', mine), { expiresAt: before }));
     await handOver(days(19.9), { extend: before });
     const db = as(PRES);
+    const kept = async (e) => (await getDoc(doc(db, 'staff', e))).data().expiresAt; // entries keep their expiry
+    const [keptStudent, keptPres] = [await kept(STUDENT), await kept(PRES)];
     const b = writeBatch(db);
     b.update(doc(db, 'grants', theirs), {
       active: false, auditId: audit(b, db, `grants/${theirs}`),
     });
     b.set(doc(db, 'staff', STUDENT), {
       email: STUDENT, name: name(STUDENT), campus: 'goa', owner: false, admin: false,
-      presidentOf: [], courses: [], expiresAt: days(300), lastGrant: theirs,
+      presidentOf: [], courses: [], expiresAt: keptStudent, lastGrant: theirs,
     });
     b.update(doc(db, 'grants', mine), {
       expiresAt: before, handedTo: deleteField(), expiresBefore: deleteField(),
@@ -222,7 +226,7 @@ describe('succession', () => {
     });
     b.set(doc(db, 'staff', PRES), {
       email: PRES, campus: 'goa', owner: false, admin: false,
-      presidentOf: ['ELEC'], courses: [], expiresAt: days(100), lastGrant: mine,
+      presidentOf: ['ELEC'], courses: [], expiresAt: keptPres, lastGrant: mine,
     });
     bump(b, db, 'goa', 'grants');
     await assertSucceeds(b.commit());
@@ -313,6 +317,14 @@ describe('directory', () => {
     return until;
   }
 
+  test('a token with an unverified address lists nothing', async () => {
+    const until = await exactUntil();
+    const db = as(PRES, { verified: false });
+    const roles = [{ role: 'dept', scope: 'ELEC', programme: 'A3', until }];
+    await assertFails(putBumped(db, 'goa', 'staff', doc(db, 'directory', PRES), entry({ roles, email: PRES })));
+    await assertSucceeds(dir(PRES, entry({ roles, email: PRES })));
+  });
+
   test('a president lists a live role with one way to reach them', async () => {
     const until = await exactUntil();
     const roles = [{ role: 'dept', scope: 'ELEC', programme: 'A3', until }];
@@ -389,6 +401,12 @@ describe('volunteers', () => {
     bump(b, db, 'goa', 'volunteers/ELEC');
     return b.commit();
   };
+
+  test('a token with an unverified address offers nothing', async () => {
+    const db = as(STUDENT, { verified: false });
+    await assertFails(putBumped(db, 'goa', 'volunteers/ELEC', doc(db, 'volunteers', id()), offer()));
+    await assertSucceeds(offered(STUDENT, id(), offer()));
+  });
 
   test('a student offers for themselves, on their campus', async () => {
     await assertSucceeds(offered(STUDENT, id(), offer()));

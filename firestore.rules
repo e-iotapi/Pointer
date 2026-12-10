@@ -253,7 +253,7 @@ service cloud.firestore {
     // only; every write checks the grant itself.
     function isPresidentOn(campus) {
       let s = get(staffPath(me())).data;
-      return s.presidentOf.size() > 0 && s.campus == campus
+      return isBits() && s.presidentOf.size() > 0 && s.campus == campus
         && request.time < s.expiresAt;
     }
 
@@ -328,7 +328,8 @@ service cloud.firestore {
     // Self-written on every first sign-in; checked, never browsed.
     match /people/{email} {
       allow get: if email == me() || isOwner() || isAdmin()
-        || isPresidentOn(campusOf(me()))
+        || (isPresidentOn(campusOf(me()))
+            && (resource == null || resource.data.campus == campusOf(me())))
         // A custom appointer reads the directory name of someone in their scope.
         || customMayAny(['manageRoles', 'appointAdmins', 'appointPresidents', 'appointCrs'],
                         campusOf(email), 'all');
@@ -817,7 +818,11 @@ service cloud.firestore {
       let before = resource == null ? {} : resource.data;
       let g = getAfter(/databases/$(db)/documents/grants/$(d.lastGrant)).data;
       return g.email == email && d.email == email
-        && (resource == null || d.campus == before.campus)
+        // A new entry takes the grant's campus, and the campus never moves.
+        // The expiry stays as it was, or becomes this grant's (the app keeps the latest).
+        && d.campus == (resource == null ? g.campus : before.campus)
+        && d.expiresAt is timestamp
+        && (d.expiresAt == before.get('expiresAt', null) || d.expiresAt == g.expiresAt)
         && same(before, d, 'owner', false)
         // reach, when written, gains at most this grant's own entry (an old
         // build leaves it out, and the old fields still stand).
@@ -927,7 +932,7 @@ service cloud.firestore {
       allow get: if mayUse()
         && (resource == null || resource.data.campus == campusOf(me()));
       allow list: if mayUse() && resource.data.campus == campusOf(me());
-      allow create, update: if isStudent(me()) && email == me()
+      allow create, update: if isBits() && email == me()
         && request.resource.data.keys().hasOnly(
              ['name', 'campus', 'roles', 'email', 'whatsapp', 'phone', 'updatedAt'])
         && nameOk(request.resource.data.name)
@@ -959,7 +964,7 @@ service cloud.firestore {
       allow get: if (signedIn() && resource.data.email == me()) || readsOffers(resource.data);
       allow list: if readsOffers(resource.data);
       // Offered, or offered again, by the student themselves.
-      allow create, update: if isStudent(me())
+      allow create, update: if isBits()
         && id == request.resource.data.campus + '|' + request.resource.data.courseId + '|' + me()
         && request.resource.data.keys().hasOnly(
              ['name', 'email', 'campus', 'courseId', 'dept', 'term', 'open', 'createdAt', 'closedBy'])
@@ -1004,7 +1009,7 @@ service cloud.firestore {
           || approves(resource.data.campus, resource.data.dept);
       allow list: if approves(resource.data.campus, resource.data.dept);
       // Apply, or apply again after a decline or a withdrawal.
-      allow create, update: if isStudent(me())
+      allow create, update: if isBits()
         && id == request.resource.data.campus + '|' + request.resource.data.dept + '|' + me()
         && request.resource.data.keys().hasOnly(
              ['name', 'email', 'campus', 'dept', 'status', 'createdAt'])
@@ -1855,7 +1860,7 @@ service cloud.firestore {
         && ((resource.data.campus == campusOf(me()) && resource.data.hidden == false)
             || readsModeration(resource.data));
 
-      allow create: if isStudent(me()) && id == hashOf(c)
+      allow create: if isBits() && id == hashOf(c)
         && request.resource.data.keys().hasOnly(['courseId', 'department', 'stars',
              'recommend', 'text', 'campus', 'term', 'professorId', 'hidden',
              'helpful', 'reports', 'createdAt', 'updatedAt', 'grade', 'marks'])
@@ -1874,7 +1879,7 @@ service cloud.firestore {
 
       // The author edits: the counters move by the difference, not at all
       // while it is hidden. Votes are kept (fix 6).
-      allow update: if isStudent(me()) && id == hashOf(c)
+      allow update: if isBits() && id == hashOf(c)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['stars', 'recommend', 'text', 'grade', 'marks', 'updatedAt'])
         && reviewOk(request.resource.data)
@@ -1939,6 +1944,16 @@ service cloud.firestore {
           || getAfter(p).data.get('moderatedAt', null) == request.time;
     }
 
+    // A counter moves only beside the review it counts: that review's campus,
+    // or its campus and professor, and only while the review is shown or is
+    // being moderated (an edit of a hidden review counts nothing).
+    function statsBound(c, s, rid) {
+      let r = getAfter(reviewPath(c, rid)).data;
+      return (s == r.campus
+          || (r.get('professorId', null) is string && s == r.campus + '_' + r.professorId))
+        && (r.hidden == false || r.get('moderatedAt', null) == request.time);
+    }
+
     // Most reviewed on a campus (§16.3 fix 14): counters are public to
     // anyone signed in, across courses too.
     match /{path=**}/stats/{s} {
@@ -1951,7 +1966,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['count', 'starSum', 'recommendCount',
              'campus', 'courseId', 'scope', 'professorId', 'touchedBy'])
         && request.resource.data.courseId == c
-        && reviewTouched(c, request.resource.data.touchedBy);
+        && reviewTouched(c, request.resource.data.touchedBy)
+        && statsBound(c, s, request.resource.data.touchedBy);
       allow delete: if false;
     }
 

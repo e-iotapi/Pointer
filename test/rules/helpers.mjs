@@ -31,9 +31,9 @@ export let env;
 export const days = (n) => Timestamp.fromMillis(Date.now() + n * 864e5);
 export const name = (email) => `Name of ${email.split('@')[0]}`;
 
-export function as(email) {
+export function as(email, { verified = true } = {}) {
   return env
-    .authenticatedContext(email, { email, email_verified: true, name: name(email) })
+    .authenticatedContext(email, { email, email_verified: verified, name: name(email) })
     .firestore();
 }
 
@@ -67,13 +67,14 @@ export const grantId = (g) => `${g.role}|${g.campus}|${g.scope}|${g.email}`;
 /// batch — the shape the app writes.
 export function appoint(db, actor, g, staff, { audit = true, auditPath, marker = true } = {}) {
   const id = grantId(g);
+  const exp = g.expiresAt ?? days(100); // the staff entry carries the grant's own expiry
   const b = writeBatch(db);
   if (marker) bump(b, db, g.campus, 'grants');
   const a = doc(collection(db, 'audit'));
   b.set(doc(db, 'grants', id), {
     name: name(g.email),
     active: true,
-    expiresAt: days(100),
+    expiresAt: exp,
     grantedBy: { email: actor, name: name(actor) },
     grantedAt: serverTimestamp(),
     auditId: a.id,
@@ -88,7 +89,7 @@ export function appoint(db, actor, g, staff, { audit = true, auditPath, marker =
       admin: false,
       presidentOf: [],
       courses: [],
-      expiresAt: days(100),
+      expiresAt: exp,
       lastGrant: id,
       ...staff,
     });

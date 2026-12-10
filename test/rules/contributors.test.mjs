@@ -172,6 +172,11 @@ const seedUsername = () => seed(async (db) => {
 });
 
 describe('requests', () => {
+  test('a token with an unverified address applies for nothing', async () => {
+    await assertFails(apply(as(STUDENT, { verified: false }), STUDENT));
+    await assertSucceeds(apply(as(STUDENT), STUDENT));
+  });
+
   test('a student applies; twice while pending and for someone else are denied', async () => {
     await assertSucceeds(apply(as(STUDENT), STUDENT));
     await assertFails(apply(as(STUDENT), STUDENT));

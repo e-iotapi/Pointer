@@ -190,6 +190,59 @@ describe('reviews', () => {
     await assertFails(fresh.commit());
   });
 
+  test('a token with an unverified address writes and edits no review', async () => {
+    await professors();
+    await assertFails(post(as(STUDENT, { verified: false }), STUDENT));
+    await assertSucceeds(post(as(STUDENT), STUDENT));
+    const db = as(STUDENT, { verified: false });
+    const b = writeBatch(db);
+    b.update(doc(db, 'reviews', C, 'entries', hash(STUDENT, C)), { stars: 2, updatedAt: serverTimestamp() });
+    count(b, db, hash(STUDENT, C), { professorId: 'p1' }, 0, -2, 0);
+    await assertFails(b.commit());
+  });
+
+  test('a counter moves only beside the review it counts', async () => {
+    await professors(['p1', 'p2']);
+    const id = hash(STUDENT, C);
+    const stray = (statsId) => {
+      const db = as(STUDENT);
+      const d = {
+        courseId: C, department: 'ELEC', stars: 4, recommend: true, text: 'Good', campus: 'goa', term: '2025-26-2',
+        professorId: 'p1', hidden: false, helpful: 0, reports: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      };
+      const b = writeBatch(db);
+      b.set(doc(db, 'reviews', C, 'entries', id), d);
+      count(b, db, id, d, 1, 4, 1);
+      b.set(doc(db, 'courses', C, 'stats', statsId), {
+        count: increment(1), starSum: increment(4), recommendCount: increment(1),
+        campus: 'goa', courseId: C, scope: 'course', professorId: null, touchedBy: id,
+      }, { merge: true });
+      return b.commit();
+    };
+    await assertFails(stray('hyderabad'));
+    await assertFails(stray('goa_p2'));
+  });
+
+  test('an author edit of a hidden review moves no counter', async () => {
+    await professors();
+    const id = hash(STUDENT, C);
+    await seed(async (db) => {
+      await setDoc(doc(db, 'reviews', C, 'entries', id), {
+        courseId: C, department: 'ELEC', stars: 4, recommend: true, text: 'Good', campus: 'goa', term: '2025-26-2',
+        professorId: 'p1', hidden: true, helpful: 0, reports: 0, createdAt: new Date(), updatedAt: new Date(),
+      });
+    });
+    const db = as(STUDENT);
+    const edit = (counted) => {
+      const b = writeBatch(db);
+      b.update(doc(db, 'reviews', C, 'entries', id), { stars: 2, updatedAt: serverTimestamp() });
+      if (counted) count(b, db, id, { professorId: 'p1' }, 0, -2, 0);
+      return b.commit();
+    };
+    await assertFails(edit(true));
+    await assertSucceeds(edit(false));
+  });
+
   test('counters cannot be written on their own', async () => {
     await assertFails(setDoc(doc(as(STUDENT), 'courses', C, 'stats', 'goa'), {
       count: 100, starSum: 500, recommendCount: 100, campus: 'goa', courseId: C, scope: 'course', professorId: null, touchedBy: 'x',

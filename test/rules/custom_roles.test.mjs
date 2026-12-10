@@ -70,14 +70,15 @@ async function grantCustom(actor, email, roleId, extra = {}, staff = {}) {
   const campus = email.split('@')[1].split('.')[0];
   const active = extra.active ?? true;
   const id = `custom|${email}`;
+  const exp = extra.expiresAt ?? days(30); // the staff entry carries the grant's expiry
   b.set(doc(db, 'grants', id), {
     role: 'custom', campus, scope: 'role', email, roleId, name: name(email), active: true,
-    expiresAt: days(30), grantedBy: { email: actor, name: name(actor) }, grantedAt: serverTimestamp(),
+    expiresAt: exp, grantedBy: { email: actor, name: name(actor) }, grantedAt: serverTimestamp(),
     auditId: a.id, ...extra,
   });
   b.set(doc(db, 'staff', email), {
     email, name: name(email), campus, owner: false, admin: false, presidentOf: [], courses: [],
-    expiresAt: days(30), lastGrant: id,
+    expiresAt: exp, lastGrant: id,
     reach: active ? [{ role: 'custom', campus: r?.campus ?? null, dept: r?.dept ?? null }] : [], ...staff,
   });
   b.set(a, {
@@ -229,9 +230,10 @@ describe('custom grants', () => {
     const db = as(OWNER);
     const b = writeBatch(db);
     const a = doc(collection(db, 'audit'));
+    const nine = days(9);
     b.set(doc(db, 'grants', `custom|${CUSTOM}`), {
       role: 'custom', campus: 'goa', scope: 'role', email: CUSTOM, roleId: 'avg', name: name(CUSTOM),
-      active: false, expiresAt: days(9), grantedBy: { email: OWNER, name: name(OWNER) },
+      active: false, expiresAt: nine, grantedBy: { email: OWNER, name: name(OWNER) },
       grantedAt: serverTimestamp(), auditId: a.id,
     });
     b.set(a, {
@@ -240,7 +242,7 @@ describe('custom grants', () => {
     });
     b.set(doc(db, 'staff', CUSTOM), {
       email: CUSTOM, name: name(CUSTOM), campus: 'goa', owner: false, admin: false, presidentOf: [],
-      courses: [], expiresAt: days(9), lastGrant: `custom|${CUSTOM}`, reach: [],
+      courses: [], expiresAt: nine, lastGrant: `custom|${CUSTOM}`, reach: [],
     });
     bump(b, db, 'goa', 'grants');
     await assertSucceeds(b.commit());
@@ -440,11 +442,12 @@ async function qaGrant(actor, email, roleId, { extra = {}, staff = {}, id = `cus
   let r;
   await seed(async (s) => { r = (await getDoc(doc(s, 'roles', roleId))).data(); });
   const active = extra.active ?? true;
+  const exp = extra.expiresAt ?? days(20); // the staff entry carries the grant's expiry
   b.set(doc(db, 'grants', id), { role: 'custom', email, roleId, campus, scope: 'role', name: name(email),
-    active: true, expiresAt: days(20), grantedBy: { email: actor }, grantedAt: serverTimestamp(),
+    active: true, expiresAt: exp, grantedBy: { email: actor }, grantedAt: serverTimestamp(),
     auditId: qaAudit(b, db, actor, `grants/${id}`, campus), ...extra });
   b.set(doc(db, 'staff', email), { email, campus, owner: false, admin: false, presidentOf: [], courses: [],
-    expiresAt: days(20), lastGrant: id, reach: active ? [qaEntry(r?.campus ?? 'goa', r?.dept ?? 'ELEC')] : [], ...staff });
+    expiresAt: exp, lastGrant: id, reach: active ? [qaEntry(r?.campus ?? 'goa', r?.dept ?? 'ELEC')] : [], ...staff });
   bump(b, db, campus, 'grants');
   return b.commit();
 }
