@@ -222,3 +222,110 @@ id = "HEALTH-07"
 what = "10 files exceed 900 lines; 5 are admin (maintain, config_pages, widgets, professors, dept_resources)."
 where = "lib/admin/maintain.dart"
 target = "files under 900 lines"
+# Owner-reported bugs and features, 2026-11-16 to 2026-12-10. Same IDs as the owner's private QA tracker.
+[[debts]]
+id = "QA-11"
+what = "Contributor approvals picks one department at a time: no All filter, no campus filter for the owner, and the contributor list shows real names. Wanted: All by default, departments (and campus for the owner) as filters, usernames only; only admins and the owner see real names."
+where = "lib/admin/approvals.dart"
+target = "All plus filters, usernames only below admin"
+[[debts]]
+id = "QA-12"
+what = "Approving a contributor writes two activity-log entries (Appointed ... contributor and Approved ... as contributor)."
+where = "lib/core/contrib/contributor_store.dart"
+target = "one log entry per approval"
+[[debts]]
+id = "QA-13"
+what = "Maintainers and Roster leave out contributors (dropped in lib/admin/people.dart and lib/admin/roster.dart), and secretaries show as presidents (no Secretary label). Admins, presidents, CRs and custom roles are already listed."
+where = "lib/admin/roster.dart"
+target = "contributors listed and secretaries labelled; both counted and filterable"
+[[debts]]
+id = "QA-14"
+what = "Where you land (Progress): the CGPA chart and the To reach card scroll away while planning semesters."
+where = "lib/features/stats/widgets/progression_view.dart"
+target = "chart and To reach card pinned while the plan scrolls"
+[[debts]]
+id = "QA-15"
+what = "Inner pages cannot be bookmarked or opened directly by URL."
+where = "lib/app/router.dart"
+target = "every screen has a URL that survives reload, bookmark and sign-in, with role guards"
+[[debts]]
+id = "QA-16"
+what = "A role holder's change to a course's compre, midsem or eval date shows as an extra calendar event; the timetable keeps the published date. Dates only: weights and structure stay with the course."
+where = "lib/features/calendar/"
+target = "the course's own date replaces the timetable date in calendar and timetable"
+[[debts]]
+id = "QA-17"
+what = "Marks: the course class average is not computed from weighted component averages, and a CR-published class average is not scaled to the course scale (e.g. 91/120 to out of 100)."
+where = "lib/core/grading/average_sources.dart"
+target = "class average totals by weight and scales like marks"
+[[debts]]
+id = "QA-18"
+what = "The grade list lacks the official no-point grades (Excellent, Good, Fair, Poor, Acceptable, Unacceptable, S, U, Above Average, Average, Below Average, Outstanding, Very Good, Continuing) and symbols (AC, AU, DP, EL, GA, I, NA, DEL, RRA, TGA, XR, HEL), and tally counts every attempt of a repeated course. Letter grades A 10 to E 2, D included, are already complete on every channel."
+where = "lib/core/grading/grade_scale.dart"
+target = "every official grade selectable; tally leaves no-point grades out and counts only a repeat's latest attempt"
+[[debts]]
+id = "QA-19"
+what = "CR appointment searches courses by code or professor only, not by course name."
+where = "lib/admin/volunteers.dart"
+target = "course-name search"
+[[debts]]
+id = "QA-21"
+what = "Shared-resource updates are not instant on staging or prod; users clear the cache or sign out and in to see them."
+where = "lib/core/heads/"
+target = "updates arrive as soon as the Worker pushes them"
+[[debts]]
+id = "QA-22"
+what = "No admin or owner tool to upload a campus timetable for a new semester or edit it later."
+where = "lib/admin/"
+target = "admin Timetable section: upload and edit"
+[[debts]]
+id = "QA-23"
+what = "Degree stats reassign dropdown cannot move a second-degree DEL to DEL1. Also wanted: a mapping, learned from users' reassignments, of which courses are DELs for one degree and OPELs for another."
+where = "lib/core/storage/stats.dart"
+target = "DEL1 in the dropdown; a learned course-category mapping"
+[[debts]]
+id = "QA-24"
+what = "Only department presidents approve contributors, each on their own campus. Owners and admins should approve and revoke on every campus, with an All filter and a Reject all button beside the existing Approve all, both acting on the current filter. Needs a rules change (owner deploys). Fix with QA-11."
+where = "firestore.rules"
+target = "owner and admin approvals on every campus; Reject all"
+[[debts]]
+id = "QA-25"
+what = "No in-app opt-in to the beta stream. Anyone may opt in, with a warning that features may break."
+where = "lib/features/settings/"
+target = "settings switch to /beta/ with a warning"
+# Still-open items from the QA tracker (2026-09-29 onward). Same IDs as the tracker.
+[[debts]]
+id = "BRK-015"
+what = "A CR who also holds an expired or live custom-role grant is refused contribute on goa and hyderabad: Firestore hits its 1000-expression limit in the rules. Blocks custom roles in production."
+where = "firestore.rules"
+target = "the rules stay under the expression limit for every persona"
+[[debts]]
+id = "E2E-1"
+what = "Both causes are fixed in code (lib/main.dart uses the test user without waiting for an auth stream; the seed gives staff contacts to owner, admin, president and CR), but no tier-3 run has confirmed it: CI qa.yml runs tier 2 unless dispatched."
+where = "lib/main.dart"
+target = "one tier-3 run passes sign-in"
+[[debts]]
+id = "PERF-01"
+what = "Cold load to first frame about 20 s at 1.6 Mbps with 4x CPU (was 21.7 s); iPhone firebaseInit was 2.9 to 4.9 s (TM-5)."
+where = "web/index.html"
+target = "first frame near the byte floor (12 to 13 s at 1.6 Mbps)"
+[[debts]]
+id = "TM-6"
+what = "iPhone: a tap on the bottom nav can miss and open the course row behind it. Needs an owner device check."
+where = "lib/app/"
+target = "confirmed or closed on a real iPhone"
+[[debts]]
+id = "TM-7"
+what = "iPhone: Home cannot be touch-dragged back to the top after scrolling. Needs an owner device check."
+where = "lib/app/"
+target = "confirmed or closed on a real iPhone"
+[[debts]]
+id = "TM-15"
+what = "Theme switch circular reveal freezes (668 ms Settings to Dark, 234 ms Home) instead of animating; reported fixed by the owner but no change was found, so unverified."
+where = "lib/app/"
+target = "smooth reveal, measured"
+[[debts]]
+id = "UT-3"
+what = "Mobile browsers: the on-screen keyboard pushes the UI up and leaves a black band (e.g. CR scheme editor cut off). Fix 2 is in; needs owner device checks on iOS Safari, Android Chrome and Firefox."
+where = "web/index.html"
+target = "no band on any mobile browser"
