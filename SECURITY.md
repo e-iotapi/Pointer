@@ -4,7 +4,7 @@
 
 Report a security problem privately to the maintainer. Do not open a public issue.
 
-Contact: `<OWNER: add contact>` (debt: security-contact)
+Contact: mishra.siddharth@icloud.com
 
 Include: what you found, the steps to reproduce it, which environment you tested (use staging or the emulator, not production data), and what you think it exposes.
 

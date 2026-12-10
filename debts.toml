@@ -33,12 +33,6 @@ what = "firestore.rules is not covered by graphify."
 where = "graphify-out/"
 target = "rules in the graph"
 [[debts]]
-id = "security-contact"
-what = "No SECURITY.md contact (owner to supply)."
-where = "SECURITY.md"
-target = "contact published"
-
-[[debts]]
 id = "SYNC-01"
 what = "syncMeta['backup'] is written on a server-wins conflict but nothing reads it, and clearLocal wipes it."
 where = "lib/sync.dart:208"
