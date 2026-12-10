@@ -28,7 +28,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 
 | Workflow | Runs |
 |---|---|
-| `check.yml` | T0 + T1, gitleaks, `npm audit --audit-level=high` (server fails; `test/rules` and `tools/test_env` warn only), on PRs the docs co-change check, then a prod build and the `pointer-test-only` grep. Flutter 3.47.5, Java 21, `firebase-tools` unpinned, no `setup-node` |
+| `check.yml` | T0 + T1, gitleaks, `npm audit --audit-level=high` (fails only on the Worker's runtime packages, `--omit=dev`; dev tooling in `server/`, `test/rules` and `tools/test_env` warns), on PRs the docs co-change check, then a prod build and the `pointer-test-only` grep. Flutter 3.47.5, Java 21, `firebase-tools` unpinned, no `setup-node` |
 | `qa.yml` | the tiers you pass (default 2); 90 min timeout; installs Playwright Chromium |
 | `e2e.yml` | manual: seed, `seed.test.mjs`, full Playwright suite on a `--profile` build |
 

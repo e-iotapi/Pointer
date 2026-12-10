@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
         working-directory: tools/test_env
 
-      - name: T0 + T1 (analyzer vs pointer.toml baseline, Dart, Worker, tools, rules)
+      - name: T0 + T1 (analyzer vs ratchet.toml baseline, Dart, Worker, tools, rules)
         run: tools/qa/run.sh --tier 0,1
 
       - name: logs
@@ -56,11 +56,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # server/ ships to production, so a high advisory there fails the build. test/rules and
-      # tools/test_env are dev-only tooling: they warn (continue-on-error) and never block.
-      - name: npm audit (server)
+      # Only what ships blocks: the Worker's runtime packages (it has none today). Dev tooling
+      # (server/ vitest and wrangler, test/rules, tools/test_env) warns and never blocks.
+      - name: npm audit (server runtime)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: server
+      - name: npm audit (server dev tools, warn only)
         run: npm audit --audit-level=high
         working-directory: server
+        continue-on-error: true
       - name: npm audit (test/rules, warn only)
         run: npm audit --audit-level=high
         working-directory: test/rules
