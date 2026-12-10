@@ -94,7 +94,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | Path | Purpose | Run by |
 |---|---|---|
 | `tools/qa/` | tier runner `run.sh`, lanes `heavy.sh`, `t4.sh`, `fixtures.mjs` (merge backtest fixtures into `test_env/fixtures/prod_shapes.json`), `allowlists.mjs`, `base_shim.py` | CI, you |
-| `tools/backtest/rules`, `tools/backtest/app` | compatibility backtests vs a base ref | T2 |
+| `tools/backtest/rules`, `tools/backtest/app` | compatibility backtests vs a base ref; the app backtest asks for review when student-data code (sync, models, storage, grading, cache, prefs) differs from the base, ignoring comment-only edits | T2 |
 | `tools/e2e/` | Playwright specs, live suite (`live.sh`), `perf_run.mjs` (no caller), `serve.mjs` | `e2e.yml`, T3, T4 |
 | `tools/test_env/` | emulators, seed, staging helper, `gen_accounts.mjs` | `up.sh`, CI |
 | `tools/prod_mirror/` | export prod, anonymise, load into staging, synthetic people (`synth.mjs`), `combine.mjs` | T4, owner |

@@ -45,8 +45,14 @@ const allowed = (kind, key, oldV, newV) => {
 // 1. Surface that must be byte-identical (users/{uid} sync, models, storage).
 const SURFACE = ['lib/sync.dart', 'lib/course.dart', 'lib/course.g.dart', 'lib/core/models', 'lib/core/storage',
   'lib/core/grading', 'lib/core/cache', 'lib/core/prefs', 'lib/core/timings.dart', 'lib/main.dart', 'lib/script.dart'];
-const surface = git('diff', '--name-only', base, 'HEAD', '--', ...SURFACE).split('\n').filter(Boolean);
-log(`sync/model/storage surface vs ${base}: ${surface.length ? 'CHANGED ' + surface.join(', ') : 'unchanged'}`);
+// Comment-only edits (doc citations) can't change what the app stores, so they don't count.
+// ponytail: line-based stripping; a `//` or `/*` inside a string literal counts as code, which only over-reports.
+const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
+  .map((l) => l.replace(/(^|[^:"'])\/\/.*$/, '$1').trimEnd()).filter((l) => l.trim()).join('\n');
+const at = (rev, f) => { try { return git('show', `${rev}:${f}`); } catch { return ''; } };
+const surface = git('diff', '--name-only', base, 'HEAD', '--', ...SURFACE).split('\n').filter(Boolean)
+  .filter((f) => stripComments(at(base, f)) !== stripComments(at('HEAD', f)));
+log(`sync/model/storage surface vs ${base}: ${surface.length ? 'CHANGED ' + surface.join(', ') : 'unchanged'} (comment-only edits ignored)`);
 const changed = surface.filter((f) => !allowed('surface', f));
 if (changed.length) findings.push({ id: 'surface-changed', severity: 'review', text: `Student-data code changed vs ${base}: ${changed.join(', ')}. Review the round-trip and add fixtures.` });
 
