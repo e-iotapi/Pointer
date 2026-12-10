@@ -46,8 +46,11 @@ Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per u
 - `cacheBoxes` (`lib/core/storage/cache_boxes.dart`) lists the boxes that are not synced and are cleared on sign-out. `test/core/cache_boxes_test.dart` asserts none is synced and all but `catalogBox` clear.
 - A new box must be opened at startup, added to sync if personal, and cleared on sign-out.
 - `deviceBox` and `calendar` hold personal data that is neither synced nor refetchable: starred courses, resource bookmarks, calendar overrides. Another device does not get them (debt: SYNC-04).
-- Sign-out (`signOut()` in `lib/features/settings/settings_page.dart`) = `Sync.stop()`, Firebase `signOut()`, `Sync.clearLocal()`, `clearAccountCaches()`, `reloadPage()`. Refusal sign-outs and `?as=` account switches do not wipe. A different uid wipes in `Sync.init`.
-- Sign-out does not flush: `Sync.stop()` cancels the 30 s debounce, so edits from the last 30 s, or made offline, are lost (debt: SYNC-02).
+- Sign-out (`signOut()` in `lib/features/settings/settings_page.dart`) = `Sync.flush()`, `Sync.stop()`, Firebase `signOut()`, `Sync.clearLocal()`, `clearAccountCaches()`, `reloadPage()`. Refusal sign-outs and `?as=` account switches do not wipe. A different uid wipes in `Sync.init`.
+- Sign-out first calls `Sync.flush()`, which cancels the 30 s debounce and awaits one push (5 s timeout, errors logged). `Sync.stop()` itself only cancels. Signing out offline still loses unpushed edits, with no warning (debt: SYNC-02).
+
+## Local migrations
+`runMigrations()` (`lib/core/storage/migrations.dart`) runs before `Sync.init` and after a pull applies a server copy. M1 deletes copies of a course (same id and semester) that are equal in every synced field, keeping the first key; differing copies are left and logged. A change marks sync dirty, so the normal debounced push syncs it (at most 1 write).
 
 ## The `users/{uid}` sync doc
 
@@ -66,10 +69,10 @@ Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 2
 - **Pull:** if not forced, local `rev` > 0 and the last full read is under 7 d old, it queries `users where uid == id and rev > local` (1 read, empty when unchanged). Otherwise it reads the doc and stamps `fullAt`.
 - **Conflict:** if the server `rev` differs from the local one and the local copy has unpushed edits, the local snapshot goes to `syncMeta['backup']`, then the server copy is applied. Server wins. Nothing reads `backup`, and sign-out wipes it, so the losing copy cannot be recovered (debt: SYNC-01).
 - **New user** (doc absent): local data is pushed as the seed.
-- **Push:** the first push from a device is a transaction (1 read, 1 write) that aborts if the server `rev` moved. After that it is a plain `update` with `rev: base + 1` (1 write, 0 reads). `permission-denied` or `not-found` triggers `pull(full: true)`, whatever the cause (debt: SYNC-09).
+- **Push:** the first push from a device is a transaction (1 read, 1 write) that aborts if the server `rev` moved. After that it is a plain `update` with `rev: base + 1` (1 write, 0 reads). `not-found` (doc gone) resets the local rev to 0 and recreates it through the first-push transaction once. `permission-denied` reads the doc once: a different `rev` means a conflict and one `pull(full: true)`; the same `rev` is not a conflict, so nothing is pulled, the data stays dirty and the next local change retries.
 - `apply()` decodes every box before clearing any, then replaces each present box.
 - `Sync.pullLive()` (live socket "account moved") pushes first if there are unsynced edits, else pulls. It throws if it did not land. No test covers it (debt: SYNC-10).
-- **Prefs:** write local, then `set(merge)`. `pull()` after the first frame reads the user doc on every app open (1 read; see `docs/topics/04_quota_and_perf.md`). `pref.starred` is device-only on purpose.
+- **Prefs:** write local, then `set(merge)`. `pull()` after the first frame reads the user doc at most once in 24 h per device and account (1 read; the time is `prefs_pulled_at` in `deviceBox`, cleared on sign-out; see `docs/topics/04_quota_and_perf.md`). `pref.starred` is device-only on purpose.
 
 ## Shared data and heads
 

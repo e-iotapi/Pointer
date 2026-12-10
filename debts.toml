@@ -39,9 +39,9 @@ where = "lib/sync.dart:208"
 target = "a restore UI, or the backup dropped"
 [[debts]]
 id = "SYNC-02"
-what = "Sync.stop() cancels the 30 s push debounce without pushing, then sign-out wipes the box: edits from the last 30 s are lost."
-where = "lib/features/settings/settings_page.dart:41"
-target = "flush before sign-out, with a test"
+what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes, so unpushed edits are lost with no warning."
+where = "lib/features/settings/settings_page.dart:42"
+target = "warn before signing out with unpushed edits (needs a drawing)"
 [[debts]]
 id = "SYNC-04"
 what = "Starred courses, resource bookmarks and calendar overrides are neither synced nor refetchable, and sign-out clears them."
@@ -83,11 +83,6 @@ what = "The e2e page helper asserts non-empty text, not the URL or a heading, so
 where = "tools/e2e/specs/helpers.mjs:104"
 target = "helper asserts URL and heading"
 [[debts]]
-id = "SYNC-09"
-what = "Fast-path push treats any permission-denied or not-found as a conflict and does a full pull."
-where = "lib/sync.dart:297"
-target = "a test pins which errors count as a conflict"
-[[debts]]
 id = "SYNC-10"
 what = "pullLive/Sync.init race handling is documented in comments only; no unit test covers pullLive."
 where = "lib/sync.dart:223"
@@ -107,11 +102,6 @@ id = "ROLE-21"
 what = "Two hand-kept lists of 16 department keys (rules and Dart departments) are equal today with no test comparing them."
 where = "firestore.rules:40"
 target = "a test compares the two lists"
-[[debts]]
-id = "QUOTA-01"
-what = "PrefsStore.pull() reads users/{uid} on every app open, with no age gate, so the per-user read budget is understated."
-where = "lib/core/prefs/prefs_store.dart:91"
-target = "budget doc states it, or the pull is gated"
 [[debts]]
 id = "QUOTA-05"
 what = "The Worker read ceiling counts only alarm reads; anonymous /heads, /timetable and /calendar also read Firestore."

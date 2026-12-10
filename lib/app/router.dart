@@ -531,11 +531,23 @@ GoRoute _admin(
 
 /// Admin screens live in a deferred library (§13): loaded on first visit.
 Widget _deferred(Widget Function() page) =>
-    DeferredPage(load: _loadAdmin(), loaded: _adminReady, page: page);
+    DeferredPage(load: loadAdmin(), loaded: _adminReady, page: page);
 Future<void>? _adminLoad;
 bool _adminReady = false;
-Future<void> _loadAdmin() =>
-    _adminLoad ??= admin.loadLibrary().then((_) => _adminReady = true);
+
+/// Loads the admin library; a failed load is not kept, so the next visit
+/// retries.
+@visibleForTesting
+Future<void> Function() adminLoader = () => admin.loadLibrary();
+
+@visibleForTesting
+Future<void> loadAdmin() => _adminLoad ??= adminLoader().then(
+  (_) => _adminReady = true,
+  onError: (Object e) {
+    _adminLoad = null;
+    throw e;
+  },
+);
 
 /// For a department president: loads the admin code and their board's data
 /// in the background, so the department pages open with data (TM-16). A
@@ -543,7 +555,7 @@ Future<void> _loadAdmin() =>
 Future<void> prefetchPresidentPages() async {
   final presidencies = myRoles.value.presidencies;
   if (presidencies.isEmpty) return;
-  await _loadAdmin();
+  await loadAdmin();
   admin.prefetchDeptScreens(presidencies);
 }
 

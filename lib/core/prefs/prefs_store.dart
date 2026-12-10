@@ -86,9 +86,21 @@ class PrefsStore {
   }
 
   /// Takes the server's flags into deviceBox. Offline or no doc: no change.
+  /// At most one read a day per device and account: the time of
+  /// the last good pull sits in deviceBox, which sign-out clears.
   Future<void> pull() async {
+    final box = _box;
+    final at = box?.get('prefs_pulled_at') as int?;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (at != null &&
+        box?.get('prefs_pulled_uid') == uid &&
+        now - at < const Duration(hours: 24).inMilliseconds) {
+      pulled.value = true;
+      return;
+    }
     try {
       final s = await db.collection('users').doc(uid).get();
+      await box?.putAll({'prefs_pulled_at': now, 'prefs_pulled_uid': uid});
       final p = s.data()?['prefs'];
       if (p is! Map) {
         pulled.value = true;
