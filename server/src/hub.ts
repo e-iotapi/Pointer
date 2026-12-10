@@ -16,6 +16,9 @@ const USER_POKES_PER_HOUR = 30; // per sender: pokeUser frames (an appointer doe
 const MAX_SENDERS = 512;
 
 export const CAMPUSES = ["goa", "hyderabad", "pilani", "dubai"];
+const STUDENT = new RegExp(`^[fhp][0-9]{4}[0-9]+@(${CAMPUSES.join("|")})[.]bits-pilani[.]ac[.]in$`);
+/** A student address (f/h/p, batch year, id) at one of the Worker's campuses. */
+export const isStudentEmail = (email: string) => STUDENT.test(email);
 const campusHub = (env: Env, campus: string) => env.HUB.get(env.HUB.idFromName(campus)) as unknown as CampusHub;
 
 /** Paths in `next` whose version differs from `prev` (new paths count as moved). */
@@ -117,6 +120,7 @@ export class CampusHub extends DurableObject<Env> {
     if (this.armed) return;
     this.armed = true;
     if ((await this.ctx.storage.getAlarm()) !== null) return;
+    if (!this.lastReadAt) this.lastReadAt = (await this.ctx.storage.get<number>("lastReadAt")) ?? 0;
     const now = Date.now();
     await this.ctx.storage.setAlarm(Math.max(now + ALARM_DELAY_MS, this.lastReadAt + MIN_READ_GAP_MS));
   }
@@ -157,11 +161,13 @@ export class CampusHub extends DurableObject<Env> {
       const uid = this.ctx.getTags(ws)[0];
       let c = this.sent.get(uid);
       if (!c || now - c.from >= 3_600_000) {
-        if (this.sent.size >= MAX_SENDERS) this.sent.clear();
+        for (const [k, v] of this.sent) if (now - v.from >= 3_600_000) this.sent.delete(k);
+        if (this.sent.size >= MAX_SENDERS) this.sent.delete(this.sent.keys().next().value!);
         this.sent.set(uid, (c = { from: now, n: 0 }));
       }
       if (++c.n > USER_POKES_PER_HOUR) return;
       const email = msg.email.trim().toLowerCase();
+      if (!isStudentEmail(email)) return; // appointees are always students
       const own = await this.ctx.storage.get<string>("campus");
       await Promise.all(CAMPUSES.map((c) => (c === own ? this.notifyUser(email) : campusHub(this.env, c).notifyUser(email))));
     } else if (msg.t === "pokeMe") {
@@ -181,6 +187,7 @@ export class CampusHub extends DurableObject<Env> {
   async alarm(): Promise<void> {
     this.armed = false;
     this.lastReadAt = Date.now();
+    await this.ctx.storage.put("lastReadAt", this.lastReadAt);
     const campus = await this.ctx.storage.get<string>("campus");
     if (!campus) return;
     let next: Versions;

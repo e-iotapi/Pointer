@@ -56,7 +56,7 @@ describe("verifyIdToken", () => {
   it("accepts a valid token and returns uid + email", async () => {
     const { kp, verifyIdToken } = await setup();
     const t = await sign(kp.privateKey, good());
-    expect(await verifyIdToken(t, PROJECT, NOW)).toEqual({ uid: "uid-1", email: "a@b.c" });
+    expect(await verifyIdToken(t, PROJECT, NOW)).toEqual({ uid: "uid-1", email: "a@b.c", emailVerified: false });
   });
 
   it("rejects an expired token", async () => {
@@ -107,6 +107,35 @@ describe("verifyIdToken", () => {
     await verifyIdToken(t, PROJECT, NOW + 1000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await verifyIdToken(t, PROJECT, NOW + 3600_000 + 1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports email_verified only when it is exactly true", async () => {
+    const { kp, verifyIdToken } = await setup();
+    const t = await sign(kp.privateKey, good({ email_verified: true }));
+    expect((await verifyIdToken(t, PROJECT, NOW)).emailVerified).toBe(true);
+    const f = await sign(kp.privateKey, good({ email_verified: false }));
+    expect((await verifyIdToken(f, PROJECT, NOW)).emailVerified).toBe(false);
+  });
+
+  it("refetches once for an unknown kid (rotation), then not again within 60 s", async () => {
+    const { kp, fetchMock, verifyIdToken } = await setup();
+    await verifyIdToken(await sign(kp.privateKey, good()), PROJECT, NOW); // fetch 1, cached
+    const rot = await genKey();
+    const jwk2 = { ...(await crypto.subtle.exportKey("jwk", rot.publicKey)), kid: "k2", alg: "RS256", use: "sig" };
+    const jwk1 = { ...(await crypto.subtle.exportKey("jwk", kp.publicKey)), kid: "k1", alg: "RS256", use: "sig" };
+    fetchMock.mockImplementation(
+      async () => new Response(JSON.stringify({ keys: [jwk1, jwk2] }), { status: 200, headers: { "Cache-Control": "max-age=3600" } })
+    );
+    const t2 = await sign(rot.privateKey, good(), "k2");
+    // within 60 s of the first fetch: no refetch
+    await expect(verifyIdToken(t2, PROJECT, NOW + 30_000)).rejects.toThrow(/bad token: kid/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // 60 s on: one refetch, then it verifies
+    expect((await verifyIdToken(t2, PROJECT, NOW + 61_000)).uid).toBe("uid-1");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // a still-unknown kid right after: no second refetch
+    await expect(verifyIdToken(await sign(kp.privateKey, good(), "k3"), PROJECT, NOW + 62_000)).rejects.toThrow(/bad token: kid/);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

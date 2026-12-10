@@ -101,10 +101,10 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 ## Worker auth
 
 - Only `/live/<campus>` is authenticated. The Firebase ID token rides in `Sec-WebSocket-Protocol` and is verified RS256 against Google's keys, with iss, aud, exp, iat and sub checks (`server/src/token.ts`).
-- It does not check `email_verified`, the BITS domain, or owner status. Any valid token for the project opens a socket.
+- After the token check, `/live` answers 403 unless `email_verified` is true and the email is a student address at one of the Worker's campuses (`isStudentEmail` in `server/src/hub.ts`) or is in the `OWNER_EMAILS` secret. No campus match and no Origin check: owners and admins view other campuses. An unknown `kid` refetches Google's keys once, at most once a minute.
 - `/heads`, `/timetable` and `/calendar` need no token. CORS limits browsers only. The Worker reads them with its service account, so the rules' BITS-only gate does not apply to these three routes.
 - The Worker never writes Firestore and never reads `users/*`. It does see each socket's uid and email claim.
-- Frames from any connected holder: `poke {path, campuses?}`, `pokeUser {email}`, `pokeMe`. Limits: 1024 bytes per frame; `poke` 1 s per socket; `pokeUser` 250 ms per socket and 30 per hour per sender per hub; `pokeMe` 2 s. Cost bounds: `docs/topics/04_quota_and_perf.md`.
+- Frames from any connected holder: `poke {path, campuses?}`, `pokeUser {email}`, `pokeMe`. Limits: 1024 bytes per frame; `poke` 1 s per socket; `pokeUser` 250 ms per socket and 30 per hour per sender per hub (the target must be a student address, else the frame is ignored); `pokeMe` 2 s. Cost bounds: `docs/topics/04_quota_and_perf.md`.
 - The deploy guide says the Worker's service account has Datastore Viewer only. The code asks for the `datastore` scope; the role is not checkable from the repo.
 
 ## Changing rules

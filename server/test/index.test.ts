@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import worker, { headMemo } from "../src/index";
 import { readDoc } from "../src/firestore";
+import { student } from "./accounts";
 
 vi.mock("../src/firestore", () => ({ readDoc: vi.fn() }));
 
@@ -118,8 +119,33 @@ describe("GET /live/:campus", () => {
     expect(fetchHub).not.toHaveBeenCalled();
   });
 
+  const STUDENT = student("goa");
+  const ok = (over: Record<string, unknown> = {}) => ({ uid: "u9", email: STUDENT, emailVerified: true, ...over });
+
+  it("403s an unverified email, a stranger, faculty; owners come from OWNER_EMAILS only", async () => {
+    verify.mockResolvedValue(ok({ emailVerified: false }));
+    expect((await live("/live/goa", ws)).status).toBe(403);
+    verify.mockResolvedValue(ok({ email: "someone@gmail.com" }));
+    expect((await live("/live/goa", ws)).status).toBe(403);
+    verify.mockResolvedValue(ok({ email: "prof@goa.bits-pilani.ac.in" }));
+    expect((await live("/live/goa", ws)).status).toBe(403);
+    verify.mockResolvedValue(ok({ email: undefined }));
+    expect((await live("/live/goa", ws)).status).toBe(403);
+    expect(fetchHub).not.toHaveBeenCalled();
+    verify.mockResolvedValue(ok({ email: "Owner@Gmail.com" }));
+    expect((await live("/live/goa", ws)).status).toBe(403); // OWNER_EMAILS unset
+    const withOwner = { ...hubEnv, OWNER_EMAILS: " x@y.z, owner@gmail.com " };
+    const r = await worker.fetch(new Request("https://w.example/live/goa", { headers: ws }), withOwner, ctx);
+    expect(await r.text()).toBe("hub");
+  });
+
+  it("lets a student of any campus reach the hub", async () => {
+    verify.mockResolvedValue(ok({ email: student("hyderabad") }));
+    expect(await (await live("/live/goa", ws)).text()).toBe("hub");
+  });
+
   it("forwards to the campus hub with X-Uid, overriding a spoofed one, without the token", async () => {
-    verify.mockResolvedValue({ uid: "u9" });
+    verify.mockResolvedValue(ok());
     const r = await live("/live/goa", { ...ws, "X-Uid": "evil" });
     expect(await r.text()).toBe("hub");
     expect(verify).toHaveBeenCalledWith("tok", "p");
@@ -130,11 +156,8 @@ describe("GET /live/:campus", () => {
   });
 
   it("forwards the verified email as X-Email, never a caller's", async () => {
-    verify.mockResolvedValue({ uid: "u9", email: "a@b.test" });
+    verify.mockResolvedValue(ok());
     await live("/live/goa", { ...ws, "X-Email": "evil@x.test" });
-    expect(fetchHub.mock.calls[0][0].headers.get("X-Email")).toBe("a@b.test");
-    verify.mockResolvedValue({ uid: "u9" });
-    await live("/live/goa", { ...ws, "X-Email": "evil@x.test" });
-    expect(fetchHub.mock.calls[1][0].headers.has("X-Email")).toBe(false);
+    expect(fetchHub.mock.calls[0][0].headers.get("X-Email")).toBe(STUDENT);
   });
 });

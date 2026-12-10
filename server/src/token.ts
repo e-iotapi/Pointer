@@ -7,8 +7,10 @@ interface Jwks {
   keys: (JsonWebKey & { kid: string })[];
 }
 
-// ponytail: per-isolate cache; an unknown kid after rotation waits for max-age expiry.
-let jwksCache: { jwks: Jwks; expiresAt: number } | null = null;
+const REFETCH_GAP_MS = 60_000;
+
+// Per-isolate cache. An unknown kid (key rotation) refetches once, at most one fetch per REFETCH_GAP_MS.
+let jwksCache: { jwks: Jwks; expiresAt: number; fetchedAt: number } | null = null;
 
 const bad = (reason: string) => new Error(`bad token: ${reason}`);
 
@@ -20,13 +22,13 @@ function decode(part: string): Uint8Array {
 
 const decodeJson = (part: string) => JSON.parse(new TextDecoder().decode(decode(part)));
 
-async function getJwks(now: number): Promise<Jwks> {
-  if (jwksCache && jwksCache.expiresAt > now) return jwksCache.jwks;
+async function getJwks(now: number, force = false): Promise<Jwks> {
+  if (!force && jwksCache && jwksCache.expiresAt > now) return jwksCache.jwks;
   const res = await fetch(JWKS_URL);
   if (!res.ok) throw bad(`jwks fetch ${res.status}`);
   const jwks = (await res.json()) as Jwks;
   const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get("Cache-Control") ?? "")?.[1] ?? 0);
-  jwksCache = { jwks, expiresAt: now + maxAge * 1000 };
+  jwksCache = { jwks, expiresAt: now + maxAge * 1000, fetchedAt: now };
   return jwks;
 }
 
@@ -34,7 +36,7 @@ export async function verifyIdToken(
   token: string,
   projectId: string,
   now: number = Date.now()
-): Promise<{ uid: string; email?: string }> {
+): Promise<{ uid: string; email?: string; emailVerified: boolean }> {
   const parts = token.split(".");
   if (parts.length !== 3) throw bad("malformed");
   let header: { alg?: string; kid?: string };
@@ -47,7 +49,10 @@ export async function verifyIdToken(
   }
   if (header.alg !== "RS256") throw bad("alg");
 
-  const jwk = (await getJwks(now)).keys.find((k) => k.kid === header.kid);
+  let jwk = (await getJwks(now)).keys.find((k) => k.kid === header.kid);
+  if (!jwk && jwksCache && now - jwksCache.fetchedAt >= REFETCH_GAP_MS) {
+    jwk = (await getJwks(now, true)).keys.find((k) => k.kid === header.kid);
+  }
   if (!jwk) throw bad("kid");
   const key = await crypto.subtle.importKey(
     "jwk",
@@ -71,5 +76,5 @@ export async function verifyIdToken(
   if (typeof claims.iat !== "number" || claims.iat > sec + 300) throw bad("iat");
   if (typeof claims.sub !== "string" || !claims.sub) throw bad("sub");
 
-  return { uid: claims.sub, email: claims.email };
+  return { uid: claims.sub, email: claims.email, emailVerified: claims.email_verified === true };
 }
