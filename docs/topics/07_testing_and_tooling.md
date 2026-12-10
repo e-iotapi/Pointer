@@ -59,7 +59,7 @@ Tests that try to break Pointer for every kind of user: a persona matrix (`test/
 | Dart unit and widget | `test/**` (153 `*_test.dart` files) | `flutter test [file] [--plain-name "..."]` |
 | Firestore rules | `test/rules/*.test.mjs` (22 files), helpers in `helpers.mjs` | `cd test/rules && npm install && npm test`; `npm run test:warm` against a running emulator. `RULES_JOBS` = parallel files, default 4 |
 | Worker | `server/test` (6 vitest files) | `cd server && npm test` |
-| e2e | `tools/e2e/specs` (13 specs, 4 live specs) | `cd tools/e2e && npm test`; `npm run live -- local` |
+| e2e | `tools/e2e/specs` (13 specs, 5 live specs; the live specs include a real-UI resource journey, QA-21, with no faked writer) | `cd tools/e2e && npm test`; `npm run live -- local` |
 | Tool tests | `tools/**/*.test.mjs` | `node --test <file>` |
 | Backtest | `test/backtest`, `tools/backtest` | T2 |
 
