@@ -89,6 +89,12 @@
    "kind": "surface",
    "reason": "Local normalizers at startup and after a pull. M1 merges identical duplicate courses; M2 resets a stored dubai campus. Neither changes the stored shape.",
    "keyRegex": "^lib/core/storage/migrations\\.dart$"
+  },
+  {
+   "id": "surface-programmes-campus-enum",
+   "kind": "surface",
+   "reason": "Dubai left the Campus enum. A stored dubai campus parses to no campus and M2 resets it to the address's campus; the old-data fixtures with dubai samples round-trip (export 50/50, mixed fleet 30/30, sync identical).",
+   "keyRegex": "^lib/core/models/programmes\\.dart$"
   }
  ]
 }
