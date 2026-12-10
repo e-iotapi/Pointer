@@ -35,5 +35,11 @@
   "section": "replay",
   "test": "^claim/create-elective(-pilani)?@(ADMIN_P|ADMIN_G|ADMINPRES)$",
   "reason": "Decision 11: claiming electives is campus data; admins act on their own address's campus only"
+ },
+ {
+  "section": "suites",
+  "file": "contacts.test.mjs",
+  "test": "^(a president hands over with twenty days of overlap|a handover names the next secretary in the same batch|the overlap never extends a term, and one runs at a time|a lapsing president cannot buy more time|the outgoing president cancels while the overlap runs|the whole handover batch the app writes passes, within the access limit|a handover reads a not-yet-existing directory entry without erroring)$",
+  "reason": "The old suite writes staff expiries from separate days() calls (a few ms apart); the app writes the grant's own expiry, so the staff entry takes exactly it (roles/handover replay passes with that shape)"
  }
 ]
