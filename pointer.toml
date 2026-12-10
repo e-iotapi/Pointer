@@ -5,7 +5,7 @@
 [project]
 name = "Pointer"                                   # README.md
 description = "Flutter web app (CGPA, marks, timetable, reviews, resources) for BITS Pilani campuses on Firebase Spark."  # README.md
-campuses = ["goa", "pilani", "hyderabad", "dubai"]  # lib/auth_util.dart:10 regex; test_env/accounts.json emails
+campuses = ["goa", "pilani", "hyderabad"]  # lib/auth_util.dart:10 regex; test_env/accounts.json emails
 staging_url = "https://pointer-staging.web.app"    # docs/topics/06_release_and_deploy.md
 prod_paths = { stable = "/calculator/", beta = "/beta/" }  # .github/workflows/deploy.yml:4-5
 
