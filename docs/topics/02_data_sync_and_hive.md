@@ -51,6 +51,7 @@ Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per u
 
 ## Local migrations
 `runMigrations()` (`lib/core/storage/migrations.dart`) runs before `Sync.init` and after a pull applies a server copy. M1 deletes copies of a course (same id and semester) that are equal in every synced field, keeping the first key; differing copies are left and logged. A change marks sync dirty, so the normal debounced push syncs it (at most 1 write).
+M2 resets a stored campus of `dubai` (`settingsBox` `campus`, `deviceBox` `previewCampus`) to the signed-in address's campus, or `goa` when the address names none; only the `settingsBox` change marks sync dirty.
 
 ## The `users/{uid}` sync doc
 

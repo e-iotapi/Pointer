@@ -85,7 +85,7 @@ test('the public contact edited by the actor reaches Pilani and Goa students on 
   // those whose screen has no block to begin with are left out (the test says which).
   const all = [];
   for (const [campus, key] of [['pilani', 'mirror_student_pilani'], ['hyderabad', 'mirror_student_hyderabad'],
-    ['dubai', 'mirror_student_dubai'], ['goa', 'student_dual']]) {
+    ['goa', 'student_dual']]) {
     all.push({ campus, ...(await openAsKey(browser, key, '/more/representatives', BASE)) });
   }
   const watchers = [];

@@ -274,7 +274,7 @@ class CampusPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChoicePills<String>(
-    values: const ['goa', 'hyderabad', 'pilani', 'dubai'],
+    values: const ['goa', 'hyderabad', 'pilani'],
     selected: campus,
     label: (c) => c == 'hyderabad' ? 'Hyd' : campusName(c),
     equal: true,

@@ -34,9 +34,9 @@ What is deployed, where, and how a build picks its backend.
 | dubai | Dubai |
 <!-- /gen:campuses -->
 
-- The same four appear in `enum Campus` (`lib/core/models/programmes.dart`), the Worker's `CAMPUSES` (`server/src/hub.ts`), the sign-in regex (`lib/auth_util.dart`) and `firestore.rules`.
+- The same three appear in `enum Campus` (`lib/core/models/programmes.dart`), the Worker's `CAMPUSES` (`server/src/hub.ts`), the sign-in regex (`lib/auth_util.dart`) and `firestore.rules`.
 - A person's campus comes from their email domain, never from a stored field.
-- Programmes: `programmes` in `programmes.dart` lists each discipline code with the campuses that run it. Goa and Hyderabad have their own lists. Pilani and Dubai have no list, so they see every programme.
+- Programmes: `programmes` in `programmes.dart` lists each discipline code with the campuses that run it. Goa and Hyderabad have their own lists. Pilani has no list, so it sees every programme.
 - A9 runs nowhere (`campuses: {}`). AB runs at Pilani only. A2 and A5 run at Hyderabad only. AC runs at Goa only. AJ has the common core only (its `gap` text says so).
 - A dual degree is stored as the M.Sc. code followed by the B.E. code (`B3A7` = M.Sc. Economics + B.E. Computer Science). An M.Sc. code starts with `B`.
 

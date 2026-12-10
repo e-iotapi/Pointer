@@ -4,7 +4,7 @@
 // lands, map its personas onto this shape (same `kind`/`state`/`activity` words).
 import { writeFileSync } from 'node:fs';
 
-export const CAMPUSES = ['goa', 'hyderabad', 'pilani', 'dubai'];
+export const CAMPUSES = ['goa', 'hyderabad', 'pilani'];
 export const ACTIVITIES = [
   'cgpa-only', 'marks', 'timetable', 'review-writer', 'active-contributor',
   'volunteer', 'dual-degree', 'brand-new', 'dormant',
@@ -20,7 +20,6 @@ export const TARGET = {
   goa: { dept: 'ELEC', course: 'EEE F211', programme: 'A3' },
   hyderabad: { dept: 'CS', course: 'CS F211', programme: 'A7' },
   pilani: { dept: 'ME', course: 'ME F211', programme: 'A4' },
-  dubai: { dept: 'MF', course: 'MF F211', programme: 'AB' },
 };
 
 /// The caps a custom role holds in the fixtures: a mix of dept, campus and everywhere rows.

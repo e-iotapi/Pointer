@@ -9,7 +9,7 @@
 | beta | The `pointer-beta` branch, served at `/beta/`. Uses production data |
 | box | A Hive box: a local key-value store in IndexedDB |
 | cache-first | `cacheFirst` in `lib/core/cache/cache_first.dart`: return the saved copy now, refresh when stale or when the marker moved |
-| campus | One of `goa`, `hyderabad`, `pilani`, `dubai`. Taken from the email domain |
+| campus | One of `goa`, `hyderabad`, `pilani`. Taken from the email domain |
 | capability | One row of the role table (`Capability` enum, `contracts/capabilities.json`). Checked by `may()` in the rules and `can()` in Dart |
 | channel | A way users get the app: stable (`/calculator/`), beta (`/beta/`), staging |
 | CR | Course representative. A role with a course-scoped grant |

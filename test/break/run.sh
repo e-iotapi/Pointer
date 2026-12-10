@@ -2,7 +2,7 @@
 # All break tests, in order. Heavy jobs go through the machine-wide lock. Run from the repo root.
 #   bash test/break/run.sh          (known findings hidden)
 #   BREAK_STRICT=true bash test/break/run.sh   (every finding fails)
-#   BREAK_FULL=1 ...                (rules: all 210 role classes, ~1 hour)
+#   BREAK_FULL=1 ...                (rules: all 156 role classes, ~1 hour)
 set -e
 # --no-e2e: accepted and ignored; this script never runs the e2e specs (tools/e2e/break.config.mjs)
 case "$1" in --no-e2e) shift;; esac

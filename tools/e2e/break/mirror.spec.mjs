@@ -1,5 +1,5 @@
 // Break test 5b: the prod-mirror people on staging (test_env/accounts.json "mirror"). Their roles
-// are Builder's list: owner, goa admin, dubai BIOT president, dubai ME secretary, dubai BIO F241 CR,
+// are Builder's list: owner, goa admin, a president, a secretary, a course CR,
 // contributor, custom, an expired holder and a plain student per campus. Role pages only: these
 // people may land on "Before you start" / "Your degree", which counts as signed in.
 import { expect, test } from '@playwright/test';
@@ -9,8 +9,7 @@ import { signInSettled } from './helpers.mjs';
 const OWNER_ONLY = ['/admin/owners', '/admin/publish', '/campus'];
 const ADMIN_UP = ['/admin/people', '/admin/roles', '/admin/contact', '/admin/course-tools'];
 const STAFF = ['/admin', '/admin/audit', '/admin/roster', '/admin/professors/merge'];
-const PLACES = ['/maintain/dubai/BIOT', '/maintain/dubai/ME', '/maintain/dubai/course/BIO%20F241',
-  '/maintain/goa/ELEC', '/maintain/pilani/ME'];
+const PLACES = ['/maintain/goa/ELEC', '/maintain/pilani/ME'];
 const ALL = [...OWNER_ONLY, ...ADMIN_UP, ...STAFF, ...PLACES];
 
 const none = () => false;
@@ -22,7 +21,7 @@ const WHO = {
   mirror_owner: () => true,
   mirror_admin: notOwner, mirror_president: notOwner, mirror_secretary: notOwner, mirror_cr: notOwner, mirror_custom: notOwner,
   mirror_contributor: none, mirror_expired: none,
-  mirror_student_goa: none, mirror_student_pilani: none, mirror_student_hyderabad: none, mirror_student_dubai: none,
+  mirror_student_goa: none, mirror_student_pilani: none, mirror_student_hyderabad: none,
 };
 
 for (const [key, want] of Object.entries(WHO)) {

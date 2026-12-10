@@ -23,7 +23,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hive_ce/hive.dart';
 
 const _recentKey = 'openAsRecent';
-const _campuses = ['goa', 'hyderabad', 'pilani', 'dubai'];
+const _campuses = ['goa', 'hyderabad', 'pilani'];
 
 /// [keys] with the ones in [recent] first, most recent first; the rest keep
 /// their order (§10.22: the last opened on top).

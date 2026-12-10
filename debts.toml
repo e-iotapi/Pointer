@@ -48,11 +48,6 @@ what = "Starred courses, resource bookmarks and calendar overrides are neither s
 where = "lib/core/prefs/prefs_store.dart"
 target = "owner decides to sync them or document it"
 [[debts]]
-id = "ROLE-04"
-what = "The analytics rule's keys().hasOnly list omits dubai, so Dubai pings are refused while the app writes them."
-where = "firestore.rules:355"
-target = "rule allows dubai, with a test"
-[[debts]]
 id = "UI-09"
 what = "/maintain sub-routes have no redirect of their own; a deep link is guarded only by the parent's _mayMaintain."
 where = "lib/app/router.dart"

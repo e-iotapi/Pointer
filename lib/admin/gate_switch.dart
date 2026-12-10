@@ -13,7 +13,7 @@ import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 
-const _gateCampuses = ['goa', 'hyderabad', 'pilani', 'dubai'];
+const _gateCampuses = ['goa', 'hyderabad', 'pilani'];
 
 /// Board `CompulsorySwitch`: the review gate's own page, opened from
 /// Controls › Reviews (owners and admins only; admins on their own campus).

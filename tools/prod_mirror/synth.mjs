@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs, readAuth, readDocs, root, writeDocs } from './lib.mjs';
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
-export const CAMPUSES = ['goa', 'pilani', 'hyderabad', 'dubai'];
+export const CAMPUSES = ['goa', 'pilani', 'hyderabad'];
 export const STATES = { cr: ['live', 'expiring', 'expired', 'revoked'], president: ['live', 'expiring', 'expired', 'revoked', 'handedOver'],
   secretary: ['live', 'expiring', 'expired', 'revoked'], admin: ['live', 'expiring', 'expired', 'revoked'],
   custom: ['live', 'expiring', 'expired', 'revoked'], contributor: ['pending', 'live', 'expiring', 'revoked', 'expired'] };
@@ -26,7 +26,7 @@ const FIRST = 'Aarav Aditi Akash Ananya Arjun Bhavya Chirag Deepa Dev Diya Esha 
 const LAST = 'Agarwal Bansal Bhatt Chopra Das Desai Dutta Gill Goyal Gupta Iyer Jain Joshi Kapoor Khan Kohli Kulkarni Mehta Menon Mishra Nair Pandey Patel Pillai Rao Reddy Saxena Sethi Shah Sharma Shetty Singh Sinha Soni Tiwari Trivedi Varma Verma Yadav Arora Banerjee Bose Dixit Ghosh Hegde Kamat Malhotra Naidu Prasad Sen Thakur'.split(' ');
 const WORDS = 'course lectures notes tutorials quiz paper exam grading fair easy hard heavy light interesting practical theory examples slides doubts attendance marks scheme midsem compre average relative topics syllabus pace engaging recommended assignments labs project concepts basics advanced helpful clear organised'.split(' ');
 const CAPS = ['courseStructures', 'averages', 'contribute', 'moderateReviews', 'departmentResources', 'courseResources', 'readAuditAndRoster', 'approveContributors'];
-const DEFAULT_LIKE = { campusShare: { goa: 0.3, pilani: 0.35, hyderabad: 0.28, dubai: 0.07 }, coursesPerUser: 28, grades: { A: 12, 'A-': 22, B: 24, 'B-': 16, C: 12, 'C-': 7, D: 4, E: 1, GD: 2 }, reviewRate: 0.2, votesPerReview: 1.2 };
+const DEFAULT_LIKE = { campusShare: { goa: 0.32, pilani: 0.38, hyderabad: 0.30 }, coursesPerUser: 28, grades: { A: 12, 'A-': 22, B: 24, 'B-': 16, C: 12, 'C-': 7, D: 4, E: 1, GD: 2 }, reviewRate: 0.2, votesPerReview: 1.2 };
 const GRADE = { A: 10, 'A-': 9, B: 8, 'B-': 7, C: 6, 'C-': 5, D: 4, E: 2, GD: -3 };
 const deptOfCourse = (c) => {
   const p = c.trim().toUpperCase().split(' ')[0];
@@ -107,8 +107,8 @@ export function synthesise({ users = 2000, seed = 1, like = null, now = Math.flo
   const prog = () => pick(PROGS);
   const need = [];
   for (const campus of CAMPUSES) {
-    // Two people where a state has too few cells to meet all eight activities.
-    for (const [kind, states] of Object.entries(STATES)) for (const state of states) for (let i = 0; i < (state === 'pending' || state === 'handedOver' ? 2 : 1); i++) need.push({ campus, kind, state });
+    // Three people where a state has too few cells (one per campus) to meet all eight activities.
+    for (const [kind, states] of Object.entries(STATES)) for (const state of states) for (let i = 0; i < (state === 'pending' || state === 'handedOver' ? 3 : 1); i++) need.push({ campus, kind, state });
   }
   const roleFolk = need.map((n) => newPerson(n.campus, { ...n }));
   // owners: not tied to a campus; one with a BITS address (a student who is also an owner)
@@ -423,7 +423,7 @@ export function synthesise({ users = 2000, seed = 1, like = null, now = Math.flo
   }
   for (const c of CAMPUSES) {
     const aid = auditOf(ownerA, 'Turned the review gate on', `reviewGate/${c}`, c);
-    if (c !== 'dubai') put(`reviewGate/${c}`, { on: c === 'goa', by: { email: ownerA.email, name: ownerA.name }, at: ts(now - 40 * DAY), auditId: aid });
+    put(`reviewGate/${c}`, { on: c === 'goa', by: { email: ownerA.email, name: ownerA.name }, at: ts(now - 40 * DAY), auditId: aid });
     const claimer = roleFolk.find((x) => x.kind === 'president' && x.state === 'live' && x.campus === c);
     if (claimer) {
       const ca = auditOf(claimer, `Claimed HSS F219 for ${claimer.dept}`, `courseClaims/${c}|HSS F219`, c, claimer.dept);
@@ -526,7 +526,7 @@ export function synthesise({ users = 2000, seed = 1, like = null, now = Math.flo
   put('catalog/marker', { version: ver, schema: cat.schema, auditId: auditOf(ownerA, 'publish catalogue', 'catalog/marker', 'all', { version: ver }) });
   for (let i = 0; i < 14; i++) {
     const day = new Date((now - i * DAY) * 1000).toISOString().slice(0, 10);
-    put(`analytics/${day}`, { sample: 20, ...Object.fromEntries(CAMPUSES.filter((c) => c !== 'dubai').map((c) => [c, { dau: int(20, 300), h: { 9: int(1, 40), 13: int(1, 60) }, at: '13' }])) });
+    put(`analytics/${day}`, { sample: 20, ...Object.fromEntries(CAMPUSES.map((c) => [c, { dau: int(20, 300), h: { 9: int(1, 40), 13: int(1, 60) }, at: '13' }])) });
   }
   for (const c of CAMPUSES) {
     const v = { owners: 3, terms: 2, grants: grants.length, staff: 5, reps: 4, resources: 3, reviews: 6, reviewGate: 2, timetable: 2, leaderboard: 3, courseClaims: 2, ...(c === 'goa' ? { roles: 4 } : {}) };
@@ -601,7 +601,7 @@ export function sharedDelta(baseDocs, baseAuth, { seed = 9, scale = 1, now = Mat
   const rows = cat.chartNew.filter((r, i, a) => a.findIndex((x) => x[0] === r[0]) === i && /F[1-4]\d\d$/.test(r[0]));
   const uidOf = new Map(baseAuth.filter((u) => u.email).map((u) => [u.email.toLowerCase(), u.uid]));
   const campusOfEmail = (e) => e.split('@')[1]?.split('.')[0];
-  const student = /^[fhp]\d{4}\d+@(goa|hyderabad|pilani|dubai)\.bits-pilani\.ac\.in$/;
+  const student = /^[fhp]\d{4}\d+@(goa|hyderabad|pilani)\.bits-pilani\.ac\.in$/;
   const people = base.size ? [...base].filter(([p]) => p.startsWith('people/')).map(([p, d]) => ({ email: p.slice(7), name: d.name, campus: d.campus })).filter((x) => student.test(x.email)) : [];
   const byCampus = Object.fromEntries(CAMPUSES.map((c) => [c, people.filter((x) => x.campus === c)]));
   const grants = [...base].filter(([p]) => p.startsWith('grants/')).map(([, d]) => d);
@@ -670,7 +670,7 @@ export function sharedDelta(baseDocs, baseAuth, { seed = 9, scale = 1, now = Mat
       if (!x) break;
       const dept = pick(['CS', 'ELEC', 'MATH', 'PHY', 'ME', 'CHE']);
       const uname = `${x.name.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '')}_${sha(x.email).slice(0, 4)}`.slice(0, 20);
-      if (!fresh(`usernames/${c}|${uname}`) || !fresh(`contributors/${x.email}`)) continue;
+      if (!fresh(`usernames/${c}|${uname}`) || !fresh(`contributors/${x.email}`) || !fresh(`contributorRequests/${c}|${dept}|${x.email}`)) continue;
       const a = audit(ownerA, 'appoint contributor', `grants/contributor|${c}|${c}|${x.email}`, c, { active: true });
       put(`contributorRequests/${c}|${dept}|${x.email}`, { name: x.name, email: x.email, campus: c, dept, status: 'approved', createdAt: ts(now - int(30, 200) * DAY), decidedBy: ownerA.email, decidedAt: ts(now - int(5, 29) * DAY) });
       put(`grants/contributor|${c}|${c}|${x.email}`, { role: 'contributor', email: x.email, name: x.name, campus: c, scope: c, dept, active: true, expiresAt: ts(4102444800), grantedBy: { email: ownerA.email, name: ownerA.name }, grantedAt: ts(now - int(5, 200) * DAY), auditId: a });
@@ -683,6 +683,7 @@ export function sharedDelta(baseDocs, baseAuth, { seed = 9, scale = 1, now = Mat
     for (const status of ['pending', 'pending', 'pending', 'declined', 'declined', 'withdrawn']) {
       for (const x of takePeople(c, n(3))) {
         const dept = pick(['CS', 'ELEC', 'MATH', 'PHY']);
+        if (!fresh(`contributorRequests/${c}|${dept}|${x.email}`)) continue; // never overwrite an existing request
         put(`contributorRequests/${c}|${dept}|${x.email}`, { name: x.name, email: x.email, campus: c, dept, status, createdAt: ts(now - int(1, 60) * DAY), ...(status === 'declined' ? { decidedBy: ownerA.email, decidedAt: ts(now - int(0, 10) * DAY) } : {}) });
         bump(c, `contributorRequests/${dept}`);
       }

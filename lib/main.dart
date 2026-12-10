@@ -260,6 +260,10 @@ Future<void> _redirect(AuthProvider provider) {
 /// Why [user] was turned away; [allowed] is what mayUseApp said.
 String refusal(User user, bool? allowed) {
   final rejected = user.email ?? 'that account';
+  if (allowed == false) {
+    final removed = removedCampusRefusal(user.email);
+    if (removed != null) return removed;
+  }
   if (allowed == false && isBitsEmail(rejected)) {
     return "Pointer is for BITS students. Faculty and staff accounts can't "
         'use it.';

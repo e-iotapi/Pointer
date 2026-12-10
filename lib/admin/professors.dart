@@ -629,7 +629,7 @@ class _ProfessorMergeState extends State<ProfessorMerge> {
       children: [
         if (pickCampus) ...[
           ChoicePills<String>(
-            values: const ['goa', 'hyderabad', 'pilani', 'dubai'],
+            values: const ['goa', 'hyderabad', 'pilani'],
             selected: _campus,
             label: campusName,
             onSelected:

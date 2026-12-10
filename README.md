@@ -8,7 +8,7 @@ Pointer is an academics manager for BITS Pilani students: grades and CGPA, marks
 
 ## Campuses
 
-Goa, Hyderabad, Pilani and Dubai. Sign-in is limited to BITS student accounts (`f`, `h` or `p` followed by digits, at a BITS campus domain), plus a short list of owners.
+Goa, Hyderabad and Pilani. Sign-in is limited to BITS student accounts (`f`, `h` or `p` followed by digits, at a BITS campus domain), plus a short list of owners.
 
 ## What it does
 

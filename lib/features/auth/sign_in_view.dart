@@ -204,8 +204,8 @@ class SignInView extends StatelessWidget {
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                'Use your BITS campus ID — Pilani, Goa, '
-                                'Hyderabad or Dubai.',
+                                'Use your BITS campus ID — Pilani, Goa '
+                                'or Hyderabad.',
                                 textAlign: TextAlign.center,
                                 style: TypeScale.caption.copyWith(
                                   height: 1.1,
