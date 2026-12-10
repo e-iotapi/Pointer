@@ -31,7 +31,6 @@ What is deployed, where, and how a build picks its backend.
 | goa | Goa |
 | pilani | Pilani |
 | hyderabad | Hyderabad |
-| dubai | Dubai |
 <!-- /gen:campuses -->
 
 - The same three appear in `enum Campus` (`lib/core/models/programmes.dart`), the Worker's `CAMPUSES` (`server/src/hub.ts`), the sign-in regex (`lib/auth_util.dart`) and `firestore.rules`.
