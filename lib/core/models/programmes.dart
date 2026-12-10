@@ -6,8 +6,7 @@ library;
 enum Campus {
   goa('Goa'),
   hyderabad('Hyderabad'),
-  pilani('Pilani'),
-  dubai('Dubai');
+  pilani('Pilani');
 
   const Campus(this.label);
   /// The display name.
@@ -77,7 +76,7 @@ Programme? programmeFor(String code) =>
 String programmeName(String code) => programmeFor(code)?.name ?? code;
 
 /// Programmes to offer on [campus]. Goa and Hyderabad have their own lists;
-/// Pilani and Dubai, which the app has no list for, see every programme
+/// Pilani, which the app has no list for, sees every programme
 /// still offered.
 List<Programme> programmesAt(Campus? campus) => [
   for (final p in programmes)

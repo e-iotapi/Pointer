@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:cgpa_calculator/core/roles/roles.dart' show campusOfAddress;
 import 'package:cgpa_calculator/core/storage/course_link.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -10,8 +12,37 @@ import 'package:hive_ce/hive.dart';
 /// courses changed, so the caller can mark sync dirty. Same stored shapes
 /// as before: no new keys, no new formats.
 Future<int> runMigrations() async {
-  if (!Hive.isBoxOpen(coursesBoxName)) return 0;
-  return mergeIdenticalDuplicateCourses();
+  var n = resetRemovedCampus(_signedInEmail());
+  if (Hive.isBoxOpen(coursesBoxName)) {
+    n += await mergeIdenticalDuplicateCourses();
+  }
+  return n;
+}
+
+String? _signedInEmail() {
+  try {
+    return FirebaseAuth.instance.currentUser?.email;
+  } catch (_) {
+    return null; // Firebase not started (tests)
+  }
+}
+
+/// M2: Dubai is gone. A stored campus of `dubai` becomes the signed-in
+/// address's campus, or `goa` for an owner address that names none. Returns
+/// 1 when the synced `settingsBox` changed (the caller marks sync dirty);
+/// the device-only view pick (`deviceBox`) is reset without counting.
+int resetRemovedCampus(String? email) {
+  final to = campusOfAddress(email ?? '') ?? 'goa';
+  if (Hive.isBoxOpen('deviceBox') &&
+      Hive.box('deviceBox').get('previewCampus') == 'dubai') {
+    Hive.box('deviceBox').put('previewCampus', to);
+  }
+  if (!Hive.isBoxOpen('settingsBox') ||
+      Hive.box('settingsBox').get('campus') != 'dubai') {
+    return 0;
+  }
+  Hive.box('settingsBox').put('campus', to);
+  return 1;
 }
 
 /// M1: courses added by search were once also written under their id, so the

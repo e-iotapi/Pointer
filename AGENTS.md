@@ -4,7 +4,7 @@ Router for coding agents. Read this, then one topic file from the table below.
 
 ## What this is
 
-- Pointer: a Flutter web app (CGPA, marks, timetable, reviews, resources) for BITS Pilani campuses goa, hyderabad, pilani, dubai.
+- Pointer: a Flutter web app (CGPA, marks, timetable, reviews, resources) for BITS Pilani campuses goa, hyderabad, pilani.
 - Backend: Firebase Spark plan (50k reads, 20k writes a day), no Cloud Functions. `firestore.rules` is the backend.
 - A read-only Cloudflare Worker (`server/`) serves version markers, the timetable and the calendar, and pushes changes over a WebSocket.
 - Local first: personal data is in Hive and syncs as one doc `users/{uid}`. Shared data is cached and re-read when its marker moves.

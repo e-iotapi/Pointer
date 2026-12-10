@@ -75,7 +75,7 @@ void main() {
   final uiMay = <String, Object?>{};
 
   test('the matrix is big enough and addresses are unique', () {
-    expect(all.length, greaterThanOrEqualTo(1000));
+    expect(all.length, greaterThanOrEqualTo(900));
     expect({for (final p in all) p.me}.length, all.length);
   });
 
@@ -190,7 +190,7 @@ void main() {
           if (await opens(e.key) != want) bad.add('${e.key} opens=${!want}');
         }
         // Maintain pages: own place opens, someone else's refuses.
-        for (final c in const ['goa', 'hyderabad', 'pilani', 'dubai']) {
+        for (final c in const ['goa', 'hyderabad', 'pilani']) {
           for (final d in const ['ELEC', 'CS', 'ME', 'MF']) {
             const dept = [
               Capability.bulkUpload, Capability.degreeRequirements, Capability.departmentResources,

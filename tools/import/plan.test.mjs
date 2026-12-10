@@ -106,7 +106,7 @@ test('rebuild: counters, copies, links and reps from the source docs', () => {
   assert.deepEqual(Object.keys(ops['repIndex/pilani'].p), ['x@y']);
   assert.deepEqual(ops['repIndex/goa'].p, {});
   assert.deepEqual(Object.keys(ops['heads/goa'].v).sort(), ['reps', 'resources', 'reviews', 'reviews/CS F211', 'reviews/OLD']);
-  assert.equal(plan.batches.at(-1).ops.at(-1).path, 'heads/dubai', 'markers move last');
+  assert.equal(plan.batches.at(-1).ops.at(-1).path, 'heads/hyderabad', 'markers move last');
 });
 
 test('faculty: one professor each under their own department, titles off, existing names kept', () => {
@@ -119,7 +119,7 @@ test('faculty: one professor each under their own department, titles off, existi
     f('Ann Other', 'Humanities and Social Sciences', 'ann'),
     f('Al Ready', 'Physics', 'al'),
     f('Bo Near', 'Physics', 'bo'),
-    f('Du Bai', 'Physics', 'du', 'Dubai'),
+    f('Du Bai', 'Physics', 'du', 'Pilani Campus'),
   ];
   const live = { profs: [{ id: 'p1', name: 'AL READY' }, { id: 'p2', name: 'B. Near' }], existing: new Set() };
   const p = planFaculty({ faculty, live, newId });

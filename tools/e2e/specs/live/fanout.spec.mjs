@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { openLive, idToken, bumpHeads, readHead, email, sleep } from '../helpers.mjs';
 
-const CAMPUSES = ['goa', 'hyderabad', 'pilani', 'dubai'];
+const CAMPUSES = ['goa', 'hyderabad', 'pilani'];
 
 async function connect(campus, key) {
   const s = openLive(campus, await idToken(key));
@@ -29,7 +29,7 @@ test('a write on another campus\'s head reaches that campus\'s clients', async (
 test('an every-campus write (terms, grants, roles) reaches every campus', async () => {
   const owner = await connect('goa', 'owner');
   const others = [];
-  for (const c of ['hyderabad', 'pilani', 'dubai']) others.push([c, await connect(c, c === 'hyderabad' ? 'student_hyd' : 'student_full')]);
+  for (const c of ['hyderabad', 'pilani']) others.push([c, await connect(c, c === 'hyderabad' ? 'student_hyd' : 'student_full')]);
   const before = (await readHead('hyderabad')).terms ?? 0;
   await bumpHeads(CAMPUSES, 'terms');
   const from = others.map(([, s]) => s.frames.length);

@@ -20,7 +20,6 @@ export const PEOPLE = [
   { key: 'contributor', email: 'f20241201@hyderabad.bits-pilani.ac.in', name: 'Nisha Rao', uid: 'Co01Nt02Ri03Bu04To05Rr06Aa07' },
   { key: 'student', email: 'h20230099@hyderabad.bits-pilani.ac.in', name: 'Aman Joshi', uid: 'St01Ud02En03Tt04Aa05Bb06Cc07' },
   { key: 'dual', email: 'f20220345@pilani.bits-pilani.ac.in', name: 'Diya Menon', uid: 'Du01Al02De03Gr04Ee05Ee06Ff07' },
-  { key: 'dubai', email: 'p20250071@dubai.bits-pilani.ac.in', name: 'Zara Khan', uid: 'Db01Ai02St03Ud04En05Tt06Gg07' },
   { key: 'plus', email: 'f20210777+alt@goa.bits-pilani.ac.in', name: 'Harsh Gill', uid: 'Pl01Us02Al03Tt04Ee05Mm06Hh07' },
   { key: 'faculty', email: 'k.r.nair@goa.bits-pilani.ac.in', name: 'Dr. K. R. Nair', uid: 'Fa01Cu02Lt03Yy04Aa05Bb06Cc07' },
 ];
@@ -48,7 +47,7 @@ export function buildFixture() {
       ['EEE F311|cfg', { t: 'config', c: 'EEE F311', w: true, tot: 100, d: 100, a: 61.5 }]] : [],
   });
   for (const p of PEOPLE.filter((x) => x.key !== 'faculty' && x.key !== 'owner')) {
-    put(`users/${p.uid}`, { rev: 3, uid: p.uid, data: snap(p.email, p.key !== 'dubai'), updatedAt: ts(T0 - 86400) });
+    put(`users/${p.uid}`, { rev: 3, uid: p.uid, data: snap(p.email, true), updatedAt: ts(T0 - 86400) });
   }
 
   // people, staff, owners, grants, directory, contacts, repIndex
@@ -82,7 +81,7 @@ export function buildFixture() {
   // catalogue + heads
   put('catalog/marker', { version: 41, schema: 2, auditId: 'aud5' });
   put('catalog/v41', { version: 41, schema: 2, json: '{"courses":[]}' });
-  for (const c of ['goa', 'pilani', 'hyderabad', 'dubai']) put(`heads/${c}`, { catalog: 41, catalogSchema: 2, v: { reviewGate: 3, grants: 7, timetable: 2, 'professors/ELEC': 4 }, offerings: { 'EEE F311': 5 } });
+  for (const c of ['goa', 'pilani', 'hyderabad']) put(`heads/${c}`, { catalog: 41, catalogSchema: 2, v: { reviewGate: 3, grants: 7, timetable: 2, 'professors/ELEC': 4 }, offerings: { 'EEE F311': 5 } });
 
   // professors (a merge pair + a removed one) and offerings, stats
   const prof = (id, name, extra = {}) => put(`professors/${id}`, { name, campus: 'goa', department: 'ELEC', aliases: [], nameTokens: ['d', 'dr'], mergedIds: [], active: true, updatedBy: { email: P.president.email, name: P.president.name }, updatedAt: ts(T0), auditId: 'aud6', ...extra });

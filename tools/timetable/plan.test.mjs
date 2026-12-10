@@ -80,7 +80,7 @@ test('catalogue: only the missing courses, next version, titles cased, 4th eleme
   assert.deepEqual(n.master.slice(1), [['BBB F202', 'Beta of Things', 4, 'timetable'], ['ECE F303', 'Gamma', 3, 'timetable']]);
   assert.deepEqual(n.master[0], ['AAA F101', 'Alpha', 3]);
   const cat = plan.batches.find((b) => b.label === 'catalogue');
-  assert.deepEqual(cat.ops.map((o) => o.path), ['catalog/v5', 'catalog/marker', cat.ops[2].path, 'heads/goa', 'heads/pilani', 'heads/hyderabad', 'heads/dubai']);
+  assert.deepEqual(cat.ops.map((o) => o.path), ['catalog/v5', 'catalog/marker', cat.ops[2].path, 'heads/goa', 'heads/pilani', 'heads/hyderabad']);
   assert.deepEqual(cat.ops[1].set, { version: 5, schema: 1, auditId: cat.ops[2].id });
 });
 

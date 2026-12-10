@@ -13,7 +13,7 @@ import 'package:crypto/crypto.dart';
 import 'package:hive_ce/hive.dart';
 
 /// The campus keys analytics are reported for.
-const campuses = ['goa', 'hyderabad', 'pilani', 'dubai'];
+const campuses = ['goa', 'hyderabad', 'pilani'];
 
 /// India time, whatever the device's zone.
 DateTime ist(DateTime t) =>

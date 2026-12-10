@@ -64,4 +64,26 @@ void main() {
     expect(await runMigrations(), 0);
     expect(box.length, 4);
   });
+
+  test(
+    'M2 resets a stored dubai campus, is idempotent, ignores others',
+    () async {
+      final settings = await Hive.openBox('settingsBox');
+      final device = await Hive.openBox('deviceBox');
+      await settings.put('campus', 'dubai');
+      await device.put('previewCampus', 'dubai');
+      expect(resetRemovedCampus('f20230802@hyderabad.bits-pilani.ac.in'), 1);
+      expect(settings.get('campus'), 'hyderabad');
+      expect(device.get('previewCampus'), 'hyderabad');
+      expect(resetRemovedCampus('f20230802@hyderabad.bits-pilani.ac.in'), 0);
+      await settings.put('campus', 'dubai');
+      await device.put('previewCampus', 'dubai');
+      expect(resetRemovedCampus('owner@example.com'), 1);
+      expect(settings.get('campus'), 'goa');
+      expect(device.get('previewCampus'), 'goa');
+      await settings.put('campus', 'pilani');
+      expect(resetRemovedCampus('owner@example.com'), 0);
+      expect(settings.get('campus'), 'pilani');
+    },
+  );
 }

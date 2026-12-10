@@ -30,4 +30,18 @@ void main() {
       );
     },
   );
+
+  test('a Dubai student is refused with the campus message', () async {
+    final db = FakeFirebaseFirestore();
+    const e = 'f20204153@dubai.bits-pilani.ac.in';
+    expect(await mayUseApp(_User(e), db: db), isFalse);
+    expect(
+      refusal(_User(e), false),
+      'Pointer is for the Goa, Hyderabad and Pilani campuses.',
+    );
+    expect(
+      refusal(_User('x@gmail.com'), false),
+      contains('Sign in with your BITS'),
+    );
+  });
 }

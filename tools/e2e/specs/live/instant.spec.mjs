@@ -58,7 +58,7 @@ test('appointing B shows Controls on B\'s open Settings, revoking removes it, no
   const b = await openAs(browser, 'student_full', '/settings', (p) => p.getByText('Discipline').first());
   await expect(b.page.locator('body')).not.toContainText('Controls Admin');
   const owner = await ownerSocket();
-  const ALL = ['goa', 'hyderabad', 'pilani', 'dubai'];
+  const ALL = ['goa', 'hyderabad', 'pilani'];
   const id = `admin|all|all|${email('student_full')}`;
   await putDoc(`grants/${id}`, grant('admin', 'all', 'all', 'student_full', 'Test Student'));
   await bumpHeads(ALL, 'grants'); // an admin grant moves every head
@@ -79,9 +79,9 @@ test('an owner on Goa view appoints a Hyderabad student as admin; the every-camp
   await expect(b.page.locator('body')).not.toContainText('Controls Admin');
   const owner = await ownerSocket(); // the owner's app is on the Goa hub
   await putDoc(`grants/admin|all|all|${email('student_hyd')}`, grant('admin', 'all', 'all', 'student_hyd', 'Student Hyd'));
-  await bumpHeads(['goa', 'hyderabad', 'pilani', 'dubai'], 'grants');
+  await bumpHeads(['goa', 'hyderabad', 'pilani'], 'grants');
   owner.send({ t: 'pokeUser', email: email('student_hyd') });
-  owner.send({ t: 'poke', path: 'grants', campuses: ['goa', 'hyderabad', 'pilani', 'dubai'] });
+  owner.send({ t: 'poke', path: 'grants', campuses: ['goa', 'hyderabad', 'pilani'] });
   await expect(b.page.locator('body'), 'cross-campus appointment is live').toContainText('Controls Admin', { timeout: WITHIN });
   owner.close();
   await b.context.close();

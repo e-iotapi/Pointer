@@ -130,7 +130,7 @@ const NEW_MARKERS = [
 ];
 
 async function bumpMarkers(db) {
-  for (const campus of ['goa', 'pilani', 'hyderabad', 'dubai']) {
+  for (const campus of ['goa', 'pilani', 'hyderabad']) {
     const head = (await db.doc(`heads/${campus}`).get()).data() ?? {};
     for (const chunk of markerBumps(head, NEW_MARKERS)) {
       const inc = (m) => Object.fromEntries(Object.entries(m).map(([k]) => [k, FieldValue.increment(1)]));
@@ -433,7 +433,7 @@ async function seedCatalog(db, byKey) {
   // from there: left at a version the wipe removed, every app asked for a
   // missing bundle (TM-13). Merged, and no seed flag: the heads' own rules
   // check their keys.
-  for (const campus of ['goa', 'pilani', 'hyderabad', 'dubai']) {
+  for (const campus of ['goa', 'pilani', 'hyderabad']) {
     batch.set(db.doc(`heads/${campus}`), {
       catalog: next.version,
       catalogSchema: next.schema,

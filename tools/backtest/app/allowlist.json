@@ -71,6 +71,24 @@
    "kind": "surface",
    "reason": "Reviewed for the test-architecture build: lib/sync.dart's output is checked by this same run (old and new must push byte-identical users/{uid} documents; a difference is a separate 'sync-differs' break), and the grading, timings and main.dart changes compute or start the app without encoding synced boxes. Re-review (delete this entry) before the next release.",
    "keyRegex": "^lib/(core/grading/(cgpa|requirements)\\.dart|core/timings\\.dart|main\\.dart|sync\\.dart)$"
+  },
+  {
+   "id": "surface-prefs-store-gate-keys",
+   "kind": "surface",
+   "reason": "Preferences are pulled at most once a day per user; the gate keys are in deviceBox (device-only); the synced shape is unchanged.",
+   "keyRegex": "^lib/core/prefs/prefs_store\\.dart$"
+  },
+  {
+   "id": "surface-script-save-course",
+   "kind": "surface",
+   "reason": "Courses are saved through saveCourse instead of box.put; same stored shape.",
+   "keyRegex": "^lib/script\\.dart$"
+  },
+  {
+   "id": "surface-migrations-local-normalizers",
+   "kind": "surface",
+   "reason": "Local normalizers at startup and after a pull. M1 merges identical duplicate courses; M2 resets a stored dubai campus. Neither changes the stored shape.",
+   "keyRegex": "^lib/core/storage/migrations\\.dart$"
   }
  ]
 }

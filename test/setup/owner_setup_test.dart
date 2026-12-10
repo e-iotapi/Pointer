@@ -18,11 +18,11 @@ void main() {
       await dir.delete(recursive: true);
       app.campus = null;
     });
-    await saveCampusAndBatch(Campus.dubai, 2022);
+    await saveCampusAndBatch(Campus.pilani, 2022);
     final box = Hive.box('settingsBox');
-    expect(box.get('campus'), 'dubai');
+    expect(box.get('campus'), 'pilani');
     expect(box.get('batch'), 22);
-    expect(app.campus, Campus.dubai);
+    expect(app.campus, Campus.pilani);
     expect(app.batch, 22);
   });
 

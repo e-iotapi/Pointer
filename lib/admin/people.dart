@@ -250,7 +250,6 @@ class _AdminPeopleState extends State<AdminPeople> {
               'Goa',
               'Hyderabad',
               'Pilani',
-              'Dubai',
               'Expiring',
             ],
             selected: _filter,

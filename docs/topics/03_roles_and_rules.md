@@ -8,7 +8,7 @@ covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_ut
 ## Who gets in
 
 - `signedIn()`: auth present, `email_verified == true`, email is a string.
-- `isBits()`: signed in and the email matches `(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai).bits-pilani.ac.in$`. Student addresses only. Faculty and alumni fail.
+- `isBits()`: signed in and the email matches `(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai).bits-pilani.ac.in$`. Student addresses only. Faculty and alumni fail. The rules still accept the removed Dubai domain until their next deploy; the app refuses a Dubai student (`removedCampusRefusal` in `lib/auth_util.dart`, shown by `refusal` in `lib/main.dart`) and `isStudentAddress` in `lib/core/roles/roles.dart` has no Dubai.
 - `isOwner()`: signed in, `owners/{email}` exists, `active == true`.
 - `mayUse() = isBits() || isOwner()`. This is the gate on almost every collection. A non-BITS Google account gets in only through `owners/{email}`.
 - The client mirrors it: `mayUseApp` in `lib/auth_util.dart` (student regex, else read `owners/{email}`). Anyone else is signed out. The Dart regex equals the rules regex (`lib/core/roles/roles.dart`).
@@ -95,7 +95,6 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - **Heads:** `pathBumped` forces each shared write to move its marker by exactly +1 in the same batch. Any `mayUse` user on their own campus (owners and admins on any) may write the `v` map (3000 keys at most, 4 keys changed at most, none removed). The rule checks who may write and how many keys, not the new value. A marker moving makes every client on the campus re-read that path (debt: QUOTA-11).
 - **`stats` counters** are written only in a batch that touches a review of that course, but the rule does not tie the stats doc id, campus or professor to that review.
 - **`signInLog`:** anyone, signed out included, may create a doc with exactly the listed small string fields. It has no per-client rate limit; its writes count toward the project's daily write quota.
-- **`analytics`:** the rule's key list has no `dubai`, but the app writes `dubai`. Dubai pings are refused (debt: ROLE-04).
 - **Resource links:** `linkOk` accepts any http or https URL with a dotted host.
 - Collections matched by exactly one rules-test file: signInLog, analytics, activity, searchHints, users, reports, resourceReports, resourceFlags.
 

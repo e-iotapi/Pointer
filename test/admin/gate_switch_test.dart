@@ -59,7 +59,7 @@ void main() {
   testWidgets('a failed load says so and offers Try again', (t) async {
     final flaky = FlakyFirestore()..down = true;
     roleStore = RoleStore(flaky, me: 'owner@x.com', myName: 'Owner');
-    await t.pumpWidget(app(const Scaffold(body: GateSwitchRow(campus: 'dubai'))));
+    await t.pumpWidget(app(const Scaffold(body: GateSwitchRow(campus: 'goa'))));
     await t.pumpAndSettle();
     expect(find.text('No connection. Nothing was changed.'), findsOneWidget);
     expect(t.widget<Switch>(find.byType(Switch)).onChanged, isNull);
