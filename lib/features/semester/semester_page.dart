@@ -150,7 +150,7 @@ class _SemesterViewState extends State<SemesterView> {
         builder: (context, c) {
           final wide = Breakpoints.of(c.maxWidth) != WindowSize.compact;
           return AnimatedSwitcher(
-            // Reduced motion switches profile at once (UI.md §1.3 rule 2).
+            // Reduced motion switches profile at once (docs/topics/05_ui_and_routing.md).
             duration:
                 MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
@@ -170,7 +170,7 @@ class _SemesterViewState extends State<SemesterView> {
                 ),
             // The outgoing page takes no taps. Both pages are wrapped the
             // same way, keyed as the switcher keys them, so the outgoing
-            // one keeps its element (UI_OPT O3.4).
+            // one keeps its element (docs/topics/05_ui_and_routing.md).
             layoutBuilder:
                 (current, previous) => Stack(
                   alignment: Alignment.center,
@@ -286,7 +286,7 @@ class _SemesterViewState extends State<SemesterView> {
                 widget.onReorder?.call(order);
               },
               // Keyed by the Hive key, not the code: a dual degree holds two
-              // BITS F412 rows (UI_OPT O3.3).
+              // BITS F412 rows (docs/topics/05_ui_and_routing.md).
               itemBuilder:
                   (_, i) => RepaintBoundary(
                     key: rowKey(d.courses[i]),

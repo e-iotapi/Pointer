@@ -1,5 +1,5 @@
 // firestore.rules for reviews: hashed ids, counters checked by delta, votes,
-// reports and hide-only moderation (ARCHITECTURE.md §10.3, fixes 4–6).
+// reports and hide-only moderation (docs/topics/03_roles_and_rules.md).
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';

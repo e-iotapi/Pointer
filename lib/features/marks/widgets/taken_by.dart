@@ -7,7 +7,7 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:flutter/material.dart';
 
-/// Board `Marks`' "Taken by" row (ARCHITECTURE.md §10.2): who teaches it
+/// Board `Marks`' "Taken by" row (docs/topics/03_roles_and_rules.md): who teaches it
 /// this term, read-only — if it is wrong, the CR fixes it once for everyone.
 /// Where nobody is set yet, it says so rather than disappearing.
 class TakenByRow extends StatefulWidget {

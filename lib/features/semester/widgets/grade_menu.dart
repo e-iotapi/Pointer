@@ -168,7 +168,7 @@ class GradeMenu extends StatelessWidget {
     Widget rule() => Container(height: 1, color: p.divider);
 
     // The open animation scales a cached layer instead of re-blurring the
-    // 34 px shadow each frame (UI_OPT O4.4).
+    // 34 px shadow each frame (docs/topics/05_ui_and_routing.md).
     return RepaintBoundary(
       child: Container(
         width: 216 * scale,

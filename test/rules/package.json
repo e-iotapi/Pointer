@@ -1,7 +1,7 @@
 {
   "name": "pointer-rules-tests",
   "private": true,
-  "description": "firestore.rules against the emulator (ARCHITECTURE.md \u00a79 step 5). Run: npm test",
+  "description": "firestore.rules against the emulator (docs/topics/03_roles_and_rules.md). Run: npm test",
   "scripts": {
     "test": "cd ../.. && firebase emulators:exec --only firestore --project demo-pointer 'node --test --test-concurrency=${RULES_JOBS:-4} test/rules/*.test.mjs'",
     "test:warm": "cd ../.. && node --test --test-concurrency=${RULES_JOBS:-4} test/rules/*.test.mjs"

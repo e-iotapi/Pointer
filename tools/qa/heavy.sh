@@ -2,7 +2,7 @@
 # Heavy-job wrapper: two lanes, one job per lane, each started only with
 # >= HEAVY_MIN_GB (2) GB available.
 #   emu     binds the emulator ports (8085/9099): firebase emulators, up.sh, Playwright/e2e, live suite
-#   compute everything else: flutter test/analyze/build, verify.py, npm test without an emulator
+#   compute everything else: flutter test, analyze and build, verify.py, npm test without an emulator
 # The lane is guessed from the command; POINTER_LANE=emu|compute overrides.
 # Re-entrant: a job already holding a lane runs nested commands of that lane
 # without waiting for itself. Starts are serialised and spaced HEAVY_SETTLE (20) s

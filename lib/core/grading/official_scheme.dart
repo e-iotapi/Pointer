@@ -1,5 +1,5 @@
 /// The one place a course's published scheme meets the student's own
-/// (ARCHITECTURE.md §5): `override ?? published ?? custom ?? empty`, per
+/// (docs/topics/02_data_sync_and_hive.md): `override ?? published ?? custom ?? empty`, per
 /// granule. Pure; core/storage/offerings.dart writes the result.
 ///
 /// Published values are copied into the student's evaluatives so every

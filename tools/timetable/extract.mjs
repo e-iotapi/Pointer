@@ -67,7 +67,7 @@ export function unknownCourseIds(courses, catalog) {
   return Object.keys(courses).filter((id) => !known.has(id));
 }
 
-// ---- schema (BUILDOUT_CONTRACTS B8b) ----------------------------------------
+// ---- schema (docs/topics/02_data_sync_and_hive.md) ----------------------------------------
 
 const DAYNO = { M: 1, T: 2, W: 3, TH: 4, F: 5, S: 6 };
 const mins = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));

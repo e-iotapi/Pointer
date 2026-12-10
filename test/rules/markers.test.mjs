@@ -1,5 +1,5 @@
 // firestore.rules: every shared write moves its path's marker on the campus
-// head by exactly one, in the same batch (DATA_SYNC_PLAN Stage 1).
+// head by exactly one, in the same batch (docs/topics/04_quota_and_perf.md).
 // Each collection: the write with its bump succeeds, without it fails.
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';

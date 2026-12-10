@@ -1,4 +1,4 @@
-/// `/calculator/admin` and `/calculator/maintain` (ARCHITECTURE.md §7, §13):
+/// `/calculator/admin` and `/calculator/maintain` (docs/topics/05_ui_and_routing.md):
 /// one deferred library, so the student download does not grow.
 library;
 

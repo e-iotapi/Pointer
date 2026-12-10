@@ -1,4 +1,4 @@
-// heads/{campus} (PERF_TEST_PLAN.md §A): scheme saves move a course's
+// heads/{campus} (docs/topics/04_quota_and_perf.md): scheme saves move a course's
 // version; a publish and the contact land on every campus.
 import 'dart:convert';
 import 'dart:io';

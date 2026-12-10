@@ -161,7 +161,7 @@ class DeptProfessors extends StatefulWidget {
 class _DeptProfessorsState extends State<DeptProfessors> {
   final _search = TextEditingController();
 
-  /// The list follows the search after a pause in typing (UI_OPT O5.2).
+  /// The list follows the search after a pause in typing (docs/topics/05_ui_and_routing.md).
   final _typed = Debouncer();
   int _loads = 0;
 

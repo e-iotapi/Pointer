@@ -1,4 +1,4 @@
-// Sync.pullLive (LOADING_SERVER_PLAN D3): a pull the live socket asks for
+// Sync.pullLive (docs/topics/04_quota_and_perf.md): a pull the live socket asks for
 // must never race or overwrite a push that is pending.
 import 'dart:io';
 

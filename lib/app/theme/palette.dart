@@ -165,7 +165,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static final _themes = <String, ThemeData>{};
 
   /// Cached per palette [name] (the palettes are `const` singletons):
-  /// UI_OPT O1.2, so a theme switch never rebuilds `ColorScheme.fromSeed`.
+  /// docs/topics/05_ui_and_routing.md, so a theme switch never rebuilds `ColorScheme.fromSeed`.
   ThemeData get materialTheme => _themes[name] ??= _buildTheme();
 
   ThemeData _buildTheme() {

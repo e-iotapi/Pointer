@@ -1,5 +1,5 @@
 // firestore.rules for owners, grants, the staff index, the audit log, people
-// and config (ARCHITECTURE.md §4, §9 step 5), against the emulator.
+// and config (docs/topics/03_roles_and_rules.md), against the emulator.
 //   cd test/rules && npm install && npm test
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';

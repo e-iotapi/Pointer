@@ -1,0 +1,182 @@
+# Hand facts the generated doc blocks cannot read from code. Agent-editable.
+# Read by tools/state/config.py and tools/fresh/gen.mjs; `gen.mjs --check` fails when they drift from code.
+
+# Hand-written facts that gen blocks cannot read from code (tools/fresh/gen.mjs).
+[[docs.commands]]
+do = 'Install'
+cmd = '`flutter pub get`; `npm install` in `test/rules`, `server`, `tools/test_env`, `tools/e2e`'
+[[docs.commands]]
+do = 'Run locally'
+cmd = '`tools/test_env/up.sh`, then open `http://localhost:5000/?as=student_full`'
+[[docs.commands]]
+do = 'Dart tests'
+cmd = '`flutter test [file] [--plain-name "..."]`'
+[[docs.commands]]
+do = 'Rules tests'
+cmd = '`cd test/rules && npm test`'
+[[docs.commands]]
+do = 'Worker tests'
+cmd = '`cd server && npm test`'
+[[docs.commands]]
+do = 'All tiers'
+cmd = '`tools/qa/run.sh --tier 0\|1\|2\|3\|4\|all [--base <ref>]`'
+[[docs.commands]]
+do = 'Verify a change'
+cmd = '`python3 agent_toolchains/code/verify.py [--fast\|--affected]`'
+[[docs.commands]]
+do = 'Check a screen'
+cmd = '`python3 agent_toolchains/ui_check/ui_check.py run --card <screen>`'
+[[docs.commands]]
+do = 'e2e'
+cmd = '`cd tools/e2e && npm test`; `npm run live -- local`'
+[[docs.commands]]
+do = 'Compatibility'
+cmd = '`node tools/backtest/rules/run.mjs`; `tools/backtest/app/run.sh`'
+[[docs.commands]]
+do = 'Generate Hive adapter'
+cmd = '`dart run build_runner build`'
+[[docs.commands]]
+do = 'Generate test accounts'
+cmd = '`node tools/test_env/gen_accounts.mjs`'
+[[docs.commands]]
+do = 'Validate config'
+cmd = '`python3 tools/state/config.py check`'
+[[docs.commands]]
+do = 'Commit, push, open PR'
+cmd = '`python3 agent_toolchains/code/commit.py -m "msg" <files>` (`--no-push`, `--no-pr`)'
+
+[docs.annotations.toolchain]
+flutter_dart = "3.13.4"   # bundled with the pinned Flutter
+used = { flutter = "app, Dart tests", java = "Firestore emulator", node = "rules tests, Worker, e2e, tools", firebase-tools = "emulators, deploys" }
+
+# Per Hive box: hand facts the code cannot show. Keys must equal the boxes tools/fresh/gen.mjs finds in lib/.
+[docs.annotations.hive_boxes]
+settingsBox = { kind = 'personal', synced = 'yes', cleared = 'yes' }
+coursesBox = { kind = 'personal', synced = 'yes', cleared = 'yes',label = '`coursesBox` (`Course`)' }
+offshootBox = { kind = 'personal', synced = 'yes', cleared = 'yes',label = '`offshootBox` (`Course`)' }
+marksBox = { kind = 'personal', synced = 'yes', cleared = 'yes',label = '`marksBox` (typeIds 1-3)' }
+syncMeta = { kind = 'per-device sync state: `uid`, `rev`, `last`, `backup`, `pulledAt`, `fullAt`, `v1ok`, `liveMe`', synced = 'no', cleared = 'yes' }
+catalogBox = { kind = 'shared cache', synced = 'no', cleared = 'no (kept on purpose)' }
+offeringsBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
+sharedCache = { kind = 'shared cache (`cacheFirst` entries, heads)', synced = 'no', cleared = 'yes' }
+deviceBox = { kind = 'per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, campus preview, recents', synced = 'only two bool prefs', cleared = 'yes' }
+resourcesBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
+reviewsBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
+timetable = { kind = 'shared cache, opened lazily', synced = 'no', cleared = 'yes' }
+calendar = { kind = 'per-device calendar overrides, opened lazily', synced = 'no', cleared = 'yes' }
+
+[docs.annotations.defines]   # effect per --dart-define found in lib/
+POINTER_ENV = '`staging`, `emulator`; anything else is prod'
+POINTER_EMULATOR_HOST = 'host of the Auth and Firestore emulators'
+POINTER_HEADS_URL = 'Worker base URL; empty = heads read from Firestore'
+POINTER_LIVE_URL = 'Worker WebSocket base; empty = no live push'
+POINTER_TEST_AS = 'test account key when `?as=` is absent'
+POINTER_TEST_PASSWORD = 'test account password'
+POINTER_PERF = 'perf counters (with `isTestEnv`)'
+POINTER_FRAMES = 'frame timing stats'
+
+[docs.annotations.workflows]   # keyed by file name in .github/workflows/
+"check.yml" = { trigger = 'push to `pointer-dev`, PR into `pointer-dev`, `workflow_call`', does = '`tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep' }
+"qa.yml" = { trigger = 'push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call`', does = '`tools/qa/run.sh --tier <tiers>` (default 2)' }
+"e2e.yml" = { trigger = 'manual only', does = 'seed, `seed.test.mjs`, the whole Playwright suite including perf and quota' }
+"release.yml" = { trigger = 'manual', does = 'promote a branch (above)' }
+"deploy.yml" = { trigger = 'push to `master` or `pointer-beta`; manual', does = 'build both channels, deploy to Cloudflare Pages' }
+"deploy-staging.yml" = { trigger = '`workflow_call` from `check.yml` after a passing push to `pointer-dev`; manual (input `reseed`)', does = 'rules and indexes, build, Firebase Hosting `staging`' }
+"deploy-staging-wasm.yml" = { trigger = 'push to branch `staging-wasm`', does = 'preview channel `wasm` of staging, 7 days' }
+"deploy-staging-profile.yml" = { trigger = 'push to branch `staging-profile`', does = 'preview channel `profile` of staging, 7 days' }
+
+# Tiers of tools/qa/run.sh.
+[[docs.annotations.tiers]]
+tier = 'T0'
+name = 'fast'
+steps = '`flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests'
+[[docs.annotations.tiers]]
+tier = 'T1'
+name = 'rules'
+steps = '`cd test/rules && npm test` (files in parallel, one emulator project each)'
+[[docs.annotations.tiers]]
+tier = 'T2'
+name = 'compat'
+steps = '`tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures'
+[[docs.annotations.tiers]]
+tier = 'T3'
+name = 'live'
+steps = 'release build with emulator and local Worker defines, then `tools/e2e/live.sh local`: local Worker (`wrangler dev`), emulators, browsers'
+[[docs.annotations.tiers]]
+tier = 'T4'
+name = 'prod-like'
+steps = '`tools/qa/t4.sh`: base build and new build side by side, e2e journeys on fixtures plus synthetic people'
+
+# Route table: paths (backticked), page, guard. gen.mjs checks every route literal in lib/app/router.dart appears in a paths cell.
+[[docs.annotations.routes]]
+paths = '`/`, `/home`, `/expected`, `/compare`, `/offshoot`'
+page = '`MyHomePage` (the four tabs are profiles 1-4)'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/stats`'
+page = '`StatsPage`'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/calendar`'
+page = '`CalendarPage`'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/settings`'
+page = '`SettingsPage`'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/more`'
+page = '`MorePage`'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/more/resources`, `/more/resources/courses`, `/more/resources/bookmarked`, `/more/resources/:id`'
+page = 'resources pages (`:id` is a degree or a course)'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/more/leaderboard`'
+page = '`LeaderboardPage`'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/more/contribute`, `/more/contribute/apply`, `/more/contribute/add`, `/more/contribute/edit/:id`'
+page = 'contribute pages'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/more/representatives`'
+page = '`RepresentativesPage`'
+guard = 'none'
+[[docs.annotations.routes]]
+paths = '`/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId`'
+page = 'review pages'
+guard = '`compulsory` needs a campus'
+[[docs.annotations.routes]]
+paths = '`/course/:id`'
+page = '`MarksPage`'
+guard = 'Home if the course id is unknown'
+[[docs.annotations.routes]]
+paths = '`/setup/owner`'
+page = '`OwnerSetupPage`'
+guard = 'reached by `profileGate`'
+[[docs.annotations.routes]]
+paths = '`/welcome`'
+page = '`RepProfilePage`'
+guard = 'Home unless privileged'
+[[docs.annotations.routes]]
+paths = '`/campus`'
+page = '`CampusPickPage`'
+guard = 'owner only'
+[[docs.annotations.routes]]
+paths = '`/roles`'
+page = '`RoleSwitchPage`'
+guard = 'privileged only'
+[[docs.annotations.routes]]
+paths = '`/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `course-tools`, `reviews`, `professors/merge`'
+page = 'deferred admin pages'
+guard = '`_admin(path, page, caps, presidents:)`: staff, and some capability with reach'
+[[docs.annotations.routes]]
+paths = '`/maintain/:campus/:dept` and children `approvals`, `professors`, `professors/add`, `succession`, `succession/confirm`, `reviews`, `resources`, `courses`'
+page = '`DeptHome` and pages'
+guard = 'any of 6 capabilities on the parent; children have no redirect of their own (debt: UI-09)'
+[[docs.annotations.routes]]
+paths = '`/maintain/:campus/course/:courseId`'
+page = '`CrHome`'
+guard = 'any of courseStructures, averages, courseResources'

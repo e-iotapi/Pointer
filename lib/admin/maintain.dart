@@ -521,7 +521,7 @@ class DeptCourses extends StatefulWidget {
 class _DeptCoursesState extends State<DeptCourses> {
   final _search = TextEditingController();
 
-  /// The list follows the search after a pause in typing (UI_OPT O5.2).
+  /// The list follows the search after a pause in typing (docs/topics/05_ui_and_routing.md).
   final _typed = Debouncer();
   bool _missingOnly = false;
   int _loads = 0;
@@ -648,7 +648,7 @@ class _DeptCoursesState extends State<DeptCourses> {
               ),
             ),
             const SizedBox(height: Space.sm),
-            // Lazy: a department has up to ~130 courses (UI_OPT O5.1).
+            // Lazy: a department has up to ~130 courses (docs/topics/05_ui_and_routing.md).
             if (shown.isNotEmpty)
               SliverRowGroup(
                 count: shown.length,

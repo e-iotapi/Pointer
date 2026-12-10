@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the Auth + Firestore emulators, seeds them, and serves the app
-# against them (PERF_TEST_PLAN.md T2). Run from the repo root:
+# against them (docs/topics/07_testing_and_tooling.md). Run from the repo root:
 #   tools/test_env/up.sh
 set -euo pipefail
 

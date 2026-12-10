@@ -1,7 +1,7 @@
 import 'package:hive_ce/hive.dart';
 
 /// Hive boxes that cache shared data read from Firestore — the catalogue
-/// bundle (ARCHITECTURE.md §3), and later reviews, resources, reports and the
+/// bundle (docs/topics/02_data_sync_and_hive.md), and later reviews, resources, reports and the
 /// directory. Each is opened with Hive alone and never registered in `Sync`,
 /// which would push it into users/{uid} and its 500 KB cap (§16.3 fix 13).
 /// Name every new cache box here; test/core/cache_boxes_test.dart holds the
@@ -22,7 +22,7 @@ const cacheBoxes = <String>{
 /// account.
 const _lazyBoxes = <String>{'timetable', 'calendar'};
 
-/// The `cacheFirst` helper's (PERF_TEST_PLAN.md P1) shared store, for the
+/// The `cacheFirst` helper's (docs/topics/04_quota_and_perf.md) shared store, for the
 /// stores that don't keep their own cache box.
 const sharedCacheBoxName = 'sharedCache';
 

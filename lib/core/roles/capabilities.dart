@@ -1,4 +1,4 @@
-/// Who may do what: a literal copy of the role table in ARCHITECTURE.md §4
+/// Who may do what: a literal copy of the role table in docs/topics/03_roles_and_rules.md
 /// (§16.3 fix 2). Screens ask [can] and never inline a role check; the rules
 /// tests walk the same table, and test/core/capabilities_test.dart fails when
 /// this copy and the document disagree.

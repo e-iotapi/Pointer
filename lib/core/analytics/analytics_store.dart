@@ -1,4 +1,4 @@
-/// Site analytics on the Spark plan (PERF_TEST_PLAN.md §D): a stable 1 in
+/// Site analytics on the Spark plan (docs/topics/04_quota_and_perf.md): a stable 1 in
 /// [analyticsSampleEvery] of users, re-drawn each day, pings `analytics/{IST day}`
 /// once a day and once an hour; owners read the day docs and free
 /// `count()` aggregates over `people`. No third party, no Functions.

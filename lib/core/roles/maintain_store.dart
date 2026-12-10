@@ -9,7 +9,7 @@ import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Writes to a course's offering (ARCHITECTURE.md §13.2, §13.3): presidents
+/// Writes to a course's offering (docs/topics/03_roles_and_rules.md): presidents
 /// in scope and the course's CRs. Every write is one batch with its audit
 /// entry; the rules check the grant and tie the two together.
 class MaintainStore {

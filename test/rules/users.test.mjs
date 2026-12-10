@@ -1,4 +1,4 @@
-// users/{uid}: the sync document (PERF_TEST_PLAN.md §A.4). A push is a plain
+// users/{uid}: the sync document (docs/topics/04_quota_and_perf.md). A push is a plain
 // update the rules accept only as rev + 1; a pull check is a one-document
 // query that returns nothing when the server copy has not moved.
 import { describe, test } from 'node:test';

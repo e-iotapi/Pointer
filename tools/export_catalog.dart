@@ -1,5 +1,5 @@
 // Writes assets/catalog.json, the fallback catalogue that ships with each
-// release (ARCHITECTURE.md §3), from a published bundle: download
+// release (docs/topics/02_data_sync_and_hive.md), from a published bundle: download
 // catalog/v{n}.json from /admin and pass it here, so the asset is the live
 // bundle, at most one release behind.
 //

@@ -1,6 +1,6 @@
 // Builds the per-user seed snapshots in test_env/accounts.json's "dataset"
 // column, entirely through the app's own storage functions so the fixtures
-// exercise the same code paths a real user does (PERF_TEST_PLAN.md T4a).
+// exercise the same code paths a real user does (docs/topics/07_testing_and_tooling.md).
 //
 // Run: POINTER_SEED=1 flutter test tools/test_env/build_snapshots_test.dart
 // Writes tools/test_env/out/<dataset>.json (a Sync snapshot, consumed by

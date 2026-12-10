@@ -243,7 +243,7 @@ Future<void> clearSemesterGrades(String sem, int profile) async {
   } catch (e) {}
 }
 
-/// The system bars follow the palette (UI.md T9.2): the nav bar takes the
+/// The system bars follow the palette (docs/topics/05_ui_and_routing.md): the nav bar takes the
 /// page background, and its icons and the status bar's contrast with it.
 void setnavcolor() {
   final dark = thm.isDark;

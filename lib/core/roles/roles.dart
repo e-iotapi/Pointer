@@ -1,4 +1,4 @@
-/// Grants, the staff index and the addresses rules check (ARCHITECTURE.md
+/// Grants, the staff index and the addresses rules check (docs/topics/03_roles_and_rules.md
 /// §4). The same functions as firestore.rules, so the screens and the rules
 /// agree on who is a student and which department a course is in.
 library;
@@ -16,7 +16,7 @@ final _bits = RegExp(
 );
 
 /// [typed] with the campus domain filled in: `f20230800@goa` becomes
-/// `f20230800@goa.bits-pilani.ac.in`. Anything else comes back trimmed and
+/// `f20230800@goa.bits-pilani.ac.in`. Anything else comes back trimmed and pii-ok
 /// lower-cased.
 String fullBitsAddress(String typed) {
   final t = typed.trim().toLowerCase();
@@ -753,7 +753,7 @@ String departmentName(String key) =>
     key == genDept ? 'Electives' : departments[key]?.name ?? key;
 
 /// Department keys a campus runs, in [departments] order: those with a
-/// programme offered there (`programmesAt`, DISCIPLINES_GOA_HYD.md).
+/// programme offered there (`programmesAt`, docs/topics/02_data_sync_and_hive.md).
 List<String> departmentsAt(String campus) {
   final here = {for (final p in programmesAt(Campus.named(campus))) p.code};
   return [

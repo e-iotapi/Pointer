@@ -1,5 +1,5 @@
 // firestore.rules for maintainer writes: offerings, course drafts and the
-// catalogue publish (ARCHITECTURE.md §9 step 6, §13.2, §11).
+// catalogue publish (docs/topics/03_roles_and_rules.md).
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, collectionGroup, doc, getDoc, getDocs, query, where, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';

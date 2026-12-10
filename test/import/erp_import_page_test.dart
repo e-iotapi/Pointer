@@ -21,7 +21,7 @@ Future<void> _pump(WidgetTester t, Widget child, {bool still = false}) async {
   await t.pump();
 }
 
-/// The nudge: a scale transition over the strip (UI_OPT O6.2).
+/// The nudge: a scale transition over the strip (docs/topics/05_ui_and_routing.md).
 final _nudge = find.ancestor(
   of: find.text('Install Pointer'),
   matching: find.byType(ScaleTransition),

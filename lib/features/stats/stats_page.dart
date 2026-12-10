@@ -102,7 +102,7 @@ class _StatsPageState extends State<StatsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Built once per build (UI_OPT O3.5); refactor P5 memoises it.
+    // Built once per build (docs/topics/05_ui_and_routing.md); refactor P5 memoises it.
     final data = _data;
     return StatsScreen(
       data: data,

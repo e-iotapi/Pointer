@@ -1,5 +1,5 @@
 // firestore.rules for professors: add, rename and merge by pointer
-// (ARCHITECTURE.md §10.1, §16.3 fix 7).
+// (docs/topics/03_roles_and_rules.md).
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { deleteDoc, deleteField, collection, collectionGroup, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';

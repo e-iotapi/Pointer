@@ -1,4 +1,4 @@
-/// One named link (ARCHITECTURE.md §6): a flat, campus-scoped document; the
+/// One named link (docs/topics/03_roles_and_rules.md): a flat, campus-scoped document; the
 /// hierarchy a student sees is a view over these (§10.4).
 library;
 
@@ -61,8 +61,8 @@ class PendingBatch {
 
 /// The host shown under a link ("drive.google.com", "en.wikipedia.org"),
 /// or null when [url] is not an http(s) link with a dotted host. Any website
-/// may be linked; a bad one is what Reported is for (UI_REBUILD_HANDOFF.md
-/// §3.10). The rules' `linkOk` checks the same shape.
+/// may be linked; a bad one is what Reported is for (docs/topics/05_ui_and_routing.md).
+/// The rules' `linkOk` checks the same shape.
 String? hostOf(String url) {
   final u = Uri.tryParse(url.trim());
   if (u == null || (u.scheme != 'https' && u.scheme != 'http')) return null;

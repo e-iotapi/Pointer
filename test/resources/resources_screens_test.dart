@@ -1,4 +1,4 @@
-// T7.4: Resources, Report this link and the empty state (UI.md §8.11–§8.13).
+// T7.4: Resources, Report this link and the empty state (docs/topics/07_testing_and_tooling.md).
 import 'package:cgpa_calculator/app/theme/palette.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';

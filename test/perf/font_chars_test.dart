@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// UI_OPT O7.1: every character a string literal in lib/ can show must be in
+/// docs/topics/05_ui_and_routing.md: every character a string literal in lib/ can show must be in
 /// the subset fonts carry (tools/font_chars.txt), or it falls back to a
 /// downloaded Noto font and looks different.
 void main() {

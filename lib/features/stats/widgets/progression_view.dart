@@ -27,7 +27,7 @@ class ProgressionView extends StatelessWidget {
   /// Every slider tick: redraw only.
   final void Function(String sem, double sgpa) onPlanChanged;
 
-  /// The slider let go: save the plan here, once per drag (UI_OPT O3.5).
+  /// The slider let go: save the plan here, once per drag (docs/topics/05_ui_and_routing.md).
   final void Function(String sem, double sgpa)? onPlanChangeEnd;
 
   /// Null hides the tick boxes: every future semester is forecast.

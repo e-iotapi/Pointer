@@ -518,7 +518,7 @@ class _InstallStripState extends State<_InstallStrip>
   late final _scaled = _scale.animate(_nudge);
   late final _turned = _turn.animate(_nudge);
 
-  /// Runs only while motion is allowed and the page is on top (UI_OPT O6.2).
+  /// Runs only while motion is allowed and the page is on top (docs/topics/05_ui_and_routing.md).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -539,7 +539,7 @@ class _InstallStripState extends State<_InstallStrip>
   }
 
   // Built once: the nudge scales and turns layers through transitions, so
-  // nothing rebuilds per frame (UI_OPT O6.2).
+  // nothing rebuilds per frame (docs/topics/05_ui_and_routing.md).
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);

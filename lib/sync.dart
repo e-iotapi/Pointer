@@ -19,7 +19,7 @@ import 'package:hive_ce/hive.dart';
 /// optimistic `rev` counter that the rules enforce. On conflict the server
 /// wins and the un-pushed local snapshot is stashed in syncMeta['backup'].
 ///
-/// Budget (PERF_TEST_PLAN.md §A.4): a push is 1 write and 0 reads; the pull
+/// Budget (docs/topics/04_quota_and_perf.md): a push is 1 write and 0 reads; the pull
 /// check runs at most once a day (plus on a conflict) and returns nothing,
 /// billed as 1 read, when the server copy has not moved.
 class Sync {
@@ -140,7 +140,7 @@ class Sync {
   });
 
   // Catalogue courses are stored by id; title and credits come from the
-  // catalogue (core/storage/course_link.dart, ARCHITECTURE.md §2).
+  // catalogue (core/storage/course_link.dart, docs/topics/02_data_sync_and_hive.md).
   static dynamic _enc(dynamic v) =>
       v is Course
           ? encodeCourse(v)
@@ -297,7 +297,7 @@ class Sync {
         final int serverRev = (s.data()?['rev'] as num?)?.toInt() ?? 0;
         if (serverRev != base) return null; // conflict
         // The last whole-course snapshot is kept once, so the move to
-        // courses stored by id can be undone (ARCHITECTURE.md §9 step 3).
+        // courses stored by id can be undone (docs/topics/02_data_sync_and_hive.md).
         final String? old = s.data()?['data'];
         final v1 =
             s.data()?['v1'] ??

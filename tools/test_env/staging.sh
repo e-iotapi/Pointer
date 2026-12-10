@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploys rules/indexes, seeds, and builds against the staging Firebase
-# project (PERF_TEST_PLAN.md T5). Run from the repo root:
+# project (docs/topics/07_testing_and_tooling.md). Run from the repo root:
 #   STAGING_PASSWORD=... GOOGLE_APPLICATION_CREDENTIALS=key.json tools/test_env/staging.sh
 # Hosting goes to the "staging" target, which only the staging project maps
 # (.firebaserc), so this can never deploy to production.

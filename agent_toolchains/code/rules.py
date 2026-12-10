@@ -2,35 +2,29 @@
 import fnmatch
 import os
 import subprocess
+import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+with open(os.path.join(ROOT, 'pointer.toml'), 'rb') as _f:
+    _cfg = tomllib.load(_f)
+
 # Never format these by hand or tool: they are unformatted at HEAD on purpose.
-LEGACY = ['lib/main.dart', 'lib/home_page.dart', 'lib/script.dart',
-          'lib/course.dart', 'lib/mastercourselist.dart', 'lib/sync.dart',
-          'lib/features/settings/settings_page.dart',
-          'test/settings/settings_test.dart']
+LEGACY = _cfg['repo']['legacy']
 
 # Never committed.
-FORBIDDEN = ['test/fixtures/transcript.csv', 'test/fixtures/performance_sheet.json',
-             '*.pdf', 'agent_instructions/deprecated/PLAN.md', 'sensitive_data_NO_COMMIT/*', 'idthp', '*.png', '*.jpg', 'test/ui/zz_*', 'build/*']
+FORBIDDEN = _cfg['repo']['forbidden']
 
-# Committed although they match FORBIDDEN: the UI sheet the user asked for
-# (ui_check.py atlas), for their own manual pass, and ui_check's accepted
-# renders (agent_toolchains/README.md: commit them after `accept`).
-ALLOWED = ['ui_sheet/ui_sheet.png', 'agent_toolchains/ui_check/baseline/*']
+# Committed although they match FORBIDDEN (ui_check's accepted renders: commit them after `accept`).
+ALLOWED = _cfg['repo']['allowed']
 
 # Never edited by the edit tool without --allow (docs of record).
-PROTECTED = ['agent_instructions/deprecated/PLAN.md']
+PROTECTED = _cfg['repo']['protected']
 
 # The only analyze findings allowed: (file, rule) -> count.
-KNOWN_ANALYZE = {
-    ('lib/home_page.dart', 'unnecessary_import'): 1,
-    ('lib/script.dart', 'empty_catches'): 2,
-    ('lib/script.dart', 'non_constant_identifier_names'): 2,
-    ('test/semester/add_course_test.dart', 'prefer_interpolation_to_compose_strings'): 1,
-    ('test/semester/edit_course_test.dart', 'prefer_interpolation_to_compose_strings'): 1,
-}
+with open(os.path.join(ROOT, 'ratchet.toml'), 'rb') as _f:
+    _ratchet = tomllib.load(_f)
+KNOWN_ANALYZE = {(b['file'], b['rule']): b['count'] for b in _ratchet['analyzer']['baseline']}
 
 # Deprecated (cloud container): a Claude-Session line; local sessions add none.
 def matches(path, patterns):

@@ -1,7 +1,7 @@
 {
   "name": "pointer-test-env",
   "private": true,
-  "description": "Seeds the emulator/staging Firestore + Auth from test_env/accounts.json and the snapshots build_snapshots_test.dart writes (PERF_TEST_PLAN.md T4b). Run: node seed.mjs [--project <id>]",
+  "description": "Seeds the emulator/staging Firestore + Auth from test_env/accounts.json and the snapshots build_snapshots_test.dart writes (docs/topics/07_testing_and_tooling.md). Run: node seed.mjs [--project <id>]",
   "type": "module",
   "scripts": {
     "seed": "node seed.mjs",

@@ -1,5 +1,5 @@
 // firestore.rules for succession, contact details, the directory and CR
-// volunteers (ARCHITECTURE.md §13.4, §13.5, §16.3 fixes 8 and 16).
+// volunteers (docs/topics/03_roles_and_rules.md).
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {

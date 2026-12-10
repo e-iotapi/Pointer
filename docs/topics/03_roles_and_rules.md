@@ -1,0 +1,115 @@
+---
+covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_util.dart, server/src/**, contracts/capabilities.json, test/rules/**, test/core/capabilities_test.dart]
+---
+# Roles and rules
+
+`firestore.rules` is the backend. There are no Cloud Functions. Roles are Firestore documents that the rules look up on every request. The UI mirrors the rules but never replaces them.
+
+## Who gets in
+
+- `signedIn()`: auth present, `email_verified == true`, email is a string.
+- `isBits()`: signed in and the email matches `(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai).bits-pilani.ac.in$`. Student addresses only. Faculty and alumni fail.
+- `isOwner()`: signed in, `owners/{email}` exists, `active == true`.
+- `mayUse() = isBits() || isOwner()`. This is the gate on almost every collection. A non-BITS Google account gets in only through `owners/{email}`.
+- The client mirrors it: `mayUseApp` in `lib/auth_util.dart` (student regex, else read `owners/{email}`). Anyone else is signed out. The Dart regex equals the rules regex (`lib/core/roles/roles.dart`).
+- `campusOf(email)` is the text between `@` and the first `.`. Campus always comes from the token address.
+- Some rules use `isStudent(me())` without `signedIn()` (directory, volunteers, contributorRequests, review create and update). Whether they also depend on a verified email depends on the enabled sign-in providers, which are not in the repo.
+- Some rules use bare `isBits()`, so a non-BITS owner cannot do them: review votes and reports, resourceReports, resourceFlags create, usernames and contributors create, searchHints (debt: ROLE-11).
+
+## Roles
+
+Owner, then admin, then department president (+ secretary flag), then CR (course rep), then student.
+
+- A **grant** is one doc `grants/{role}|{campus}|{scope}|{email}`. `holds()` needs: the doc exists, `active == true`, `request.time < expiresAt`, and for a non-`all` campus the holder's address campus equals the grant campus. A lapsed grant stops working with no cleanup. Grants are never deleted. Revoke sets `active: false`.
+- Admin grants: campus `all`, scope `all`, target a BITS address. Dept and course grants need a student target on the grant's campus. A new built-in grant's target must already exist in `people/{email}` with the same `name`.
+- Admin appointment is not limited to the admin's campus. `mayAppoint` and `mayGrant` never compare campuses.
+- **Term lengths:** `config/grantTerms` if present, else `roles/builtin` `termDays`, else 730 (admin), 365 (president), 183 (CR) days. A new or renewed `expiresAt` must be in the future and at most one term away. A contributor grant expires 2100-01-01.
+- **Secretary:** a dept grant with `secretary: true`. A president appoints one for their own dept and programme. A secretary cannot appoint secretaries or hand over.
+- **Handover:** the outgoing president shortens their own grant to 20 days or less and records `handedTo`, next to the successor's new grant.
+- **Custom role:** a role doc `roles/{id}` (name, up to 60 caps, `termDays` 1-1095, campus, dept) plus one grant `grants/custom|{email}` (scope `role`) per person. The target must be a student on their own campus, never the appointer. Its term is the role's `termDays`. **Create no custom roles in production.** The stable app crashes on a `custom|{email}` grant.
+- **Appointing:** the appointer needs the row (`appointAdmins`, `appointPresidents`, `appointCrs`, or `manageRoles` for custom), and the target role's rows must be a subset of the appointer's. Owners skip it. Presidents appoint CRs only inside their dept.
+- **Staff index** `staff/{email}`: written in the same batch as a grant, forced to match the grant named by `lastGrant`. Trusted for reads only; writes check the grant.
+- **Audit:** shared writes carry `auditId`; `audited(path)` checks the batch's audit entry names the same path and actor and `at == request.time`. Audit entries are create-only.
+- Departments: `deptOf(course)` returns `GEN` if the prefix is not 2-5 letters; `ELEC` for EEE, ECE, INSTR, ECOM; `ECON` for FIN; otherwise the prefix if it is one of 16 known keys (BIO BIOT CE CHE CHEM CS ECON ELEC ENVS MAC MATH ME MF PHA PHY SNS), else `GEN`. A GEN course that a department claimed (`courseClaims/{campus|course}`) is managed by the claimant. The Dart copy is in `lib/core/roles/roles.dart`. The two lists are kept by hand (debt: ROLE-21).
+
+## Capabilities
+
+One row per thing a role may do. All rows go through `may(cap, campus, dept, course)`: owner; or admin with the row and a live admin grant; or president with the row and a live dept grant on their campus; or CR with the row and a live course grant on their campus; or a live custom grant whose role has the row and scope. Students hold none. "Campus data" rows (non-owner acts on own campus only): mergeProfessors, courseStructures, bulkUpload, degreeRequirements, departmentResources, courseResources, averages, professors, moderateReviews, approveContributors, claimElectives, reviewGateSwitch, publishTimetable, publishDirectly, contribute.
+
+<!-- gen:capabilities -->
+| Capability | Owner | Admin | President | CR | Reach |
+|---|---|---|---|---|---|
+| `addRemoveOwners` | ✓ (never themselves) | — | — | — | everywhere |
+| `appointAdmins` | ✓ | — | — | — | everywhere |
+| `appointPresidents` | ✓ | ✓ | — | — | dept |
+| `appointCrs` | ✓ | ✓ | ✓ in scope | — | dept |
+| `publish` | ✓ | — | — | — | everywhere |
+| `publicContact` | ✓ | ✓ | — | — | everywhere |
+| `grantTermsCrPresident` | ✓ | ✓ | — | — | everywhere |
+| `grantTermsAdmin` | ✓ | — | — | — | everywhere |
+| `mergeProfessors` | ✓ | ✓ own campus | ✓ in scope | — | dept |
+| `courseStructures` | ✓ | ✓ own campus | ✓ | ✓ own courses | dept |
+| `bulkUpload` | ✓ | ✓ own campus | ✓ | — | dept |
+| `degreeRequirements` | ✓ | ✓ own campus | ✓ | — | dept |
+| `departmentResources` | ✓ | ✓ own campus | ✓ | — | dept |
+| `courseResources` | ✓ | ✓ own campus | ✓ | ✓ own courses | dept |
+| `averages` | ✓ | ✓ own campus | ✓ | ✓ own courses | dept |
+| `professors` | ✓ | ✓ own campus | ✓ | pick only | dept |
+| `moderateReviews` | ✓ | ✓ own campus | ✓ in scope | — | dept |
+| `readAuditAndRoster` | ✓ | ✓ | ✓ own campus | — | campus |
+| `contribute` | ✓ | ✓ own campus | ✓ | ✓ | campus |
+| `manageRoles` | ✓ | ✓ | — | — | everywhere |
+| `approveContributors` | ✓ | ✓ own campus | ✓ | — | dept |
+| `claimElectives` | ✓ | ✓ own campus | ✓ | — | dept |
+| `reviewGateSwitch` | ✓ | ✓ own campus | — | — | campus |
+| `publishTimetable` | ✓ | ✓ own campus | — | — | everywhere |
+| `openAs` | ✓ | — | — | — | everywhere |
+| `publishDirectly` | ✓ | ✓ own campus | ✓ | — | dept |
+<!-- /gen:capabilities -->
+
+- Three copies of this table: `contracts/capabilities.json` (the document), the `Capability` enum in `lib/core/roles/capabilities.dart`, and the defaults in the rules (`builtin()` and `capIn()`).
+- Enforced: `test/core/capabilities_test.dart` checks the enum equals `contracts/capabilities.json` cell for cell. `test/rules/capability_matrix.test.mjs` probes every row against every actor.
+- Not enforced: nothing compares the rules' inline default lists with the enum. A fixture copy in `test/rules/helpers.mjs` is kept by hand (debt: ROLE-19).
+- `degreeRequirements` has no rules site and no collection (probe list `UNENFORCED`). `bulkUpload` is accepted by the offering rule beside `courseStructures` and `averages`. `openAs` is app-only.
+- Rows live in `roles/builtin` when it exists; otherwise the rules use inline defaults (admin 21 rows, president 15, CR 4).
+- Custom roles can hold the rows approveContributors, claimElectives, reviewGateSwitch, publishTimetable and publish. Handover and secretaries stay built-in only.
+- `roles/builtin`: the owner may write anything. An admin or custom manager may change only the three `termDays`, and only with `grantTermsCrPresident` or `grantTermsAdmin`. Never deleted.
+- `averages` requires `courseStructures` in the same role.
+- `can()` in `capabilities.dart` treats a cell starting with a tick as allowed and gates president and CR on scope.
+- Rules budget: `may()` costs up to 7 document lookups before the site's own.
+- Rules use `get()` first, then `exists()`: a missing doc reads as a clean false.
+
+## Who reads and writes what
+
+| Who | Collections |
+|---|---|
+| Any `mayUse` user, own campus | `heads`, `repIndex`, `leaderboard`, `reviewIndex`, `searchHints`, `professors`, `resources`, `directory` |
+| Any `mayUse` user, any campus | `catalog`, `timetable`, `config/public`, `config/grantTerms`, `roles/*`, `courseClaims`, `reviewGate`, `resourceVersions`, `activity` |
+| Own doc only | `users/{uid}` (rev + 1, `data` under 500000 chars), `people/{email}`, `volunteers`, `contributorRequests`, `directory` self-write |
+| Owner only | `signInLog` and `analytics` reads, `courses` drafts (owner or admin), `people` list |
+| Roster readers | `audit`, `grants`, `owners` list, `contributors`, `usernames`. Owner; admin; president or CR with the row and a staff entry. CRs lack the row by default |
+| Nobody (create only) | `reports`, `resourceReports` entries |
+
+- No client deletes except `directory/{self}`, `courseClaims` (claimant dept), `usernames` (clearing) and custom `roles`.
+- **Reviews:** doc id = sha256(uid + course), so no uid or email is stored. Create needs a student address, the own campus, and counters moved in the same batch. Reviews are never deleted: authors edit, staff hide.
+- **Heads:** `pathBumped` forces each shared write to move its marker by exactly +1 in the same batch. Any `mayUse` user on their own campus (owners and admins on any) may write the `v` map (3000 keys at most, 4 keys changed at most, none removed). The rule checks who may write and how many keys, not the new value. A marker moving makes every client on the campus re-read that path (debt: QUOTA-11).
+- **`stats` counters** are written only in a batch that touches a review of that course, but the rule does not tie the stats doc id, campus or professor to that review.
+- **`signInLog`:** anyone, signed out included, may create a doc with exactly the listed small string fields. It has no per-client rate limit; its writes count toward the project's daily write quota.
+- **`analytics`:** the rule's key list has no `dubai`, but the app writes `dubai`. Dubai pings are refused (debt: ROLE-04).
+- **Resource links:** `linkOk` accepts any http or https URL with a dotted host.
+- Collections matched by exactly one rules-test file: signInLog, analytics, activity, searchHints, users, reports, resourceReports, resourceFlags.
+
+## Worker auth
+
+- Only `/live/<campus>` is authenticated. The Firebase ID token rides in `Sec-WebSocket-Protocol` and is verified RS256 against Google's keys, with iss, aud, exp, iat and sub checks (`server/src/token.ts`).
+- It does not check `email_verified`, the BITS domain, or owner status. Any valid token for the project opens a socket.
+- `/heads`, `/timetable` and `/calendar` need no token. CORS limits browsers only. The Worker reads them with its service account, so the rules' BITS-only gate does not apply to these three routes.
+- The Worker never writes Firestore and never reads `users/*`. It does see each socket's uid and email claim.
+- Frames from any connected holder: `poke {path, campuses?}`, `pokeUser {email}`, `pokeMe`. Limits: 1024 bytes per frame; `poke` 1 s per socket; `pokeUser` 250 ms per socket and 30 per hour per sender per hub; `pokeMe` 2 s. Cost bounds: `docs/topics/04_quota_and_perf.md`.
+- The deploy guide says the Worker's service account has Datastore Viewer only. The code asks for the `datastore` scope; the role is not checkable from the repo.
+
+## Changing rules
+
+- Every rules change needs tests in `test/rules`. Run `cd test/rules && npm test` (T1).
+- Rules deploys to production are the owner's. The stable app and the beta must both work with the new rules. See `docs/topics/06_release_and_deploy.md`.
+- `firestore.rules`, `firestore.indexes.json` and `server/` are CODEOWNERS-protected.

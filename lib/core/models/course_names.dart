@@ -1,4 +1,4 @@
-/// Display rules for the course map's duplicates (ARCHITECTURE.md §14.10). Rows are
+/// Display rules for the course map's duplicates (docs/topics/02_data_sync_and_hive.md). Rows are
 /// never rewritten or deleted — a stored grade is keyed on the id as
 /// written — so these apply only when matching and showing.
 library;
@@ -36,7 +36,7 @@ String displayTitle(String id, String title) =>
     courseTitleAliases[normalizeCourseId(id)] ?? title;
 
 /// Ids the catalogue no longer offers. Filled from the published catalogue
-/// once it exists (ARCHITECTURE.md §2); nothing is retired yet. A retired
+/// once it exists (docs/topics/02_data_sync_and_hive.md); nothing is retired yet. A retired
 /// course keeps counting toward the CGPA and the degree — only Add a course
 /// stops offering it, and every row that shows it says so.
 final Set<String> retiredCourses = {};

@@ -3,7 +3,7 @@
 // a published offering, reviews (reported and hidden), resources (rolled up
 // and reported), volunteer offers, a publish draft, audit entries, and a
 // student's grades, marks and Offshoot. Screens render from it as they would
-// for a real account, so a test sees them full, not empty (UI.md §14).
+// for a real account, so a test sees them full, not empty (docs/topics/07_testing_and_tooling.md).
 //
 // Everything is written through the app's own stores where one exists, so
 // the shapes match what the screens read. No real people: every address is

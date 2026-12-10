@@ -1,0 +1,14 @@
+/firestore.rules @e-iotapi
+/firestore/rules/ @e-iotapi
+/tools/rules/ @e-iotapi
+/firebase.json @e-iotapi
+/firestore.indexes.json @e-iotapi
+/server/ @e-iotapi
+/.github/ @e-iotapi
+/pointer.toml @e-iotapi
+/agent_toolchains/code/rules.py @e-iotapi
+/tools/check_analyze_baseline.mjs @e-iotapi
+/tools/state/ @e-iotapi
+/tools/qa/ @e-iotapi
+/.githooks/ @e-iotapi
+/.claude/settings.json @e-iotapi

@@ -9,7 +9,7 @@ import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// `professors/{id}` (ARCHITECTURE.md §10.1). Presidents in scope, admins
+/// `professors/{id}` (docs/topics/03_roles_and_rules.md). Presidents in scope, admins
 /// and owners add, rename and merge; CRs pick; students read. Every write
 /// carries its audit entry.
 class ProfessorStore {

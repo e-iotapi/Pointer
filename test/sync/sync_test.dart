@@ -1,4 +1,4 @@
-// Sync's quota path (PERF_TEST_PLAN.md §A.4): after the first transaction
+// Sync's quota path (docs/topics/04_quota_and_perf.md): after the first transaction
 // push, a push is one plain update; the pull check brings back only a newer
 // copy, and applies it.
 import 'dart:io';

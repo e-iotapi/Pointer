@@ -1,4 +1,4 @@
-/// Contact details (ARCHITECTURE.md §13.5, §16.3 fix 8) and CR volunteers
+/// Contact details (docs/topics/03_roles_and_rules.md) and CR volunteers
 /// (fix 16). Two documents, two audiences: `staffContacts/{email}` is for
 /// other privileged roles; `directory/{email}` is what a president or CR
 /// chose to show the students of their campus.

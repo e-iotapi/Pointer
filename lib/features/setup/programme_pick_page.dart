@@ -40,7 +40,7 @@ class ProgrammePickPage extends StatefulWidget {
 class _ProgrammePickPageState extends State<ProgrammePickPage> {
   var _query = '';
 
-  /// The list follows the search after a pause in typing (UI_OPT O5.2).
+  /// The list follows the search after a pause in typing (docs/topics/05_ui_and_routing.md).
   final _typed = Debouncer();
 
   @override

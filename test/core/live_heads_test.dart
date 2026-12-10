@@ -1,4 +1,4 @@
-// The live socket (LOADING_SERVER_PLAN D3): markers and the personal version
+// The live socket (docs/topics/04_quota_and_perf.md): markers and the personal version
 // arrive over one WebSocket; tests drive it with a fake channel.
 import 'dart:async';
 import 'dart:convert';

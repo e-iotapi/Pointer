@@ -1,5 +1,5 @@
 // Checks the seed against the real rules and its own arithmetic
-// (PERF_TEST_PLAN.md T4b). Run seed.mjs against a running emulator first:
+// (docs/topics/07_testing_and_tooling.md). Run seed.mjs against a running emulator first:
 //   node tools/test_env/seed.mjs && npm --prefix tools/test_env test
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';

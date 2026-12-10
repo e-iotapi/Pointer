@@ -7,7 +7,7 @@ import 'package:hive_ce/hive.dart';
 enum DeviceTier { low, normal }
 
 /// Measured once per device: a low tier gets cheaper snapshots and clip
-/// edges (UI_OPT.md O1.3, O2.2). Stored in deviceBox under 'tier'.
+/// edges (docs/topics/05_ui_and_routing.md). Stored in deviceBox under 'tier'.
 DeviceTier deviceTier = DeviceTier.normal;
 
 /// Pure classification: any of low cores, low RAM, or a slow median raster

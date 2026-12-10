@@ -1,5 +1,5 @@
 // firestore.rules for resources, their version marker, reports and flags
-// (ARCHITECTURE.md §6, §16.3 fixes 3 and 17).
+// (docs/topics/03_roles_and_rules.md).
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';

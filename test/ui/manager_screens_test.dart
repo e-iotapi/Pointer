@@ -1,7 +1,7 @@
 // Every manager screen (canvas page 2), rendered as its role over the fake
 // data in test/helpers/fake_data.dart: light and dark at 390 and 320, and 320
 // at 150% text. Fails on any layout error. With SHOTS_DIR set, writes PNGs
-// to lay beside the boards (UI.md §14):
+// to lay beside the boards (docs/topics/07_testing_and_tooling.md):
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/manager_screens_test.dart
 import 'package:cgpa_calculator/admin/admin.dart';
@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_data.dart';
 import '../helpers/fonts.dart';
 
-/// Screens that still fail, and why (UI.md §15). A fix makes its test fail
+/// Screens that still fail, and why (docs/topics/07_testing_and_tooling.md). A fix makes its test fail
 /// until it is taken off this list.
 const known = <String, String>{};
 

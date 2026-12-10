@@ -255,7 +255,7 @@ class CgpaChartPainter extends CustomPainter {
       o.actual != actual ||
       o.forecast != forecast ||
       o.target != target ||
-      // Every colour, so a palette switch repaints it once (UI_OPT O3.5).
+      // Every colour, so a palette switch repaints it once (docs/topics/05_ui_and_routing.md).
       o.line != line ||
       o.forecastLine != forecastLine ||
       o.targetLine != targetLine ||

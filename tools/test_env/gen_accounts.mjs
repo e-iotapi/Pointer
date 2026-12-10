@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates lib/core/env/test_accounts.g.dart from test_env/accounts.json
-// (PERF_TEST_PLAN.md T3). Run: node tools/test_env/gen_accounts.mjs
+// (docs/topics/07_testing_and_tooling.md). Run: node tools/test_env/gen_accounts.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -13,7 +13,7 @@ export function generate(config) {
     .join('\n');
   return `// GENERATED FILE - do not edit by hand.
 // Regenerate with: node tools/test_env/gen_accounts.mjs
-// Source: test_env/accounts.json (PERF_TEST_PLAN.md T3).
+// Source: test_env/accounts.json (docs/topics/07_testing_and_tooling.md).
 library;
 
 const testAccounts = <String, String>{

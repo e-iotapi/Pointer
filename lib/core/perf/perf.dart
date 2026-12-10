@@ -1,5 +1,5 @@
 /// Read/write counters and timings for the More pages and startup
-/// (PERF_TEST_PLAN.md P0). Counts documents the way Firestore bills them:
+/// (docs/topics/04_quota_and_perf.md). Counts documents the way Firestore bills them:
 /// one per document a query returns, at least 1 even when it returns
 /// nothing (§0.5). Compiled in only for a perf build or the test
 /// environment; [perfEnabled] is `const`-foldable, so dart2js drops every

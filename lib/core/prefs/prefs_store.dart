@@ -1,4 +1,4 @@
-// User prefs (BUILDOUT_CONTRACTS.md B1): two bool flags on users/{uid}.prefs,
+// User prefs (docs/topics/02_data_sync_and_hive.md): two bool flags on users/{uid}.prefs,
 // mirrored in deviceBox so reads are synchronous and work offline.
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';

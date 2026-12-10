@@ -1,0 +1,187 @@
+{
+ "_comment": "Role x capability table. Cell values are the exact strings of the Dart table in lib/core/roles/capabilities.dart; test/core/capabilities_test.dart proves they match.",
+ "capabilities": [
+  {
+   "label": "Add / remove owners",
+   "owner": "✓ (never themselves)",
+   "admin": "—",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Appoint / revoke admins",
+   "owner": "✓",
+   "admin": "—",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Appoint / revoke presidents",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Appoint / revoke CRs",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "✓ in scope",
+   "cr": "—"
+  },
+  {
+   "label": "Publishing, analytics",
+   "owner": "✓",
+   "admin": "—",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Public contact (`config/public`)",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Grant terms — CR and president lengths",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Grant terms — admin length",
+   "owner": "✓",
+   "admin": "—",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Merge duplicate professors",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓ in scope",
+   "cr": "—"
+  },
+  {
+   "label": "Course structures, eval schemes",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "✓ own courses"
+  },
+  {
+   "label": "Bulk upload a JSON of eval schemes",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "—"
+  },
+  {
+   "label": "Degree requirements",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "—"
+  },
+  {
+   "label": "Department resources",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "—"
+  },
+  {
+   "label": "Course resources",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "✓ own courses"
+  },
+  {
+   "label": "Averages — course, component, part",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "✓ own courses"
+  },
+  {
+   "label": "Professors — create, rename",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "pick only"
+  },
+  {
+   "label": "Moderate reviews",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓ in scope",
+   "cr": "—"
+  },
+  {
+   "label": "Read the audit log and the roster",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "✓ own campus",
+   "cr": "—"
+  },
+  {
+   "label": "Contribute links (approved within 15 days)",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "✓"
+  },
+  {
+   "label": "Manage roles",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Approve contributors",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "—"
+  },
+  {
+   "label": "Claim elective courses",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "—"
+  },
+  {
+   "label": "Compulsory reviews switch",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Publish the timetable",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Open Pointer as",
+   "owner": "✓",
+   "admin": "—",
+   "president": "—",
+   "cr": "—"
+  },
+  {
+   "label": "Links publish without approval",
+   "owner": "✓",
+   "admin": "✓ own campus",
+   "president": "✓",
+   "cr": "—"
+  }
+ ]
+}

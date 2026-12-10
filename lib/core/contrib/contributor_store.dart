@@ -122,7 +122,7 @@ bool validUsername(String s) => _username.hasMatch(s.trim().toLowerCase());
 /// The no-expiry sentinel stored on a contributor grant ("until revoked").
 final contributorUntil = DateTime.utc(2100);
 
-/// Contributor requests, grants and usernames (DATA_SYNC_PLAN 5.2).
+/// Contributor requests, grants and usernames (docs/topics/03_roles_and_rules.md).
 class ContributorStore {
   ContributorStore(this.roles);
 

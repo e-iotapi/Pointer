@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 import { signIn, visitAndCheck } from './helpers.mjs';
 
-// Full admin, all campuses (PERF_TEST_PLAN.md T6).
+// Full admin, all campuses (docs/topics/07_testing_and_tooling.md).
 test.describe('admin', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, 'admin');

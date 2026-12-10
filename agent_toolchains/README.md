@@ -8,8 +8,6 @@ git ignores.
 |---|---|
 | `ui_check/` | Renders every screen, reports UI bugs as text, and diffs against the accepted run, so you open pixels only when a rule below says to. |
 | `code/` | Surgical editing, one-line verify gates, and a commit helper that enforces this repo's rules. |
-| `plan/` | Reads the deprecated PERF_TEST_PLAN.md, UI.md and UI_OPT.md (all in `agent_instructions/deprecated/`) by number (T7.3, 8.4, N27, O0.2): exact text, never a summary. |
-| `progress_report/` | Builds the one-page progress report from `status.json` and the git log. |
 | `tools/qa/` (outside this folder) | The test tiers T0–T4 behind one command, `tools/qa/run.sh --tier …`, and the two-lane heavy-job wrapper. See below. |
 
 Setup, once per container: `pip install pillow numpy`, and put flutter on
@@ -33,7 +31,7 @@ script may wrap its own steps. Do not wrap `run.sh` itself.
 
 `verify.py` stays the quick pre-commit gate (format + analyzer + Dart);
 `run.sh --tier 0,1` is what CI runs. Tiers, fixtures and allow-lists:
-`docs/DEVELOPMENT.md`, "Tests and checks".
+`docs/topics/07_testing_and_tooling.md`.
 
 ## ui_check
 
@@ -143,7 +141,7 @@ that follow:
 **Audit the tools (once per group):** run `audit 4` and open the renders it
 picks, which the tools called clean. If you find a bug they missed, add a
 check for it, plus a canary that plants it and one that must not trip it.
-Then log the new check in the next group's UI.md §13 entry.
+Then log the new check where the group's findings are kept.
 
 **When to accept:** only after every LOOK, CHANGED and NEW ISSUES entry has
 been dealt with. Accepting is how you say "this is right", and the next run
@@ -182,25 +180,9 @@ These are surgical tools. They refuse rather than guess, and they write nothing 
 - `commit.py -m "msg" files…` stages only the named files. It refuses
   forbidden files, files with no change, the wrong branch, and a failing
   verify. It adds the trailer, pushes, and lists the changed files it left out.
-- `rules.py` holds the lists: legacy files, forbidden files, the known
-  analyze findings and the trailer. Change a rule there, and only when the
-  repo's rules change.
+- `rules.py` loads the lists (legacy files, forbidden files, the known
+  analyze findings) from `pointer.toml`. Change a rule there, and only when
+  the repo's rules change.
 
 For symbol lookups (definition, references, signature) use the Dart MCP
 server from the Dart and Flutter plugin instead of reading whole files.
-
-## plan
-
-`plan.py get T7.3 8.4 N27` prints those items exactly as the file has
-them, so read a card and what it cites without reading the plan. `list`
-is the index, and `check` proves the parse still matches the files, so run
-it after the plan is edited. It parses on every call, so it is never stale.
-An unknown or ambiguous id is an error, never a guess; use `UI_OPT.md:1.1`
-when both files have the id.
-
-## progress_report
-
-Edit `status.json` (groups in build order, `done` cards, `current`, `note`).
-Then run `python3 agent_toolchains/progress_report/build.py`, and publish
-`build/progress_report/progress.html` with the Artifact tool, using the same
-file path each time so it updates the same page.

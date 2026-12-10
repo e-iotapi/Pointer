@@ -44,7 +44,7 @@ class AddEvaluativePage extends StatefulWidget {
   final String? existingKey;
 
   /// Set when [existing] follows this offering and is still official: a
-  /// change to what it publishes asks first (ARCHITECTURE.md §5).
+  /// change to what it publishes asks first (docs/topics/02_data_sync_and_hive.md).
   final Offering? official;
 
   /// The course's offering, for where each class average comes from and

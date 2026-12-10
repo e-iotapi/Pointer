@@ -1,0 +1,148 @@
+---
+covers: [.github/workflows/**, .github/CODEOWNERS, pointer.toml, netlify.toml, server/wrangler.toml, firebase.json, firestore.indexes.json, tools/state/**, tools/import/**, tools/timetable/**, tools/backtest/**]
+---
+# Release and deploy
+
+## Branches and channels
+
+| Branch | Served at | Holds |
+|---|---|---|
+| `pointer-dev` | https://pointer-staging.web.app (test data) | everything: app, tests, tools, docs, demo |
+| `pointer-beta` | `/beta/` on `pointer-bits-pilani.pages.dev` (production data) | the next release: app and deploy config |
+| `master` | `/calculator/` on the same site (production data) | the release everyone gets |
+
+- Work happens on `pointer-dev`. Open pull requests against it. Never open a PR from `pointer-dev` straight into `master` or `pointer-beta`.
+- Code moves `pointer-dev` to `pointer-beta` to `master` only through the `release` workflow.
+- `master` and `pointer-beta` also carry `release.yml`, `deploy-staging*.yml` and `pointer.toml`, which do nothing there (debt: REL-11, REL-15).
+- Beta and stable share one origin, IndexedDB, sign-in, production Firestore and the production Worker. A beta change to stored data must be additive and readable by the stable app. Deploy new rules only when both channels work with them.
+- Enrolling in a Beta Program from inside the app is not built.
+
+## `release.yml`
+
+Manual (`workflow_dispatch`), input `to` = `pointer-beta` (default) or `master`. Run it from `pointer-dev`: the copy on `master` is older and lacks the `qa` job (debt: REL-03).
+
+| Step | Behaviour |
+|---|---|
+| Source | `pointer-dev` when `to` is `pointer-beta`; `pointer-beta` when `to` is `master` |
+| `check` job | `to = pointer-beta`: runs `check.yml` (T0 + T1, gitleaks, npm audit, prod-build guard) on `pointer-dev` |
+| `qa` job | `to = pointer-beta`: runs `qa.yml` tiers 3 and 4 |
+| `gate` job | `to = master`: reads the source sha12 from the latest `Release from pointer-dev (<sha12>)` commit on `pointer-beta`; it must be on `pointer-dev`; `pointer-beta`'s tree must equal that sha's tree minus `DEV_ONLY`; the `pointer-beta` head must be at least `pointer.toml` `[release].min_beta_days` (3) old |
+| `check_master`, `qa_master` | `to = master`: `check.yml` and `qa.yml` tiers 0,1,2 (`--base origin/master`) at that sha |
+| Gate | `release` runs only if the jobs for its target all concluded `success`. Skipped or cancelled counts as failure |
+| Branch | `release/<TO>-<UTC YYYYmmdd-HHMM>`, cut from `origin/<TO>` |
+| Tree | replaced wholesale by the source's tree, then `git rm` of the dev-only paths. A hotfix committed only on the target is dropped (debt: REL-16) |
+| No diff | exits 0 with no PR |
+| Commit | `Release from <from> (<12-char sha>)` |
+| PR | `gh pr create --base <TO>`; body = `git log --no-merges -n 200` since the last "Release from" commit. It never merges. The owner merges |
+| First release to a missing branch | pushes the branch directly, no PR, no workflow; run `deploy.yml` by hand once |
+
+- The repo setting "Allow GitHub Actions to create and approve pull requests" must be on.
+- Each release leaves a bot commit and a merge commit on the target. It is not squashed.
+- T2 runs in the release to `master` (`qa_master`), not in the release to `pointer-beta`; run it by hand before a beta release (debt: REL-01, REL-02).
+- After `DEV_ONLY` grows, release to `pointer-beta` again before `master`: the tree check compares against the current list.
+
+### Dev-only paths
+
+These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DEV_ONLY`) and `pointer.toml` `[repo].dev_only`.
+
+<!-- gen:dev_only -->
+- `test`
+- `test_env`
+- `tools`
+- `tools/prod_mirror`
+- `agent_toolchains`
+- `demo`
+- `server/test`
+- `server/vitest.config.ts`
+- `CLAUDE.md`
+- `.github/workflows/check.yml`
+- `.github/workflows/e2e.yml`
+- `.github/workflows/qa.yml`
+- `AGENTS.md`
+- `debts.toml`
+- `ratchet.toml`
+- `docs/annotations.toml`
+- `docs`
+- `contracts`
+- `pointer.toml`
+- `.githooks`
+- `.claude`
+- `.graphifyignore`
+<!-- /gen:dev_only -->
+
+A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py check` fails if they differ. `server/wrangler.live.toml` ships although its `main` points into `server/test`, which does not (debt: REL-11). `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/CODEOWNERS` and `.github/dependabot.yml` ship.
+
+## Workflows
+
+<!-- gen:workflows -->
+| Workflow | Trigger | Does |
+|---|---|---|
+| `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | `tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep |
+| `qa.yml` | push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call` | `tools/qa/run.sh --tier <tiers>` (default 2) |
+| `e2e.yml` | manual only | seed, `seed.test.mjs`, the whole Playwright suite including perf and quota |
+| `release.yml` | manual | promote a branch (above) |
+| `deploy.yml` | push to `master` or `pointer-beta`; manual | build both channels, deploy to Cloudflare Pages |
+| `deploy-staging.yml` | `workflow_call` from `check.yml` after a passing push to `pointer-dev`; manual (input `reseed`) | rules and indexes, build, Firebase Hosting `staging` |
+| `deploy-staging-wasm.yml` | push to branch `staging-wasm` | preview channel `wasm` of staging, 7 days |
+| `deploy-staging-profile.yml` | push to branch `staging-profile` | preview channel `profile` of staging, 7 days |
+<!-- /gen:workflows -->
+
+### `deploy.yml`
+
+- Always checks out `master` into `prod/`. Checks out `pointer-beta` into `beta/` if the branch exists. A push to either branch rebuilds both.
+- Builds with `flutter build web --release --base-href /calculator/` and `/beta/`, with `POINTER_HEADS_URL` and `POINTER_LIVE_URL` from repo variables `PROD_POINTER_HEADS_URL` and `PROD_POINTER_LIVE_URL`. Fails the build if `pointer-test-only` is in `main.dart.js`.
+- Pins Flutter 3.47.5 like every workflow (`config.py check` enforces it).
+- Site layout: `landing/` at `/`, master build at `/calculator/`, beta build at `/beta/`, a self-removing `flutter_service_worker.js` at `/`, `functions/` if present. The beta manifest and the `/calculator/` lines of `_redirects` and `_headers` are rewritten to `/beta/`. `Disallow: /beta/` is added to `robots.txt`. The beta `_headers` come from `beta/landing/_headers` (the prod copy if the beta has none).
+- Publishes with `wrangler pages deploy site --project-name=pointer-bits-pilani --branch=master` (secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`).
+- Concurrency group `pages-deploy`, no cancel.
+
+### `deploy-staging.yml`
+
+- Skips with a warning if `STAGING_DEPLOY_SA` or `STAGING_PASSWORD` is empty.
+- Reseeds the staging database when: the manual input is true; the head commit message contains `[reseed]`; there is no previous commit (`github.event.before`); or `tools/test_env` or `test_env` changed. Otherwise it runs `seed.mjs --passwords-only`.
+- Always: deploys rules and indexes to staging (up to 3 tries, 30 s apart); builds with `POINTER_ENV=staging`, the Worker URLs from repo variables `POINTER_HEADS_URL` and `POINTER_LIVE_URL`, `POINTER_TEST_PASSWORD`; `firebase deploy --only hosting:staging`. `check.yml`'s `staging` job calls it (`workflow_call`, `secrets: inherit`) after `check` passes on a push to `pointer-dev`; it skips if the commit is no longer the tip. `workflow_run` is not used: GitHub reads it only from `master`.
+- Every `pointer-dev` commit that passes `check` deploys staging. A `[reseed]` commit wipes and reseeds it.
+- The Worker is deployed by hand for both environments. No workflow deploys it, the rules or the indexes to production.
+
+## What CI and CODEOWNERS enforce
+
+- `.github/CODEOWNERS` makes the owner the reviewer for: `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `server/`, `.github/`, `pointer.toml`, `agent_toolchains/code/rules.py`, `tools/check_analyze_baseline.mjs`, `tools/state/`, `tools/qa/`. It also lists four paths that do not exist: `/firestore/rules/`, `/tools/rules/`, `/.githooks/`, `/.claude/settings.json` (debt: REL-12).
+- `tools/state/github_rules.sh` is a dry run unless given `--apply`. Applied, it would require a PR with code-owner review and a passing `check` on `pointer-dev`, and a PR with code-owner review on `pointer-beta` and `master`. Whether it is applied is not visible from the repo. `agent_toolchains/code/commit.py` pushes the current branch straight to `origin`, which such a rule would refuse on `pointer-dev` (debt: REL-13).
+- `python3 tools/state/config.py check` validates `pointer.toml`, `ratchet.toml`, `docs/annotations.toml` and `debts.toml` (each file holds only its own keys). It warns that `deploy.yml` has no Flutter version.
+
+## Production deploy runbook
+
+Owner-run, in this order. Do not run any of it as an agent. Production: Firebase project `cgpa-calculator-fb90c`, Pages project `pointer-bits-pilani`, Worker `pointer-heads`.
+
+**Custom roles: create none in production** until a stable release tolerates them.
+
+Why the order matters:
+- The rules require most staff writes and every review write to bump `heads/<campus>` in the same batch. An old cached app cannot post a review or make a staff edit until it reloads (the write fails with "Not allowed"; nothing is lost). Keep steps 3 to 5 close together, at a quiet hour.
+- New queries need their composite indexes built before the new app runs.
+- A missing `heads/<campus>` doc is fine: the rules read it as version 0 and the app falls back to cache max ages.
+
+| Step | Do | Check |
+|---|---|---|
+| 1. Release check | `python3 agent_toolchains/code/verify.py`; `cd test/rules && npm test`; `cd server && npm test`; `cd tools/e2e && npm test` and `npm run live`; `node tools/backtest/rules/run.mjs` (add `--base origin/pointer-beta` for the beta); `tools/backtest/app/run.sh` | all green, or every change listed in `allowlist.json` with a reason |
+| 2. Worker | Create a Google Cloud service account with Datastore Viewer only, plus a JSON key. Add any custom domain to `ALLOWED_ORIGINS` in `server/wrangler.toml`. `cd server && npx wrangler secret put FIREBASE_SA`, then `npx wrangler deploy` (no `--env`). `gh variable set PROD_POINTER_HEADS_URL` (https URL) and `PROD_POINTER_LIVE_URL` (wss URL) | `curl <worker>/heads/goa` answers |
+| 3. Indexes, then rules | `firebase deploy --only firestore:indexes --project default`, wait for all 22 to show Enabled; then `firebase deploy --only firestore:rules --project default` | the console shows today's rules version |
+| 3b. Backfill summaries | `node tools/import/import.mjs rebuild --project cgpa-calculator-fb90c --allow-prod --key <key>`, check the counts, then add `--commit` | `reviewIndex/goa`, `resourceVersions/goa.links`, `repIndex/goa` exist |
+| 4. Site | Run `release` to `pointer-beta`, merge the PR (`deploy.yml` publishes `/beta/`), try it on devices, then run `release` to `master` and merge | `/calculator/version.json` moved and the app loads signed in |
+| 5. Data | Faculty first (`import.mjs faculty`), then the timetable (`tools/timetable/extract.mjs`), then reviews and handouts (`import.mjs reviews`). Each runs as a dry run first and writes only with `--commit --allow-prod --key` | read each report |
+| 6. After | Sign in as the owner, a student and a president: Home, theme, reviews, resources, calendar, Contribute, approvals. Watch Firebase usage and the Worker request count for a day | |
+
+- Never run `tools/test_env/seed.mjs` against production. It refuses the prod project.
+- Data tools take `--project`, `--key`, `--allow-prod`, `--commit`. The prod guard is in `connect()` in `tools/timetable/extract.mjs`; `import.mjs` reuses it. The inputs `tools/course_reviews_out/` are gitignored and absent from a clone.
+
+### Rollback
+
+- **Site:** a Cloudflare Pages rollback is overwritten by the next push or manual `deploy.yml` run, because it rebuilds both channels from branch heads. To undo a bad release, revert on the target branch or release again from an older source (debt: REL-08).
+- **Rules:** Firebase console, Rules, history; or `git show <old master>:firestore.rules > /tmp/r.rules` and deploy that. The new collections are unreadable under old rules.
+- **Worker:** clear the two `PROD_POINTER_*` variables and redeploy the site. The app then reads heads from Firestore.
+
+## Compatibility checks (T2)
+
+- `tools/backtest/rules/run.mjs` replays the stable app's writes, the old rules suites and damaged data against the new rules.
+- `tools/backtest/app/run.sh` runs the new app on old data and device caches, the stable code on new docs, and old to new to old sync.
+- Default base is `origin/master`. `--base` changes it.
+- Intended differences go in `tools/backtest/{rules,app}/allowlist.json` with a reason of at least 10 chars. T0 refuses an entry without one.

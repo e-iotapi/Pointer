@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 import { signIn, visitAndCheck } from './helpers.mjs';
 
-// Owner: an out-of-BITS address, let in by owners/{email} (PERF_TEST_PLAN.md
+// Owner: an out-of-BITS address, let in by owners/{email} (docs/topics/07_testing_and_tooling.md
 // T6). Everything admin can reach, plus owner-only pages.
 test.describe('owner', () => {
   test.beforeEach(async ({ page }) => {

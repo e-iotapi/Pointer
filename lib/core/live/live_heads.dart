@@ -1,4 +1,4 @@
-/// The live socket (LOADING_SERVER_PLAN.md D3): the server tells the app which
+/// The live socket (docs/topics/04_quota_and_perf.md): the server tells the app which
 /// shared markers moved and when its own account changed elsewhere, so the
 /// next load refetches only what changed. Only paths and counters travel;
 /// no grades or user data. Off when [liveUrl] is empty; `headFor` keeps

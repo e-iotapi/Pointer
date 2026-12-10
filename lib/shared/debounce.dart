@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// Runs the last call only once calls pause for [delay] (UI_OPT O5.2): a
+/// Runs the last call only once calls pause for [delay] (docs/topics/05_ui_and_routing.md): a
 /// search field updates at once, and its result list after the typing stops.
 /// Dispose it with the state that owns it.
 class Debouncer {

@@ -1,0 +1,79 @@
+# Pointer owner policy. Owner-edited and locked. Tools read it (tools/state/config.py), merged with
+# ratchet.toml (baselines), docs/annotations.toml (doc facts) and debts.toml (debts, features in progress).
+# Every value cites its source. `python3 tools/state/config.py check` validates it.
+
+[project]
+name = "Pointer"                                   # README.md
+description = "Flutter web app (CGPA, marks, timetable, reviews, resources) for BITS Pilani campuses on Firebase Spark."  # README.md
+campuses = ["goa", "pilani", "hyderabad", "dubai"]  # lib/auth_util.dart:10 regex; test_env/accounts.json emails
+staging_url = "https://pointer-staging.web.app"    # docs/topics/06_release_and_deploy.md
+prod_paths = { stable = "/calculator/", beta = "/beta/" }  # .github/workflows/deploy.yml:4-5
+
+[channels]
+dev = "pointer-dev"                                # docs/topics/06_release_and_deploy.md
+beta = "pointer-beta"                              # deploy.yml:5
+stable = "master"                                  # deploy.yml:4
+promotion = ["pointer-dev", "pointer-beta", "master"]  # via .github/workflows/release.yml
+
+[toolchain]
+flutter = "3.47.5"                                 # .github/workflows/check.yml:30
+java = "21"                                        # .github/workflows/check.yml:35
+node = "22"                                        # .github/workflows/deploy-staging.yml:67
+
+[budget]
+spark_daily_reads = 50000                          # docs/topics/04_quota_and_perf.md
+spark_daily_writes = 20000                         # docs/topics/04_quota_and_perf.md
+user_daily_reads_target = 8                        # docs/topics/04_quota_and_perf.md
+user_daily_writes_target = 3                       # docs/topics/04_quota_and_perf.md
+
+[repo]
+# .github/workflows/release.yml:26-29 (DEV_ONLY)
+dev_only = [
+  "test", "test_env", "tools", "tools/prod_mirror", "agent_toolchains", "demo",
+  "server/test", "server/vitest.config.ts", "CLAUDE.md",
+  ".github/workflows/check.yml", ".github/workflows/e2e.yml", ".github/workflows/qa.yml",
+  "AGENTS.md", "debts.toml", "ratchet.toml", "docs/annotations.toml", "docs", "contracts", "pointer.toml", ".githooks", ".claude", ".graphifyignore",
+]
+# agent_toolchains/code/rules.py LEGACY
+legacy = [
+  "lib/main.dart", "lib/home_page.dart", "lib/script.dart", "lib/course.dart",
+  "lib/mastercourselist.dart", "lib/sync.dart", "lib/features/settings/settings_page.dart",
+  "test/settings/settings_test.dart",
+]
+# rules.py FORBIDDEN, plus CLAUDE.md "Branches and repo hygiene" and the owner's list
+forbidden = [
+  "test/fixtures/transcript.csv", "test/fixtures/performance_sheet.json", "*.pdf",
+  "sensitive_data_NO_COMMIT/*", "idthp", "*.png", "*.jpg",
+  "test/ui/zz_*", "build/*",
+  "bugs/*", "bug_*.md", "tools/perf_out/*", "tools/course_reviews_out/*", "tools/who_signed_in*",
+  "*.jpeg", "security audit/*", "*service-account*.json", "*firebase-adminsdk*.json",
+]
+# rules.py ALLOWED
+allowed = ["ui_sheet/ui_sheet.png", "agent_toolchains/ui_check/baseline/*"]
+# rules.py PROTECTED
+protected = []
+
+[deploy]
+staging = "CI on push to pointer-dev (.github/workflows/deploy-staging.yml)"
+site = "deploy.yml on push to pointer-beta/master, after the owner merges a release PR (.github/workflows/deploy.yml)"
+prod_rules_indexes_worker = "owner, by hand (docs/topics/06_release_and_deploy.md)"
+
+[release]
+min_beta_days = 3                                 # release.yml gate: pointer-beta commit must be this old before a release to master
+
+[github]
+owner = "e-iotapi"                                 # git remote get-url origin
+locked_paths = [
+  "firestore.rules", "firestore/rules/**", "tools/rules/**", "firebase.json", "firestore.indexes.json",
+  "server/**", ".github/**", "pointer.toml", "agent_toolchains/code/rules.py",
+  "tools/check_analyze_baseline.mjs", "tools/state/**", "tools/qa/**", ".githooks/**", ".claude/settings.json",
+]
+
+[test_ratchet]
+allow_removed = []
+# Pending TermsPage shots, needs owner approval:
+# allow_removed = ["m_terms", "m_terms_admin"]   # test/ui/manager_screens_test.dart
+
+[docs]
+# Line caps checked by tools/fresh/check.mjs (glob = max lines).
+caps = { "AGENTS.md" = 120, "README.md" = 80, "CONTRIBUTING.md" = 200, "docs/topics/*" = 250, "CLAUDE.md" = 15 }

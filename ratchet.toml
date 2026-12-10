@@ -1,0 +1,29 @@
+# Baselines, agent-editable: tighten them as things improve. Loosening one fails
+# `node tools/fresh/ratchet.mjs --base <ref>` unless pointer.toml [test_ratchet] allows it.
+# Read by tools/state/config.py (merged with pointer.toml).
+
+[ratchet]
+# Baselines for tools/fresh/ratchet.mjs, set 2026-12-10. Test counts must not drop; every other count
+# must not rise. When one improves, the tool says so: edit the number here.
+dart_tests = 1044
+dart_groups = 80
+rules_tests = 273
+feature_to_admin = 29
+admin_to_feature = 17
+feature_to_feature = 64
+non_core_hive_files = 13
+script_dart_importers = 21
+cycles = 9
+largest_scc = 11
+skipped_tests = 9
+ignore_comments = 2
+analyzer_baseline_total = 5
+
+[analyzer]
+# `flutter analyze --no-fatal-infos --no-fatal-warnings` on 2026-12-09 (5 issues). Matches
+# tools/check_analyze_baseline.mjs reads it.
+baseline = [
+  { file = "lib/script.dart", rule = "empty_catches", count = 2 },
+  { file = "lib/script.dart", rule = "non_constant_identifier_names", count = 2 },
+  { file = "test/semester/edit_course_test.dart", rule = "prefer_interpolation_to_compose_strings", count = 1 },
+]

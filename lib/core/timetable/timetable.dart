@@ -1,4 +1,4 @@
-/// The broadcast timetable (BUILDOUT_CONTRACTS.md B8b): one published JSON per
+/// The broadcast timetable (docs/topics/02_data_sync_and_hive.md): one published JSON per
 /// campus and semester. Numbers are read as `num` (JS has no int/double).
 library;
 

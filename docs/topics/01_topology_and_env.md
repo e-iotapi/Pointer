@@ -1,0 +1,115 @@
+---
+covers: [firebase.json, .firebaserc, web/index.html, landing/**, functions/**, netlify.toml, server/wrangler.toml, lib/core/env/**, lib/firebase_options*.dart, lib/core/models/programmes.dart, .github/workflows/deploy*.yml]
+---
+# Topology and environments
+
+What is deployed, where, and how a build picks its backend.
+
+## Deployed pieces
+
+| Piece | Where | Deployed by |
+|---|---|---|
+| Stable app | `/calculator/` on Cloudflare Pages project `pointer-bits-pilani` | `deploy.yml` on push to `master` |
+| Beta app | `/beta/` on the same Pages project | `deploy.yml` on push to `pointer-beta` |
+| Landing page | `/` (`landing/`) | `deploy.yml` |
+| Staging app | https://pointer-staging.web.app (Firebase Hosting target `staging`) | `deploy-staging.yml` on push to `pointer-dev` |
+| Firestore rules and indexes | Firebase project `cgpa-calculator-fb90c` (prod), `pointer-staging` (staging) | prod: the owner by hand. Staging: `deploy-staging.yml` |
+| Worker `pointer-heads` | Cloudflare (`server/`), one Durable Object class `CampusHub` | the owner by hand, both envs |
+| Pages Function `signin-log` | `functions/api/signin-log.js`, copied into the site by `deploy.yml` | `deploy.yml` |
+
+- Firebase Hosting serves staging only. `firebase.json` has no prod hosting entry.
+- `netlify.toml` only redirects the old Netlify address to the Pages site.
+- A push to `master` or `pointer-beta` rebuilds both channels. `deploy.yml` runs no tests.
+- Firebase projects: `.firebaserc` default = `cgpa-calculator-fb90c`, alias `staging` = `pointer-staging`.
+- Staging Firebase options are in `lib/firebase_options_staging.dart`; prod options in `lib/firebase_options.dart`.
+
+## Campuses
+
+<!-- gen:campuses -->
+| Code | Label |
+|---|---|
+| goa | Goa |
+| pilani | Pilani |
+| hyderabad | Hyderabad |
+| dubai | Dubai |
+<!-- /gen:campuses -->
+
+- The same four appear in `enum Campus` (`lib/core/models/programmes.dart`), the Worker's `CAMPUSES` (`server/src/hub.ts`), the sign-in regex (`lib/auth_util.dart`) and `firestore.rules`.
+- A person's campus comes from their email domain, never from a stored field.
+- Programmes: `programmes` in `programmes.dart` lists each discipline code with the campuses that run it. Goa and Hyderabad have their own lists. Pilani and Dubai have no list, so they see every programme.
+- A9 runs nowhere (`campuses: {}`). AB runs at Pilani only. A2 and A5 run at Hyderabad only. AC runs at Goa only. AJ has the common core only (its `gap` text says so).
+- A dual degree is stored as the M.Sc. code followed by the B.E. code (`B3A7` = M.Sc. Economics + B.E. Computer Science). An M.Sc. code starts with `B`.
+
+## Environments
+
+| Env | Backend | How you get it |
+|---|---|---|
+| `prod` | `cgpa-calculator-fb90c` | default; `/calculator/` and `/beta/` builds |
+| `staging` | `pointer-staging` | `--dart-define=POINTER_ENV=staging` |
+| `emulator` | local Auth `:9099` and Firestore `:8085`, project `demo-pointer` (or `window.pointerEmulatorProject`) | `--dart-define=POINTER_ENV=emulator` |
+
+- `isTestEnv` = env is not `prod` (`lib/core/env/app_env.dart`).
+- Beta builds use env `prod` and the prod Worker URLs. Beta and stable share production data.
+- `flutter run -d chrome` with no define talks to production.
+- `web/index.html` starts Firebase early by hostname: `pointer-staging*.web.app` gets the staging options, `pointer-bits-pilani.pages.dev` gets prod, any other host gets none. Its options must equal FlutterFire's (`test/env/index_html_test.dart`).
+- Emulator builds call `forgetSavedSignIn()` before init and connect to the emulators after init (`lib/core/env/app_env.dart`).
+
+## Compile-time defines
+
+<!-- gen:defines -->
+| Define | Type, default | Effect |
+|---|---|---|
+| `POINTER_ENV` | String, `prod` | `staging`, `emulator`; anything else is prod |
+| `POINTER_EMULATOR_HOST` | String, `localhost` | host of the Auth and Firestore emulators |
+| `POINTER_TEST_AS` | String, empty | test account key when `?as=` is absent |
+| `POINTER_TEST_PASSWORD` | String, `pointer-test-only` | test account password |
+| `POINTER_HEADS_URL` | String, empty | Worker base URL; empty = heads read from Firestore |
+| `POINTER_LIVE_URL` | String, empty | Worker WebSocket base; empty = no live push |
+| `POINTER_FRAMES` | bool, false | frame timing stats |
+| `POINTER_PERF` | bool, false | perf counters (with `isTestEnv`) |
+<!-- /gen:defines -->
+
+Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo variables `PROD_POINTER_HEADS_URL` and `PROD_POINTER_LIVE_URL`). Unset variables build empty.
+
+## `?as=` test sign-in
+
+- `main()` calls `testSignIn` only when `isTestEnv`. The sign-in screen's test hook is also null in prod (`lib/main.dart`, `lib/core/env/test_sign_in.dart`).
+- `testSignIn` reads `?as=<key>` (or `POINTER_TEST_AS`), looks the key up in `testAccounts` (`lib/core/env/test_accounts.g.dart`), and signs in with email and password. Switching account signs out first.
+- `test_accounts.g.dart` is generated: `node tools/test_env/gen_accounts.mjs` from `test_env/accounts.json`.
+- Keys: owner, admin, president, cr, student_full, student_dual, student_new, student_hyd, president_expired, faculty, contributor, applicant, electiveContributor, gateStudent, gateExempt, plus a `mirror` list.
+- Prod excludes it because `isTestEnv` is `const false`, so dart2js drops the call sites. `check.yml` and `deploy.yml` fail a build whose `main.dart.js` contains `pointer-test-only`. The guard checks that one string only. A changed password or a leaked `testAccounts` map would pass (debt: TOPO-01).
+- Other query switches: `?semantics=1|0`, `?resample=1`, `?dpr=<n>`.
+
+## Sign-in
+
+- Popup on desktop. Redirect on phones and tablets, or after a popup failure (`signsInByRedirect` in `lib/main.dart`).
+- `landing/__/auth/` serves the Firebase auth helper from the app's origin so redirect sign-in works. The auth domain is `pointer-bits-pilani.pages.dev`.
+- Staging also accepts email and password test accounts.
+- Who may use the app: see `docs/topics/03_roles_and_rules.md`.
+
+## Pages site files
+
+- `landing/_redirects`: one 200-rewrite line per top-level route under `/calculator/`. Never `/calculator/*`. `deploy.yml` derives the `/beta/` lines with `sed`.
+- `landing/_headers`: COOP `same-origin-allow-popups`, nosniff, referrer policy, `frame-ancestors 'none'`, and no CSP on `/__/auth/*`.
+- `functions/api/signin-log.js`: POST only, trims the body to 2000 chars, parses JSON (400 on failure), logs `{signin, country, colo, asn}` to Cloudflare logs, returns 204. It stores nothing. The app calls it with `sendBeacon` from `lib/core/diag/sign_in_log.dart`. It is unauthenticated, has no rate limit and has no test (debt: TOPO-06).
+
+## Worker
+
+- Config: `server/wrangler.toml`. Top level = production. `[env.staging]` = worker `pointer-heads-staging`, `PROJECT_ID=pointer-staging`, own Durable Object binding.
+- Vars: `PROJECT_ID`, `ALLOWED_ORIGINS` (prod: `https://pointer-bits-pilani.pages.dev`; staging: `https://pointer-staging.web.app`). Binding: `HUB`.
+- Routes, GET only (OPTIONS answers 204 with CORS):
+
+| Route | Answers |
+|---|---|
+| `/live/<campus>` | WebSocket (426 without Upgrade) |
+| `/heads/<campus>` | the `heads/<campus>` doc; 502 if Firestore fails |
+| `/timetable/<campus>.json` | the published timetable |
+| `/calendar/<campus>.ics` | the timetable as a calendar |
+
+- Unknown campus or path: 404. Auth and abuse limits: `docs/topics/03_roles_and_rules.md`. Cost: `docs/topics/04_quota_and_perf.md`.
+- Local Worker for the live suite: `wrangler.live.toml` (`tools/e2e/live.sh`).
+
+## Open points
+
+- Whether Firebase Auth has providers other than Google enabled in prod is not visible in the repo. It decides how the rules in `docs/topics/03_roles_and_rules.md` that check only the email pattern behave for unverified emails.
+- `web/index.html` hard-codes both projects' web keys. They are public by design. App Check is not on, so the rules are the only backend gate.

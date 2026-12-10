@@ -1,7 +1,7 @@
 {
   "name": "pointer-e2e",
   "private": true,
-  "description": "Playwright E2E, perf and quota specs against the seeded emulator (PERF_TEST_PLAN.md T6). Run: npm test",
+  "description": "Playwright E2E, perf and quota specs against the seeded emulator (docs/topics/07_testing_and_tooling.md). Run: npm test",
   "type": "module",
   "scripts": {
     "test": "playwright test",

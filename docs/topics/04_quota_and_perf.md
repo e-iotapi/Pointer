@@ -1,0 +1,104 @@
+---
+covers: [lib/core/timings.dart, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefetch/**, lib/app/prefetch_levels.dart, lib/sync.dart, lib/core/prefs/**, server/src/**, tools/e2e/specs/quota.spec.mjs, tools/e2e/perf_run.mjs]
+---
+# Quota and performance
+
+Pointer runs on Firebase's free Spark plan. The quota decides how every read and write is designed.
+
+## The budget
+
+| Limit (whole project, per day) | Value |
+|---|---|
+| Reads | 50,000 |
+| Writes | 20,000 |
+| Deletes | 20,000 |
+
+- A query bills one read per returned doc, with a minimum of 1 even when empty.
+- Rules `get()` and `exists()` calls bill as reads.
+- When the quota runs out Firestore returns `resource-exhausted`. No code in `lib/` names it, so the app's behaviour depends on each store's generic error handling. It is not verified to behave like being offline.
+- Per-user targets are written in three places that disagree (debt: QUOTA-10): `pointer.toml` `[budget]` says at most 8 reads and 3 writes a day (about 3,200 daily users); `lib/core/timings.dart` says about 4 reads and 1.5 writes at 8,000 users.
+- **Rule for changes:** state the Firestore reads per user per day that your change adds, in the PR.
+
+## Timings (`lib/core/timings.dart`)
+
+Every sync and cache timing lives in that file, with its cost in a comment.
+
+| Constant | Value | What it controls |
+|---|---|---|
+| `syncPushDebounce` | 30 s | wait after the last change before pushing (1 write) |
+| `syncPullEvery` | 24 h | `Sync.init` pulls at most this often (1 read) |
+| `syncFullReadEvery` | 7 d | whole `users/{uid}` read at least this often |
+| `headMaxAge` | 6 h | `heads/{campus}` copy refreshed in the background past this |
+| `catalogMaxAge` | 1 d | catalogue check when the head has no catalogue version |
+| `reviewIndexMaxAge` | 3 h | review index, professors, most reviewed |
+| `reviewPageMaxAge` | 10 min | one course's review page |
+| `repsMaxAge`, `offerMaxAge`, `gateMaxAge`, `timetableMaxAge` | 3 h | representatives, own volunteer offer, review gate, timetable |
+| `fullReadEvery` | 1 d | a versioned entry is re-read after this even if its marker never moved |
+| `adminMaxAge` | 10 min | admin screens: roster, owners, terms, audit, roles, analytics |
+| `publicContactMaxAge` | 7 d | public contact |
+| `offeringMaxAge`, `offeringVersionRecheck` | 24 h, 1 d | official offering (marks scheme) |
+| `rolesRefreshEvery` | 7 d | `refreshMyRolesIfDue` |
+| `signInRecordEvery` | 7 d | one `people/{me}` write per device |
+| `clockSlack` | 1 h | grants end this much short of the rules' cap |
+| `analyticsSampleEvery` | 20 | 1 in 20 users a day pings analytics, at most once per IST hour per device |
+
+## How a screen avoids reads
+
+1. A screen asks `cacheFirst` (`lib/core/cache/cache_first.dart`). Without a `version`, an entry is fresh while younger than its max age.
+2. With a `version` (a heads marker), an entry is fresh only if the saved version equals the current marker, it is younger than `fullReadEvery`, and either the live socket is up or it is younger than its max age.
+3. A moved marker blocks on a refetch. A stale copy under an unchanged marker refreshes in the background.
+4. `versionsLive` is true only while the live socket is connected and its hello carried a non-empty head. At prefetch time the socket is usually not up yet, so versioned entries are judged by max age. A relaunch after 3 h re-reads the 3 h entries.
+5. Writers bump the marker in the same batch (`docs/topics/02_data_sync_and_hive.md`).
+
+## Reads per app open
+
+For a student address, `mayUseApp` costs 0 reads. For an owner it costs 1.
+
+| Step | Reads |
+|---|---|
+| `PrefsStore.pull()` after the first frame | 1 on every open, no age gate (debt: QUOTA-01) |
+| `Sync.init` pull | 1, at most once per 24 h; a whole-doc read weekly |
+| `headFor` (campus head) | 1 per 6 h (up to 4 a day), via the Worker when it is up |
+| `refreshCurrentOfferings` | 1 per in-progress course per day |
+| `refreshMyRolesIfDue` (`loadMine`) | at least 2: `owners/{me}` get plus the `grants` query (1 per grant doc); plus the `roles` collection (1 + custom roles) for owners and role holders. Weekly. Also on a live `roles` frame, coalesced to one per 10 s |
+| Prefetch (2 s after first frame) | review index and stats for the user's courses, directory, activity, timetable, resources per dept, public contact, leaderboard; levels 2-4 once per session; level 4 (admin) only for roles held. Each job goes through `cacheFirst` |
+
+Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` reads a day, for `k` opens and `C` courses in progress. A later open is not free.
+
+## Writes per day
+
+| Write | Rate |
+|---|---|
+| Sync push | one per burst of changes (30 s debounce); the first push from a device is a transaction (1 read + 1 write) |
+| Sign-in record | at most 1 a week per device |
+| Analytics ping | sampled 1 in 20 users, at most 1 per IST hour per device |
+| `pokeMe` | a socket frame, not a write |
+
+## The Worker's cost
+
+| Path | Cost |
+|---|---|
+| `/heads/<campus>` | memo in the isolate 60 s, then edge cache 60 s (a no-op on workers.dev), then 1 Firestore read |
+| `/timetable/<campus>.json`, `/calendar/<campus>.ics` | memo 300 s per isolate; a rebuild reads `timetable/{campus}\|current`, the meta doc and every chunk (up to 40): 2 + n reads |
+| `CampusHub` alarm | a `poke` arms one alarm; it reads `heads/<campus>` at most once per 20 s (1.5 s delay) and sends a `head` frame only if a number moved. Worst case 4,320 reads a day per campus, 17,280 for four |
+| `hello` | reuses a head cached under 60 s, else 1 read |
+
+- The 17,280 figure counts only alarm reads. `/heads`, `/timetable` and `/calendar` calls and `hello` reads add to it, each bounded per isolate. The total worst case is not computed (debt: QUOTA-05).
+- Frame limits: 1024 bytes; `pokeMe` 2 s per socket; `poke` fan-out 1 s per socket; `pokeUser` 250 ms per socket and 30 an hour per sender per hub (the counter is per hub; the app coalesces roles reads to one per 10 s) (debt: QUOTA-13).
+- Frames to the client: `hello {head, me, roles}`, `head {v}`, `me {v}`, `roles {v}`. Only numbers travel.
+- The client sends `poke` after a commit with the campuses `noteBump` recorded, `pokeUser` after appointments, and `pokeMe` about 2 s after a push.
+- The live socket backs off from 1-10 s, doubling to 5 min, and gives up for the session after 3 connects with no hello. Without `POINTER_LIVE_URL` it never starts.
+
+## Measuring
+
+- `tools/e2e/specs/quota.spec.mjs` counts reads and writes per journey on the seeded emulator. It runs only through `e2e.yml` or by hand, not in a tier. It reads the budget from `pointer.toml` and writes nothing tracked.
+- `POINTER_PERF=true` turns on read, write and timing counters (needs `isTestEnv`). `POINTER_FRAMES=true` collects frame timing.
+- `tools/e2e/perf_run.mjs` measures staging load and has no caller (debt: TOOL-19).
+- The old measured per-user table predates the prefs pull, live pokes and the roles changes. Treat measured numbers as stale until the quota spec is run again (debt: QUOTA-12).
+
+## Performance facts in the code
+
+- Web startup: `web/index.html` starts the Firebase app and Auth during page load, by hostname.
+- iOS: Firestore uses long polling (`configureEnv()`).
+- App files are revalidated: `firebase.json` and `landing/_headers` set no-cache on `index.html`, `main.dart.js`, `flutter*.js`, `version.json` and the manifest.
+- A repeat open shows saved data in the first frame because screens read the Hive-backed cache first.

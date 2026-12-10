@@ -611,7 +611,7 @@ void main() {
     });
   });
 
-  group('UI_OPT O3.5', () {
+  group('rebuild perf', () {
     testWidgets('dragging the slider writes the plan once, on release', (t) async {
       final d = StatsData.from(
         all: _synthetic,

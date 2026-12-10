@@ -604,7 +604,7 @@ void main() {
     expect(got, GradeCode.clr);
   });
 
-  group('UI_OPT O3', () {
+  group('rebuild perf', () {
     Finder page(SemesterMode m) => find.byWidgetPredicate(
       (w) => w is KeyedSubtree && w.key == ValueKey(m),
     );

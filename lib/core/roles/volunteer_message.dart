@@ -1,5 +1,5 @@
 /// The two messages a president copies for a course's WhatsApp group when
-/// students volunteer as CR (ARCHITECTURE.md §16.3 fix 16). Verbatim;
+/// students volunteer as CR (docs/topics/03_roles_and_rules.md). Verbatim;
 /// Pointer sends nothing and records nothing.
 library;
 

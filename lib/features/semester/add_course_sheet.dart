@@ -89,7 +89,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   String? _manualCategory;
   int _manualGrade = GradeCode.clr;
 
-  /// Hits follow the search after a pause in typing (UI_OPT O5.2).
+  /// Hits follow the search after a pause in typing (docs/topics/05_ui_and_routing.md).
   final _typed = Debouncer();
 
   /// Every course's rating on my campus: the saved copy at once, the fresh
@@ -158,7 +158,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
     );
   }
 
-  // The debounced search (UI_OPT O5.2) means the box can outrun _hits while
+  // The debounced search (docs/topics/05_ui_and_routing.md) means the box can outrun _hits while
   // typing; track which query _hits answers so a still-pending search can't
   // leave the previous query's rows on screen and tappable (BUG-17).
   String _hitsQuery = '';
@@ -754,8 +754,8 @@ class _HitRow extends StatelessWidget {
             ? '${hit.id} · already in ${semLabel(held)}'
             : '${hit.id} · $cr credit${cr == '1' ? '' : 's'} · '
                 '${categoryLabel(hit.category, discipline)}';
-    // Held: a "not counted" card, surface at 55% with muted text (UI.md
-    // §2.1), in colour rather than an Opacity layer (UI_OPT O4.1).
+    // Held: a "not counted" card, surface at 55% with muted text (docs/topics/05_ui_and_routing.md
+    // §2.1), in colour rather than an Opacity layer (docs/topics/05_ui_and_routing.md).
     return AppCard(
       onTap: onTap,
       color: held != null ? p.surface.withValues(alpha: 0.55) : null,

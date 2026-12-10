@@ -1,0 +1,97 @@
+---
+covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart]
+---
+# Data, sync and Hive
+
+Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per user. Shared data is cached on the device and re-read only when a version marker moves.
+
+## Startup order (`lib/main.dart`)
+
+1. `main()`: resampling off unless `?resample=1`; `beforeFirebase()` (emulator only: forget saved sign-in); `Firebase.initializeApp` with options for the env; `configureEnv()`.
+2. `Hive.initFlutter`; register `CourseAdapter` and `registerMarksAdapters()`; `Sync.openBoxes`.
+3. Handle a sign-in redirect result. If `isTestEnv`, try `testSignIn`.
+4. User = test user, or the first `authStateChanges()` value. `mayUseApp(user)`. No user, or not allowed: sign out and `runApp(SignInApp)`. Otherwise `startApp(user)`.
+5. `startApp`: start `loadCatalog`, `openOfferings` and `openSharedCache` together. Await the catalogue, then `Sync.init(uid)`. Await offerings and the shared cache. Refresh the catalogue in the background. `basicStartup`. `refreshCurrentOfferings`.
+6. Only then open `deviceBox`, `resourcesBox` and `reviewsBox`, in parallel.
+7. Build `PrefsStore`; its `pull()` runs after the first frame. `restoreMyRoles`. `startRoles`, `refreshMyRolesIfDue`, and `runPrefetch` after the first frame (2 s delay, `lib/core/prefetch/prefetch.dart`).
+8. The live socket starts after the first frame. Owners may connect to any campus hub; the fallback campus is `goa`. Deep links to `/maintain`, `/admin`, `/roles` and `/campus` wait for roles unless the user is already privileged.
+9. Lock orientation, `runApp(MyApp())`.
+
+## Hive adapters
+
+- `Course`: typeId 0 (`lib/course.dart`, generated `lib/course.g.dart`: `dart run build_runner build`).
+- `Evaluative` 1, `EvalPart` 2, `CourseConfig` 3: hand-written in `lib/core/models/marks.dart`, registered if absent.
+- `build.yaml` turns off `hive_registrar`. You register adapters by hand in `main.dart`.
+
+## Hive boxes
+
+<!-- gen:hive_boxes -->
+| Box | Kind | Synced | Cleared on sign-out |
+|---|---|---|---|
+| `settingsBox` | personal | yes | yes |
+| `coursesBox` (`Course`) | personal | yes | yes |
+| `offshootBox` (`Course`) | personal | yes | yes |
+| `marksBox` (typeIds 1-3) | personal | yes | yes |
+| `syncMeta` | per-device sync state: `uid`, `rev`, `last`, `backup`, `pulledAt`, `fullAt`, `v1ok`, `liveMe` | no | yes |
+| `catalogBox` | shared cache | no | no (kept on purpose) |
+| `offeringsBox` | shared cache | no | yes |
+| `sharedCache` | shared cache (`cacheFirst` entries, heads) | no | yes |
+| `deviceBox` | per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, campus preview, recents | only two bool prefs | yes |
+| `resourcesBox` | shared cache | no | yes |
+| `reviewsBox` | shared cache | no | yes |
+| `timetable` | shared cache, opened lazily | no | yes |
+| `calendar` | per-device calendar overrides, opened lazily | no | yes |
+<!-- /gen:hive_boxes -->
+
+- `cacheBoxes` (`lib/core/storage/cache_boxes.dart`) lists the boxes that are not synced and are cleared on sign-out. `test/core/cache_boxes_test.dart` asserts none is synced and all but `catalogBox` clear.
+- A new box must be opened at startup, added to sync if personal, and cleared on sign-out.
+- `deviceBox` and `calendar` hold personal data that is neither synced nor refetchable: starred courses, resource bookmarks, calendar overrides. Another device does not get them (debt: SYNC-04).
+- Sign-out (`signOut()` in `lib/features/settings/settings_page.dart`) = `Sync.stop()`, Firebase `signOut()`, `Sync.clearLocal()`, `clearAccountCaches()`, `reloadPage()`. Refusal sign-outs and `?as=` account switches do not wipe. A different uid wipes in `Sync.init`.
+- Sign-out does not flush: `Sync.stop()` cancels the 30 s debounce, so edits from the last 30 s, or made offline, are lost (debt: SYNC-02).
+
+## The `users/{uid}` sync doc
+
+| Field | Meaning |
+|---|---|
+| `rev` | revision counter; rules accept only `rev + 1` |
+| `uid` | owner; the pull query filters on it |
+| `data` | string: JSON `{format: 2, <box>: [[key, value], ...]}` for the four synced boxes; rules cap it under 500000 chars |
+| `updatedAt` | server timestamp |
+| `v1` | one-time copy from before format 2; rules cap it under 500000 chars |
+| `prefs` | map of two bool flags, `offshootHidden` and `tourSeen`; written by `PrefsStore` with merge |
+
+Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 24 h, a whole-doc read at least every 7 d. A page hide flushes a pending push.
+
+- **Startup pull** runs only if `pulledAt` is empty or older than 24 h.
+- **Pull:** if not forced, local `rev` > 0 and the last full read is under 7 d old, it queries `users where uid == id and rev > local` (1 read, empty when unchanged). Otherwise it reads the doc and stamps `fullAt`.
+- **Conflict:** if the server `rev` differs from the local one and the local copy has unpushed edits, the local snapshot goes to `syncMeta['backup']`, then the server copy is applied. Server wins. Nothing reads `backup`, and sign-out wipes it, so the losing copy cannot be recovered (debt: SYNC-01).
+- **New user** (doc absent): local data is pushed as the seed.
+- **Push:** the first push from a device is a transaction (1 read, 1 write) that aborts if the server `rev` moved. After that it is a plain `update` with `rev: base + 1` (1 write, 0 reads). `permission-denied` or `not-found` triggers `pull(full: true)`, whatever the cause (debt: SYNC-09).
+- `apply()` decodes every box before clearing any, then replaces each present box.
+- `Sync.pullLive()` (live socket "account moved") pushes first if there are unsynced edits, else pulls. It throws if it did not land. No test covers it (debt: SYNC-10).
+- **Prefs:** write local, then `set(merge)`. `pull()` after the first frame reads the user doc on every app open (1 read; see `docs/topics/04_quota_and_perf.md`). `pref.starred` is device-only on purpose.
+
+## Shared data and heads
+
+`heads/{campus}` holds one version marker per kind of shared data:
+
+| Field | Content |
+|---|---|
+| `catalog`, `catalogSchema` | catalogue version |
+| `contact` | public contact copy and hash |
+| `offerings` | `{courseId\|term: n}` |
+| `v` | `{path: n}`; paths are in `lib/core/heads/paths.dart` (resources, reps, reviews, professors/<dept>, grants, owners, terms, timetable, roles, ...). `roles` is counted on the Goa head only |
+
+- A writer bumps the marker in the same batch as its data: `bumpPath`, `bumpOfferings`, `bumpPathOnAllHeads`, `setOnAllHeads` (`lib/core/heads/heads.dart`). The rules force exactly +1 (`docs/topics/03_roles_and_rules.md`).
+- A client treats any difference between its saved marker and the new one as "moved". Equality, not order.
+- `headFor(campus)` is `cacheFirst` under key `head|<campus>`, max age 6 h. It asks the Worker (`GET /heads/<campus>`, 3 s timeout, back-off via `skipWorkerUntil`), then Firestore. A writer that just changed a head skips the Worker for 3 minutes so its next read is fresh.
+- `cacheFirst` (`lib/core/cache/cache_first.dart`) returns the cached value now and refreshes behind it. With a `version`: a copy saved under another version is awaited (blocking refetch). A copy under the same version is fresh while the live socket is up (`versionsLive`), otherwise while younger than its max age, and never past `fullReadEvery` (1 day). Concurrent calls for one key share one fetch.
+- Max ages for each cache are in `lib/core/timings.dart`.
+- Live socket (`POINTER_LIVE_URL`, `lib/core/live/live_heads.dart`): merges `head` frames into the saved head entry, bumps `liveMoved` (open screens listen), and calls `Sync.pullLive` on a `me` frame. It gives up after 3 connects with no hello. Without the URL it never starts and heads come from the Worker or Firestore.
+
+## Rules of thumb
+
+- Hive writes started from widget tests stall under fake time. Unit-test storage; give widget tests in-memory data. `test/helpers/fake_seed.dart` is the fake data for widget tests and the `demo/` build.
+- Thirteen files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- Email-keyed maps: on web, `SetOptions(mergeFields:)` splits field paths at dots. Use `update` with a `FieldPath`. `fake_cloud_firestore` gets this wrong too, so test it on the emulator.
+- On the Wasm build, `dartify()` returns `double`. Read JS numbers as `num`. A throw after the first frame blanks the app.

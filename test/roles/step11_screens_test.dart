@@ -1,4 +1,4 @@
-// Step 11, as registered in agent_instructions/deprecated/PREREGISTERED_10_11.md (S1–S14).
+// Step 11, as registered in docs/topics/07_testing_and_tooling.md (S1–S14).
 import 'dart:io';
 
 import 'package:cgpa_calculator/admin/admin_home.dart';
@@ -1740,7 +1740,7 @@ void main() {
     await t.runAsync(() => seedFirestore(db));
     signIn(pres, roles: MyRoles(email: pres, grants: [presidency()]));
     // The Reported dot pulses for as long as the page is open, so this
-    // pumps frames instead of settling (UI_OPT O6.1).
+    // pumps frames instead of settling (docs/topics/05_ui_and_routing.md).
     Future<void> frames() async {
       for (var i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 100));

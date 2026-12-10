@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
   /// Clip the content to the rounded corners, for content that reaches the
   /// edge. By default only a card with no padding clips: its rows run edge
   /// to edge and their press highlight must stay inside the corners. A
-  /// padded card doesn't, which saves a clip layer per card (UI_OPT O4.2).
+  /// padded card doesn't, which saves a clip layer per card (docs/topics/05_ui_and_routing.md).
   final bool? clip;
 
   @override

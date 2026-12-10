@@ -163,7 +163,7 @@ class PageFrame extends StatelessWidget {
     final p = AppPalette.of(context);
     // Box children run in lazy lists between any SliverRowGroup, which
     // goes in as the sliver it is: a long card builds only what is on
-    // screen (UI_OPT O5.1).
+    // screen (docs/topics/05_ui_and_routing.md).
     final slivers = <Widget>[];
     var boxes = <Widget>[];
     void flush() {
