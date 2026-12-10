@@ -6,6 +6,7 @@ import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/storage/course_link.dart';
+import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -42,6 +43,11 @@ class Sync {
   /// Tests point Sync at a fake Firestore.
   @visibleForTesting
   static FirebaseFirestore? db;
+
+  /// Tests: the code the next plain update fails with (the fake Firestore
+  /// has no rules that throw a FirebaseException).
+  @visibleForTesting
+  static String? failUpdateWith;
   static FirebaseFirestore get _db => db ?? FirebaseFirestore.instance;
   static final List<StreamSubscription> _subs = [];
 
@@ -80,6 +86,7 @@ class Sync {
       await pull();
     }
     _dirty = snapshot() != _meta.get('last');
+    if (_dirty) _debounce = Timer(syncPushDebounce, push);
     for (final n in _boxes) {
       _subs.add(
         _box(n).watch().listen((_) {
@@ -119,6 +126,20 @@ class Sync {
   }
 
   static bool _dirty = false;
+
+  /// Pushes edits still waiting on the debounce (or flagged dirty), for
+  /// sign-out: [stop] only cancels. Never throws; gives up after [timeout].
+  static Future<void> flush({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    if (!(_debounce?.isActive ?? false) && !_dirty) return;
+    _debounce?.cancel();
+    try {
+      await push().timeout(timeout);
+    } catch (e) {
+      debugPrint('flush failed: $e');
+    }
+  }
 
   /// Cancels the listeners and any pending push.
   static Future<void> stop() async {
@@ -209,6 +230,13 @@ class Sync {
       await apply(s.data()!['data'] as String);
       await _meta.putAll({'rev': rev, 'last': snapshot()});
       _dirty = false;
+      // Local migrations (M1) on what the server sent; a change is a local
+      // edit, pushed by the usual debounce.
+      if (await runMigrations() > 0) {
+        _dirty = true;
+        _debounce?.cancel();
+        _debounce = Timer(syncPushDebounce, push);
+      }
     } catch (e) {
       _pullFailed = true;
       debugPrint('pull failed: $e'); // offline: stay local
@@ -265,20 +293,28 @@ class Sync {
         _dirty = false;
         return;
       }
-      final int base = _meta.get('rev', defaultValue: 0);
+      int base = _meta.get('rev', defaultValue: 0);
+      var fast = base > 0 && _meta.get('v1ok') == true;
       // After one transaction push on this device (which keeps the one-time
       // v1 copy), a push is a plain update the rules accept only as rev + 1:
       // 1 write, no read. A refusal means another device moved on first.
-      if (base > 0 && _meta.get('v1ok') == true) {
+      if (fast) {
         try {
           await Perf.time(
             'sync.push.write',
-            () => _doc.update({
-              'rev': base + 1,
-              'uid': _doc.id,
-              'data': cur,
-              'updatedAt': FieldValue.serverTimestamp(),
-            }),
+            () async {
+              final f = failUpdateWith;
+              if (f != null) {
+                failUpdateWith = null;
+                throw FirebaseException(plugin: 'cloud_firestore', code: f);
+              }
+              return _doc.update({
+                'rev': base + 1,
+                'uid': _doc.id,
+                'data': cur,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            },
           );
           Perf.markWrite('sync.push.write');
           await _meta.putAll({'rev': base + 1, 'last': cur});
@@ -286,10 +322,28 @@ class Sync {
           LiveHeads.pokeMe();
           _rearmIfEdited(cur);
         } on FirebaseException catch (e) {
-          if (e.code != 'permission-denied' && e.code != 'not-found') rethrow;
-          await pull(full: true);
+          if (e.code == 'not-found') {
+            // The doc is gone: recreate it once through the first-push
+            // transaction, from rev 0.
+            base = 0;
+            fast = false;
+            await _meta.putAll({'rev': 0, 'v1ok': false});
+          } else if (e.code == 'permission-denied') {
+            final s = await _doc.get();
+            final server = (s.data()?['rev'] as num?)?.toInt() ?? 0;
+            if (server != base) {
+              await pull(full: true); // another device moved on
+            } else {
+              // Not a conflict: leave it dirty, retry on the next local
+              // change (no loop, no pull).
+              debugPrint('push denied at rev $base; retried on next change');
+            }
+            return;
+          } else {
+            rethrow;
+          }
         }
-        return;
+        if (fast) return;
       }
       final newRev = await _db.runTransaction<int?>((tx) async {
         final s = await tx.get(_doc);

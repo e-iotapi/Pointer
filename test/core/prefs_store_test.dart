@@ -47,18 +47,23 @@ void main() {
     },
   );
 
-  test('pulled turns true once the server answered, with or without prefs',
-      () async {
-    final s = PrefsStore(db, uid: 'u1');
-    expect(s.pulled.value, false);
-    await s.pull(); // no doc
-    expect(s.pulled.value, true);
-    final t = PrefsStore(db, uid: 'u2');
-    await db.doc('users/u2').set({'rev': 1, 'prefs': {'tourSeen': true}});
-    await t.pull();
-    expect(t.pulled.value, true);
-    expect(t.tourSeen, true);
-  });
+  test(
+    'pulled turns true once the server answered, with or without prefs',
+    () async {
+      final s = PrefsStore(db, uid: 'u1');
+      expect(s.pulled.value, false);
+      await s.pull(); // no doc
+      expect(s.pulled.value, true);
+      final t = PrefsStore(db, uid: 'u2');
+      await db.doc('users/u2').set({
+        'rev': 1,
+        'prefs': {'tourSeen': true},
+      });
+      await t.pull();
+      expect(t.pulled.value, true);
+      expect(t.tourSeen, true);
+    },
+  );
 
   test('pull takes the server flags into the device box', () async {
     await db.doc('users/u1').set({
@@ -109,6 +114,29 @@ void main() {
       );
       expect(s.offshootHidden, true); // box first
     });
+  });
+
+  test('pull reads once a day per account', () async {
+    await db.doc('users/u1').set({
+      'prefs': {'tourSeen': true},
+    });
+    final s = PrefsStore(db, uid: 'u1');
+    await s.pull();
+    expect(s.tourSeen, true);
+    await db.doc('users/u1').set({
+      'prefs': {'tourSeen': false},
+    });
+    await PrefsStore(db, uid: 'u1').pull(); // under 24 h: no read
+    expect(s.tourSeen, true);
+    await PrefsStore(db, uid: 'u2').pull(); // another account reads
+    final box = Hive.box(deviceBoxName);
+    await box.put(
+      'prefs_pulled_at',
+      DateTime.now().millisecondsSinceEpoch - 25 * 3600 * 1000,
+    );
+    await box.put('prefs_pulled_uid', 'u1');
+    await PrefsStore(db, uid: 'u1').pull();
+    expect(s.tourSeen, false);
   });
 }
 

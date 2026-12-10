@@ -225,7 +225,7 @@ Future<void> setprof() async {
 Future<void> addOrUpdateCourse(Course course) async {
   try {
     var box = Hive.box<Course>('coursesBox');
-    await box.put(course.id, course);
+    await saveCourse(course);
     await box.flush();
   } catch (e) {}
 }
@@ -237,7 +237,7 @@ Future<void> clearSemesterGrades(String sem, int profile) async {
     List<Course> courses = box.values.where((c) => c.sem == sem).toList();
     for (var course in courses) {
       Course updatedCourse = course.withGrade(profile, -2);
-      await box.put(updatedCourse.id, updatedCourse);
+      await saveCourse(updatedCourse);
     }
     await box.flush();
   } catch (e) {}

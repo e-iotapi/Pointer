@@ -26,6 +26,7 @@ void main() {
   tearDown(() async {
     await Sync.stop();
     Sync.db = null;
+    Sync.failUpdateWith = null;
     await Hive.close();
     await dir.delete(recursive: true);
   });
@@ -114,5 +115,69 @@ void main() {
     await Hive.box('settingsBox').put('batch', 27);
     await p;
     expect(Sync.hasUnsynced, isTrue);
+  });
+
+  group('denied or missing on the plain update', () {
+    Future<void> pushedOnce() async {
+      await Sync.init('u1');
+      await Hive.box('settingsBox').put('batch', 24);
+      await Sync.push(); // transaction create: sets v1ok
+      await Hive.box('settingsBox').put('batch', 25);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('same rev: no full pull, the edit stays dirty', () async {
+      await pushedOnce();
+      Sync.failUpdateWith = 'permission-denied';
+      await Sync.push(); // the update is refused
+      expect(Hive.box('settingsBox').get('batch'), 25);
+      expect(Sync.hasUnsynced, isTrue);
+      expect(Hive.box('syncMeta').get('backup'), isNull);
+    });
+
+    test('different rev: exactly one full pull', () async {
+      await pushedOnce();
+      final cur = (await db.doc('users/u1').get()).data()!;
+      await db.doc('users/u1').update({'rev': 9, 'data': cur['data']});
+      Sync.failUpdateWith = 'permission-denied';
+      await Sync.push();
+      expect(Hive.box('syncMeta').get('rev'), 9);
+      expect(Hive.box('settingsBox').get('batch'), 24); // server wins
+      expect(Hive.box('syncMeta').get('backup'), contains('25'));
+    });
+
+    test('not-found: the doc is recreated by the transaction path', () async {
+      await Sync.init('u1');
+      await Hive.box('settingsBox').put('batch', 24);
+      await Sync.push();
+      await Hive.box('settingsBox').put('batch', 25);
+      await Sync.push();
+      await db.doc('users/u1').delete();
+      await Hive.box('settingsBox').put('batch', 26);
+      await Future<void>.delayed(Duration.zero);
+      Sync.failUpdateWith = 'not-found';
+      await Sync.push();
+      final d = (await db.doc('users/u1').get()).data()!;
+      expect(d['rev'], 1);
+      expect(d['data'], contains('26'));
+    });
+  });
+
+  test('flush pushes a pending edit; stop alone does not', () async {
+    await Sync.init('u1');
+    await Hive.box('settingsBox').put('batch', 24);
+    await Sync.push();
+    await Hive.box('settingsBox').put('batch', 25);
+    await Future<void>.delayed(Duration.zero);
+    await Sync.stop();
+    expect(
+      (await db.doc('users/u1').get()).data()!['data'],
+      isNot(contains('25')),
+    );
+    await Sync.init('u1');
+    await Hive.box('settingsBox').put('batch', 26);
+    await Future<void>.delayed(Duration.zero);
+    await Sync.flush();
+    expect((await db.doc('users/u1').get()).data()!['data'], contains('26'));
   });
 }

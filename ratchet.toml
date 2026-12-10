@@ -5,8 +5,8 @@
 [ratchet]
 # Baselines for tools/fresh/ratchet.mjs, set 2026-12-10. Test counts must not drop; every other count
 # must not rise. When one improves, the tool says so: edit the number here.
-dart_tests = 1060
-dart_groups = 86
+dart_tests = 1070
+dart_groups = 87
 rules_tests = 273
 feature_to_admin = 29
 admin_to_feature = 17

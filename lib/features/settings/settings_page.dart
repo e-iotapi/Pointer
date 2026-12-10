@@ -39,6 +39,7 @@ class SettingsPage extends StatefulWidget {
 
 /// Signs out, clears this device's copy and starts over.
 Future<void> signOut() async {
+  await Sync.flush();
   await Sync.stop();
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
