@@ -1,6 +1,6 @@
-// The persona matrix shared by every break test (Dart reads personas.json,
-// JS imports this module). Deterministic: `node test/break/personas.mjs` rewrites
-// personas.json; a test fails when the snapshot is stale. When tools/prod_mirror/synth.mjs
+// The persona matrix shared by every break test. Deterministic and built on the fly:
+// JS imports this module, Dart runs `node test/break/personas.mjs --print`. Plain
+// `node test/break/personas.mjs` writes personas.json, a git-ignored copy to read. When tools/prod_mirror/synth.mjs
 // lands, map its personas onto this shape (same `kind`/`state`/`activity` words).
 import { writeFileSync } from 'node:fs';
 
@@ -123,6 +123,10 @@ export const classes = () => { const m = new Map(); for (const p of PERSONAS) if
 export const liveGrant = (g) => LIVE_STATES.includes(g.state);
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  writeFileSync(new URL('./personas.json', import.meta.url), JSON.stringify({ personas: PERSONAS }, null, 1) + '\n');
-  console.log(`${PERSONAS.length} personas, ${classes().length} role classes`);
+  const json = JSON.stringify({ personas: PERSONAS }, null, 1) + '\n';
+  if (process.argv.includes('--print')) process.stdout.write(json);
+  else {
+    writeFileSync(new URL('./personas.json', import.meta.url), json);
+    console.log(`${PERSONAS.length} personas, ${classes().length} role classes`);
+  }
 }
