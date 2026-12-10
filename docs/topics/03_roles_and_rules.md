@@ -68,7 +68,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 <!-- /gen:capabilities -->
 
 - Three copies of this table: `contracts/capabilities.json` (the document), the `Capability` enum in `lib/core/roles/capabilities.dart`, and the defaults in the rules (`builtin()` and `capIn()`).
-- Enforced: `test/core/capabilities_test.dart` checks the enum equals `contracts/capabilities.json` cell for cell. `test/rules/capability_matrix.test.mjs` probes every row against every actor.
+- Enforced: `test/core/capabilities_test.dart` checks the enum equals `contracts/capabilities.json` cell for cell. `test/rules/capability_matrix.test.mjs` probes every row against every actor. `test/rules/capability_probes.mjs` exports `CR_ACTORS` (the emails whose course-resource probe writes `actingFor`); the break suite adds its CR personas to it.
 - Not enforced: nothing compares the rules' inline default lists with the enum. A fixture copy in `test/rules/helpers.mjs` is kept by hand (debt: ROLE-19).
 - `degreeRequirements` has no rules site and no collection (probe list `UNENFORCED`). `bulkUpload` is accepted by the offering rule beside `courseStructures` and `averages`. `openAs` is app-only.
 - Rows live in `roles/builtin` when it exists; otherwise the rules use inline defaults (admin 21 rows, president 15, CR 4).

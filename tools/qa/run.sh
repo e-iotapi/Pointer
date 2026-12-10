@@ -3,7 +3,7 @@
 #   tools/qa/run.sh --tier 0|1|2|3|4[,…]|all [--base origin/master]   (all: ~30 min here)
 #   T0 fast       analyzer vs baseline, Dart unit/widget, Worker vitest, tool unit tests, fixture/allow-list checks, ui_check (local)
 #   T1 rules      firestore.rules suite, files in parallel (one emulator project per file)
-#   T2 compat     tools/backtest/rules + tools/backtest/app vs <base>, on the shared fixtures
+#   T2 compat     tools/backtest/rules + tools/backtest/app vs <base>, on the shared fixtures; the break suite (test/break/run.sh --no-e2e)
 #   T3 live       local Worker (wrangler dev) + emulator + browsers: tools/e2e/specs/live
 #   T4 prod-like  e2e journeys, base and new builds side by side, on fixtures + synthetic people + seed
 # Steps run at once; tools/qa/heavy.sh queues them per lane (emulator, compute)
@@ -49,6 +49,7 @@ if has 2; then
   step t2-rules self "node tools/qa/fixtures.mjs out rules $ROOT/build/qa/run/fx_rules.json && node tools/backtest/rules/run.mjs --base $BASE --export $ROOT/build/qa/run/fx_rules.json"
   # The app backtest refreshes the stable-encoder fixtures, so the shared file is rebuilt after it.
   step t2-app self "node tools/qa/fixtures.mjs out app $ROOT/build/qa/run/fx_app.json && tools/backtest/app/run.sh --base $BASE --export $ROOT/build/qa/run/fx_app.json; rc=\$?; node tools/qa/fixtures.mjs build; exit \$rc"
+  step t2-break self 'bash test/break/run.sh --no-e2e'
 fi
 CHAIN=()
 if has 3; then

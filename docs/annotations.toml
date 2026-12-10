@@ -97,7 +97,7 @@ steps = '`cd test/rules && npm test` (files in parallel, one emulator project ea
 [[docs.annotations.tiers]]
 tier = 'T2'
 name = 'compat'
-steps = '`tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures'
+steps = '`tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures; `bash test/break/run.sh --no-e2e` (break suite)'
 [[docs.annotations.tiers]]
 tier = 'T3'
 name = 'live'

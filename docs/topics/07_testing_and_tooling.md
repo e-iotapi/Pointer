@@ -1,5 +1,5 @@
 ---
-covers: [tools/**, agent_toolchains/**, .github/workflows/**, demo/**, test/flutter_test_config.dart, test/helpers/**, test/rules/helpers.mjs, test/rules/capability_probes.mjs, server/vitest.config.ts]
+covers: [test/break/**, tools/e2e/break/**, tools/**, agent_toolchains/**, .github/workflows/**, demo/**, test/flutter_test_config.dart, test/helpers/**, test/rules/helpers.mjs, test/rules/capability_probes.mjs, server/vitest.config.ts]
 ---
 # Testing and tooling
 
@@ -12,7 +12,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 |---|---|---|
 | T0 | fast | `flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests |
 | T1 | rules | `cd test/rules && npm test` (files in parallel, one emulator project each) |
-| T2 | compat | `tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures |
+| T2 | compat | `tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures; `bash test/break/run.sh --no-e2e` (break suite) |
 | T3 | live | release build with emulator and local Worker defines, then `tools/e2e/live.sh local`: local Worker (`wrangler dev`), emulators, browsers |
 | T4 | prod-like | `tools/qa/t4.sh`: base build and new build side by side, e2e journeys on fixtures plus synthetic people |
 <!-- /gen:tiers -->
@@ -44,6 +44,13 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 - `node tools/fresh/gen.mjs [--check]`: fills the `<!-- gen:NAME -->` blocks from `pointer.toml`, the source files and the inventory. Facts the code cannot show (Hive box sync, route guards, workflow triggers, tier steps) are in `docs/annotations.toml`; a workflow or tier without an annotation fails the run; a new box, route or define without one renders an empty cell (annotations are optional there, a stale annotation still fails).
 - `node tools/state/state.mjs`: writes `./STATE.md` on demand. It is generated and gitignored; `check.yml` publishes it to the run summary on a push to `pointer-dev`.
 - `node tools/fresh/ratchet.mjs [--base <ref>]`: counts against `ratchet.toml` `[ratchet]`. With `--base`, `ratchet.toml` may not loosen any value vs `<ref>` (a count raised, a test count lowered, an analyzer entry added or raised) unless `pointer.toml` `[test_ratchet]` allows it (`allow_removed` ids for test counts, `allow_loosen = { key = amount }`); tightening is always fine. Test counts (`dart_tests`, `dart_groups`, `rules_tests`) must not drop (`[test_ratchet].allow_removed` excuses that many); import edges, cycles, Hive files, `script.dart` importers, skipped tests, `// ignore:` comments and the analyzer baseline total must not rise. When one improves, the tool says to edit the baseline.
+
+## Break suite
+
+Tests that try to break Pointer for every kind of user: a persona matrix (`test/break/personas.mjs`, 4 campuses x role x grant state x activity), reachability (`may`/`reach` against `contracts/capabilities.json`, every router redirect), hostile data (damaged, old-format, extreme), rules probes per persona on the emulator, and staging e2e specs (`tools/e2e/break/`).
+- Run: `bash test/break/run.sh` (Dart, then rules personas; `BREAK_FULL=1` for all role classes, about an hour). The e2e specs: `cd tools/e2e && E2E_BASE_URL=<url> npx playwright test -c break.config.mjs`.
+- Known findings are hidden unless `BREAK_STRICT=true`, so the suite stays green until one regresses. The rules personas expect today's refusal for a known case (BRK-015) and the table's answer under strict.
+- `tools/qa/run.sh` runs it in tier 2 as `t2-break` (`--no-e2e`; the e2e specs are not part of any tier). Details: `test/break/README.md`.
 
 ## Test locations
 
