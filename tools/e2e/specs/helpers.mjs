@@ -252,14 +252,15 @@ export async function firstWhere(coll, field, value) {
 /** Creates [path] with [fields] (replacing any). */
 export const putDoc = (path, fields) => commit([{ update: { name: doc(path), fields } }]);
 
-/** Opens [route] signed in as [key] in its own browser context (the emulator build forgets sessions, so ?as= rides every load). */
-export async function openAs(browser, key, route, ready) {
+/** Opens [route] signed in as [key] in its own browser context (the emulator build forgets sessions, so ?as= rides every load). [beforeLoad](page) runs before the first load. */
+export async function openAs(browser, key, route, ready, beforeLoad) {
   const context = await browser.newContext({ baseURL: CFG.app });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log(`[${key}] pageerror`, e.message));
   if (process.env.LIVE_DEBUG) page.on('console', (m) => console.log(`[${key}] console`, m.text().slice(0, 300)));
   page.on('websocket', (w) => process.env.LIVE_DEBUG && (console.log(`[${key}] ws`, w.url()), w.on('framereceived', (f) => console.log(`[${key}] ws<-`, String(f.payload).slice(0, 200)))));
   await installLocalCanvasKit(page);
+  beforeLoad?.(page); // listeners that must see the sockets the app opens while loading
   await page.goto(`${route}?as=${key}`);
   const later = page.getByRole('button', { name: 'Not now' }); // the contributor nudge, shown once per open
   await later.first().waitFor({ timeout: 8000 }).then(() => later.first().click()).catch(() => {});
