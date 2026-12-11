@@ -39,6 +39,11 @@ describe('the request carries the username', () => {
   test('no username key passes (the stable app)', async () => {
     await assertSucceeds(applyWith(as(STUDENT), STUDENT, { claim: null }));
   });
+  test('username null fails, even beside a legacy doc with no username', async () => {
+    await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { campus: 'goa', points: 0 }));
+    await assertFails(applyWith(as(STUDENT), STUDENT, { username: null, claim: null }));
+    await assertSucceeds(applyWith(as(STUDENT), STUDENT, { claim: null }));
+  });
   test('a 21-character username fails the whole batch', async () => {
     const u = 'a'.repeat(21);
     await assertFails(applyWith(as(STUDENT), STUDENT, { username: u, claim: u }));

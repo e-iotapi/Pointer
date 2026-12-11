@@ -30,8 +30,10 @@
         // the one on their contributors doc (claimed in this batch or before).
         // Absent is still allowed so the stable app keeps working.
         && (!('username' in request.resource.data)
-            || request.resource.data.username
-                 == getAfter(contribDoc('contributors/' + me())).data.get('username', null))
+            || (request.resource.data.username is string
+                && request.resource.data.username.size() >= 1
+                && request.resource.data.username
+                     == getAfter(contribDoc('contributors/' + me())).data.get('username', null)))
         && request.resource.data.email == me()
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.dept is string

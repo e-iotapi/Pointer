@@ -155,6 +155,53 @@ describe('custom roles post within their own campus', () => {
   });
 });
 
+describe('noticeDepts is the owner only', () => {
+  const roleDoc = (db, actor, id, extra, { create = true } = {}) => {
+    const b = writeBatch(db);
+    const auditId = auditFor(b, db, actor, 'goa', `roles/${id}`);
+    const data = {
+      name: 'P', caps: ['postNotices'], termDays: 365, campus: 'goa', dept: 'ELEC',
+      createdBy: { email: actor, name: name(actor) }, updatedAt: serverTimestamp(), auditId, ...extra,
+    };
+    if (create) b.set(doc(db, 'roles', id), data); else b.set(doc(db, 'roles', id), data);
+    b.set(doc(db, 'heads', 'goa'), { v: { roles: increment(1) } }, { merge: true });
+    return b.commit();
+  };
+  const MGR = 'f20231235@goa.bits-pilani.ac.in';
+  const seedMgr = async () => {
+    await customRole('mgr', ['manageRoles', 'postNotices'], 365, 'goa', 'ELEC');
+    await customGrant(MGR, 'mgr');
+  };
+  const existing = (extra = {}) => seed((db) => setDoc(doc(db, 'roles', 'poster3'), {
+    name: 'P', caps: ['postNotices'], termDays: 365, campus: 'goa', dept: 'ELEC',
+    createdBy: { email: OWNER, name: name(OWNER) }, ...extra,
+  }));
+  test('create: admin and a dept-scoped manager cannot set it; the owner can', async () => {
+    await seedMgr();
+    for (const who of [ADMIN, MGR]) {
+      await assertFails(roleDoc(as(who), who, 'poster3', { noticeDepts: ['ELEC'] }));
+    }
+    await assertSucceeds(roleDoc(as(OWNER), OWNER, 'poster3', { noticeDepts: ['ELEC'] }));
+    // Control: the manager may create the same role without noticeDepts.
+    await assertSucceeds(roleDoc(as(MGR), MGR, 'poster5', {}));
+  });
+  test('update: widen, set, remove are denied to them; unchanged is fine; the owner may', async () => {
+    await seedMgr();
+    await existing({ noticeDepts: ['ELEC'] });
+    for (const who of [ADMIN, MGR]) {
+      await assertFails(roleDoc(as(who), who, 'poster3', { noticeDepts: ['ELEC', 'all'] }, { create: false }));
+      await assertFails(roleDoc(as(who), who, 'poster3', {}, { create: false }));
+    }
+    await assertSucceeds(roleDoc(as(OWNER), OWNER, 'poster3', {}, { create: false }));
+    await seed((db) => setDoc(doc(db, 'roles', 'poster4'), {
+      name: 'P', caps: ['postNotices'], termDays: 365, campus: 'goa', dept: 'ELEC', createdBy: { email: OWNER, name: name(OWNER) },
+    }));
+    for (const who of [ADMIN, MGR]) {
+      await assertFails(roleDoc(as(who), who, 'poster4', { noticeDepts: ['ELEC'] }, { create: false }));
+    }
+  });
+});
+
 describe('marker, audit and shape', () => {
   test('marker: none, +2, another path; audit: missing, wrong path', async () => {
     const o = (extra) => post(as(OWNER), OWNER, 'goa', item(OWNER), extra);
@@ -268,10 +315,11 @@ describe('reading', () => {
 // ---- inbox ----------------------------------------------------------------
 
 const reqRef = `contributorRequests/goa|ELEC|${APPLICANT}`;
+const CREATED = Timestamp.fromMillis(1790000000000);
 const seedRequest = (extra = {}) => seed(async (db) => {
   await setDoc(doc(db, 'people', APPLICANT), { name: name(APPLICANT), campus: 'goa', firstSignIn: 1 });
   await setDoc(doc(db, ...reqRef.split('/')), {
-    name: name(APPLICANT), email: APPLICANT, campus: 'goa', dept: 'ELEC', status: 'pending', createdAt: new Date(), ...extra,
+    name: name(APPLICANT), email: APPLICANT, campus: 'goa', dept: 'ELEC', status: 'pending', createdAt: CREATED, ...extra,
   });
 });
 const inboxItem = (actor, extra = {}) => ({
@@ -280,14 +328,15 @@ const inboxItem = (actor, extra = {}) => ({
 });
 
 /// The decision (declined/approved without grant) with an optional inbox item for [to].
-function decideWithInbox(db, actor, { status = 'declined', to = APPLICANT, withItem = true, itemExtra = {}, decide = true } = {}) {
+function decideWithInbox(db, actor, { status = 'declined', to = APPLICANT, withItem = true, itemExtra = {}, decide = true, id = 'seedaudit1' } = {}) {
   const b = writeBatch(db);
   if (decide) {
     const auditId = auditFor(b, db, actor, 'goa', reqRef);
+    if (id === 'seedaudit1') id = auditId;
     b.update(doc(db, ...reqRef.split('/')), { status, decidedBy: actor, decidedAt: serverTimestamp(), auditId });
     b.set(doc(db, 'heads', 'goa'), { v: { 'contributorRequests/ELEC': increment(1) } }, { merge: true });
   }
-  if (withItem) b.set(doc(db, 'inbox', to, 'items', 'iiiiiiii1'), inboxItem(actor, itemExtra));
+  if (withItem) b.set(doc(db, 'inbox', to, 'items', id), inboxItem(actor, itemExtra));
   return b.commit();
 }
 
@@ -297,30 +346,31 @@ describe('inbox', () => {
     const seedApproved = () => seed(async (db) => {
       await setDoc(doc(db, 'people', APPLICANT), { name: name(APPLICANT), campus: 'goa', firstSignIn: 1 });
       await setDoc(doc(db, ...reqRef.split('/')), {
-        name: name(APPLICANT), email: APPLICANT, campus: 'goa', dept: 'ELEC', status: 'approved', createdAt: new Date(),
+        name: name(APPLICANT), email: APPLICANT, campus: 'goa', dept: 'ELEC', status: 'approved', createdAt: CREATED,
       });
       await setDoc(doc(db, 'grants', gid), {
         role: 'contributor', campus: 'goa', scope: 'goa', email: APPLICANT, name: name(APPLICANT), dept: 'ELEC',
         active: true, expiresAt: Timestamp.fromDate(new Date('2100-01-01T00:00:00Z')),
       });
     });
-    const revoke = (db, actor, { grant = true, reason = 'left the department' } = {}) => {
+    const revoke = (db, actor, { grant = true, reason = 'left the department', id = null } = {}) => {
       const b = writeBatch(db);
+      let gAudit = 'noswitchoff1';
       if (grant) {
-        const gAudit = auditFor(b, db, actor, 'goa', `grants/${gid}`);
+        gAudit = auditFor(b, db, actor, 'goa', `grants/${gid}`);
         b.update(doc(db, 'grants', gid), {
-          active: false, auditId: gAudit, grantedBy: { email: actor, name: name(actor) },
-          grantedAt: serverTimestamp(), name: name(APPLICANT),
+          active: false, auditId: gAudit, name: name(APPLICANT),
         });
       }
       b.update(doc(db, ...reqRef.split('/')), { status: 'withdrawn', reason });
       b.set(doc(db, 'heads', 'goa'), { v: { 'contributorRequests/ELEC': increment(1), ...(grant ? { grants: increment(1) } : {}) } }, { merge: true });
-      b.set(doc(db, 'inbox', APPLICANT, 'items', 'iiiiiiii1'), inboxItem(actor, { title: 'Access removed', body: reason }));
+      b.set(doc(db, 'inbox', APPLICANT, 'items', id ?? gAudit), inboxItem(actor, { title: 'Access removed', body: reason }));
       return b.commit();
     };
     await seedApproved();
     await assertFails(revoke(as(PRES), PRES, { grant: false }));
     await assertFails(revoke(as(PRES), PRES, { reason: 'x'.repeat(201) }));
+    await assertFails(revoke(as(PRES), PRES, { id: 'notTheAudit01' }));
     await assertSucceeds(revoke(as(PRES), PRES));
   });
   test('a decline carries an inbox item; without one it still passes (old clients)', async () => {
@@ -328,6 +378,17 @@ describe('inbox', () => {
     await assertSucceeds(decideWithInbox(as(PRES), PRES));
     await seedRequest();
     await assertSucceeds(decideWithInbox(as(ADMIN_GOA), ADMIN_GOA, { withItem: false }));
+  });
+  test('the item id is the decision\'s audit id: another id, or a second item, is denied', async () => {
+    await seedRequest();
+    await assertFails(decideWithInbox(as(PRES), PRES, { id: 'notTheAudit01' }));
+    await assertSucceeds(decideWithInbox(as(PRES), PRES));
+    // The item exists now: a second create with the same id is an update, denied.
+    const aid = (await getDoc(doc(as(PRES), ...reqRef.split('/')))).data().auditId;
+    const db = as(PRES);
+    const b = writeBatch(db);
+    b.set(doc(db, 'inbox', APPLICANT, 'items', aid), inboxItem(PRES));
+    await assertFails(b.commit());
   });
   test('an approval with an inbox item needs the grant batch; a decline only the item', async () => {
     await seedRequest();
@@ -345,7 +406,7 @@ describe('inbox', () => {
     await seed(async (db) => {
       await setDoc(doc(db, 'people', e), { name: name(e), campus: 'hyderabad', firstSignIn: 1 });
       await setDoc(doc(db, ...ref.split('/')), {
-        name: name(e), email: e, campus: 'hyderabad', dept: 'ELEC', status: 'pending', createdAt: new Date(),
+        name: name(e), email: e, campus: 'hyderabad', dept: 'ELEC', status: 'pending', createdAt: CREATED,
       });
     });
     const db = as(ADMIN_GOA);
@@ -353,13 +414,13 @@ describe('inbox', () => {
     const auditId = auditFor(b, db, ADMIN_GOA, 'hyderabad', ref);
     b.update(doc(db, ...ref.split('/')), { status: 'declined', decidedBy: ADMIN_GOA, decidedAt: serverTimestamp(), auditId });
     b.set(doc(db, 'heads', 'hyderabad'), { v: { 'contributorRequests/ELEC': increment(1) } }, { merge: true });
-    b.set(doc(db, 'inbox', e, 'items', 'iiiiiiii1'), inboxItem(ADMIN_GOA, { ref }));
+    b.set(doc(db, 'inbox', e, 'items', auditId), inboxItem(ADMIN_GOA, { ref }));
     await assertSucceeds(b.commit());
   });
   test('a second item later within an hour passes; after two hours it fails', async () => {
-    await seedRequest({ status: 'declined', decidedBy: PRES, decidedAt: Timestamp.fromMillis(Date.now() - 30 * 60000) });
+    await seedRequest({ status: 'declined', decidedBy: PRES, auditId: 'seedaudit1', decidedAt: Timestamp.fromMillis(Date.now() - 30 * 60000) });
     await assertSucceeds(decideWithInbox(as(PRES), PRES, { decide: false }));
-    await seedRequest({ status: 'declined', decidedBy: PRES, decidedAt: Timestamp.fromMillis(Date.now() - 2 * 3600000) });
+    await seedRequest({ status: 'declined', decidedBy: PRES, auditId: 'seedaudit1', decidedAt: Timestamp.fromMillis(Date.now() - 2 * 3600000) });
     await assertFails(decideWithInbox(as(PRES), PRES, { decide: false }));
   });
   test('reads: the person reads their own; others and the owner do not', async () => {

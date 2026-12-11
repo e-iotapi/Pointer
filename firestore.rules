@@ -1018,8 +1018,10 @@ service cloud.firestore {
         // the one on their contributors doc (claimed in this batch or before).
         // Absent is still allowed so the stable app keeps working.
         && (!('username' in request.resource.data)
-            || request.resource.data.username
-                 == getAfter(contribDoc('contributors/' + me())).data.get('username', null))
+            || (request.resource.data.username is string
+                && request.resource.data.username.size() >= 1
+                && request.resource.data.username
+                     == getAfter(contribDoc('contributors/' + me())).data.get('username', null)))
         && request.resource.data.email == me()
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.dept is string
@@ -1379,12 +1381,16 @@ service cloud.firestore {
       allow read: if mayUse();
       allow create: if id != 'builtin' && customRoleOk(request.resource.data)
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          // noticeDepts (who a role may post notices to) is the owner's alone.
+                          && !('noticeDepts' in request.resource.data)
                           && withinMyRows(request.resource.data.caps,
                                request.resource.data.campus, request.resource.data.dept)))
         && audited('roles/' + id)
         && pathBumped('goa', 'roles');
       allow update: if id != 'builtin' && customRoleOk(request.resource.data)
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && request.resource.data.get('noticeDepts', null)
+                               == resource.data.get('noticeDepts', null)
                           && withinMyRows(request.resource.data.caps,
                                request.resource.data.campus, request.resource.data.dept)
                           && withinMyRows(resource.data.caps, resource.data.campus,
@@ -2385,35 +2391,45 @@ service cloud.firestore {
     // by hand: the app writes one only beside a system event (approve, decline,
     // revoke), by the person who decided something about them, in the batch that decides it or soon
     // after. Each [kind] needs its own clause here.
-    function decidedFor(email, ref) {
+    // The item's id is the audit id of the decision it describes: the request's
+    // `auditId` (approved or declined) or the grant's `auditId` (a revoke, which
+    // changes only `active` and `auditId` on the grant). A client knows that id
+    // before it commits, and one decision yields at most one item.
+    function decidedFor(email, ref, id) {
       let r = getAfter(afterPath(ref)).data;
+      let g = getAfter(grantPath('contributor', r.campus, r.campus, email)).data;
       return ref.matches('^contributorRequests/[^/]+$')
         && r.email == email
         && ((r.status in ['approved', 'declined']
+             && id == r.auditId
              && r.decidedBy == me()
              && r.decidedAt >= request.time - duration.value(1, 'h'))
             // A revoke moves the request approved to withdrawn and switches the
-            // grant off, both by the caller, now (or within the hour).
+            // grant off, in this batch: its audit entry is the caller's, now.
             || (r.status == 'withdrawn'
-                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.active == false
-                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.grantedBy.email == me()
-                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.grantedAt
-                     >= request.time - duration.value(1, 'h')));
+                && g.active == false
+                && id == g.auditId
+                && revokeEntryMine(id)));
     }
 
-    function inboxOk(email, it) {
+    function revokeEntryMine(id) {
+      let a = getAfter(/databases/$(db)/documents/audit/$(id)).data;
+      return a.actor.email == me() && a.at == request.time;
+    }
+
+    function inboxOk(email, id, it) {
       return it is map
         && it.keys().hasOnly(['title', 'body', 'kind', 'ref', 'btn', 'by', 'at', 'until', 'push', 'prio'])
         && it.keys().hasAll(['title', 'body', 'kind', 'ref', 'by', 'at', 'until'])
         && textOk(it) && it.kind == 'request' && it.ref is string
         && btnsOk(it.get('btn', [])) && noticeStamped(it)
-        && decidedFor(email, it.ref);
+        && decidedFor(email, it.ref, id);
     }
 
     match /inbox/{email}/items/{id} {
       allow get, list: if signedIn() && email == me();
-      allow create: if mayUse() && id.matches('^[a-z0-9]{8,24}$')
-        && inboxOk(email, request.resource.data);
+      allow create: if mayUse() && id.matches('^[A-Za-z0-9_-]{8,36}$')
+        && inboxOk(email, id, request.resource.data);
       allow update, delete: if false;
     }
   }

@@ -62,12 +62,16 @@
       allow read: if mayUse();
       allow create: if id != 'builtin' && customRoleOk(request.resource.data)
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          // noticeDepts (who a role may post notices to) is the owner's alone.
+                          && !('noticeDepts' in request.resource.data)
                           && withinMyRows(request.resource.data.caps,
                                request.resource.data.campus, request.resource.data.dept)))
         && audited('roles/' + id)
         && pathBumped('goa', 'roles');
       allow update: if id != 'builtin' && customRoleOk(request.resource.data)
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && request.resource.data.get('noticeDepts', null)
+                               == resource.data.get('noticeDepts', null)
                           && withinMyRows(request.resource.data.caps,
                                request.resource.data.campus, request.resource.data.dept)
                           && withinMyRows(resource.data.caps, resource.data.campus,
