@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { Timestamp, collection, doc, increment, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
-import { ADMIN_GOA, OWNER, PRES, STUDENT, adminGoa, as, customGrant, customRole, days, name, seed, useEmulator } from './helpers.mjs';
+import { Timestamp, collection, doc, getDoc, increment, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { ADMIN_GOA, CUSTOM, OWNER, PRES, STUDENT, adminGoa, as, customGrant, customRole, days, name, seed, useEmulator } from './helpers.mjs';
 
 useEmulator();
 beforeEach(() => adminGoa());
@@ -148,4 +148,15 @@ describe('MAX_DECLINES_BATCH', () => {
       assert.equal(max, 249, `${label}: MAX_DECLINES_BATCH`);
     });
   }
+});
+
+describe('an everywhere ask fails closed for approveContributors (W0)', () => {
+  test('a custom approveContributors role cannot read a contributors doc whose campus is all', async () => {
+    await customRole('appr', ['approveContributors'], 365, 'goa', 'all');
+    await customGrant(CUSTOM, 'appr');
+    await seed((db) => setDoc(doc(db, 'contributors', 'x@y.z'), { campus: 'all', points: 0 }));
+    await seed((db) => setDoc(doc(db, 'contributors', 'g@y.z'), { campus: 'goa', points: 0 }));
+    await assertFails(getDoc(doc(as(CUSTOM), 'contributors', 'x@y.z')));
+    await assertSucceeds(getDoc(doc(as(CUSTOM), 'contributors', 'g@y.z')));
+  });
 });

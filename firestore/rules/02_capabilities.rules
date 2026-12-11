@@ -72,7 +72,7 @@
       let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
       return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(e)
         && cap in r.caps
-        && ((c == 'all' && !campusData(cap))
+        && ((c == 'all' && !campusData(cap) && cap != 'approveContributors')
             || (campusOf(e) == c && (r.campus == 'all'
                 || (r.campus == c && (r.dept == 'all' || r.dept == d || d == 'all')))));
     }
