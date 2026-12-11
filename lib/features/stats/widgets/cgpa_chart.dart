@@ -13,6 +13,7 @@ class CgpaChart extends StatelessWidget {
     required this.actual,
     required this.forecast,
     required this.target,
+    this.height = 170,
   });
 
   final List<CgpaPoint> actual;
@@ -20,6 +21,7 @@ class CgpaChart extends StatelessWidget {
   /// Starts at the last actual point.
   final List<CgpaPoint> forecast;
   final double target;
+  final double height;
 
   /// The forecast line's colour, between the accent and the hero tone.
   static Color forecastColor(AppPalette p) =>
@@ -41,7 +43,7 @@ class CgpaChart extends StatelessWidget {
       // Its own layer: the sliders below repaint on every drag.
       child: RepaintBoundary(
         child: SizedBox(
-          height: 170,
+          height: height,
           child: CustomPaint(
             size: Size.infinite,
             painter: CgpaChartPainter(

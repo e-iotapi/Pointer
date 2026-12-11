@@ -111,6 +111,10 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - Not through `tally`: `core/grading/minor_progress.dart` sums `grade1 * credits` in its own loop (ignores GD and NC rules and the profile), and `forecast.dart` `withPlanned` builds a `GpaTally` from a prior tally plus planned credits (debt: UI-03).
 - Lists and GPA share one `inDiscipline` filter.
 
+## Progress tab
+
+On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBody.pinned`) when the body is at least 560 px high and text is at most 130 percent; otherwise it scrolls. The To reach card scrolls with the plan.
+
 ## Programmes in the UI
 
 - `programmes` (`lib/core/models/programmes.dart`) drives which discipline codes a campus offers (see `docs/topics/01_topology_and_env.md`).
