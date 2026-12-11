@@ -6,6 +6,9 @@
 // Writes tools/test_env/out/<dataset>.json (a Sync snapshot, consumed by
 // tools/test_env/seed.mjs, T4b) and out/<dataset>.expected.json (the CGPA,
 // SGPA per semester and credits the E2E specs in T6 assert against).
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -73,7 +76,7 @@ Future<void> _build(
     File('${outDir.path}/$name.json').writeAsStringSync(snapshot);
     File('${outDir.path}/$name.expected.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ')
-          .convert(_expected(app.selecteddiscipline)),
+          .convert(_expected(AppSettings.instance.discipline)),
     );
   } finally {
     await Hive.close();
@@ -158,14 +161,14 @@ Future<void> _addMarks(String courseId, DateTime now) async {
 /// grade code at least once, 3-1 (current) ongoing with marks, electives
 /// included, plus a minor and offshoot with partial progress.
 Future<void> _seedStudentFull(DateTime now) async {
-  app.selecteddiscipline = '--A3';
-  app.batch = 24;
-  app.campus = Campus.goa;
-  app.erase = 1;
+  AppSettings.instance.discipline = '--A3';
+  AppSettings.instance.batch = 24;
+  AppSettings.instance.campus = Campus.goa;
+  erase = 1;
   await app.setdis();
-  await app.initializeCourses();
-  app.erase = 0;
-  app.currentsem = '3 - 1';
+  await initializeCourses();
+  erase = 0;
+  AppSettings.instance.sem = '3 - 1';
   await app.setsem();
 
   final box = Hive.box<Course>(coursesBoxName);
@@ -266,14 +269,14 @@ Future<void> _seedStudentFull(DateTime now) async {
 /// yet); D3's migration treats two existing rows as a no-op, so this stays
 /// correct once it does.
 Future<void> _seedStudentDual(DateTime now) async {
-  app.selecteddiscipline = 'B3A7';
-  app.batch = 22;
-  app.campus = Campus.goa;
-  app.erase = 1;
+  AppSettings.instance.discipline = 'B3A7';
+  AppSettings.instance.batch = 22;
+  AppSettings.instance.campus = Campus.goa;
+  erase = 1;
   await app.setdis();
-  await app.initializeCourses();
-  app.erase = 0;
-  app.currentsem = '5 - 1';
+  await initializeCourses();
+  erase = 0;
+  AppSettings.instance.sem = '5 - 1';
   await app.setsem();
 
   final box = Hive.box<Course>(coursesBoxName);
@@ -331,13 +334,13 @@ Future<void> _seedGateStudent(DateTime now) async {
 Future<void> _seedGateExempt(DateTime now) => _startAt('1 - 2', 25);
 
 Future<void> _startAt(String sem, int batch) async {
-  app.selecteddiscipline = '--A3';
-  app.batch = batch;
-  app.campus = Campus.goa;
-  app.erase = 1;
+  AppSettings.instance.discipline = '--A3';
+  AppSettings.instance.batch = batch;
+  AppSettings.instance.campus = Campus.goa;
+  erase = 1;
   await app.setdis();
-  await app.initializeCourses();
-  app.erase = 0;
-  app.currentsem = sem;
+  await initializeCourses();
+  erase = 0;
+  AppSettings.instance.sem = sem;
   await app.setsem();
 }

@@ -7,20 +7,17 @@ import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/core/storage/course_order.dart';
-import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
-import 'package:cgpa_calculator/core/storage/seed.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce/hive.dart';
 
-export 'package:cgpa_calculator/core/grading/grade_scale.dart';
 
 /// Downloads [bytes] as the PNG [filename].
 void saveImageWeb(Uint8List bytes, String filename) =>
@@ -96,36 +93,6 @@ Future<void> basicStartup() async {
   await Hive.openBox<Course>('offshootBox');
 }
 
-/// Copies every Actual grade onto the Expected profile, across all semesters.
-Future<void> copyGrades() => copyProfile(1, 2);
-
-/// Fills the course box for the chosen discipline, replacing the old plan.
-Future<void> initializeCourses() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  final coursesBox = await Hive.openBox<Course>('coursesBox');
-  _loadSettings(settingsBox);
-  final rows = chartRows(batch);
-  if (erase == 1) {
-    await coursesBox.clear();
-    await coursesBox.putAll({
-      for (final c in seedCourses(selecteddiscipline, rows)) c.id: c,
-    });
-    setsort();
-  } else if (erase == 0) {
-    if (degree_selected && needsSeed(selecteddiscipline, coursesBox.values)) {
-      await coursesBox.putAll({
-        for (final c in seedCourses(selecteddiscipline, rows)) c.id: c,
-      });
-      setsort();
-    }
-  } else if (erase == 2) {
-    final plan = reseedSecondHalf(selecteddiscipline, coursesBox.toMap(), rows);
-    await coursesBox.deleteAll(plan.drop);
-    await coursesBox.putAll({for (final c in plan.add) c.id: c});
-  }
-  await placeDualPracticeSchool(coursesBox, selecteddiscipline);
-}
-
 /// Saves the batch, discipline and campus.
 Future<void> setdis() => AppSettings.instance.saveDiscipline();
 
@@ -162,7 +129,6 @@ void sort(List<Course> sitems, String cs) {
 /// Saves [currentsort].
 Future<void> setsort() => AppSettings.instance.saveSort();
 
-
 /// Saves [selected_theme].
 Future<void> settheme() => AppSettings.instance.saveTheme();
 
@@ -171,29 +137,6 @@ Future<void> setsem() => AppSettings.instance.saveSem();
 
 /// Saves the profile names and the compared pair.
 Future<void> setprof() => AppSettings.instance.saveProfiles();
-
-
-/// Writes [course] to the course box under its id.
-Future<void> addOrUpdateCourse(Course course) async {
-  try {
-    var box = Hive.box<Course>('coursesBox');
-    await saveCourse(course);
-    await box.flush();
-  } catch (e) {}
-}
-
-/// Clears the grades of [sem]'s courses under profile id [profile].
-Future<void> clearSemesterGrades(String sem, int profile) async {
-  try {
-    var box = Hive.box<Course>('coursesBox');
-    List<Course> courses = box.values.where((c) => c.sem == sem).toList();
-    for (var course in courses) {
-      Course updatedCourse = course.withGrade(profile, -2);
-      await saveCourse(updatedCourse);
-    }
-    await box.flush();
-  } catch (e) {}
-}
 
 /// The system bars follow the palette (docs/topics/05_ui_and_routing.md): the nav bar takes the
 /// page background, and its icons and the status bar's contrast with it.
@@ -208,53 +151,11 @@ void setnavcolor() {
   );
 }
 
-
-
 // GPA maths lives in core/grading/cgpa.dart. These keep the old names and the
 // globals for screens that have not been rebuilt yet.
 
-GpaTally _semTally(String sem, Profile p) => semesterTally(
-  Hive.box<Course>('coursesBox').values,
-  sem: sem,
-  discipline: selecteddiscipline,
-  profile: p,
-);
-
-GpaTally _cumTally(Profile p) => cumulativeTally(
-  Hive.box<Course>('coursesBox').values,
-  discipline: selecteddiscipline,
-  profile: p,
-);
-
-/// SGPA of [s] for the selected profile, rounded; -3.0 if no profile.
-double sgcalc(String s) {
-  final p = Profile.fromId(selectedprofile);
-  return p == null ? -3.0 : _semTally(s, p).rounded;
-}
-
-/// CGPA for the selected profile, rounded; -3.0 if no profile.
-double cgcalc() {
-  final p = Profile.fromId(selectedprofile);
-  return p == null ? -3.0 : _cumTally(p).rounded;
-}
-
-/// Credits shown beside the SGPA/CGPA, per profile, into the scred/ccred
-/// globals.
-void creditTotals() {
-  scred1 = _semTally(currentsem, Profile.actual).shownCredits;
-  scred2 = _semTally(currentsem, Profile.expected).shownCredits;
-  ccred1 = _cumTally(Profile.actual).shownCredits;
-  ccred2 = _cumTally(Profile.expected).shownCredits;
-}
-
 /// The palette of [selected_theme].
 var thm = AppPalette.byName(selected_theme);
-
-/// The current semester's GPA under the selected profile.
-double sgpa = 0.00;
-
-/// The cumulative GPA under the selected profile.
-double cgpa = 0.00;
 
 /// The two-digit batch year.
 int get batch => AppSettings.instance.batch;
@@ -271,20 +172,9 @@ String selectdual = selecteddiscipline.substring(0, 2);
 /// The second half of the discipline code.
 String selecengg = selecteddiscipline.substring(2, 4);
 
-/// The id of the profile whose grades the screens show.
-int selectedprofile = 1;
-
 /// The semester label the home screen shows.
 String get currentsem => AppSettings.instance.sem;
 set currentsem(String v) => AppSettings.instance.sem = v;
-
-/// Credits shown for the current semester under profiles 1 and 2.
-double scred1 = 0;
-double scred2 = 0;
-
-/// Credits shown cumulatively under profiles 1 and 2.
-double ccred1 = 0;
-double ccred2 = 0;
 
 /// The names of profiles 1 and 2.
 String get profile1n => AppSettings.instance.profile1;
@@ -319,9 +209,6 @@ set degree_selected(bool v) => AppSettings.instance.degreeSelected = v;
 /// Read from the sign-in address at setup, or chosen; null until known.
 Campus? get campus => AppSettings.instance.campus;
 set campus(Campus? v) => AppSettings.instance.campus = v;
-
-/// Legacy counter of grade erasures.
-int erase = 0;
 
 /// The grades a grade picker offers.
 final List<String> grades = pickerGrades;
@@ -483,8 +370,6 @@ Future<String> saveDataAsImage(
     yOffset=width*0.82-40*scale;
     drawInfoText("Credits: $totalCredits", xOffset,yOffset);
   }
-
-
 
   // Draw header gradient bar below info section
   final headerGradient = Paint()

@@ -61,9 +61,9 @@ void main() {
   test('setters stay in memory; save writes the same keys and types', () async {
     final box = await Hive.openBox('settingsBox');
     AppSettings.attach(box);
-    s.batch = 22;
-    s.currentsem = '3 - 2';
-    s.comparePair = (1, 3);
+    AppSettings.instance.batch = 22;
+    AppSettings.instance.sem = '3 - 2';
+    AppSettings.instance.comparePair = (1, 3);
     expect(box.get('batch'), isNull);
     await s.setdis();
     await s.setsem();

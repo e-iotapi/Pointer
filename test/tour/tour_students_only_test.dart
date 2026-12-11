@@ -1,12 +1,12 @@
 // U8: the tour is for students: never as a role, never while viewing as
 // someone else, never on a role page, and not before the prefs are read.
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/features/tour/tour.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -23,13 +23,13 @@ void main() {
     Hive.init(tmp.path);
     await Hive.openBox(deviceBoxName);
     db = FakeFirebaseFirestore();
-    wasSelected = degree_selected;
+    wasSelected = AppSettings.instance.degreeSelected;
     workingAs.value = null;
     viewAs.value = null;
   });
   tearDown(() async {
     prefsStore = null;
-    degree_selected = wasSelected;
+    AppSettings.instance.degreeSelected = wasSelected;
     workingAs.value = null;
     viewAs.value = null;
     await Hive.close();
@@ -75,7 +75,7 @@ void main() {
   test(
     'the first-run tour needs prefs, an unseen flag and finished setup',
     () async {
-      degree_selected = true;
+      AppSettings.instance.degreeSelected = true;
       prefsStore = null;
       expect(firstTourDue(), isFalse, reason: 'prefs not created yet');
 
@@ -83,9 +83,9 @@ void main() {
       prefsStore = s;
       expect(firstTourDue(), isTrue);
 
-      degree_selected = false;
+      AppSettings.instance.degreeSelected = false;
       expect(firstTourDue(), isFalse, reason: 'setup not finished');
-      degree_selected = true;
+      AppSettings.instance.degreeSelected = true;
 
       await s.setTourSeen(true);
       expect(firstTourDue(), isFalse, reason: 'already seen');

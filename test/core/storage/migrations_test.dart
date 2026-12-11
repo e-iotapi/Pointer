@@ -1,9 +1,9 @@
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/script.dart' show addOrUpdateCourse;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 

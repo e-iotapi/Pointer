@@ -1,9 +1,10 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +14,7 @@ import 'package:go_router/go_router.dart';
 void main() {
   testWidgets('the Working-as strip is in the semantics tree', (t) async {
     final semantics = t.ensureSemantics();
-    selected_theme = 'White';
+    AppSettings.instance.theme = 'White';
     thm = AppPalette.byName('White');
     addTearDown(() => workingAs.value = null);
     workingAs.value = Grant(

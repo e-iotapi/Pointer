@@ -28,7 +28,7 @@ import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
-import 'package:cgpa_calculator/script.dart' show selectedprofile;
+import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';

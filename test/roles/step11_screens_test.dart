@@ -1,4 +1,5 @@
 // Step 11, as registered in docs/topics/07_testing_and_tooling.md (S1–S14).
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/admin/admin_home.dart';
@@ -41,7 +42,6 @@ import 'package:cgpa_calculator/features/resources/resources_page.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
-import 'package:cgpa_calculator/script.dart' as script;
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
@@ -433,8 +433,8 @@ void main() {
 
   testWidgets('no president listed shows the public contact', (t) async {
     // Only the student's own branch reports a missing president (A3).
-    script.selecteddiscipline = '--A3';
-    addTearDown(() => script.selecteddiscipline = '----');
+    AppSettings.instance.discipline = '--A3';
+    addTearDown(() => AppSettings.instance.discipline = '----');
     signIn(student, name: 'Rohan');
     await courses(t, ['EEE F211']);
     await db.collection('config').doc('public').set({
@@ -740,7 +740,7 @@ void main() {
   testWidgets('S12 More opens each of its three pages', (t) async {
     signIn(student, name: 'Rohan');
     await courses(t, []);
-    script.campus = Campus.goa;
+    AppSettings.instance.campus = Campus.goa;
     await t.pumpWidget(app(const MorePage()));
     await t.pumpAndSettle();
     expect(find.textContaining('GOA ·'), findsOneWidget);
