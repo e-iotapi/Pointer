@@ -37,20 +37,39 @@ IMPORT = re.compile(r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", re.M)
 TEST_TIMEOUT = '60s'  # per test; the slowest real one takes a few seconds
 
 
-def gate_format(files=None):
+def head_text(path):
+    r = sh('git', 'show', f'HEAD:{path}')
+    return r.stdout if r.returncode == 0 else None
+
+
+def unformatted(path, text):
+    return sh('dart', 'format', '--output=none', '--set-exit-if-changed',
+              '--stdin-name', path, input=text).returncode != 0
+
+
+def gate_format(files=None, deleted=None):
+    """`deleted`: .dart paths removed in this change (default: git's). A new
+    file with the basename of one is a move and is judged by that file's HEAD."""
     files = [f for f in (files if files is not None else changed_files())
              if f.endswith('.dart') and os.path.exists(os.path.join(ROOT, f))]
+    if deleted is None:
+        deleted = [f for f in changed_files(deleted=True) if f.endswith('.dart')
+                   and not os.path.exists(os.path.join(ROOT, f))]
     bad, skipped = [], []
     for f in files:
         if matches(f, LEGACY):
             skipped.append(f)
             continue
-        at_head = sh('git', 'show', f'HEAD:{f}')
-        if at_head.returncode == 0:
-            r = sh('dart', 'format', '--output=none', '--set-exit-if-changed',
-                   '--stdin-name', f, input=at_head.stdout)
-            if r.returncode != 0:
+        at_head = head_text(f)
+        if at_head is not None:
+            if unformatted(f, at_head):
                 skipped.append(f + ' (unformatted at HEAD)')
+                continue
+        else:
+            old = next((d for d in deleted if os.path.basename(d) == os.path.basename(f)
+                        and head_text(d) is not None), None)
+            if old and unformatted(old, head_text(old)):
+                skipped.append(f'{f} (unformatted at HEAD, moved from {old})')
                 continue
         if sh('dart', 'format', '--output=none', '--set-exit-if-changed', f).returncode:
             bad.append(f)
@@ -190,6 +209,33 @@ def gate_ui(card):
     return ok, f'ui       {"see list" if ok else "BROKEN"}  (build/ui_check/summary.txt)', tail[:30]
 
 
+def selftest_moves():
+    """A moved unformatted file is skipped; a moved formatted one is still
+    checked; commit.py's status parse keeps deleted paths when asked."""
+    global head_text
+    real, probe = head_text, 'lib/zz_move_probe.dart'
+    path = os.path.join(ROOT, probe)
+    texts = {'lib/old/zz_move_probe.dart': 'int  a( ) {return 1;}\n'}
+    head_text = lambda p: texts.get(p)  # noqa: E731
+    try:
+        with open(path, 'w') as f:
+            f.write('int  a( ) {return 1;}\n')
+        ok_skip, line, _ = gate_format([probe], ['lib/old/zz_move_probe.dart'])
+        texts['lib/old/zz_move_probe.dart'] = 'int a() {\n  return 1;\n}\n'
+        ok_bad = gate_format([probe], ['lib/old/zz_move_probe.dart'])[0]
+        ok_new = gate_format([probe], [])[0]
+    finally:
+        head_text = real
+        os.remove(path)
+    from rules import parse_status
+    st = ' D lib/a.dart\n?? lib/b.dart\n'
+    return [('format skips a move of an unformatted file', ok_skip and '1 left alone' in line),
+            ('format still checks a move of a formatted file', not ok_bad),
+            ('format still checks a new file with no deleted twin', not ok_new),
+            ('commit.py status parse keeps deleted paths when asked',
+             parse_status(st, True) == ['lib/a.dart', 'lib/b.dart'] and parse_status(st) == ['lib/b.dart'])]
+
+
 def selftest():
     """Plant one problem per gate in a scratch file and require each gate to
     catch it; then remove the file and require the gates to pass again."""
@@ -226,6 +272,7 @@ def selftest():
     finally:
         os.remove(path)
     results.append(('analyze passes once the probe is gone', gate_analyze()[0]))
+    results += selftest_moves()
     for name, ok in results:
         print(f'{"ok  " if ok else "FAIL"} {name}')
     return 0 if all(ok for _, ok in results) else 2

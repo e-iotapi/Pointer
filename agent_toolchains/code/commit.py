@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Commit named files (no co-author trailer: the owner's rule), push, and open a PR into pointer-dev
 with auto-merge (squash). On pointer-dev it first switches to agent/<slug>-<yyyymmdd>; agents never
-push pointer-dev. Refuses forbidden files, files with no change and a failing verify.py. A taken
+push pointer-dev. Refuses forbidden files, paths with no change (a deleted path is a change) and a failing verify.py. A taken
 branch name (local or origin) gets -2, -3, ... Never passes --admin.
 
   python3 agent_toolchains/code/commit.py -m "T7.2: …" lib/a.dart test/b_test.dart
@@ -82,7 +82,7 @@ def main(argv):
     ap.add_argument('--no-pr', action='store_true', help='push the branch but open no PR')
     a = ap.parse_args(argv)
 
-    changed = set(changed_files())
+    changed = set(changed_files(deleted=True))  # a move commits as delete + add
     bad = [f for f in a.files if matches(f, FORBIDDEN) and not matches(f, ALLOWED)]
     stale = [f for f in a.files if f not in changed]
     if bad or stale:
