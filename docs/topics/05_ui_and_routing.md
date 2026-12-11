@@ -96,9 +96,15 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 | `/maintain/:campus/course/:courseId` | `CrHome` | any of courseStructures, averages, courseResources |
 <!-- /gen:routes -->
 
+## Tokens and skins
+
+- Two independent layers in `lib/shared/theme/`. `scheme.dart`: `AppScheme` holds the accent family (`accent`, `hero`, `onHero`, `onHeroMuted`) per light and dark; `AppPalette.withScheme(s)` returns a palette with those four swapped (Mint returns the same instance). `style.dart`: `AppStyle` (a `ThemeExtension`, registered in `AppPalette`'s Material theme) holds corner radii (`shape`), text styles (`text`, not `type`, because `ThemeExtension.type` is the lookup key), and `density`.
+- Standard with Mint is the reference: its values are the `Radii` and `TypeScale` constants, and ui_check must show no change.
+- Only `lib/shared/**` reads `AppStyle`; feature code asks the kit. Nothing reads it yet (the kit switches in W1e). Nothing is persisted.
+
 ## Widget kit
 
-- Tokens, palettes, the Material theme and the circle-reveal transition: `lib/shared/theme/`.
+- Tokens, palettes, colour schemes and styles (see Tokens and skins), the Material theme and the circle-reveal transition: `lib/shared/theme/`.
 - Compose new screens from `lib/shared/widgets` (40 files). Do not add styles.
 - Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge. Moved from `admin/widgets.dart` in W1b: amber_pill, choice_pills, icon_tile, ink_card, label_row, mini_chip, nav_row, note, row_group, scope_chip, section_label, select_row, text_link; from W1c: tier_tag. Pure helpers: `lib/shared/dates.dart` (`ago`, `shortDay`) and `lib/core/load/{loaded,problem}.dart` (`Loaded`, `prefetchLoaded`, `problem`); `tierTagOf` and `tierTagOfGrant` are in `lib/core/roles/tier_tags.dart`.
 - Not enforced: feature code re-defines kit names. `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`), `CourseEdit` (`core/catalog/publish.dart` and `semester/edit_course_sheet.dart`) (debt: UI-07, HEALTH-04).

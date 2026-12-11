@@ -25,6 +25,7 @@ Standard with Mint must look exactly like today: ui_check shows no change.
 
 What the code needs, built by the UI session in the modular architecture:
 - Tokens in `shared/theme`: colour roles per scheme and mode, and style settings (fonts, corners, borders, shadows, textures, decorations).
+- Built so far (Wave 1): `AppScheme` (`shared/theme/scheme.dart`, accent family per mode, `mint` only) and `AppStyle` (`shared/theme/style.dart`, corner radii, text styles, density, `standard` only); not yet read by the kit.
 - Skins: each shared widget asks the active style how to draw itself.
 - Screens built only from `shared/` widgets. A ratchet fails hard-coded colours, fonts and shapes in features (UI-07, HEALTH-04).
 - A widget gallery: ui_check cards for every shared widget in every style, light and dark.
