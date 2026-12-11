@@ -179,7 +179,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final all = calendarEntries(allEvaluatives());
     final titles = <String, Course>{for (final c in allCourses()) c.id: c};
     final evals =
-        _show == _Show.events ? <CalendarEntry>[] : evalEntries(_tt, _state, all);
+        _show == _Show.events ? <CalendarEntry>[] : evalEntries(_tt, _state, all, examDates(all));
     final events =
         _show == _Show.evals ? const <AcademicEvent>[] : _tt?.events ?? const <AcademicEvent>[];
     final shown =
@@ -514,7 +514,8 @@ class _CalendarPageState extends State<CalendarPage> {
     final week = _view == _View.week;
     final from = week ? mondayOf(_focus) : _focus;
     final to = week ? addDays(from, 6) : _focus;
-    final occs = expandOccurrences(_tt, _state, from: from, to: to);
+    final own = examDates(all);
+    final occs = expandOccurrences(_tt, _state, from: from, to: to, examDates: own);
     final academic = _cal == null || showAcademic(_cal!);
     final allDay = <String, List<AllDayItem>>{};
     void put(String d, AllDayItem i) => (allDay[d] ??= []).add(i);
@@ -628,8 +629,9 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> _entryTap(CalendarEntry e) async {
     final d = dayStr(e.date);
     if (e.time == null) return _markTime(e.courseId, e.label, d);
-    final kind = e.label == 'Compre' ? OccKind.compre : OccKind.midsem;
-    final o = expandOccurrences(_tt, _state, from: d, to: d)
+    final kind = examKindOf(e.label) ?? OccKind.midsem;
+    final own = examDates(calendarEntries(allEvaluatives()));
+    final o = expandOccurrences(_tt, _state, from: d, to: d, examDates: own)
         .where((o) => o.courseId == e.courseId && o.kind == kind)
         .firstOrNull;
     return o == null ? _openCourse(e.courseId) : _blockTap(o);

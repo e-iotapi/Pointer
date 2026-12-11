@@ -14,6 +14,7 @@ class CalendarEntry {
     required this.weight,
     required this.graded,
     this.time,
+    this.kind,
   });
 
   final DateTime date;
@@ -26,6 +27,32 @@ class CalendarEntry {
 
   /// A published exam's start ("9:30 AM"); Marks parts have none.
   final String? time;
+
+  /// Midsem or compre, for a part of a published component (a role holder's
+  /// date for that exam); null for the student's own and for other evals.
+  final OccKind? kind;
+}
+
+/// A component's exam kind from its name: its letters a-z, lowercased, start
+/// with `midsem`/`midterm` or `compre`; anything else is not an exam.
+OccKind? examKindOf(String name) {
+  final n = name.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+  if (n.startsWith('midsem') || n.startsWith('midterm')) return OccKind.midsem;
+  return n.startsWith('compre') ? OccKind.compre : null;
+}
+
+/// The course's own exam day (`YYYY-MM-DD`) per (course, kind): the day its
+/// published parts in [entries] agree on. Parts on two or more days are
+/// ambiguous: the key is left out and the published date stands.
+Map<(String, OccKind), String> examDates(Iterable<CalendarEntry> entries) {
+  final days = <(String, OccKind), Set<String>>{};
+  for (final e in entries) {
+    if (e.kind case final k?) (days[(e.courseId, k)] ??= {}).add(dayStr(e.date));
+  }
+  return {
+    for (final e in days.entries)
+      if (e.value.length == 1) e.key: e.value.single,
+  };
 }
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -41,21 +68,31 @@ List<CalendarEntry> calendarEntries(Iterable<Evaluative> evals) => [
           courseId: e.courseId,
           weight: e.weight,
           graded: p.marks != null,
+          kind: e.sourceId == null ? null : examKindOf(e.name),
         ),
 ]..sort((a, b) => a.date.compareTo(b.date));
 
 /// Every dated eval the Month lists: the published midsem and compre of each
 /// course the student has on the calendar (as the Week shows them), and the
 /// dated parts of Marks, a part dropped where its course's exam already is.
-List<CalendarEntry> evalEntries(Timetable? t, CalendarState s, List<CalendarEntry> marks) {
+/// A course's own date in [own] ([examDates]) replaces the published one.
+List<CalendarEntry> evalEntries(
+  Timetable? t,
+  CalendarState s,
+  List<CalendarEntry> marks, [
+  Map<(String, OccKind), String> own = const {},
+]) {
   final exams = <CalendarEntry>[
     if (t != null && (s.sem.isEmpty || s.sem == t.sem))
       for (final id in s.picks.keys)
         if (t.courses[id] case final c? when !s.examsOff.contains(id))
-          for (final (x, name) in [(c.mid, 'Midsem'), (c.compre, 'Compre')])
+          for (final (x, name, k) in [
+            (c.mid, 'Midsem', OccKind.midsem),
+            (c.compre, 'Compre', OccKind.compre),
+          ])
             if (x != null)
               CalendarEntry(
-                date: DateTime.parse(x.d),
+                date: DateTime.parse(own[(id, k)] ?? x.d),
                 label: name,
                 courseId: id,
                 weight: 0,

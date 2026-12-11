@@ -234,11 +234,6 @@ what = "Inner pages cannot be bookmarked or opened directly by URL."
 where = "lib/app/router.dart"
 target = "every screen has a URL that survives reload, bookmark and sign-in, with role guards"
 [[debts]]
-id = "QA-16"
-what = "A role holder's change to a course's compre, midsem or eval date shows as an extra calendar event; the timetable keeps the published date. Dates only: weights and structure stay with the course."
-where = "lib/features/calendar/"
-target = "the course's own date replaces the timetable date in calendar and timetable"
-[[debts]]
 id = "QA-17"
 what = "Marks: the course class average is not computed from weighted component averages, and a CR-published class average is not scaled to the course scale (e.g. 91/120 to out of 100)."
 where = "lib/core/grading/average_sources.dart"
