@@ -88,19 +88,26 @@ class _GradeScrubberState extends State<GradeScrubber> {
                             builder: (_, selected, _) {
                               final on = i == selected;
                               return Center(
-                                child: Text(
-                                  pickerGrades[i].isEmpty
-                                      ? '–'
-                                      : pickerGrades[i],
-                                  style: TextStyle(
-                                    fontFamily: TypeScale.family,
-                                    fontSize: on ? 24 : 18,
-                                    fontWeight:
-                                        on ? FontWeight.w700 : FontWeight.w500,
-                                    color:
-                                        on
-                                            ? p.accent
-                                            : p.text.withValues(alpha: 0.5),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    pickerGrades[i].isEmpty
+                                        ? '–'
+                                        : pickerGrades[i],
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontFamily: TypeScale.family,
+                                      fontSize: on ? 24 : 18,
+                                      fontWeight:
+                                          on
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                      color:
+                                          on
+                                              ? p.accent
+                                              : p.text.withValues(alpha: 0.5),
+                                    ),
                                   ),
                                 ),
                               );

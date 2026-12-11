@@ -14,6 +14,7 @@ class Requirement {
     this.delCourses,
     this.delCredits,
   );
+
   /// The number of CDC courses required.
   final int cdcCourses;
 
@@ -44,6 +45,7 @@ class DegreeNeeds {
 
   /// The discipline these are for, e.g. "B3A7"; ignored under another.
   final String degree;
+
   /// The needs for core, humanity, disciplinary and open electives, when the
   /// sheet states them.
   final Need? cdc, hel, del, el;
@@ -199,10 +201,13 @@ const Map<String, Requirement> requirements = {
   'B-': Requirement(0, 0, 0, 0),
 };
 
-/// Whether [c] counts for the audit: a letter grade, GD, or Ongoing, read
-/// from the Actual profile only. Ongoing counts here and never in the CGPA.
+/// Whether [c] counts for the audit: a letter grade, a grade that earns
+/// credits without points (GD or config/grades.toml), or Ongoing, read from
+/// the Actual profile only. Ongoing counts here and never in the CGPA.
 bool countsTowardDegree(Course c) =>
-    c.grade1 > 0 || c.grade1 == GradeCode.gd || c.grade1 == GradeCode.ongoing;
+    c.grade1 > 0 ||
+    creditsWithoutPoints(c.grade1) ||
+    c.grade1 == GradeCode.ongoing;
 
 /// Codes of the common core: first-year and shared courses the chart gives
 /// no half. They count as the first degree's core (B3 in B3A7).
@@ -301,6 +306,7 @@ class AuditCategory {
       requiredCredits! > 0 &&
       credits >= requiredCredits! &&
       courses >= (requiredCourses ?? 0);
+
   /// Whether no course counts here yet.
   bool get notStarted => courses == 0;
 }
@@ -461,7 +467,7 @@ DegreeAudit degreeAudit(
       spilled: spilled,
     ),
   ];
-  final ongoing = mine
+  final ongoing = latestAttempts(mine, Profile.actual, semestersFor(discipline))
       .where((c) => c.grade1 == GradeCode.ongoing)
       .fold(0.0, (s, c) => s + c.credits);
   return DegreeAudit(

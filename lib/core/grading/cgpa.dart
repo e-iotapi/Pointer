@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
+import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/course.dart';
 
 /// The single implementation of SGPA and CGPA. Anything that shows a GPA or a
@@ -10,6 +11,11 @@ import 'package:cgpa_calculator/course.dart';
 ///    credits — i.e. GD passes but carries no weight
 ///  * shown       = every credit except those with a non-GD negative code
 ///                  (NC, CLR, RC, W…)
+///  * a course id in two semesters is a repeat: its credits count once, in
+///    the latest semester with a letter grade (a later NC, W, RC or Ongoing
+///    leaves the old letter grade counting); the older semester's SGPA and
+///    every CGPA-history point leave the replaced attempt out
+///  * non-letter grades set true in config/grades.toml count like GD
 /// On a real transcript this is 1195 / 155 = 7.71 with 158 credits shown,
 /// where 1195 / 158 would give 7.56.
 
@@ -91,10 +97,11 @@ GpaTally tally(Iterable<Course> courses, Profile profile) {
     final credits = c.credits.isFinite ? c.credits : 0.0;
     // Kept in the original's shape — GD added then subtracted — so the
     // floating-point result is identical to what the app always showed.
-    if (g > 0 || g == GradeCode.gd) s1 += credits;
-    if (g == GradeCode.gd) dontCount += credits;
+    final noWeight = creditsWithoutPoints(g);
+    if (g > 0 || noWeight) s1 += credits;
+    if (noWeight) dontCount += credits;
     if (g > 0) points += g * credits;
-    if (!(g < 0 && g != GradeCode.gd)) shown += credits;
+    if (!(g < 0 && !noWeight)) shown += credits;
   }
   return GpaTally(
     points: points,
@@ -103,41 +110,87 @@ GpaTally tally(Iterable<Course> courses, Profile profile) {
   );
 }
 
-/// Tallies the courses of semester [sem] that count for [discipline].
+/// Tallies the courses of semester [sem] that count for [discipline], less
+/// any attempt a later repeat replaced. Pass every course, not only [sem]'s:
+/// a later repeat can leave one out.
 GpaTally semesterTally(
   Iterable<Course> courses, {
   required String sem,
   required String discipline,
   required Profile profile,
 }) => tally(
-  courses.where((c) => c.sem == sem && inDiscipline(c, discipline)),
+  _kept(courses, discipline, profile).where((c) => c.sem == sem),
   profile,
 );
 
-/// Tallies every course that counts for [discipline].
+/// [courses] with each repeated course cut to its deciding semester: the
+/// latest (by [order]) where it has a letter grade under [profile], or,
+/// with no letter grade, the latest where its grade earns credits without
+/// points. Its attempts in every other semester, earlier or later, are
+/// dropped, so its credits count once. A course with neither keeps all its
+/// attempts. A sem not in [order] ranks first; an empty id is never grouped.
+List<Course> latestAttempts(
+  Iterable<Course> courses,
+  Profile profile,
+  List<String> order,
+) {
+  final list = courses.toList();
+  final rank = {for (var i = 0; i < order.length; i++) order[i]: i};
+  int at(Course c) => rank[c.sem] ?? -1;
+  final letter = <String, int>{}, credit = <String, int>{};
+  for (final c in list) {
+    if (c.id.isEmpty) continue;
+    final g = gradeOf(c, profile);
+    final by = g > 0 ? letter : (creditsWithoutPoints(g) ? credit : null);
+    if (by != null && at(c) > (by[c.id] ?? -2)) by[c.id] = at(c);
+  }
+  bool keep(Course c) {
+    final d = letter[c.id] ?? credit[c.id];
+    return d == null || at(c) == d;
+  }
+
+  return [
+    for (final c in list)
+      if (keep(c)) c,
+  ];
+}
+
+List<Course> _kept(Iterable<Course> courses, String discipline, Profile p) =>
+    latestAttempts(
+      courses.where((c) => inDiscipline(c, discipline)),
+      p,
+      semestersFor(discipline),
+    );
+
+/// Tallies every course that counts for [discipline], a repeated course
+/// once, by its deciding attempt (see [latestAttempts]). Courses of the
+/// semesters in [leaveOut] are left out, after the repeats are decided over
+/// all [courses].
 GpaTally cumulativeTally(
   Iterable<Course> courses, {
   required String discipline,
   required Profile profile,
-}) => tally(courses.where((c) => inDiscipline(c, discipline)), profile);
+  Set<String> leaveOut = const {},
+}) => tally(
+  _kept(courses, discipline, profile).where((c) => !leaveOut.contains(c.sem)),
+  profile,
+);
 
 /// CGPA as it stood after each semester in [semesters], which must be in
-/// chronological order. Semesters with nothing graded are left out.
+/// chronological order. Semesters with nothing graded are left out. A repeat
+/// is decided once over all courses, so an older semester leaves out an
+/// attempt a later repeat replaced.
 List<({String sem, GpaTally term, GpaTally running})> progression(
   Iterable<Course> courses, {
   required List<String> semesters,
   required String discipline,
   required Profile profile,
 }) {
+  final kept = _kept(courses, discipline, profile);
   final out = <({String sem, GpaTally term, GpaTally running})>[];
   var running = GpaTally.empty;
   for (final sem in semesters) {
-    final term = semesterTally(
-      courses,
-      sem: sem,
-      discipline: discipline,
-      profile: profile,
-    );
+    final term = tally(kept.where((c) => c.sem == sem), profile);
     if (term.gradedCredits == 0) continue;
     running += term;
     out.add((sem: sem, term: term, running: running));
