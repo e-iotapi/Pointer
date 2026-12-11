@@ -1,6 +1,6 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_time.dart';

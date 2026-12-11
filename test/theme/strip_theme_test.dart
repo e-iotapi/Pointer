@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/circle_reveal.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';

@@ -1,4 +1,4 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/grading/minor_progress.dart';
 import 'package:cgpa_calculator/core/models/course_graph.dart';

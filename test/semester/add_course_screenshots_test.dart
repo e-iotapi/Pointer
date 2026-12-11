@@ -2,7 +2,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/features/semester/add_course_sheet.dart';
 import 'package:flutter/material.dart';

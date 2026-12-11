@@ -1,11 +1,12 @@
-import 'package:cgpa_calculator/app/theme/circle_reveal.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Fill and text colour for one grade chip.
 @immutable
 class GradeTone {
   const GradeTone(this.fill, this.text);
+
   /// The chip's background.
   final Color fill;
 
@@ -104,6 +105,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Class-average delta. Green/orange rather than green/red so colour-blind
   /// readers can separate them — and the arrow and word carry it regardless.
   final Color ahead;
+
   /// Class-average delta when below the average; see [ahead].
   final Color behind;
 
@@ -145,18 +147,22 @@ class AppPalette extends ThemeExtension<AppPalette> {
   GradeTone get mutedTone => (isDark ? _darkTones : _lightTones)['']!;
 
   /// The Calendar's NOW line and its label (boards FlS_CalendarWeek).
-  Color get nowLine => isDark ? const Color(0xFFE8845A) : const Color(0xFFC8501A);
+  Color get nowLine =>
+      isDark ? const Color(0xFFE8845A) : const Color(0xFFC8501A);
 
   /// Hour labels on the week grid, fainter than [textMuted].
   Color get faint => isDark ? const Color(0xFF8F8F85) : const Color(0xFF84847A);
 
   /// A destructive action's ink, and the wash behind its icon.
-  Color get danger => isDark ? const Color(0xFFE8928A) : const Color(0xFF9B2C1F);
-  Color get dangerSoft => isDark ? const Color(0xFF3A201C) : const Color(0xFFF3E0DC);
+  Color get danger =>
+      isDark ? const Color(0xFFE8928A) : const Color(0xFF9B2C1F);
+  Color get dangerSoft =>
+      isDark ? const Color(0xFF3A201C) : const Color(0xFFF3E0DC);
 
   /// A bottom sheet's or a small dialog's fill (boards PfCalSheet and
   /// PfCalSheetDark) and the round close button on it.
-  Color get sheetFill => isDark ? const Color(0xFF161614) : const Color(0xFFF6F6F2);
+  Color get sheetFill =>
+      isDark ? const Color(0xFF161614) : const Color(0xFFF6F6F2);
   Color get closeFill => isDark ? surfaceSunken : const Color(0xFFE8E8E1);
 
   /// What dims the page behind a sheet or dialog.
@@ -436,9 +442,21 @@ class Medal {
 
 /// Places 1 to 5 on the leaderboard page (board PfLeaderboard).
 const pageMedals = [
-  Medal([Color(0xFFFBE9A0), Color(0xFFE5B232), Color(0xFFF8E08C)], Color(0xFF3A2A05), [0, .55, 1]),
-  Medal([Color(0xFFF6F8FA), Color(0xFFB4BDC6), Color(0xFFE8ECEF)], Color(0xFF20262C), [0, .55, 1]),
-  Medal([Color(0xFFF7D6B3), Color(0xFFC6824A), Color(0xFFEDBB8E)], Color(0xFF38200A), [0, .55, 1]),
+  Medal(
+    [Color(0xFFFBE9A0), Color(0xFFE5B232), Color(0xFFF8E08C)],
+    Color(0xFF3A2A05),
+    [0, .55, 1],
+  ),
+  Medal(
+    [Color(0xFFF6F8FA), Color(0xFFB4BDC6), Color(0xFFE8ECEF)],
+    Color(0xFF20262C),
+    [0, .55, 1],
+  ),
+  Medal(
+    [Color(0xFFF7D6B3), Color(0xFFC6824A), Color(0xFFEDBB8E)],
+    Color(0xFF38200A),
+    [0, .55, 1],
+  ),
   Medal([Color(0xFFEFE9FB), Color(0xFFC8B6EE)], Color(0xFF2B1F4A)),
   Medal([Color(0xFFF1ECFB), Color(0xFFCDBFF0)], Color(0xFF2B1F4A)),
 ];

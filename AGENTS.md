@@ -8,7 +8,7 @@ Router for coding agents. Read this, then one topic file from the table below.
 - Backend: Firebase Spark plan (50k reads, 20k writes a day), no Cloud Functions. `firestore.rules` is the backend.
 - A read-only Cloudflare Worker (`server/`) serves version markers, the timetable and the calendar, and pushes changes over a WebSocket.
 - Local first: personal data is in Hive and syncs as one doc `users/{uid}`. Shared data is cached and re-read when its marker moves.
-- Layers: `lib/main.dart`, `lib/app`, `lib/features`, `lib/admin` (deferred), `lib/shared/widgets`, `lib/core`.
+- Layers: `lib/main.dart`, `lib/app`, `lib/features`, `lib/admin` (deferred), `lib/shared` (theme, widgets), `lib/core`.
 - Channels: `pointer-dev` (staging) to `pointer-beta` (`/beta/`) to `master` (`/calculator/`), only through `release.yml`.
 - Beta and stable share production data. Data changes must be additive.
 - Never push `pointer-dev`: `commit.py` branches `agent/<slug>-<date>` and opens a PR into it. Staging deploys after the PR merges and passes check. Deploys of rules, indexes, the Worker and production are the owner's.

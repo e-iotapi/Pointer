@@ -1,4 +1,4 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';

@@ -1,7 +1,7 @@
 // U3: Offshoot optional. Real MyHomePage cannot be pumped (needs FirebaseAuth),
 // so the id mapping and swipe rule are unit tests, the nav is a stand-in built
 // the way home_page.dart builds it, and the Settings switch is the real view.
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/home_page.dart';
 import 'package:cgpa_calculator/shared/layout/responsive.dart';

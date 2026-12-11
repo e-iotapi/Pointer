@@ -2,7 +2,7 @@
 import 'dart:async';
 
 // stand-in that counts its builds (the real Home needs FirebaseAuth).
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/tour/tour_controller.dart';
 import 'package:cgpa_calculator/features/tour/tour_steps.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:math' as math;
 
-import 'package:cgpa_calculator/app/theme/screen_cover.dart';
+import 'package:cgpa_calculator/shared/theme/screen_cover.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:web/web.dart' as web;

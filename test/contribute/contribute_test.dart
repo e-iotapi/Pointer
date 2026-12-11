@@ -1,7 +1,7 @@
 // U11: Contributors UI (state machine, Apply, Contribute, Leaderboard,
 // Approvals, keyboard). Runs on the shared fake Firestore.
 import 'package:cgpa_calculator/admin/approvals.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';

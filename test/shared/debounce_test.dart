@@ -1,6 +1,6 @@
 // docs/topics/05_ui_and_routing.md: a search runs once typing pauses.
 import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/shared/debounce.dart';
 import 'package:flutter/material.dart';

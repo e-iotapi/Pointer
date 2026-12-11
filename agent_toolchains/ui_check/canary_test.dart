@@ -8,7 +8,7 @@
 // which also proves the write path works.
 import 'dart:io';
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/count_pill.dart';
 import 'package:flutter/material.dart';

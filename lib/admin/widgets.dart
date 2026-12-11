@@ -1,8 +1,8 @@
 /// Pieces every maintainer screen shares, drawn from the admin boards.
 library;
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart' show liveMoved;
 import 'package:cgpa_calculator/core/roles/claim_store.dart' show ClaimError;
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
