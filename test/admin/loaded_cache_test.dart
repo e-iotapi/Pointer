@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart' show liveMoved;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

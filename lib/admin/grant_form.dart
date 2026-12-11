@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:cgpa_calculator/admin/admin_home.dart' show termSpan;
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
 import 'package:cgpa_calculator/shared/widgets/section_label.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';

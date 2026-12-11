@@ -1,7 +1,7 @@
 /// The compulsory-reviews gate as the student's screens see it (feature 2).
 library;
 
-import 'package:cgpa_calculator/admin/widgets.dart' show shortDay;
+import 'package:cgpa_calculator/shared/dates.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';

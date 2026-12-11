@@ -21,7 +21,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/code_badge.dart';

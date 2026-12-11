@@ -1,4 +1,4 @@
-import 'package:cgpa_calculator/admin/widgets.dart' show problem;
+import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';

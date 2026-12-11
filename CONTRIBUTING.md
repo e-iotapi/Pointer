@@ -85,7 +85,7 @@ tools/qa/run.sh --tier all                            # about 30 minutes
 
 ## Rules
 
-- Compose screens from `lib/shared/widgets` and `lib/admin/widgets.dart`. Add no new styles. Staging is the UI spec: leave screens you were not asked to change alone.
+- Compose screens from `lib/shared/widgets`. Add no new styles. Staging is the UI spec: leave screens you were not asked to change alone.
 - Every grade, GPA or credit figure comes from `tally` in `lib/core/grading/cgpa.dart`.
 - A rules change needs tests in `test/rules`.
 - Never run `dart format` on legacy files. Edit them by hand.

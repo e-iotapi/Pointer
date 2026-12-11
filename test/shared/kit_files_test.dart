@@ -41,5 +41,18 @@ void main() {
         );
       });
     });
+
+    test('admin/widgets.dart declares none of the load and date helpers', () {
+      final text = File('lib/admin/widgets.dart').readAsStringSync();
+      for (final p in [
+        r'class TierTag\b',
+        r'class Loaded\b',
+        r'\bago\(',
+        r'\bshortDay\(',
+        r'\bproblem\(',
+      ]) {
+        expect(RegExp(p).hasMatch(text), isFalse, reason: p);
+      }
+    });
   });
 }

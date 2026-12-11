@@ -20,6 +20,26 @@ void main() {
       expect(bad, isEmpty);
     });
 
+    test('features, app, shared and core import nothing from admin', () {
+      // The router's deferred admin.dart is the one allowed edge.
+      final link = RegExp(
+        r'''^\s*(?:import|export)\s+['"]package:cgpa_calculator/admin/''',
+        multiLine: true,
+      );
+      final bad = <String>[];
+      final files = [
+        for (final d in ['lib/features', 'lib/shared', 'lib/core', 'lib/app'])
+          ...Directory(d).listSync(recursive: true),
+        ...Directory('lib').listSync(),
+      ];
+      for (final f in files) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        if (f.path == 'lib/app/router.dart') continue;
+        if (link.hasMatch(f.readAsStringSync())) bad.add(f.path);
+      }
+      expect(bad, isEmpty);
+    });
+
     test('the theme lives in shared/theme', () {
       expect(Directory('lib/app/theme').existsSync(), isFalse);
       for (final n in [

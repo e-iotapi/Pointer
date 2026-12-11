@@ -1,4 +1,5 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/core/roles/tier_tags.dart';
 import 'package:cgpa_calculator/shared/widgets/section_label.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
@@ -283,7 +284,7 @@ class _RepProfilePageState extends State<RepProfilePage> {
                             runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              TierTag.ofGrant(g, myRoles.value.roleDefs),
+                              tierTagOfGrant(g, myRoles.value.roleDefs),
                               if (g.role != GrantRole.admin) ...[
                                 ScopeChip(
                                   campusName(g.campus),

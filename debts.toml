@@ -13,11 +13,6 @@ what = "lib/ has 9 import cycles; the largest is 11 files (tools/state/inventory
 where = "lib/"
 target = "no cycles"
 [[debts]]
-id = "admin-boundary"
-what = "Deferred admin boundary is broken by eager imports of lib/admin/widgets.dart."
-where = "lib/admin/widgets.dart"
-target = "students never download admin code"
-[[debts]]
 id = "hive-in-ui"
 what = "UI code calls Hive directly."
 where = "lib/features/"

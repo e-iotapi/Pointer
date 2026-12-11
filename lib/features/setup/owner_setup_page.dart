@@ -1,4 +1,4 @@
-import 'package:cgpa_calculator/admin/widgets.dart' show TierTag;
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/auth_util.dart';
