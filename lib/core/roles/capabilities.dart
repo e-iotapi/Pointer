@@ -198,7 +198,8 @@ enum Capability {
     '✓',
     '—',
     CapReach.dept,
-  );
+  ),
+  postNotices('Post notices', '✓', '✓', '✓', '—', CapReach.dept);
 
   const Capability(
     this.label,
@@ -261,6 +262,8 @@ enum Capability {
     publishTimetable => "Publish a campus's timetable.",
     openAs => 'Preview Pointer as any role.',
     publishDirectly => 'Publish resource links without waiting for approval.',
+    postNotices =>
+      'Post notices to students (a custom role reaches its campus or chosen departments).',
   };
 
   /// The table text for [role] on this row.

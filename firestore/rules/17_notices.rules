@@ -1,10 +1,26 @@
     // ---- Notices (docs/topics/03_roles_and_rules.md) ----------------------------
 
-    // [dept] is 'all' (the whole campus) or one department key. Owners and
-    // admins post anywhere; a president or secretary (a dept grant) posts to
-    // their own department on their own campus only (holds() checks both).
+    // [dept] is 'all' (the whole campus) or one department key. Owners post
+    // anywhere; an admin with the row anywhere; a president or secretary (a dept
+    // grant) with the row, to their own department on their own campus only
+    // (holds() checks both). A custom role with the row posts on its holder's
+    // own campus, where its noticeDepts allow: 'all' (the whole campus, and any
+    // department) or the listed departments.
+    function customNotify(campus, dept) {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      let nd = r.get('noticeDepts', []);
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(me())
+        && campusOf(me()) == campus && 'postNotices' in r.caps
+        && ('all' in nd || (dept != 'all' && dept in nd));
+    }
+
     function mayNotify(campus, dept) {
-      return isOwner() || isAdmin() || (dept != 'all' && isPresident(campus, dept));
+      return isOwner()
+        || (isAdmin() && capIn('admin', 'postNotices'))
+        || (dept != 'all' && isPresident(campus, dept) && capIn('president', 'postNotices'))
+        || customNotify(campus, dept);
     }
 
     function textOk(it) {
@@ -77,15 +93,24 @@
       allow delete: if false;
     }
 
-    // inbox/{email}/items/{id}: a notice for one person. Written by the person
-    // who decided something about them, in the batch that decides it or soon
+    // inbox/{email}/items/{id}: a notice for one person. No person writes these
+    // by hand: the app writes one only beside a system event (approve, decline,
+    // revoke), by the person who decided something about them, in the batch that decides it or soon
     // after. Each [kind] needs its own clause here.
     function decidedFor(email, ref) {
       let r = getAfter(afterPath(ref)).data;
       return ref.matches('^contributorRequests/[^/]+$')
-        && r.email == email && r.status in ['approved', 'declined']
-        && r.decidedBy == me()
-        && r.decidedAt >= request.time - duration.value(1, 'h');
+        && r.email == email
+        && ((r.status in ['approved', 'declined']
+             && r.decidedBy == me()
+             && r.decidedAt >= request.time - duration.value(1, 'h'))
+            // A revoke moves the request approved to withdrawn and switches the
+            // grant off, both by the caller, now (or within the hour).
+            || (r.status == 'withdrawn'
+                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.active == false
+                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.grantedBy.email == me()
+                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.grantedAt
+                     >= request.time - duration.value(1, 'h')));
     }
 
     function inboxOk(email, it) {

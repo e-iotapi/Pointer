@@ -107,12 +107,12 @@ service cloud.firestore {
           'departmentResources', 'courseResources', 'averages', 'professors',
           'moderateReviews', 'readAuditAndRoster', 'contribute', 'manageRoles',
           'approveContributors', 'claimElectives', 'reviewGateSwitch',
-          'publishTimetable', 'publishDirectly']},
+          'publishTimetable', 'publishDirectly', 'postNotices']},
         'president': {'termDays': 365, 'caps': [
           'appointCrs', 'mergeProfessors', 'courseStructures', 'bulkUpload',
           'degreeRequirements', 'departmentResources', 'courseResources', 'averages',
           'professors', 'moderateReviews', 'readAuditAndRoster', 'contribute',
-          'approveContributors', 'claimElectives', 'publishDirectly']},
+          'approveContributors', 'claimElectives', 'publishDirectly', 'postNotices']},
         'cr': {'termDays': 183, 'caps': [
           'courseStructures', 'courseResources', 'averages', 'contribute']}};
     }
@@ -129,9 +129,9 @@ service cloud.firestore {
       // first: a get() of the missing doc cost an admin who is also a
       // president their renewals on the stable app (backtest renew-president).
       return cap in get(p).data[r].caps || (!exists(p) && (r == 'admin'
-        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|'
+        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|postNotices|'
         : r == 'president'
-        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|'
+        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|postNotices|'
         : '|courseStructures|courseResources|averages|contribute|').matches('.*[|]' + cap + '[|].*'));
     }
 
@@ -1038,7 +1038,9 @@ service cloud.firestore {
       // active:false, audited there) moves the request approved to withdrawn.
       allow update: if mayUse() && approves(resource.data.campus, resource.data.dept)
         && resource.data.status == 'approved'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason'])
+        && request.resource.data.get('reason', '') is string
+        && request.resource.data.get('reason', '').size() <= 200
         && request.resource.data.status == 'withdrawn'
         && getAfter(grantPath('contributor', resource.data.campus, resource.data.campus,
              resource.data.email)).data.active == false
@@ -1327,13 +1329,17 @@ service cloud.firestore {
     // A custom role: a name, rows, a term and a scope (campus, department).
     function customRoleOk(d) {
       return d.keys().hasOnly(['name', 'caps', 'termDays', 'campus', 'dept',
-                               'createdBy', 'updatedAt', 'auditId'])
+                               'createdBy', 'updatedAt', 'auditId', 'noticeDepts'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
         && d.campus in ['all', 'goa', 'pilani', 'hyderabad']
         && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
                       'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
         && (d.campus != 'all' || d.dept == 'all')
+        // Notice reach (spec N): 'all' = the holder's whole campus, or departments.
+        && (!('noticeDepts' in d) || (d.noticeDepts is list && d.noticeDepts.size() <= 20
+            && d.noticeDepts.hasOnly(['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
+                                      'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS'])))
         && d.createdBy.email == me() && d.updatedAt == request.time;
     }
 
@@ -2282,11 +2288,27 @@ service cloud.firestore {
 
     // ---- Notices (docs/topics/03_roles_and_rules.md) ----------------------------
 
-    // [dept] is 'all' (the whole campus) or one department key. Owners and
-    // admins post anywhere; a president or secretary (a dept grant) posts to
-    // their own department on their own campus only (holds() checks both).
+    // [dept] is 'all' (the whole campus) or one department key. Owners post
+    // anywhere; an admin with the row anywhere; a president or secretary (a dept
+    // grant) with the row, to their own department on their own campus only
+    // (holds() checks both). A custom role with the row posts on its holder's
+    // own campus, where its noticeDepts allow: 'all' (the whole campus, and any
+    // department) or the listed departments.
+    function customNotify(campus, dept) {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      let nd = r.get('noticeDepts', []);
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(me())
+        && campusOf(me()) == campus && 'postNotices' in r.caps
+        && ('all' in nd || (dept != 'all' && dept in nd));
+    }
+
     function mayNotify(campus, dept) {
-      return isOwner() || isAdmin() || (dept != 'all' && isPresident(campus, dept));
+      return isOwner()
+        || (isAdmin() && capIn('admin', 'postNotices'))
+        || (dept != 'all' && isPresident(campus, dept) && capIn('president', 'postNotices'))
+        || customNotify(campus, dept);
     }
 
     function textOk(it) {
@@ -2359,15 +2381,24 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // inbox/{email}/items/{id}: a notice for one person. Written by the person
-    // who decided something about them, in the batch that decides it or soon
+    // inbox/{email}/items/{id}: a notice for one person. No person writes these
+    // by hand: the app writes one only beside a system event (approve, decline,
+    // revoke), by the person who decided something about them, in the batch that decides it or soon
     // after. Each [kind] needs its own clause here.
     function decidedFor(email, ref) {
       let r = getAfter(afterPath(ref)).data;
       return ref.matches('^contributorRequests/[^/]+$')
-        && r.email == email && r.status in ['approved', 'declined']
-        && r.decidedBy == me()
-        && r.decidedAt >= request.time - duration.value(1, 'h');
+        && r.email == email
+        && ((r.status in ['approved', 'declined']
+             && r.decidedBy == me()
+             && r.decidedAt >= request.time - duration.value(1, 'h'))
+            // A revoke moves the request approved to withdrawn and switches the
+            // grant off, both by the caller, now (or within the hour).
+            || (r.status == 'withdrawn'
+                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.active == false
+                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.grantedBy.email == me()
+                && getAfter(grantPath('contributor', r.campus, r.campus, email)).data.grantedAt
+                     >= request.time - duration.value(1, 'h')));
     }
 
     function inboxOk(email, it) {

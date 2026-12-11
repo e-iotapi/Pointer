@@ -105,6 +105,56 @@ describe('who posts', () => {
   });
 });
 
+describe('custom roles post within their own campus', () => {
+  const setup = async (noticeDepts, caps = ['postNotices']) => {
+    await customRole('poster', caps, 365, 'all', 'all', noticeDepts === undefined ? {} : { noticeDepts });
+    await customGrant(CUSTOM, 'poster');
+  };
+  const tryPost = async (campus, dept) => {
+    await seedNotices(campus, {});
+    return post(as(CUSTOM), CUSTOM, campus, item(CUSTOM, { dept }));
+  };
+  test('reach "all": the whole campus and any department, own campus only', async () => {
+    await setup(['all']);
+    await assertSucceeds(tryPost('goa', 'all'));
+    await assertSucceeds(tryPost('goa', 'CS'));
+    await assertFails(tryPost('hyderabad', 'all'));
+    await assertFails(tryPost('hyderabad', 'CS'));
+  });
+  test('reach by departments: only those', async () => {
+    await setup(['ELEC', 'CS']);
+    await assertSucceeds(tryPost('goa', 'ELEC'));
+    await assertSucceeds(tryPost('goa', 'CS'));
+    await assertFails(tryPost('goa', 'ME'));
+    await assertFails(tryPost('goa', 'all'));
+    await assertFails(tryPost('hyderabad', 'ELEC'));
+  });
+  test('no reach field, an empty reach, or no postNotices row: refused', async () => {
+    await setup(undefined);
+    await assertFails(tryPost('goa', 'ELEC'));
+    await customRole('poster', ['postNotices'], 365, 'all', 'all', { noticeDepts: [] });
+    await assertFails(tryPost('goa', 'ELEC'));
+    await customRole('poster', ['contribute'], 365, 'all', 'all', { noticeDepts: ['all'] });
+    await assertFails(tryPost('goa', 'ELEC'));
+  });
+  test('the role doc: noticeDepts must be a list of known departments (owner writes)', async () => {
+    const db = as(OWNER);
+    const role = (extra) => {
+      const b = writeBatch(db);
+      const auditId = auditFor(b, db, OWNER, 'goa', 'roles/poster2');
+      b.set(doc(db, 'roles', 'poster2'), {
+        name: 'P', caps: ['postNotices'], termDays: 365, campus: 'all', dept: 'all',
+        createdBy: { email: OWNER, name: name(OWNER) }, updatedAt: serverTimestamp(), auditId, ...extra,
+      });
+      b.set(doc(db, 'heads', 'goa'), { v: { roles: increment(1) } }, { merge: true });
+      return b.commit();
+    };
+    await assertFails(role({ noticeDepts: ['NOPE'] }));
+    await assertFails(role({ noticeDepts: 'all' }));
+    await assertSucceeds(role({ noticeDepts: ['ELEC', 'all'] }));
+  });
+});
+
 describe('marker, audit and shape', () => {
   test('marker: none, +2, another path; audit: missing, wrong path', async () => {
     const o = (extra) => post(as(OWNER), OWNER, 'goa', item(OWNER), extra);
@@ -242,6 +292,37 @@ function decideWithInbox(db, actor, { status = 'declined', to = APPLICANT, withI
 }
 
 describe('inbox', () => {
+  test('a revoke carries an inbox item beside the grant switch-off; without the switch-off it fails', async () => {
+    const gid = `contributor|goa|goa|${APPLICANT}`;
+    const seedApproved = () => seed(async (db) => {
+      await setDoc(doc(db, 'people', APPLICANT), { name: name(APPLICANT), campus: 'goa', firstSignIn: 1 });
+      await setDoc(doc(db, ...reqRef.split('/')), {
+        name: name(APPLICANT), email: APPLICANT, campus: 'goa', dept: 'ELEC', status: 'approved', createdAt: new Date(),
+      });
+      await setDoc(doc(db, 'grants', gid), {
+        role: 'contributor', campus: 'goa', scope: 'goa', email: APPLICANT, name: name(APPLICANT), dept: 'ELEC',
+        active: true, expiresAt: Timestamp.fromDate(new Date('2100-01-01T00:00:00Z')),
+      });
+    });
+    const revoke = (db, actor, { grant = true, reason = 'left the department' } = {}) => {
+      const b = writeBatch(db);
+      if (grant) {
+        const gAudit = auditFor(b, db, actor, 'goa', `grants/${gid}`);
+        b.update(doc(db, 'grants', gid), {
+          active: false, auditId: gAudit, grantedBy: { email: actor, name: name(actor) },
+          grantedAt: serverTimestamp(), name: name(APPLICANT),
+        });
+      }
+      b.update(doc(db, ...reqRef.split('/')), { status: 'withdrawn', reason });
+      b.set(doc(db, 'heads', 'goa'), { v: { 'contributorRequests/ELEC': increment(1), ...(grant ? { grants: increment(1) } : {}) } }, { merge: true });
+      b.set(doc(db, 'inbox', APPLICANT, 'items', 'iiiiiiii1'), inboxItem(actor, { title: 'Access removed', body: reason }));
+      return b.commit();
+    };
+    await seedApproved();
+    await assertFails(revoke(as(PRES), PRES, { grant: false }));
+    await assertFails(revoke(as(PRES), PRES, { reason: 'x'.repeat(201) }));
+    await assertSucceeds(revoke(as(PRES), PRES));
+  });
   test('a decline carries an inbox item; without one it still passes (old clients)', async () => {
     await seedRequest();
     await assertSucceeds(decideWithInbox(as(PRES), PRES));

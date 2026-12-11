@@ -48,7 +48,7 @@ Owner, then admin, then department president (+ secretary flag), then CR (course
 - Admin grants: campus `all`, scope `all`, target a BITS address. Dept and course grants need a student target on the grant's campus. A new built-in grant's target must already exist in `people/{email}` with the same `name`.
 - Admin appointment is not limited to the admin's campus. `mayAppoint` and `mayGrant` never compare campuses.
 - **Term lengths:** `config/grantTerms` if present, else `roles/builtin` `termDays`, else 730 (admin), 365 (president), 183 (CR) days. A new or renewed `expiresAt` must be in the future and at most one term away. A contributor grant expires 2100-01-01.
-- **Notices** are posted by role, not by a capability row: owner, admin, or a dept grant (president or secretary) for their own department. Custom roles cannot post. A notice carries one department or `all`, which is targeting, not confidentiality (debt: NOTIF-01).
+- **Notices** are posted with the `postNotices` row: owner, admin (any campus), a president or secretary for their own department, and a custom role on its holder's own campus within the role's `noticeDepts` (`all` or a list of departments; set by the owner on the role doc, absent means none). A notice carries one department or `all`, which is targeting, not confidentiality (debt: NOTIF-01). The per-person inbox has no sender path of its own: an item is accepted only beside an approve, decline or revoke of that person's contributor request (a revoke may carry a `reason`, up to 200 characters).
 - **Secretary:** a dept grant with `secretary: true`. A president appoints one for their own dept and programme. A secretary cannot appoint secretaries or hand over.
 - **Handover:** the outgoing president shortens their own grant to 20 days or less and records `handedTo`, next to the successor's new grant.
 - **Custom role:** a role doc `roles/{id}` (name, up to 60 caps, `termDays` 1-1095, campus, dept) plus one grant `grants/custom|{email}` (scope `role`) per person. The target must be a student on their own campus, never the appointer. Its term is the role's `termDays`. **Create no custom roles in production.** The stable app crashes on a `custom|{email}` grant.
@@ -91,6 +91,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 | `publishTimetable` | ✓ | ✓ own campus | — | — | everywhere |
 | `openAs` | ✓ | — | — | — | everywhere |
 | `publishDirectly` | ✓ | ✓ own campus | ✓ | — | dept |
+| `postNotices` | ✓ | ✓ | ✓ | — | dept |
 <!-- /gen:capabilities -->
 
 - Three copies of this table: `contracts/capabilities.json` (the document), the `Capability` enum in `lib/core/roles/capabilities.dart`, and the defaults in the rules (`builtin()` and `capIn()`).
@@ -99,7 +100,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - `degreeRequirements` has no rules site and no collection (probe list `UNENFORCED`). `bulkUpload` is accepted by the offering rule beside `courseStructures` and `averages`. `openAs` is app-only.
 - Rows live in `roles/builtin` when it exists; otherwise the rules use inline defaults (admin 21 rows, president 15, CR 4).
 - **Contributor requests:** a request may carry `username`, which must equal the username on the applicant's `contributors` doc (claimed in the same batch or earlier); absent is still accepted so the stable app keeps working. A list query on `campus` and `status` alone passes for an owner and an admin (any campus); a president must also name `dept`, and a `dept in [...]` query is refused, so the app runs one query per department (`test/rules/contributors_f1.test.mjs`).
-- Custom roles can hold the rows approveContributors, claimElectives, reviewGateSwitch, publishTimetable and publish. Handover and secretaries stay built-in only.
+- Custom roles can hold the rows approveContributors, claimElectives, reviewGateSwitch, publishTimetable, postNotices and publish. Handover and secretaries stay built-in only.
 - `roles/builtin`: the owner may write anything. An admin or custom manager may change only the three `termDays`, and only with `grantTermsCrPresident` or `grantTermsAdmin`. Never deleted.
 - `averages` requires `courseStructures` in the same role.
 - `can()` in `capabilities.dart` treats a cell starting with a tick as allowed and gates president and CR on scope.
@@ -113,7 +114,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 | Any `mayUse` user, own campus | `heads`, `repIndex`, `leaderboard`, `reviewIndex`, `searchHints`, `professors`, `resources`, `directory` |
 | Any `mayUse` user, any campus | `catalog`, `timetable`, `config/public`, `config/grantTerms`, `roles/*`, `courseClaims`, `reviewGate`, `resourceVersions`, `activity` |
 | Add one only (create with `n` 1, or `n + 1`), never read | `categoryCounts/{degree}\|{course}\|{category}`: counts of first manual placements of a course into DEL1, DEL2, OPEL or HEL, per degree; no marker, nobody reads it in the app; the owner reads it with the admin SDK (QA-23b) |
-| Own campus; owners and admins any campus | `notices/{campus}`: broadcast notices, read when `heads` marker `notices` moves; written by an owner, an admin, or a president or secretary (a dept grant) for their own department only; one item added or removed per write, audited, marker +1 |
+| Own campus; owners and admins any campus | `notices/{campus}`: broadcast notices, read when `heads` marker `notices` moves; written by an owner, an admin, a president or secretary (a dept grant) for their own department only, or a custom role holding `postNotices` within its `noticeDepts` on its own campus; one item added or removed per write, audited, marker +1 |
 | Own inbox only | `inbox/{email}/items/{id}`: a notice for one person; created only by the person who decided that person's contributor request, beside or within an hour of the decision; never updated or deleted |
 | Own doc only | `users/{uid}` (rev + 1, `data` under 500000 chars), `people/{email}`, `volunteers`, `contributorRequests`, `directory` self-write |
 | Owner only | `signInLog` and `analytics` reads, `courses` drafts (owner or admin), `people` list |

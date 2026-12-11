@@ -12,13 +12,17 @@
     // A custom role: a name, rows, a term and a scope (campus, department).
     function customRoleOk(d) {
       return d.keys().hasOnly(['name', 'caps', 'termDays', 'campus', 'dept',
-                               'createdBy', 'updatedAt', 'auditId'])
+                               'createdBy', 'updatedAt', 'auditId', 'noticeDepts'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
         && d.campus in ['all', 'goa', 'pilani', 'hyderabad']
         && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
                       'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
         && (d.campus != 'all' || d.dept == 'all')
+        // Notice reach (spec N): 'all' = the holder's whole campus, or departments.
+        && (!('noticeDepts' in d) || (d.noticeDepts is list && d.noticeDepts.size() <= 20
+            && d.noticeDepts.hasOnly(['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
+                                      'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS'])))
         && d.createdBy.email == me() && d.updatedAt == request.time;
     }
 

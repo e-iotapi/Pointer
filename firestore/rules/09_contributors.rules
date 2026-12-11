@@ -50,7 +50,9 @@
       // active:false, audited there) moves the request approved to withdrawn.
       allow update: if mayUse() && approves(resource.data.campus, resource.data.dept)
         && resource.data.status == 'approved'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason'])
+        && request.resource.data.get('reason', '') is string
+        && request.resource.data.get('reason', '').size() <= 200
         && request.resource.data.status == 'withdrawn'
         && getAfter(grantPath('contributor', resource.data.campus, resource.data.campus,
              resource.data.email)).data.active == false

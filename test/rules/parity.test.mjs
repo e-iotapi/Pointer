@@ -133,7 +133,7 @@ describe('capability defaults (ROLE-19)', () => {
 
   test('the JSON and the enum have the same rows and labels', () => {
     assert.equal(json.length, rows.length);
-    assert.equal(rows.length, 26);
+    assert.equal(rows.length, 27);
     assert.deepEqual(json.map((r) => r.label), rows.map((r) => r.label));
   });
   for (const [i, role] of ['admin', 'president', 'cr'].entries()) {
