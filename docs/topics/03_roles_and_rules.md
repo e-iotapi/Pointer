@@ -98,6 +98,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - Enforced: `test/rules/parity.test.mjs` compares the rules' `builtin()`, `capIn()` and `campusData()` defaults, the fixture `DEFAULT_CAPS` and `defaultTermDays` with `contracts/capabilities.json`.
 - `degreeRequirements` has no rules site and no collection (probe list `UNENFORCED`). `bulkUpload` is accepted by the offering rule beside `courseStructures` and `averages`. `openAs` is app-only.
 - Rows live in `roles/builtin` when it exists; otherwise the rules use inline defaults (admin 21 rows, president 15, CR 4).
+- **Contributor requests:** a request may carry `username`, which must equal the username on the applicant's `contributors` doc (claimed in the same batch or earlier); absent is still accepted so the stable app keeps working. A list query on `campus` and `status` alone passes for an owner and an admin (any campus); a president must also name `dept`, and a `dept in [...]` query is refused, so the app runs one query per department (`test/rules/contributors_f1.test.mjs`).
 - Custom roles can hold the rows approveContributors, claimElectives, reviewGateSwitch, publishTimetable and publish. Handover and secretaries stay built-in only.
 - `roles/builtin`: the owner may write anything. An admin or custom manager may change only the three `termDays`, and only with `grantTermsCrPresident` or `grantTermsAdmin`. Never deleted.
 - `averages` requires `courseStructures` in the same role.

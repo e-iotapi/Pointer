@@ -25,7 +25,13 @@
       allow create, update: if isBits()
         && id == request.resource.data.campus + '|' + request.resource.data.dept + '|' + me()
         && request.resource.data.keys().hasOnly(
-             ['name', 'email', 'campus', 'dept', 'status', 'createdAt'])
+             ['name', 'email', 'campus', 'dept', 'status', 'createdAt', 'username'])
+        // QA-11: the request may carry the applicant's username, which must be
+        // the one on their contributors doc (claimed in this batch or before).
+        // Absent is still allowed so the stable app keeps working.
+        && (!('username' in request.resource.data)
+            || request.resource.data.username
+                 == getAfter(contribDoc('contributors/' + me())).data.get('username', null))
         && request.resource.data.email == me()
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.dept is string
