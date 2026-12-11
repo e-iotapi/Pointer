@@ -38,8 +38,26 @@
  },
  {
   "section": "suites",
+  "file": "claims.test.mjs",
+  "test": "^(owner\\ and\\ admin\\ appoint\\ an\\ Elective\\ Contributor;\\ a\\ president\\ or\\ student\\ cannot|an\\ admin\\ appoints\\ an\\ Elective\\ Contributor\\ too|students\\ and\\ a\\ GEN\\ contributor\\ cannot\\ claim|the\\ claimant,\\ not\\ GEN,\\ manages\\ the\\ claimed\\ course)$",
+  "reason": "The old suite writes a staff entry's expiresAt from its own days() call, a ms apart from the grant's; the app writes the grant's own value (StaffEntry.after), so the entry takes exactly it (roles/handover and the compat replays pass with that shape)"
+ },
+ {
+  "section": "suites",
   "file": "contacts.test.mjs",
-  "test": "^(a president hands over with twenty days of overlap|a handover names the next secretary in the same batch|the overlap never extends a term, and one runs at a time|a lapsing president cannot buy more time|the outgoing president cancels while the overlap runs|the whole handover batch the app writes passes, within the access limit|a handover reads a not-yet-existing directory entry without erroring)$",
-  "reason": "The old suite writes staff expiries from separate days() calls (a few ms apart); the app writes the grant's own expiry, so the staff entry takes exactly it (roles/handover replay passes with that shape)"
+  "test": "^(a\\ president\\ hands\\ over\\ with\\ twenty\\ days\\ of\\ overlap|a\\ handover\\ names\\ the\\ next\\ secretary\\ in\\ the\\ same\\ batch|the\\ whole\\ handover\\ batch\\ the\\ app\\ writes\\ passes,\\ within\\ the\\ access\\ limit|the\\ overlap\\ never\\ extends\\ a\\ term,\\ and\\ one\\ runs\\ at\\ a\\ time|a\\ lapsing\\ president\\ cannot\\ buy\\ more\\ time|the\\ outgoing\\ president\\ cancels\\ while\\ the\\ overlap\\ runs|a\\ handover\\ reads\\ a\\ not\\-yet\\-existing\\ directory\\ entry\\ without\\ erroring|an\\ appointment\\ closes\\ the\\ offers\\ in\\ its\\ batch)$",
+  "reason": "The old suite writes a staff entry's expiresAt from its own days() call, a ms apart from the grant's; the app writes the grant's own value (StaffEntry.after), so the entry takes exactly it (roles/handover and the compat replays pass with that shape)"
+ },
+ {
+  "section": "suites",
+  "file": "markers.test.mjs",
+  "test": "^(grants\\ \\(admin\\ grants\\ count\\ on\\ the\\ goa\\ head\\))$",
+  "reason": "The old suite writes a staff entry's expiresAt from its own days() call, a ms apart from the grant's; the app writes the grant's own value (StaffEntry.after), so the entry takes exactly it (roles/handover and the compat replays pass with that shape)"
+ },
+ {
+  "section": "suites",
+  "file": "roles.test.mjs",
+  "test": "^(a\\ president\\ appoints\\ a\\ CR\\ in\\ their\\ department,\\ with\\ index\\ and\\ audit|a\\ president\\ appoints\\ a\\ secretary,\\ who\\ cannot\\ appoint\\ another|admins\\ appoint\\ presidents;\\ only\\ owners\\ appoint\\ admins|with\\ no\\ grant\\ terms\\ saved,\\ the\\ default\\ terms\\ apply|a\\ president\\ revokes\\ a\\ CR,\\ and\\ cannot\\ revoke\\ a\\ president|renewing\\ a\\ president\\ from\\ before\\ branches\\ were\\ kept\\ records\\ one|presidents\\ read\\ their\\ campus;\\ students\\ and\\ other\\ campuses\\ do\\ not)$",
+  "reason": "The old suite writes a staff entry's expiresAt from its own days() call, a ms apart from the grant's; the app writes the grant's own value (StaffEntry.after), so the entry takes exactly it (roles/handover and the compat replays pass with that shape)"
  }
 ]
