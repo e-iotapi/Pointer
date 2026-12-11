@@ -178,9 +178,9 @@ describe('compat: review writes', () => {
   });
 
   /// A shown review with its counters and its campus-doc copy, as the app left them.
-  const seedReview = (who, professorId, { grade = 'A' } = {}) => seed(async (db) => {
+  const seedReview = (who, professorId, { grade = 'A', marks = null } = {}) => seed(async (db) => {
     const id = hash(who, C);
-    const g = grade ? { grade } : {};
+    const g = { ...(grade ? { grade } : {}), ...(marks == null ? {} : { marks }) };
     await setDoc(doc(db, 'professors', 'p1'), { name: 'p1', campus: 'goa', department: 'ELEC' });
     await setDoc(doc(db, 'reviews', C, 'entries', id), entry({
       professorId, ...g, createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
@@ -208,26 +208,38 @@ describe('compat: review writes', () => {
     });
   }
 
+  /// ReviewStore._moderate: the president's batch (audit entry, entry update, campus copy, counters).
+  /// [shown] is what unhide writes back into the campus copy (grade and marks when the review has them).
+  const moderateAs = (id, professorId, shown) => (change, summary, sign) => {
+    const db = as(PRES);
+    const b = writeBatch(db);
+    const auditId = logged(b, db, PRES, `reviews/${C}/entries/${id}`);
+    b.update(doc(db, 'reviews', C, 'entries', id), { ...change, auditId, moderatedAt: serverTimestamp() });
+    mirror(b, db, id, sign < 0 ? deleteField() : {
+      stars: 4, recommend: true, text: 'Good', ...shown, term: '2025-26-2', professorId, helpful: 0,
+      createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+    });
+    count(b, db, id, professorId, { c: sign, s: sign * 4, r: sign });
+    return b.commit();
+  };
+
   for (const professorId of ['p1', null]) {
     test(`stable app and beta app: a president hides, then unhides, a review (professor ${professorId ?? 'none'})`, async () => {
       await seedReview(STUDENT, professorId, { grade: null }); // the old unhide's campus copy carries no grade
       const id = hash(STUDENT, C);
-      const moderate = (change, summary, sign) => {
-        const db = as(PRES);
-        const b = writeBatch(db);
-        const auditId = logged(b, db, PRES, `reviews/${C}/entries/${id}`);
-        b.update(doc(db, 'reviews', C, 'entries', id), { ...change, auditId, moderatedAt: serverTimestamp() });
-        mirror(b, db, id, sign < 0 ? deleteField() : {
-          stars: 4, recommend: true, text: 'Good', term: '2025-26-2', professorId, helpful: 0,
-          createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
-        });
-        count(b, db, id, professorId, { c: sign, s: sign * 4, r: sign });
-        return b.commit();
-      };
+      const moderate = moderateAs(id, professorId, {});
       await assertSucceeds(moderate({ hidden: true, reason: 'Names a person', hiddenBy: { email: PRES, name: name(PRES) } }, 'hide', -1));
       await assertSucceeds(moderate({ hidden: false }, 'unhide', 1));
     });
   }
+
+  test('stable app and beta app: a president hides, then unhides, a review that has a grade and marks', async () => {
+    await seedReview(STUDENT, 'p1', { grade: 'A', marks: 82 });
+    const id = hash(STUDENT, C);
+    const moderate = moderateAs(id, 'p1', { grade: 'A', marks: 82 });
+    await assertSucceeds(moderate({ hidden: true, reason: 'Names a person', hiddenBy: { email: PRES, name: name(PRES) } }, 'hide', -1));
+    await assertSucceeds(moderate({ hidden: false }, 'unhide', 1));
+  });
 });
 
 // ---- the five isBits() writes (a verified Google sign-in) ------------------

@@ -63,12 +63,6 @@ async function setup(p) {
   });
 }
 
-// Rules hit the 1,000-expression limit here (debt: BRK-015): persona kind/probe -> campuses where the
-// rules refuse though the capability table allows. Without BREAK_STRICT the refusal is expected, so
-// this passes today and fails once fixed; with BREAK_STRICT=true the table's answer is expected.
-const STRICT = process.env.BREAK_STRICT === 'true';
-const KNOWN = { 'cr+custom-expired/contribute': ['goa', 'hyderabad'] };
-
 for (const p of SAMPLE) {
   describe(`${p.id} ${p.kind}/${p.state} ${p.email}`, () => {
     for (const cap of Object.keys(PROBES)) {
@@ -85,13 +79,14 @@ for (const p of SAMPLE) {
           // Rules differ from the table in two documented places: a contributor's links are
           // queued (the probe passes at their campus), built-in staff publish directly instead.
           const builtin = p.grants.some((g) => ['admin', 'dept', 'course'].includes(g.role) && g.state !== 'expired' && g.state !== 'revoked');
-          if (cap === 'contribute' && builtin && !p.owner && !p.grants.some((g) => g.role === 'custom')) return false; // staff publish directly instead
+          // (an expired or revoked custom grant is no grant: such a CR is a plain CR)
+          const liveCustom = p.grants.some((g) => g.role === 'custom' && g.state !== 'expired' && g.state !== 'revoked');
+          if (cap === 'contribute' && builtin && !p.owner && !liveCustom) return false; // staff publish directly instead
           if (cap === 'contribute' && hasContributor) return site === (p.campus === 'hyderabad' ? 'hyderabad' : 'goa');
           if (p.grants.some((g) => g.role === 'custom') && !builtin && APPOINT_ROWS.includes(cap)) return false;
           return ui.table[site];
         };
         const wants = { goa: table('goa'), hyderabad: table('hyderabad') };
-        if (!STRICT && KNOWN[`${p.kind}/${cap}`]?.includes(p.campus)) wants.goa = wants.hyderabad = false;
         const tag = `${p.kind}/${p.state} ${cap}`;
         for (const [site, probe, where] of [['goa', 'inScope', IN], ['hyderabad', 'outScope', OUT]]) {
           if (site === 'hyderabad') { await PROBES[cap].setup(); }

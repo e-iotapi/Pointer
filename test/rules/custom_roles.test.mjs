@@ -612,3 +612,29 @@ describe('custom roles, batch 2', () => {
     await assertSucceeds(b.commit());
   });
 });
+
+// A CR who also holds a custom role with the Contribute row: the queued-link write
+// (BRK-015: it ran into the 1,000-expression limit; it must stay inside it).
+describe('a CR with a custom role contributes', () => {
+  const HYD = 'f20231777@hyderabad.bits-pilani.ac.in';
+  const CASES = [['goa', CUSTOM, 'inScope', 'EEE F211'], ['hyderabad', HYD, 'outScope', 'CS F211']];
+  for (const [campus, who, probe, course] of CASES) {
+    for (const live of [true, false]) {
+      test(`${campus}: custom grant ${live ? 'live' : 'expired'}`, async () => {
+        const { PROBES } = await import('./capability_probes.mjs');
+        await seedBuiltin();
+        await PROBES.contribute.setup();
+        await customRole('contrib', ['contribute'], 365, 'all', 'all');
+        await customGrant(who, 'contrib', { expiresAt: days(live ? 100 : -1) });
+        await seed(async (db) => {
+          const g = { role: 'course', campus, scope: course, email: who };
+          await setDoc(doc(db, 'grants', grantId(g)), { ...g, active: true, expiresAt: days(100) });
+          await setDoc(doc(db, 'staff', who), { email: who, campus, owner: false, admin: false,
+            presidentOf: [], courses: [course], expiresAt: days(100) });
+        });
+        // Live: the custom role queues the link. Expired: a plain CR, who publishes directly instead.
+        await (live ? assertSucceeds : assertFails)(PROBES.contribute[probe](as(who), who));
+      });
+    }
+  }
+});
