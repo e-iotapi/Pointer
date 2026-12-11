@@ -2,7 +2,7 @@
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/reviews/mine_filter.dart';
+import 'package:cgpa_calculator/core/reviews/mine_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Review _r(String id) => Review(

@@ -27,7 +27,7 @@ import 'package:cgpa_calculator/core/storage/minor.dart';
 import 'package:cgpa_calculator/core/storage/offshoot.dart';
 import 'package:cgpa_calculator/core/storage/stats.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/reviews/review_widgets.dart'
+import 'package:cgpa_calculator/core/reviews/own_reviews.dart'
     show rememberReview;
 import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/sync.dart';

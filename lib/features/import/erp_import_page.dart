@@ -12,7 +12,7 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/import/import_plan.dart';
 import 'package:cgpa_calculator/features/import/import_preview.dart';
 import 'package:cgpa_calculator/features/import/performance_sheet.dart';
-import 'package:cgpa_calculator/features/settings/install_guide.dart';
+import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
