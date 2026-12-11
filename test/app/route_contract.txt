@@ -20,6 +20,8 @@
 /admin/roster
 /admin/roster/volunteers
 /admin/terms
+/admin/timetable
+/admin/timetable/view
 /calendar
 /campus
 /compare
@@ -51,6 +53,8 @@
 /more/reviews/:courseId
 /more/reviews/compulsory
 /more/reviews/professor/:id
+/more/semesters
+/more/semesters/view
 /offshoot
 /roles
 /settings

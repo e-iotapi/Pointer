@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/admin/widgets.dart' show Note, problem;
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/app/routes.dart' show Routes, openRoute;
+import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -366,9 +368,23 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _actions(AppPalette p) => _tt != null && _cal != null
       ? Padding(
           padding: const EdgeInsets.only(top: Space.sm),
-          child: Row(
+          child: Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
             children: [
-              Flexible(child: IntrinsicWidth(child: OutlinedPill(label: 'Add', onPressed: _add))),
+              IntrinsicWidth(child: OutlinedPill(label: 'Add', onPressed: _add)),
+              // Month only: Week and Day have no room above their grid at large text.
+              if (_view == _View.month)
+              IntrinsicWidth(
+                child: OutlinedPill(
+                  label: 'Past semesters',
+                  onPressed: () => openRoute(
+                    context,
+                    '${Routes.pastSemesters}?live=${_tt!.sem}&campus=${_tt!.campus}',
+                    () => PastSemestersPage(campus: _tt!.campus, liveSem: _tt!.sem),
+                  ),
+                ),
+              ),
             ],
           ),
         )

@@ -3,6 +3,7 @@ library;
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart' show liveMoved;
 import 'package:cgpa_calculator/core/roles/claim_store.dart' show ClaimError;
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
@@ -274,7 +275,7 @@ class CampusPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChoicePills<String>(
-    values: const ['goa', 'hyderabad', 'pilani'],
+    values: [for (final c in Campus.values) c.name],
     selected: campus,
     label: (c) => c == 'hyderabad' ? 'Hyd' : campusName(c),
     equal: true,
