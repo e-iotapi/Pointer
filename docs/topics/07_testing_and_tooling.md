@@ -106,7 +106,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/test_env/` | emulators, seed, staging helper, `gen_accounts.mjs` | `up.sh`, CI |
 | `tools/prod_mirror/` | export prod, anonymise, load into staging, synthetic people (`synth.mjs`), `combine.mjs` | T4, owner |
 | `tools/import/` | course reviews and faculty import, `rebuild` backfill | owner (runbook) |
-| `tools/timetable/` | timetable PDF extractor with a prod guard | owner (runbook) |
+| `tools/timetable/` | timetable PDF extractor with a prod guard; browser modules, parity test (needs the sample PDF, skipped without) | owner (runbook) |
 | `tools/state/` | `inventory.mjs` (repo facts as JSON), `config.py` (validates and merges `pointer.toml`, `ratchet.toml`, `docs/annotations.toml`, `debts.toml`), `state.mjs` (writes `STATE.md` on demand), `record-deploy.sh` (appends to `deploys.jsonl`), `github_rules.sh` | you, CODEOWNERS-protected |
 | `tools/fresh/` | `check.mjs` (references, `covers:`, size caps, co-change, debt tags), `gen.mjs` (fills gen blocks), `ratchet.mjs` (test counts must not drop, debt counts must not rise) | T0 |
 | `tools/check_analyze_baseline.mjs` | CI analyzer gate | T0 |
