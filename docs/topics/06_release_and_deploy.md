@@ -102,7 +102,7 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 - Reseeds the staging database when: the manual input is true; the head commit message contains `[reseed]`; there is no previous commit (`github.event.before`); or `tools/test_env` or `test_env` changed. Otherwise it runs `seed.mjs --passwords-only`.
 - Always: deploys rules and indexes to staging (up to 3 tries, 30 s apart); builds with `POINTER_ENV=staging`, the Worker URLs from repo variables `POINTER_HEADS_URL` and `POINTER_LIVE_URL`, `POINTER_TEST_PASSWORD`; `firebase deploy --only hosting:staging`. `check.yml`'s `staging` job calls it (`workflow_call`, `secrets: inherit`) after `check` passes on a push to `pointer-dev`; it skips if the commit is no longer the tip. `workflow_run` is not used: GitHub reads it only from `master`.
 - Every `pointer-dev` commit that passes `check` deploys staging. A `[reseed]` commit wipes and reseeds it.
-- The Worker is deployed by hand for both environments. No workflow deploys it, the rules or the indexes to production.
+- The Worker is deployed by hand for both environments. No workflow deploys it, the rules or the indexes to production. The `contributorLog` composite index (campus, dept, at descending) is new: deploy it with the rules, before a build that sets `POINTER_CONTRIB_LOG`.
 
 ## What CI and CODEOWNERS enforce
 
