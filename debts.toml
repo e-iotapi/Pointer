@@ -219,11 +219,6 @@ what = "Inner pages cannot be bookmarked or opened directly by URL."
 where = "lib/app/router.dart"
 target = "every screen has a URL that survives reload, bookmark and sign-in, with role guards"
 [[debts]]
-id = "QA-19"
-what = "CR appointment searches courses by code or professor only, not by course name."
-where = "lib/admin/volunteers.dart"
-target = "course-name search"
-[[debts]]
 id = "QA-21"
 what = "Shared-resource updates are not instant on staging or prod; users clear the cache or sign out and in to see them."
 where = "lib/core/heads/"

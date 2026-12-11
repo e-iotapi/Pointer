@@ -1369,6 +1369,73 @@ void main() {
     );
   });
 
+  group('CR course field by name', () {
+    final id =
+        catalog.master.firstWhere((m) => m.title == 'Electrical Machines').id;
+
+    Future<Finder> crField(WidgetTester t) async {
+      await appointForm(t, pres);
+      await t.tap(find.text('CR'));
+      await t.pumpAndSettle();
+      return find.widgetWithText(TextField, 'EEE F211').first;
+    }
+
+    testWidgets('CR course field suggests by course name', (t) async {
+      final field = await crField(t);
+      await t.enterText(field, 'electrical machines');
+      await t.pumpAndSettle();
+      expect(find.textContaining('$id · Electrical Machines'), findsOneWidget);
+      expect(find.textContaining('not in the catalogue'), findsNothing);
+    });
+
+    testWidgets('a part of a name suggests too, case ignored', (t) async {
+      final field = await crField(t);
+      await t.enterText(field, 'ELECTRICAL MACH');
+      await t.pumpAndSettle();
+      expect(find.textContaining('$id · Electrical Machines'), findsOneWidget);
+    });
+
+    testWidgets('tapping a name suggestion fills the code', (t) async {
+      final field = await crField(t);
+      await t.enterText(field, 'electrical machines');
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('$id · Electrical Machines'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(field).controller!.text, id);
+    });
+
+    testWidgets('code suggestions are as before', (t) async {
+      final field = await crField(t);
+      await t.enterText(field, 'EEE F2');
+      await t.pumpAndSettle();
+      final labels = [
+        for (final p in t.widgetList<PillButton>(find.byType(PillButton)))
+          if (p.label != null && RegExp(r'^EEE F2\d\d$').hasMatch(p.label!))
+            p.label!,
+      ];
+      expect(labels, isNotEmpty);
+      expect(labels, contains('EEE F211'));
+    });
+
+    testWidgets('text that matches nothing is still refused', (t) async {
+      final field = await crField(t);
+      await t.enterText(field, 'zzzz qqqq');
+      await t.pumpAndSettle();
+      expect(find.text('ZZZZ QQQQ is not in the catalogue.'), findsOneWidget);
+    });
+
+    testWidgets('a long title is cut to 24 characters', (t) async {
+      final m = catalog.master.firstWhere((m) => m.title.length > 30);
+      final field = await crField(t);
+      await t.enterText(field, m.title.substring(0, 25));
+      await t.pumpAndSettle();
+      expect(
+        find.text('${m.id} · ${m.title.substring(0, 23)}…'),
+        findsOneWidget,
+      );
+    });
+  });
+
   testWidgets('a course refusal shows under the course field', (t) async {
     signIn(pres, roles: MyRoles(email: pres, grants: [presidency()]));
     const cr = 'f20240001@goa.bits-pilani.ac.in';

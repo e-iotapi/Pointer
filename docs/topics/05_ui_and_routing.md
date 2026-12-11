@@ -55,6 +55,10 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - `/admin/terms` is a redirect to `/admin/roles`, not a deferred page.
 - `prefetchPresidentPages()` loads the library and calls `admin.prefetchDeptScreens` for presidents.
 
+## Admin lists and forms
+
+- CR appointment (`lib/admin/grant_form.dart`) suggests catalogue courses by code or by name through `searchCourses`; a name match shows as `CODE · Title`.
+
 ## Routes
 
 `lib/app/router.dart`, `lib/app/routes.dart`. The global redirect first runs `leaveRoleOutside(location)`, then `profileGate(location) ?? movedPath(uri)`.
