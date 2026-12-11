@@ -53,7 +53,7 @@ Owner, then admin, then department president (+ secretary flag), then CR (course
 - **Appointing:** the appointer needs the row (`appointAdmins`, `appointPresidents`, `appointCrs`, or `manageRoles` for custom), and the target role's rows must be a subset of the appointer's. Owners skip it. Presidents appoint CRs only inside their dept.
 - **Staff index** `staff/{email}`: written in the same batch as a grant, forced to match the grant named by `lastGrant`. Trusted for reads only; writes check the grant. A new entry takes the grant's campus and the campus never moves. The expiry stays as it was or becomes the grant's. Only a signed-in student counts as a president for `isPresidentOn`, and a president reads `people/{email}` of their own campus only.
 - **Audit:** shared writes carry `auditId`; `audited(path)` checks the batch's audit entry names the same path and actor and `at == request.time`. Audit entries are create-only.
-- Departments: `deptOf(course)` returns `GEN` if the prefix is not 2-5 letters; `ELEC` for EEE, ECE, INSTR, ECOM; `ECON` for FIN; otherwise the prefix if it is one of 16 known keys (BIO BIOT CE CHE CHEM CS ECON ELEC ENVS MAC MATH ME MF PHA PHY SNS), else `GEN`. A GEN course that a department claimed (`courseClaims/{campus|course}`) is managed by the claimant. The Dart copy is in `lib/core/roles/roles.dart`. The two lists are kept by hand (debt: ROLE-21).
+- Departments: `deptOf(course)` returns `GEN` if the prefix is not 2-5 letters; `ELEC` for EEE, ECE, INSTR, ECOM; `ECON` for FIN; otherwise the prefix if it is one of 16 known keys (BIO BIOT CE CHE CHEM CS ECON ELEC ENVS MAC MATH ME MF PHA PHY SNS), else `GEN`. A GEN course that a department claimed (`courseClaims/{campus|course}`) is managed by the claimant. The Dart copy is in `lib/core/roles/roles.dart`. The key list and the aliases equal Dart's `departments` and `deptOf` (`test/rules/parity.test.mjs`).
 
 ## Capabilities
 
@@ -92,7 +92,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 
 - Three copies of this table: `contracts/capabilities.json` (the document), the `Capability` enum in `lib/core/roles/capabilities.dart`, and the defaults in the rules (`builtin()` and `capIn()`).
 - Enforced: `test/core/capabilities_test.dart` checks the enum equals `contracts/capabilities.json` cell for cell. `test/rules/capability_matrix.test.mjs` probes every row against every actor. `test/rules/capability_probes.mjs` exports `CR_ACTORS` (the emails whose course-resource probe writes `actingFor`); the break suite adds its CR personas to it.
-- Not enforced: nothing compares the rules' inline default lists with the enum. A fixture copy in `test/rules/helpers.mjs` is kept by hand (debt: ROLE-19).
+- Enforced: `test/rules/parity.test.mjs` compares the rules' `builtin()`, `capIn()` and `campusData()` defaults, the fixture `DEFAULT_CAPS` and `defaultTermDays` with `contracts/capabilities.json`.
 - `degreeRequirements` has no rules site and no collection (probe list `UNENFORCED`). `bulkUpload` is accepted by the offering rule beside `courseStructures` and `averages`. `openAs` is app-only.
 - Rows live in `roles/builtin` when it exists; otherwise the rules use inline defaults (admin 21 rows, president 15, CR 4).
 - Custom roles can hold the rows approveContributors, claimElectives, reviewGateSwitch, publishTimetable and publish. Handover and secretaries stay built-in only.
@@ -115,7 +115,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 
 - No client deletes except `directory/{self}`, `courseClaims` (claimant dept), `usernames` (clearing) and custom `roles`.
 - **Reviews:** doc id = sha256(uid + course), so no uid or email is stored. Create needs a student address, the own campus, and counters moved in the same batch. Reviews are never deleted: authors edit, staff hide.
-- **Heads:** `pathBumped` forces each shared write to move its marker by exactly +1 in the same batch. Any `mayUse` user on their own campus (owners and admins on any) may write the `v` map (3000 keys at most, 4 keys changed at most, none removed). The rule checks who may write and how many keys, not the new value. A marker moving makes every client on the campus re-read that path (debt: QUOTA-11).
+- **Heads:** `pathBumped` forces each shared write to move its marker by exactly +1 in the same batch. Any `mayUse` user on their own campus (owners and admins on any) may write the `v` map (3000 keys at most, 4 keys changed at most, none removed). The rule checks who may write and how many keys, not the new value. A marker moving makes every client on the campus re-read that path (debt: QUOTA-11). The marker paths the rules bump equal `lib/core/heads/paths.dart` (`parity.test.mjs`).
 - **`stats` counters** are written only in a batch that touches a review of that course, and the stats doc id must be that review's campus, or its campus and professor. While the review is hidden a counter moves only in a moderation batch.
 - **`signInLog`:** anyone, signed out included, may create a doc with exactly the listed small string fields. It has no per-client rate limit; its writes count toward the project's daily write quota.
 - **Resource links:** `linkOk` accepts any http or https URL with a dotted host.
