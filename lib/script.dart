@@ -1,4 +1,3 @@
-// ignore_for_file: non_constant_identifier_names (the shims keep the old names until W3e)
 // Contains code from CGPA_Calculator by Srijen Raja (Apache License 2.0),
 // modified by Siddharth Mishra. See NOTICE.
 import 'dart:convert';
@@ -129,7 +128,7 @@ void sort(List<Course> sitems, String cs) {
 /// Saves [currentsort].
 Future<void> setsort() => AppSettings.instance.saveSort();
 
-/// Saves [selected_theme].
+/// Saves [selectedTheme].
 Future<void> settheme() => AppSettings.instance.saveTheme();
 
 /// Saves [currentsem].
@@ -154,8 +153,8 @@ void setnavcolor() {
 // GPA maths lives in core/grading/cgpa.dart. These keep the old names and the
 // globals for screens that have not been rebuilt yet.
 
-/// The palette of [selected_theme].
-var thm = AppPalette.byName(selected_theme);
+/// The palette of [selectedTheme].
+var thm = AppPalette.byName(selectedTheme);
 
 /// The two-digit batch year.
 int get batch => AppSettings.instance.batch;
@@ -199,12 +198,12 @@ String get currentsort => AppSettings.instance.sort;
 set currentsort(String v) => AppSettings.instance.sort = v;
 
 /// The chosen theme's name.
-String get selected_theme => AppSettings.instance.theme;
-set selected_theme(String v) => AppSettings.instance.theme = v;
+String get selectedTheme => AppSettings.instance.theme;
+set selectedTheme(String v) => AppSettings.instance.theme = v;
 
 /// Whether a discipline has been chosen.
-bool get degree_selected => AppSettings.instance.degreeSelected;
-set degree_selected(bool v) => AppSettings.instance.degreeSelected = v;
+bool get degreeSelected => AppSettings.instance.degreeSelected;
+set degreeSelected(bool v) => AppSettings.instance.degreeSelected = v;
 
 /// Read from the sign-in address at setup, or chosen; null until known.
 Campus? get campus => AppSettings.instance.campus;
@@ -219,10 +218,10 @@ final List<String> sems = baseSemesters;
 /// runs with the change, while the old screen still covers it.
 Future<void> switchTheme(bool dark, {VoidCallback? then}) async {
   final name = dark ? 'Black' : 'White';
-  if (name == selected_theme) return;
+  if (name == selectedTheme) return;
   await ThemeReveal.run(() {
-    selected_theme = name;
-    thm = AppPalette.byName(selected_theme);
+    selectedTheme = name;
+    thm = AppPalette.byName(selectedTheme);
     themeVersion.value++;
     then?.call();
   }, from: thm.background);

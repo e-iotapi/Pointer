@@ -94,7 +94,7 @@ class _SignInState extends State<_SignIn> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.byName(app.selected_theme);
+    final p = AppPalette.byName(app.selectedTheme);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: p.materialTheme,

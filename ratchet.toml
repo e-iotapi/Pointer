@@ -5,19 +5,19 @@
 [ratchet]
 # Baselines for tools/fresh/ratchet.mjs, set 2026-12-10. Test counts must not drop; every other count
 # must not rise. When one improves, the tool says so: edit the number here.
-dart_tests = 1173
+dart_tests = 1179
 dart_groups = 99
 rules_tests = 328
 feature_to_admin = 0
 admin_to_feature = 5
 feature_to_feature = 21
 non_core_hive_files = 11
-script_dart_importers = 21
+script_dart_importers = 6
 cycles = 7
 largest_scc = 5
 skipped_tests = 30
-ignore_comments = 3
-analyzer_baseline_total = 5
+ignore_comments = 2
+analyzer_baseline_total = 1
 # kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features and lib/admin; equal, not just no-higher
 kit_hard_colors = 24
 kit_hard_fonts = 773
@@ -28,7 +28,5 @@ kit_duplicate_names = 3
 # `flutter analyze --no-fatal-infos --no-fatal-warnings` on 2026-12-09 (5 issues). Matches
 # tools/check_analyze_baseline.mjs reads it.
 baseline = [
-  { file = "lib/script.dart", rule = "empty_catches", count = 2 },
-  { file = "lib/script.dart", rule = "non_constant_identifier_names", count = 2 },
   { file = "test/semester/edit_course_test.dart", rule = "prefer_interpolation_to_compose_strings", count = 1 },
 ]

@@ -28,7 +28,7 @@ That is the intended direction. The real import graph has exceptions:
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
 - Twelve files outside `lib/core` use Hive directly (debt: hive-in-ui).
 - `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
-- `lib/script.dart` (617 lines) is imported by 21 files and holds legacy globals (debt: script-globals).
+- `lib/script.dart` (462 lines) is imported by 6 files and holds startup, the theme globals and the settings shims over `AppSettings` (debt: script-globals).
 - Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).
 - Six `*_web.dart` files look unimported. They are chosen by conditional imports (`if (dart.library.js_interop)`) and are not dead.
 
