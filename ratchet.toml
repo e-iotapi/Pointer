@@ -16,7 +16,7 @@ script_dart_importers = 21
 cycles = 7
 largest_scc = 5
 skipped_tests = 30
-ignore_comments = 2
+ignore_comments = 3
 analyzer_baseline_total = 5
 # kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features and lib/admin; equal, not just no-higher
 kit_hard_colors = 24

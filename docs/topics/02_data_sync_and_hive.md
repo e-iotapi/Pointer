@@ -1,5 +1,5 @@
 ---
-covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart]
+covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/settings/**, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart]
 ---
 # Data, sync and Hive
 
@@ -48,6 +48,8 @@ Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per u
 - `deviceBox` and `calendar` hold personal data that is neither synced nor refetchable: starred courses, resource bookmarks, calendar overrides. Another device does not get them (debt: SYNC-04).
 - Sign-out (`signOut()` in `lib/features/settings/settings_page.dart`) = `Sync.flush()`, `Sync.stop()`, Firebase `signOut()`, `Sync.clearLocal()`, `clearAccountCaches()`, `reloadPage()`. Refusal sign-outs and `?as=` account switches do not wipe. A different uid wipes in `Sync.init`.
 - Sign-out first calls `Sync.flush()`, which cancels the 30 s debounce and awaits one push (5 s timeout, errors logged). `Sync.stop()` itself only cancels. Signing out offline still loses unpushed edits, with no warning (debt: SYNC-02).
+
+`settingsBox` is read through `AppSettings` (`lib/core/settings/app_settings.dart`): `basicStartup` calls `AppSettings.attach(box)`, and the `script.dart` globals (`batch`, `selecteddiscipline`, `campus`, `selected_theme`, `currentsem`, ...) are getters and setters over `AppSettings.instance`. Setters change memory only; `setdis`, `setsort`, `settheme`, `setsem`, `setprof` call the matching `save*` method, which writes the same keys with the same value types as before The shims stay until W3e (debt: script-globals)..
 
 ## Local migrations
 `runMigrations()` (`lib/core/storage/migrations.dart`) runs before `Sync.init` and after a pull applies a server copy. M1 deletes copies of a course (same id and semester) that are equal in every synced field, keeping the first key; differing copies are left and logged. A change marks sync dirty, so the normal debounced push syncs it (at most 1 write).

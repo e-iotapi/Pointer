@@ -1,3 +1,4 @@
+// ignore_for_file: non_constant_identifier_names (the shims keep the old names until W3e)
 // Contains code from CGPA_Calculator by Srijen Raja (Apache License 2.0),
 // modified by Siddharth Mishra. See NOTICE.
 import 'dart:convert';
@@ -12,6 +13,7 @@ import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/core/storage/course_order.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/storage/seed.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:flutter/material.dart';
@@ -84,34 +86,7 @@ String exportGradesCsv() {
 }
 
 /// Reads the saved settings into the globals.
-void _loadSettings(Box settingsBox) {
-  selecteddiscipline = settingsBox.get(
-    'selecteddiscipline',
-    defaultValue: selecteddiscipline,
-  );
-  batch = settingsBox.get('batch', defaultValue: 24);
-  campus = Campus.named(settingsBox.get('campus') as String?);
-  loadPinnedCategories(settingsBox);
-  // Saved names from the removed colour themes fall back to White or Black.
-  selected_theme = AppPalette.resolveName(
-    settingsBox.get('selected_theme', defaultValue: selected_theme),
-  );
-  degree_selected = settingsBox.get('degree_selected', defaultValue: false);
-  currentsort = settingsBox.get('currentsort', defaultValue: currentsort);
-  currentsem = settingsBox.get('currentsem', defaultValue: currentsem);
-  profile1n = settingsBox.get('profile1n', defaultValue: profile1n);
-  profile2n = settingsBox.get('profile2n', defaultValue: profile2n);
-  for (var id = 3; id <= profileCount; id++) {
-    moreProfileNames[id - 3] = settingsBox.get(
-      'profile${id}n',
-      defaultValue: 'Profile $id',
-    );
-  }
-  final pair = settingsBox.get('comparePair');
-  if (pair is List && pair.length == 2) {
-    comparePair = (pair[0] as int, pair[1] as int);
-  }
-}
+void _loadSettings(Box settingsBox) => AppSettings.attach(settingsBox);
 
 /// Opens the settings and course boxes and loads the saved settings.
 Future<void> basicStartup() async {
@@ -152,13 +127,7 @@ Future<void> initializeCourses() async {
 }
 
 /// Saves the batch, discipline and campus.
-Future<void> setdis() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('batch', batch);
-  await settingsBox.put('selecteddiscipline', selecteddiscipline);
-  if (campus != null) await settingsBox.put('campus', campus!.name);
-  await settingsBox.put('degree_selected', true);
-}
+Future<void> setdis() => AppSettings.instance.saveDiscipline();
 
 /// Sorts [sitems] in place by sort order [cs].
 void sort(List<Course> sitems, String cs) {
@@ -191,34 +160,17 @@ void sort(List<Course> sitems, String cs) {
 }
 
 /// Saves [currentsort].
-Future<void> setsort() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('currentsort', currentsort);
-}
+Future<void> setsort() => AppSettings.instance.saveSort();
 
 
 /// Saves [selected_theme].
-Future<void> settheme() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('selected_theme', selected_theme);
-}
+Future<void> settheme() => AppSettings.instance.saveTheme();
 
 /// Saves [currentsem].
-Future<void> setsem() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('currentsem', currentsem);
-}
+Future<void> setsem() => AppSettings.instance.saveSem();
 
 /// Saves the profile names and the compared pair.
-Future<void> setprof() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('profile1n', profile1n);
-  await settingsBox.put('profile2n', profile2n);
-  for (var id = 3; id <= profileCount; id++) {
-    await settingsBox.put('profile${id}n', moreProfileNames[id - 3]);
-  }
-  await settingsBox.put('comparePair', [comparePair.$1, comparePair.$2]);
-}
+Future<void> setprof() => AppSettings.instance.saveProfiles();
 
 
 /// Writes [course] to the course box under its id.
@@ -305,10 +257,12 @@ double sgpa = 0.00;
 double cgpa = 0.00;
 
 /// The two-digit batch year.
-int batch = 24;
+int get batch => AppSettings.instance.batch;
+set batch(int v) => AppSettings.instance.batch = v;
 
 /// The discipline code, two two-letter halves ("B3A7"); "----" until chosen.
-String selecteddiscipline = "----"; //store
+String get selecteddiscipline => AppSettings.instance.discipline;
+set selecteddiscipline(String v) => AppSettings.instance.discipline = v;
 
 /// Halves of [selecteddiscipline] as the first-run discipline dialog edits
 /// them.
@@ -321,7 +275,8 @@ String selecengg = selecteddiscipline.substring(2, 4);
 int selectedprofile = 1;
 
 /// The semester label the home screen shows.
-String currentsem = "1 - 1"; // store
+String get currentsem => AppSettings.instance.sem;
+set currentsem(String v) => AppSettings.instance.sem = v;
 
 /// Credits shown for the current semester under profiles 1 and 2.
 double scred1 = 0;
@@ -332,31 +287,38 @@ double ccred1 = 0;
 double ccred2 = 0;
 
 /// The names of profiles 1 and 2.
-String profile1n = "Actual";
-String profile2n = "Expected";
+String get profile1n => AppSettings.instance.profile1;
+set profile1n(String v) => AppSettings.instance.profile1 = v;
+String get profile2n => AppSettings.instance.profile2;
+set profile2n(String v) => AppSettings.instance.profile2 = v;
 
 /// Actual and Expected, plus three profiles that only Compare shows.
 const profileCount = 5;
 /// The names of profiles 3 to 5.
-final moreProfileNames = ['Profile 3', 'Profile 4', 'Profile 5'];
+List<String> get moreProfileNames => AppSettings.instance.moreProfiles;
 
 /// The two profiles Compare shows side by side, by id.
-(int, int) comparePair = (1, 2);
+(int, int) get comparePair => AppSettings.instance.comparePair;
+set comparePair((int, int) v) => AppSettings.instance.comparePair = v;
 
 /// Every profile's name, profile 1 first.
 List<String> get profileNames => [profile1n, profile2n, ...moreProfileNames];
 
 /// The chosen course sort order.
-String currentsort = "Sort by Credits(Asc)"; //store
+String get currentsort => AppSettings.instance.sort;
+set currentsort(String v) => AppSettings.instance.sort = v;
 
 /// The chosen theme's name.
-String selected_theme = "White";
+String get selected_theme => AppSettings.instance.theme;
+set selected_theme(String v) => AppSettings.instance.theme = v;
 
 /// Whether a discipline has been chosen.
-bool degree_selected = false;
+bool get degree_selected => AppSettings.instance.degreeSelected;
+set degree_selected(bool v) => AppSettings.instance.degreeSelected = v;
 
 /// Read from the sign-in address at setup, or chosen; null until known.
-Campus? campus;
+Campus? get campus => AppSettings.instance.campus;
+set campus(Campus? v) => AppSettings.instance.campus = v;
 
 /// Legacy counter of grade erasures.
 int erase = 0;
