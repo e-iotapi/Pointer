@@ -163,7 +163,6 @@ bool _expected(Capability cap, MyRoles a, _Target t) {
     Capability.averages,
     Capability.professors,
     Capability.moderateReviews,
-    Capability.approveContributors,
     Capability.claimElectives,
     Capability.reviewGateSwitch,
     Capability.publishTimetable,
