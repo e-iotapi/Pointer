@@ -57,5 +57,4 @@
         && request.resource.data.n == resource.data.n + 1;
       allow read, delete: if false;
     }
-  }
-}
+

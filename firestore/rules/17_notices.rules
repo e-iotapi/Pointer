@@ -1,0 +1,107 @@
+    // ---- Notices (docs/topics/03_roles_and_rules.md) ----------------------------
+
+    // [dept] is 'all' (the whole campus) or one department key. Owners and
+    // admins post anywhere; a president or secretary (a dept grant) posts to
+    // their own department on their own campus only (holds() checks both).
+    function mayNotify(campus, dept) {
+      return isOwner() || isAdmin() || (dept != 'all' && isPresident(campus, dept));
+    }
+
+    function textOk(it) {
+      return it.title is string && it.title.size() > 0 && it.title.size() <= 60
+        && it.body is string && it.body.size() <= 400
+        && it.get('prio', 'normal') in ['normal', 'high']
+        && it.get('kind', 'news') in ['news', 'update', 'alert', 'request']
+        && it.get('push', false) == false;
+    }
+
+    function btnOk(b) {
+      return b is map && b.keys().hasOnly(['label', 'route', 'url'])
+        && b.label is string && b.label.size() > 0 && b.label.size() <= 24
+        && (('route' in b) != ('url' in b))
+        && (!('route' in b) || (b.route is string && b.route.matches('^/([A-Za-z0-9_-][A-Za-z0-9/_-]{0,79})?$')))
+        && (!('url' in b) || (linkOk(b.url) && b.url.matches('^https://.*')));
+    }
+
+    function btnsOk(l) {
+      return l is list && l.size() <= 2
+        && (l.size() < 1 || btnOk(l[0])) && (l.size() < 2 || btnOk(l[1]));
+    }
+
+    // Who wrote it, when, until when: the caller, now, within 90 days.
+    function noticeStamped(it) {
+      return it.by is map && it.by.keys().hasOnly(['email', 'name'])
+        && it.by.email == me() && it.by.name == myName()
+        && it.at == request.time
+        && it.until is timestamp && it.until > request.time
+        && it.until <= request.time + duration.value(90, 'd');
+    }
+
+    function noticeOk(campus, it) {
+      return it is map
+        && it.keys().hasOnly(['title', 'body', 'dept', 'kind', 'btn', 'by', 'at', 'until', 'push', 'prio'])
+        && it.keys().hasAll(['title', 'body', 'dept', 'by', 'at', 'until'])
+        && textOk(it) && it.get('kind', 'news') != 'request'
+        && it.dept is string && (it.dept == 'all' || it.dept.matches('^[A-Z]{2,5}$'))
+        && btnsOk(it.get('btn', [])) && noticeStamped(it)
+        && mayNotify(campus, it.dept);
+    }
+
+    // The one item this write added (not in [was]) or removed (the author, or
+    // anyone who may post to its department).
+    function noticeMoved(campus) {
+      let a = request.resource.data;
+      let was = resource == null ? {} : resource.data.get('items', {});
+      let d = a.items.diff(was).affectedKeys();
+      return d.hasOnly([a.k]) && d.size() == 1
+        && (a.k in a.items
+            ? !(a.k in was) && noticeOk(campus, a.items[a.k])
+            : (a.k in was)
+              && (was[a.k].by.email == me() || mayNotify(campus, was[a.k].dept)));
+    }
+
+    // notices/{campus}: broadcast notices, read when heads/{campus}.v.notices
+    // moves. Targeting by department is not confidentiality.
+    match /notices/{campus} {
+      allow get: if campus in ['goa', 'hyderabad', 'pilani'] && mayUse()
+        && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow list: if false;
+      allow create, update: if campus in ['goa', 'hyderabad', 'pilani'] && mayUse()
+        && request.resource.data.keys().hasOnly(['items', 'k', 'auditId'])
+        && request.resource.data.k is string
+        && request.resource.data.k.matches('^[a-z0-9]{8,24}$')
+        && request.resource.data.items is map && request.resource.data.items.size() <= 20
+        && noticeMoved(campus)
+        && audited('notices/' + campus)
+        && pathBumped(campus, 'notices');
+      allow delete: if false;
+    }
+
+    // inbox/{email}/items/{id}: a notice for one person. Written by the person
+    // who decided something about them, in the batch that decides it or soon
+    // after. Each [kind] needs its own clause here.
+    function decidedFor(email, ref) {
+      let r = getAfter(afterPath(ref)).data;
+      return ref.matches('^contributorRequests/[^/]+$')
+        && r.email == email && r.status in ['approved', 'declined']
+        && r.decidedBy == me()
+        && r.decidedAt >= request.time - duration.value(1, 'h');
+    }
+
+    function inboxOk(email, it) {
+      return it is map
+        && it.keys().hasOnly(['title', 'body', 'kind', 'ref', 'btn', 'by', 'at', 'until', 'push', 'prio'])
+        && it.keys().hasAll(['title', 'body', 'kind', 'ref', 'by', 'at', 'until'])
+        && textOk(it) && it.kind == 'request' && it.ref is string
+        && btnsOk(it.get('btn', [])) && noticeStamped(it)
+        && decidedFor(email, it.ref);
+    }
+
+    match /inbox/{email}/items/{id} {
+      allow get, list: if signedIn() && email == me();
+      allow create: if mayUse() && id.matches('^[a-z0-9]{8,24}$')
+        && inboxOk(email, request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}
