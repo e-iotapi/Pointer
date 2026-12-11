@@ -8,7 +8,7 @@ import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/core/storage/overrides.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 

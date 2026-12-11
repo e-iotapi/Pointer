@@ -13,7 +13,7 @@ import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/main.dart' show MyApp;
 import 'package:cgpa_calculator/script.dart' as app;

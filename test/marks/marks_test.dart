@@ -10,7 +10,7 @@ import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
 import 'package:cgpa_calculator/features/marks/add_evaluative_page.dart';
-import 'package:cgpa_calculator/features/marks/marks_format.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/marks/course_setup_page.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';

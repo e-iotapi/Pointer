@@ -9,7 +9,7 @@ import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
 import 'package:cgpa_calculator/features/semester/add_course_controller.dart';
-import 'package:cgpa_calculator/features/semester/semester_controller.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_fields.dart';
 import 'package:cgpa_calculator/features/semester/widgets/grade_menu.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';

@@ -5,7 +5,7 @@ import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_page.dart';
 import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
 import 'package:cgpa_calculator/features/resources/resources_page.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
