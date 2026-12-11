@@ -18,7 +18,9 @@ export const CR_ACTORS = new Set([CR]);
 ///  - bulkUpload: a bulk upload writes the same offering documents as a save,
 ///    so the rules cannot tell them apart; the offering site accepts either
 ///    row (and courseStructures), and the app gates the screen.
-export const UNENFORCED = ['degreeRequirements', 'bulkUpload'];
+///  - postNotices: its site (notices/{campus}) is probed by notices.test.mjs; a custom
+///    role's reach there is the role's noticeDepts, not its campus/dept scope.
+export const UNENFORCED = ['degreeRequirements', 'bulkUpload', 'postNotices'];
 
 /// Appointment rows: a custom role holding only the row cannot appoint, since
 /// the target's rows must lie inside the appointer's (B5).

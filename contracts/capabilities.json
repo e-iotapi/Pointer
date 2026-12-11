@@ -182,6 +182,13 @@
    "admin": "✓ own campus",
    "president": "✓",
    "cr": "—"
+  },
+  {
+   "label": "Post notices",
+   "owner": "✓",
+   "admin": "✓",
+   "president": "✓",
+   "cr": "—"
   }
  ]
 }

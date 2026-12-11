@@ -14,12 +14,12 @@
           'departmentResources', 'courseResources', 'averages', 'professors',
           'moderateReviews', 'readAuditAndRoster', 'contribute', 'manageRoles',
           'approveContributors', 'claimElectives', 'reviewGateSwitch',
-          'publishTimetable', 'publishDirectly']},
+          'publishTimetable', 'publishDirectly', 'postNotices']},
         'president': {'termDays': 365, 'caps': [
           'appointCrs', 'mergeProfessors', 'courseStructures', 'bulkUpload',
           'degreeRequirements', 'departmentResources', 'courseResources', 'averages',
           'professors', 'moderateReviews', 'readAuditAndRoster', 'contribute',
-          'approveContributors', 'claimElectives', 'publishDirectly']},
+          'approveContributors', 'claimElectives', 'publishDirectly', 'postNotices']},
         'cr': {'termDays': 183, 'caps': [
           'courseStructures', 'courseResources', 'averages', 'contribute']}};
     }
@@ -36,9 +36,9 @@
       // first: a get() of the missing doc cost an admin who is also a
       // president their renewals on the stable app (backtest renew-president).
       return cap in get(p).data[r].caps || (!exists(p) && (r == 'admin'
-        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|'
+        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|postNotices|'
         : r == 'president'
-        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|'
+        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|postNotices|'
         : '|courseStructures|courseResources|averages|contribute|').matches('.*[|]' + cap + '[|].*'));
     }
 

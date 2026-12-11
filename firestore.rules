@@ -107,12 +107,12 @@ service cloud.firestore {
           'departmentResources', 'courseResources', 'averages', 'professors',
           'moderateReviews', 'readAuditAndRoster', 'contribute', 'manageRoles',
           'approveContributors', 'claimElectives', 'reviewGateSwitch',
-          'publishTimetable', 'publishDirectly']},
+          'publishTimetable', 'publishDirectly', 'postNotices']},
         'president': {'termDays': 365, 'caps': [
           'appointCrs', 'mergeProfessors', 'courseStructures', 'bulkUpload',
           'degreeRequirements', 'departmentResources', 'courseResources', 'averages',
           'professors', 'moderateReviews', 'readAuditAndRoster', 'contribute',
-          'approveContributors', 'claimElectives', 'publishDirectly']},
+          'approveContributors', 'claimElectives', 'publishDirectly', 'postNotices']},
         'cr': {'termDays': 183, 'caps': [
           'courseStructures', 'courseResources', 'averages', 'contribute']}};
     }
@@ -129,9 +129,9 @@ service cloud.firestore {
       // first: a get() of the missing doc cost an admin who is also a
       // president their renewals on the stable app (backtest renew-president).
       return cap in get(p).data[r].caps || (!exists(p) && (r == 'admin'
-        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|'
+        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|postNotices|'
         : r == 'president'
-        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|'
+        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|postNotices|'
         : '|courseStructures|courseResources|averages|contribute|').matches('.*[|]' + cap + '[|].*'));
     }
 
@@ -1013,7 +1013,15 @@ service cloud.firestore {
       allow create, update: if isBits()
         && id == request.resource.data.campus + '|' + request.resource.data.dept + '|' + me()
         && request.resource.data.keys().hasOnly(
-             ['name', 'email', 'campus', 'dept', 'status', 'createdAt'])
+             ['name', 'email', 'campus', 'dept', 'status', 'createdAt', 'username'])
+        // QA-11: the request may carry the applicant's username, which must be
+        // the one on their contributors doc (claimed in this batch or before).
+        // Absent is still allowed so the stable app keeps working.
+        && (!('username' in request.resource.data)
+            || (request.resource.data.username is string
+                && request.resource.data.username.size() >= 1
+                && request.resource.data.username
+                     == getAfter(contribDoc('contributors/' + me())).data.get('username', null)))
         && request.resource.data.email == me()
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.dept is string
@@ -1032,7 +1040,9 @@ service cloud.firestore {
       // active:false, audited there) moves the request approved to withdrawn.
       allow update: if mayUse() && approves(resource.data.campus, resource.data.dept)
         && resource.data.status == 'approved'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason'])
+        && request.resource.data.get('reason', '') is string
+        && request.resource.data.get('reason', '').size() <= 200
         && request.resource.data.status == 'withdrawn'
         && getAfter(grantPath('contributor', resource.data.campus, resource.data.campus,
              resource.data.email)).data.active == false
@@ -1321,13 +1331,17 @@ service cloud.firestore {
     // A custom role: a name, rows, a term and a scope (campus, department).
     function customRoleOk(d) {
       return d.keys().hasOnly(['name', 'caps', 'termDays', 'campus', 'dept',
-                               'createdBy', 'updatedAt', 'auditId'])
+                               'createdBy', 'updatedAt', 'auditId', 'noticeDepts'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
         && d.campus in ['all', 'goa', 'pilani', 'hyderabad']
         && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
                       'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
         && (d.campus != 'all' || d.dept == 'all')
+        // Notice reach (spec N): 'all' = the holder's whole campus, or departments.
+        && (!('noticeDepts' in d) || (d.noticeDepts is list && d.noticeDepts.size() <= 20
+            && d.noticeDepts.hasOnly(['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
+                                      'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS'])))
         && d.createdBy.email == me() && d.updatedAt == request.time;
     }
 
@@ -1367,12 +1381,16 @@ service cloud.firestore {
       allow read: if mayUse();
       allow create: if id != 'builtin' && customRoleOk(request.resource.data)
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          // noticeDepts (who a role may post notices to) is the owner's alone.
+                          && !('noticeDepts' in request.resource.data)
                           && withinMyRows(request.resource.data.caps,
                                request.resource.data.campus, request.resource.data.dept)))
         && audited('roles/' + id)
         && pathBumped('goa', 'roles');
       allow update: if id != 'builtin' && customRoleOk(request.resource.data)
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && request.resource.data.get('noticeDepts', null)
+                               == resource.data.get('noticeDepts', null)
                           && withinMyRows(request.resource.data.caps,
                                request.resource.data.campus, request.resource.data.dept)
                           && withinMyRows(resource.data.caps, resource.data.campus,
@@ -2254,6 +2272,165 @@ service cloud.firestore {
         && request.resource.data.message.size() > 0
         && request.resource.data.message.size() < 5000;
       allow read, update, delete: if false;
+    }
+
+    // QA-23b: counts of students' first manual category choice for a course,
+    // per degree and category. One document per counter, one int. The app only
+    // ever adds one and never reads; the owner's script reads with the admin SDK.
+    // Nothing identifies a student. No heads marker: no client reads it.
+    function catCountId(id) {
+      return id.matches('[A-Z0-9-]{4}[|][A-Z]{2,5} [A-Z]?[0-9]{3}[A-Z]?[|](DEL1|DEL2|OPEL|HEL)');
+    }
+
+    match /categoryCounts/{id} {
+      allow create: if mayUse() && catCountId(id)
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == 1;
+      allow update: if mayUse() && catCountId(id)
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+      allow read, delete: if false;
+    }
+
+    // ---- Notices (docs/topics/03_roles_and_rules.md) ----------------------------
+
+    // [dept] is 'all' (the whole campus) or one department key. Owners post
+    // anywhere; an admin with the row anywhere; a president or secretary (a dept
+    // grant) with the row, to their own department on their own campus only
+    // (holds() checks both). A custom role with the row posts on its holder's
+    // own campus, where its noticeDepts allow: 'all' (the whole campus, and any
+    // department) or the listed departments.
+    function customNotify(campus, dept) {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      let nd = r.get('noticeDepts', []);
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(me())
+        && campusOf(me()) == campus && 'postNotices' in r.caps
+        && ('all' in nd || (dept != 'all' && dept in nd));
+    }
+
+    function mayNotify(campus, dept) {
+      return isOwner()
+        || (isAdmin() && capIn('admin', 'postNotices'))
+        || (dept != 'all' && isPresident(campus, dept) && capIn('president', 'postNotices'))
+        || customNotify(campus, dept);
+    }
+
+    function textOk(it) {
+      return it.title is string && it.title.size() > 0 && it.title.size() <= 60
+        && it.body is string && it.body.size() <= 400
+        && it.get('prio', 'normal') in ['normal', 'high']
+        && it.get('kind', 'news') in ['news', 'update', 'alert', 'request']
+        && it.get('push', false) == false;
+    }
+
+    function btnOk(b) {
+      return b is map && b.keys().hasOnly(['label', 'route', 'url'])
+        && b.label is string && b.label.size() > 0 && b.label.size() <= 24
+        && (('route' in b) != ('url' in b))
+        && (!('route' in b) || (b.route is string && b.route.matches('^/([A-Za-z0-9_-][A-Za-z0-9/_-]{0,79})?$')))
+        && (!('url' in b) || (linkOk(b.url) && b.url.matches('^https://.*')));
+    }
+
+    function btnsOk(l) {
+      return l is list && l.size() <= 2
+        && (l.size() < 1 || btnOk(l[0])) && (l.size() < 2 || btnOk(l[1]));
+    }
+
+    // Who wrote it, when, until when: the caller, now, within 90 days.
+    function noticeStamped(it) {
+      return it.by is map && it.by.keys().hasOnly(['email', 'name'])
+        && it.by.email == me() && it.by.name == myName()
+        && it.at == request.time
+        && it.until is timestamp && it.until > request.time
+        && it.until <= request.time + duration.value(90, 'd');
+    }
+
+    function noticeOk(campus, it) {
+      return it is map
+        && it.keys().hasOnly(['title', 'body', 'dept', 'kind', 'btn', 'by', 'at', 'until', 'push', 'prio'])
+        && it.keys().hasAll(['title', 'body', 'dept', 'by', 'at', 'until'])
+        && textOk(it) && it.get('kind', 'news') != 'request'
+        && it.dept is string && (it.dept == 'all' || it.dept.matches('^[A-Z]{2,5}$'))
+        && btnsOk(it.get('btn', [])) && noticeStamped(it)
+        && mayNotify(campus, it.dept);
+    }
+
+    // The one item this write added (not in [was]) or removed (the author, or
+    // anyone who may post to its department).
+    function noticeMoved(campus) {
+      let a = request.resource.data;
+      let was = resource == null ? {} : resource.data.get('items', {});
+      let d = a.items.diff(was).affectedKeys();
+      return d.hasOnly([a.k]) && d.size() == 1
+        && (a.k in a.items
+            ? !(a.k in was) && noticeOk(campus, a.items[a.k])
+            : (a.k in was)
+              && (was[a.k].by.email == me() || mayNotify(campus, was[a.k].dept)));
+    }
+
+    // notices/{campus}: broadcast notices, read when heads/{campus}.v.notices
+    // moves. Targeting by department is not confidentiality.
+    match /notices/{campus} {
+      allow get: if campus in ['goa', 'hyderabad', 'pilani'] && mayUse()
+        && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow list: if false;
+      allow create, update: if campus in ['goa', 'hyderabad', 'pilani'] && mayUse()
+        && request.resource.data.keys().hasOnly(['items', 'k', 'auditId'])
+        && request.resource.data.k is string
+        && request.resource.data.k.matches('^[a-z0-9]{8,24}$')
+        && request.resource.data.items is map && request.resource.data.items.size() <= 20
+        && noticeMoved(campus)
+        && audited('notices/' + campus)
+        && pathBumped(campus, 'notices');
+      allow delete: if false;
+    }
+
+    // inbox/{email}/items/{id}: a notice for one person. No person writes these
+    // by hand: the app writes one only beside a system event (approve, decline,
+    // revoke), by the person who decided something about them, in the batch that decides it or soon
+    // after. Each [kind] needs its own clause here.
+    // The item's id is the audit id of the decision it describes: the request's
+    // `auditId` (approved or declined) or the grant's `auditId` (a revoke, which
+    // changes only `active` and `auditId` on the grant). A client knows that id
+    // before it commits, and one decision yields at most one item.
+    function decidedFor(email, ref, id) {
+      let r = getAfter(afterPath(ref)).data;
+      let g = getAfter(grantPath('contributor', r.campus, r.campus, email)).data;
+      return ref.matches('^contributorRequests/[^/]+$')
+        && r.email == email
+        && ((r.status in ['approved', 'declined']
+             && id == r.auditId
+             && r.decidedBy == me()
+             && r.decidedAt >= request.time - duration.value(1, 'h'))
+            // A revoke moves the request approved to withdrawn and switches the
+            // grant off, in this batch: its audit entry is the caller's, now.
+            || (r.status == 'withdrawn'
+                && g.active == false
+                && id == g.auditId
+                && revokeEntryMine(id)));
+    }
+
+    function revokeEntryMine(id) {
+      let a = getAfter(/databases/$(db)/documents/audit/$(id)).data;
+      return a.actor.email == me() && a.at == request.time;
+    }
+
+    function inboxOk(email, id, it) {
+      return it is map
+        && it.keys().hasOnly(['title', 'body', 'kind', 'ref', 'btn', 'by', 'at', 'until', 'push', 'prio'])
+        && it.keys().hasAll(['title', 'body', 'kind', 'ref', 'by', 'at', 'until'])
+        && textOk(it) && it.kind == 'request' && it.ref is string
+        && btnsOk(it.get('btn', [])) && noticeStamped(it)
+        && decidedFor(email, it.ref, id);
+    }
+
+    match /inbox/{email}/items/{id} {
+      allow get, list: if signedIn() && email == me();
+      allow create: if mayUse() && id.matches('^[A-Za-z0-9_-]{8,36}$')
+        && inboxOk(email, id, request.resource.data);
+      allow update, delete: if false;
     }
   }
 }

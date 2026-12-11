@@ -164,11 +164,11 @@ export const DEFAULT_CAPS = {
   admin: ['appointPresidents', 'appointCrs', 'publicContact', 'grantTermsCrPresident', 'mergeProfessors',
     'courseStructures', 'bulkUpload', 'degreeRequirements', 'departmentResources', 'courseResources',
     'averages', 'professors', 'moderateReviews', 'readAuditAndRoster', 'contribute', 'manageRoles',
-    'approveContributors', 'claimElectives', 'reviewGateSwitch', 'publishTimetable', 'publishDirectly'],
+    'approveContributors', 'claimElectives', 'reviewGateSwitch', 'publishTimetable', 'publishDirectly', 'postNotices'],
   president: ['appointCrs', 'mergeProfessors', 'courseStructures', 'bulkUpload', 'degreeRequirements',
     'departmentResources', 'courseResources', 'averages', 'professors', 'moderateReviews',
     'readAuditAndRoster', 'contribute', 'approveContributors', 'claimElectives',
-    'publishDirectly'],
+    'publishDirectly', 'postNotices'],
   cr: ['courseStructures', 'courseResources', 'averages', 'contribute'],
 };
 
@@ -182,9 +182,9 @@ export function seedBuiltin(caps = DEFAULT_CAPS) {
 }
 
 /// Seeds a custom role; the scope (campus, dept) lives on the role.
-export function customRole(id, caps, termDays = 365, campus = 'all', dept = 'all') {
+export function customRole(id, caps, termDays = 365, campus = 'all', dept = 'all', extra = {}) {
   return seed((db) => setDoc(doc(db, 'roles', id), {
-    name: `Role ${id}`, caps, termDays, campus, dept,
+    name: `Role ${id}`, caps, termDays, campus, dept, ...extra,
     createdBy: { email: OWNER, name: name(OWNER) },
   }));
 }

@@ -269,3 +269,13 @@ id = "UI-12"
 what = "The official non-letter grades (word grades, AU, GA, TGA, I, RRA) can be picked only on the grade wheel; the grade menu and the add-course sheet offer letters plus NC, RC, W and GD."
 where = "lib/features/semester/widgets/grade_menu.dart"
 target = "every grade picker offers the same grades"
+[[debts]]
+id = "NOTIF-01"
+what = "A department notice is targeting only: the document notices/{campus} is readable by every student on the campus."
+where = "firestore/rules/17_notices.rules"
+target = "none planned; notices are not confidential"
+[[debts]]
+id = "NOTIF-02"
+what = "No push yet: the notice fields push and prio are reserved and the rules require push to be false."
+where = "firestore/rules/17_notices.rules"
+target = "phone and browser push on top of the same documents"
