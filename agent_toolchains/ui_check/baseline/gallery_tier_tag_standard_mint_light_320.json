@@ -1,0 +1,12 @@
+{
+ "errors": [],
+ "issues": [
+  "stretch: TierTag \"A label of twenty eight ch\" 280 of 320 wide",
+  "stretch: TierTag \"ADMIN\" 280 of 320 wide",
+  "stretch: TierTag \"Custom role\" 280 of 320 wide",
+  "stretch: TierTag \"PRESIDENT\" 280 of 320 wide",
+  "stretch: chip \"ADMIN\" 280 of 320 wide",
+  "stretch: chip \"Custom role\" 280 of 320 wide",
+  "stretch: chip \"PRESIDENT\" 280 of 320 wide"
+ ]
+}

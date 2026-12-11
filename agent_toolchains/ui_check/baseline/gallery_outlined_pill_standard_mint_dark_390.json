@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "stretch: OutlinedPill \"Disabled\" 350 of 390 wide",
+  "stretch: OutlinedPill \"More\" 350 of 390 wide",
+  "stretch: OutlinedPill \"Share\" 350 of 390 wide"
+ ]
+}

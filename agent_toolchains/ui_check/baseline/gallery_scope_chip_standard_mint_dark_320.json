@@ -1,0 +1,11 @@
+{
+ "errors": [],
+ "issues": [
+  "stretch: ScopeChip \"A label of twenty eight ch\" 280 of 320 wide",
+  "stretch: ScopeChip \"CS\" 280 of 320 wide",
+  "stretch: ScopeChip \"Goa\" 280 of 320 wide",
+  "stretch: ScopeChip \"Hyderabad\" 280 of 320 wide",
+  "stretch: chip \"CS\" 280 of 320 wide",
+  "stretch: chip \"Goa\" 280 of 320 wide"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "errors": [],
+ "issues": [
+  "stretch: GradeChip \"A\" 350 of 390 wide",
+  "stretch: GradeChip \"A-\" 350 of 390 wide",
+  "stretch: GradeChip \"B\" 350 of 390 wide",
+  "stretch: GradeChip \"B-\" 350 of 390 wide",
+  "stretch: GradeChip \"C\" 350 of 390 wide",
+  "stretch: GradeChip \"D\" 350 of 390 wide",
+  "stretch: GradeChip \"E\" 350 of 390 wide",
+  "stretch: GradeChip \"NC\" 350 of 390 wide"
+ ]
+}

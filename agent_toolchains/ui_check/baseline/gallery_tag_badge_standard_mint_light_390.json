@@ -1,0 +1,19 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"FROMPARTS\" 4.35:1, needs 4.5 (10.0 px)",
+  "stretch: TagBadge \"A LABEL OF TWENTY EIGHT CH\" 350 of 390 wide",
+  "stretch: TagBadge \"CONFIRM\" 350 of 390 wide",
+  "stretch: TagBadge \"DROPPED\" 350 of 390 wide",
+  "stretch: TagBadge \"FROMPARTS\" 350 of 390 wide",
+  "stretch: TagBadge \"OFFICIAL\" 350 of 390 wide",
+  "stretch: TagBadge \"UPDATED\" 350 of 390 wide",
+  "stretch: TagBadge \"YOURS\" 350 of 390 wide",
+  "stretch: chip \"CONFIRM\" 350 of 390 wide",
+  "stretch: chip \"DROPPED\" 350 of 390 wide",
+  "stretch: chip \"FROMPARTS\" 350 of 390 wide",
+  "stretch: chip \"OFFICIAL\" 350 of 390 wide",
+  "stretch: chip \"UPDATED\" 350 of 390 wide",
+  "stretch: chip \"YOURS\" 350 of 390 wide"
+ ]
+}

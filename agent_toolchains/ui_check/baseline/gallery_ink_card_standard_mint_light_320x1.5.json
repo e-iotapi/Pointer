@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"A label of twenty eight ch\" 1.00:1, needs 3.0 (21.0 px)",
+  "contrast: \"Child one\" 1.00:1, needs 3.0 (21.0 px)"
+ ]
+}

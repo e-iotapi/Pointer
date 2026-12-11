@@ -133,7 +133,8 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 
 ## ui_check
 
-- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1090 files).
+- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1490 files).
+- Gallery: `test/ui/gallery_test.dart` renders every `lib/shared/widgets` widget, in every `AppStyle` x `AppScheme`, light and dark, as `gallery_<widget>_<style>_<scheme>_<mode>_<frame>`. A new shared widget needs an entry in `test/ui/gallery_entries.dart` (`gallery_complete_test.dart` fails without it). A new style or scheme added to `AppStyle.all` / `AppScheme.all` renders its own cards on the next run; accept only those. Findings recorded as they are: the `official` `CompactField` overflows by 2 px at 150% text (dropped from the entry; debt not yet filed).
 - Subcommands: `run`, `compare`, `accept`, `sheet`, `show`, `audit`, `atlas`. Exit 0 clean, 1 look at it, 2 tooling broken.
 - Needs Flutter, `pillow` and `numpy`. Tier T0 runs it locally and skips it when `$CI` is set.
 - Widget tests: give them in-memory data (`test/helpers/fake_seed.dart`). See `docs/topics/02_data_sync_and_hive.md` for the Hive limit.

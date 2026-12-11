@@ -11,6 +11,8 @@
 import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/scheme.dart';
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -66,6 +68,8 @@ Future<List<String>> renderScreen(
   As who = As.student,
   double tall = 844,
   Future<void> Function(WidgetTester t)? open,
+  AppStyle style = AppStyle.standard,
+  AppScheme scheme = AppScheme.mint,
 }) async {
   final errors = <String>[];
   final old = FlutterError.onError;
@@ -73,7 +77,12 @@ Future<List<String>> renderScreen(
       (d) => errors.add(d.exceptionAsString().split('\n').first);
   final db = sharedDb;
   try {
-    for (final palette in [AppPalette.light, AppPalette.dark]) {
+    for (final base in [AppPalette.light, AppPalette.dark]) {
+      final palette = base.withScheme(scheme);
+      final theme =
+          style == AppStyle.standard
+              ? palette.materialTheme
+              : palette.materialTheme.copyWith(extensions: [palette, style]);
       for (final (label, size, scale) in framesFor(tall)) {
         if (scale != 1 && palette.isDark) continue;
         final before = errors.length;
@@ -86,7 +95,7 @@ Future<List<String>> renderScreen(
           RepaintBoundary(
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: palette.materialTheme,
+              theme: theme,
               builder:
                   (c, child) => MediaQuery(
                     data: MediaQuery.of(

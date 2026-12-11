@@ -1,0 +1,14 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"A label of twenty eight ch\" 203x36",
+  "tap: \"A\" 44x36",
+  "tap: \"A\" 89x36",
+  "tap: \"B\" 44x36",
+  "tap: \"B\" 89x36",
+  "tap: \"C\" 44x36",
+  "tap: \"C\" 89x36",
+  "tap: \"Goa 3\" 59x32",
+  "tap: \"Pilani 3\" 69x32"
+ ]
+}

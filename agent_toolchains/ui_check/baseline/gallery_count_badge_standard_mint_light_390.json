@@ -1,0 +1,9 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"3\" 4.35:1, needs 4.5 (10.5 px)",
+  "stretch: CountBadge \"3\" 350 of 390 wide",
+  "stretch: CountBadge \"99+ pending approvals now\" 350 of 390 wide",
+  "stretch: chip \"3\" 350 of 390 wide"
+ ]
+}
