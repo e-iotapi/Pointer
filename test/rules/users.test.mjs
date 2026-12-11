@@ -54,6 +54,16 @@ describe('users', () => {
       await assertSucceeds(updateDoc(ref, { prefs: { offshootHidden: false, tourSeen: true } }));
     });
 
+    test('betaOptIn (QA-25) is a bool, set alone or with the others; a string or another uid is refused', async () => {
+      await seedDoc();
+      const ref = doc(me(), 'users/uid-student');
+      await assertSucceeds(updateDoc(ref, { 'prefs.betaOptIn': true }));
+      await assertSucceeds(updateDoc(ref, { prefs: { offshootHidden: true, tourSeen: true, betaOptIn: false } }));
+      await assertFails(updateDoc(ref, { 'prefs.betaOptIn': 'beta' }));
+      await assertFails(updateDoc(ref, { 'prefs.channel': 'beta' }));
+      await assertFails(updateDoc(doc(other(), 'users/uid-student'), { 'prefs.betaOptIn': true }));
+    });
+
     test('another uid cannot write them', async () => {
       await seedDoc();
       await assertFails(updateDoc(doc(other(), 'users/uid-student'), { 'prefs.offshootHidden': true }));
