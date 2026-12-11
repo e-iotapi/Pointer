@@ -116,8 +116,9 @@ function expected(cap, actor, t, caps = DEFAULT_CAPS) {
   // Contributors queue pending links; built-in staff publish directly instead.
   if (cap === 'contribute' && actor.kind === 'contributor') return t.campus === 'goa';
   if (cap === 'contribute' && ['admin', 'president', 'cr'].includes(actor.kind)) return false;
+  // QA-24, 8b-13: the built-in admin approves contributors on every campus; custom roles do not.
   const ownCampus = !OWN_CAMPUS_SITES.includes(cap) || t.campus === actor.email.split('@')[1].split('.')[0];
-  if (actor.kind === 'admin') return caps.admin.includes(cap) && ownCampus && !(
+  if (actor.kind === 'admin') return caps.admin.includes(cap) && (ownCampus || cap === 'approveContributors') && !(
     ['departmentResources', 'courseResources'].includes(cap) && t.campus !== 'pilani');
   if (actor.kind === 'president') {
     return caps.president.includes(cap) && t.campus === 'goa' && (
