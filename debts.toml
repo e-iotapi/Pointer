@@ -280,11 +280,6 @@ where = "lib/features/settings/"
 target = "settings switch to /beta/ with a warning"
 # Still-open items from the QA tracker (2026-09-29 onward). Same IDs as the tracker.
 [[debts]]
-id = "BRK-015"
-what = "A CR who also holds an expired or live custom-role grant is refused contribute on goa and hyderabad: Firestore hits its 1000-expression limit in the rules. Blocks custom roles in production."
-where = "firestore.rules"
-target = "the rules stay under the expression limit for every persona"
-[[debts]]
 id = "E2E-1"
 what = "Both causes are fixed in code (lib/main.dart uses the test user without waiting for an auth stream; the seed gives staff contacts to owner, admin, president and CR), but no tier-3 run has confirmed it: CI qa.yml runs tier 2 unless dispatched."
 where = "lib/main.dart"
