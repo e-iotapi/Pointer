@@ -38,12 +38,17 @@ def sh(*cmd, check=False, **kw):
                           check=check, env=env, **kw)
 
 
-def changed_files():
-    """Tracked files changed against HEAD plus untracked ones, repo-relative."""
-    out = sh('git', 'status', '--porcelain', '--untracked-files=all').stdout
+def parse_status(out, deleted=False):
+    """Paths from `git status --porcelain`; deleted ones only when asked."""
     files = []
     for line in out.splitlines():
         p = line[3:].split(' -> ')[-1].strip('"')
-        if line[:2].strip() != 'D':
+        if deleted or 'D' not in line[:2]:
             files.append(p)
     return files
+
+
+def changed_files(deleted=False):
+    """Tracked files changed against HEAD plus untracked ones, repo-relative.
+    Deleted paths are left out unless `deleted` (a move shows as D + new)."""
+    return parse_status(sh('git', 'status', '--porcelain', '--untracked-files=all').stdout, deleted)
