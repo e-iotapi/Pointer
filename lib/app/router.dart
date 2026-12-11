@@ -8,7 +8,7 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
-import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
+import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
@@ -152,6 +152,7 @@ final List<RouteBase> appRoutes = [
           GoRoute(
             path: 'semesters',
             builder: (_, s) => PastSemestersPage(
+              campus: s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa',
               liveSem: s.uri.queryParameters['live'],
               onOpen: (c, campus, sem) => c.push(Routes.pastSemester(campus, sem)),
             ),
@@ -354,7 +355,7 @@ final List<RouteBase> appRoutes = [
           _admin('reviews', () => admin.ReviewsToolsPage(), reviewsCaps),
           _admin(
             'timetable',
-            () => admin.TimetableHome(),
+            () => admin.TimetableHome(campus: viewCampus() ?? 'goa'),
             Capability.publishTimetable,
             routes: [
               GoRoute(

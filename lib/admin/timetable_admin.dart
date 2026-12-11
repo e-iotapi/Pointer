@@ -4,12 +4,11 @@ library;
 
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_admin_store.dart';
-import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
@@ -18,7 +17,8 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 
 class TimetableHome extends StatefulWidget {
-  const TimetableHome({super.key, this.store});
+  const TimetableHome({super.key, required this.campus, this.store});
+  final String campus;
   final TimetableAdminStore? store;
 
   @override
@@ -26,7 +26,7 @@ class TimetableHome extends StatefulWidget {
 }
 
 class _TimetableHomeState extends State<TimetableHome> {
-  String _campus = viewCampus() ?? 'goa';
+  late String _campus = widget.campus;
   TtLive? _live;
   List<TtSemInfo>? _sems;
   Object? _error;

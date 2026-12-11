@@ -3,7 +3,7 @@ import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/app/routes.dart' show Routes, openRoute;
-import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
+import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -380,8 +380,8 @@ class _CalendarPageState extends State<CalendarPage> {
                   label: 'Past semesters',
                   onPressed: () => openRoute(
                     context,
-                    '${Routes.pastSemesters}?live=${_tt!.sem}',
-                    () => PastSemestersPage(liveSem: _tt!.sem),
+                    '${Routes.pastSemesters}?live=${_tt!.sem}&campus=${_tt!.campus}',
+                    () => PastSemestersPage(campus: _tt!.campus, liveSem: _tt!.sem),
                   ),
                 ),
               ),

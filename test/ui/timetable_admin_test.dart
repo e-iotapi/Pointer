@@ -2,7 +2,7 @@
 // Firestore data (test/helpers/fake_timetable.dart).
 import 'package:cgpa_calculator/admin/admin.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
-import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
+import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,49 +37,64 @@ void main() {
   testWidgets('owner: three campus pills, the LIVE row and an OLD row', (
     t,
   ) async {
-    await shows(t, 'tt_home_owner', () => const TimetableHome(), As.owner, (
+    await shows(
       t,
-    ) async {
-      expect(find.text('Hyd'), findsOneWidget);
-      expect(find.text('LIVE'), findsOneWidget);
-      expect(find.text('OLD'), findsOneWidget);
-      expect(find.text('2026-27 Sem 1'), findsOneWidget);
-      expect(find.text('2025-26 Sem 2'), findsOneWidget);
-    });
+      'tt_home_owner',
+      () => const TimetableHome(campus: 'goa'),
+      As.owner,
+      (t) async {
+        expect(find.text('Hyd'), findsOneWidget);
+        expect(find.text('LIVE'), findsOneWidget);
+        expect(find.text('OLD'), findsOneWidget);
+        expect(find.text('2026-27 Sem 1'), findsOneWidget);
+        expect(find.text('2025-26 Sem 2'), findsOneWidget);
+      },
+    );
   });
 
   testWidgets('admin sees their own campus only', (t) async {
-    await shows(t, 'tt_home_admin', () => const TimetableHome(), As.admin, (
+    await shows(
       t,
-    ) async {
-      expect(find.text('Hyd'), findsNothing);
-      expect(
-        find.text('HYDERABAD'),
-        findsOneWidget,
-      ); // the campus label, no pills
-      expect(find.text('Nothing published yet for Hyderabad.'), findsOneWidget);
-    });
+      'tt_home_admin',
+      () => const TimetableHome(campus: 'hyderabad'),
+      As.admin,
+      (t) async {
+        expect(find.text('Hyd'), findsNothing);
+        expect(
+          find.text('HYDERABAD'),
+          findsOneWidget,
+        ); // the campus label, no pills
+        expect(
+          find.text('Nothing published yet for Hyderabad.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   testWidgets('tapping the old semester shows its sections, read-only', (
     t,
   ) async {
-    await shows(t, 'tt_home_tap', () => const TimetableHome(), As.owner, (
+    await shows(
       t,
-    ) async {
-      await t.tap(find.text('2025-26 Sem 2'));
-      await settle(t);
-      expect(
-        find.text('Read-only. This is an earlier semester.'),
-        findsOneWidget,
-      );
-      await t.tap(find.textContaining('AAA F111'));
-      await settle(t);
-      expect(
-        find.textContaining('L1 · Mon Wed Fri 9:00-10:00 · F101 · A Teacher'),
-        findsOneWidget,
-      );
-    });
+      'tt_home_tap',
+      () => const TimetableHome(campus: 'goa'),
+      As.owner,
+      (t) async {
+        await t.tap(find.text('2025-26 Sem 2'));
+        await settle(t);
+        expect(
+          find.text('Read-only. This is an earlier semester.'),
+          findsOneWidget,
+        );
+        await t.tap(find.textContaining('AAA F111'));
+        await settle(t);
+        expect(
+          find.textContaining('L1 · Mon Wed Fri 9:00-10:00 · F101 · A Teacher'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   testWidgets(

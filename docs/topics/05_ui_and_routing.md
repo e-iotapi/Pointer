@@ -61,7 +61,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - Maintainers (`lib/admin/people.dart`) and Roster (`lib/admin/roster.dart`) list every grant: admins, presidents, secretaries (a `SECRETARY` tag), CRs, contributors and custom roles. A contributor has no expiry, so its tile shows no date. Roster's filters are All, Presidents, Secretaries, CRs, Contributors, custom roles' names and Expiring.
 - A contributor revoked from Person goes through `ContributorStore.revoke`.
 - Timetable (`lib/admin/timetable_admin.dart`, `/admin/timetable`): campus pills, the live semester, older semesters read-only; opens for `publishTimetable` holders. Semesters are listed with `where('campus','==',campus)` on the meta docs.
-- Past semesters (students, `lib/features/calendar/timetable_view.dart`, `/more/semesters`, a pill on the Calendar): the same read-only viewer. It reads `timetable/<campus>|<sem>` and its chunks from Firestore only when opened and saves them in the shared cache (list 1 day, a semester 30 days). Reads per student per day: 0 unless they open it; then S (list) once a day and 1 + chunks once a month per semester.
+- Past semesters (students, `lib/shared/widgets/timetable_view.dart`, `/more/semesters`, a pill on the Calendar): the same read-only viewer. It reads `timetable/<campus>|<sem>` and its chunks from Firestore only when opened and saves them in the shared cache (list 1 day, a semester 30 days). Reads per student per day: 0 unless they open it; then S (list) once a day and 1 + chunks once a month per semester.
 
 ## Routes
 

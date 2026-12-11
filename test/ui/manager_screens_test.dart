@@ -8,7 +8,7 @@ import 'package:cgpa_calculator/admin/admin.dart';
 import 'package:cgpa_calculator/admin/scheme_editor.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
+import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
@@ -73,7 +73,7 @@ void main() {
       As.president,
       980,
     ),
-    ('m_timetable', () => const TimetableHome(), As.owner, 844),
+    ('m_timetable', () => const TimetableHome(campus: 'goa'), As.owner, 844),
     (
       'm_timetable_view',
       () => const TimetableView(campus: 'goa', sem: '2025-2'),
