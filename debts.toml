@@ -234,11 +234,6 @@ what = "Inner pages cannot be bookmarked or opened directly by URL."
 where = "lib/app/router.dart"
 target = "every screen has a URL that survives reload, bookmark and sign-in, with role guards"
 [[debts]]
-id = "QA-17"
-what = "Marks: the course class average is not computed from weighted component averages, and a CR-published class average is not scaled to the course scale (e.g. 91/120 to out of 100)."
-where = "lib/core/grading/average_sources.dart"
-target = "class average totals by weight and scales like marks"
-[[debts]]
 id = "QA-18"
 what = "The grade list lacks the official no-point grades (Excellent, Good, Fair, Poor, Acceptable, Unacceptable, S, U, Above Average, Average, Below Average, Outstanding, Very Good, Continuing) and symbols (AC, AU, DP, EL, GA, I, NA, DEL, RRA, TGA, XR, HEL), and tally counts every attempt of a repeated course. Letter grades A 10 to E 2, D included, are already complete on every channel."
 where = "lib/core/grading/grade_scale.dart"

@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/app/theme/palette.dart';
 import 'package:cgpa_calculator/app/theme/tokens.dart';
 import 'package:cgpa_calculator/core/grading/average_sources.dart';
+import 'package:cgpa_calculator/core/grading/marks.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/course.dart';
@@ -27,6 +28,7 @@ class AverageSourcesPage extends StatelessWidget {
     required this.evals,
     required this.official,
     required this.detached,
+    this.factor = 1,
     this.onOpenCourse,
     this.onOpenEval,
   });
@@ -36,6 +38,9 @@ class AverageSourcesPage extends StatelessWidget {
   final List<Evaluative> evals;
   final Offering? official;
   final Map<String, int> detached;
+
+  /// Course units to the course's shown scale (`MarksSummary.factor`).
+  final double factor;
 
   /// Course setup's CLASS AVERAGE.
   final VoidCallback? onOpenCourse;
@@ -57,6 +62,7 @@ class AverageSourcesPage extends StatelessWidget {
     VoidCallback? onTap,
     double? outOf,
     int parts = 0,
+    String noun = 'part',
   }) {
     final row = Padding(
       padding: const EdgeInsets.fromLTRB(15, 11, 15, 11),
@@ -84,7 +90,9 @@ class AverageSourcesPage extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  a == null ? 'No average yet' : sourceLine(a, parts: parts),
+                  a == null
+                      ? 'No average yet'
+                      : sourceLine(a, parts: parts, noun: noun),
                   style: TypeScale.caption.copyWith(
                     fontSize: 11,
                     height: 1.4,
@@ -128,12 +136,20 @@ class AverageSourcesPage extends StatelessWidget {
     final c = course;
     final off = official;
     final d = detached;
+    final ca = courseAverageOf(courseAverage, off, d, evals, factor);
+    final derived =
+        ca?.source == AverageSource.fromParts
+            ? derivedCourseAverage(evals)
+            : null;
     final rows = <Widget>[
       _row(
         p,
         level: 'COURSE',
         name: c.title,
-        a: courseAverageOf(courseAverage, off, d),
+        a: ca,
+        outOf: derived == null ? null : derived.weight * factor,
+        parts: evals.where((e) => componentAverage(e) != null).length,
+        noun: 'component',
         onTap: onOpenCourse,
       ),
       for (final e in evals) ...[
