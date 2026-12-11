@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/contrib/link_depts.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/widgets/select_row.dart';
@@ -6,12 +7,10 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
-import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
-import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
-import 'package:cgpa_calculator/features/resources/link_sheet.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
+import 'package:cgpa_calculator/shared/sheets/link_sheet.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/catalog/course_labels.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
@@ -305,18 +304,6 @@ class _AddPageState extends State<AddPage> {
     );
   }
 }
-
-/// The departments on [campus] where I publish links at once.
-List<String> linkDepts(String campus) => [
-  for (final d in departmentsAt(campus))
-    if (publishesDirectly(campus, d) &&
-        myRoles.value.may(
-          Capability.departmentResources,
-          campus: campus,
-          scope: d,
-        ))
-      d,
-];
 
 /// The small upper-case caption above a field or a card (board `.lbl`).
 class _Cap extends StatelessWidget {

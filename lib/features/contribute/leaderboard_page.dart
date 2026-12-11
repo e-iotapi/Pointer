@@ -8,7 +8,7 @@ import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/contrib/leaderboard_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';

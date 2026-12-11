@@ -11,7 +11,7 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_page.dart';
 import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
