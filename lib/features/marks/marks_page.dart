@@ -369,6 +369,7 @@ class _MarksPageState extends State<MarksPage> {
                     evals: [for (final (_, e) in evals) e],
                     official: off,
                     detached: detached,
+                    factor: s.factor,
                     onOpenCourse: () => _open(courseSetup()),
                     onOpenEval: (e) {
                       for (final (key, x) in evals) {

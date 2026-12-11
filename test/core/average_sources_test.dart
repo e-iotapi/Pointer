@@ -72,4 +72,106 @@ void main() {
     expect(averageChanges(before, after).keys, [partAverageGranule('ka', 0)]);
     expect(averageChanges(before, before), isEmpty);
   });
+
+  group('course average from the components', () {
+    Evaluative ev(double w, List<EvalPart> parts, {double? average}) =>
+        Evaluative(courseId: 'C', name: 'x', weight: w, parts: parts)
+          ..average = average;
+    EvalPart pt(double outOf, [double? avg]) =>
+        EvalPart(name: '', outOf: outOf, average: avg);
+    const bare = Offering(
+      courseId: 'C',
+      campus: 'goa',
+      term: 't',
+      updatedAt: 1,
+      components: [],
+    );
+
+    test('two quizzes of 5/10 under weight 10 give 5 of 10', () {
+      final a =
+          courseAverageOf(null, bare, {}, [
+            ev(10, [pt(10, 5), pt(10, 5)]),
+          ])!;
+      expect(a.value, closeTo(5, 1e-9));
+      expect(a.source, AverageSource.fromParts);
+      expect(
+        derivedCourseAverage([
+          ev(10, [pt(10, 5), pt(10, 5)]),
+        ])!.weight,
+        10,
+      );
+      expect(
+        sourceLine(a, parts: 1, noun: 'component'),
+        'Worked out from the 1 component averages',
+      );
+    });
+
+    test('components of different weights add up by weight', () {
+      final d =
+          derivedCourseAverage([
+            ev(10, [pt(10, 5)]),
+            ev(30, [pt(25, 20)]),
+          ])!;
+      expect(d.value, closeTo(5 + 24, 1e-9));
+      expect(d.weight, 40);
+    });
+
+    test('a typed component average sits next to a derived one', () {
+      final d =
+          derivedCourseAverage([
+            ev(10, [pt(10), pt(10)], average: 10),
+            ev(20, [pt(10, 5), pt(10)]),
+          ])!;
+      expect(d.value, closeTo(5 + 10, 1e-9));
+      expect(d.weight, 30);
+    });
+
+    test('no averages at all gives null', () {
+      expect(
+        courseAverageOf(null, bare, {}, [
+          ev(10, [pt(10)]),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a typed course average wins and shows x factor', () {
+      final a =
+          courseAverageOf(7, bare, {}, [
+            ev(10, [pt(10, 5)]),
+          ], 1.2)!;
+      expect(a.value, closeTo(8.4, 1e-9));
+      expect(a.source, AverageSource.yours);
+      expect(courseAverageOf(7, bare, {})!.value, 7);
+      final o = Offering(
+        courseId: 'C',
+        campus: 'goa',
+        term: 't',
+        updatedAt: 1,
+        components: const [],
+        courseAverage: 10,
+      );
+      final t =
+          courseAverageOf(7, o, {courseAverageGranule: 10}, const [], 1.2)!;
+      expect(sourceLine(t), 'You typed this; the official 12 is not used');
+    });
+
+    test('an official 91 of 120 (stored 75.83 units) shows out of 100', () {
+      final o = Offering(
+        courseId: 'C',
+        campus: 'goa',
+        term: 't',
+        updatedAt: 1,
+        components: const [],
+        courseAverage: 91 * 100 / 120,
+      );
+      final a = courseAverageOf(o.courseAverage, o, {}, const [], 1)!;
+      expect(a.value, closeTo(75.83, 0.005));
+      expect(a.source, AverageSource.official);
+      expect(
+        courseAverageOf(o.courseAverage, o, {}, const [], 1.2)!.value,
+        closeTo(91, 1e-9),
+      );
+    });
+  });
 }

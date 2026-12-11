@@ -50,13 +50,58 @@ SourcedAverage? _stored(
   );
 }
 
+/// The course average worked out from the components of [evals]: each
+/// component average over its parts' out-of (all parts for a typed one, those
+/// with an average for a derived one), times its weight. `value` is in course
+/// units, out of `weight`, the weight of the components that have an average.
+/// Null when none does.
+({double value, double weight})? derivedCourseAverage(List<Evaluative> evals) {
+  var value = 0.0, weight = 0.0, n = 0;
+  for (final e in evals) {
+    final avg = componentAverage(e);
+    if (avg == null) continue;
+    final parts =
+        avg.derived ? e.parts.where((p) => p.average != null) : e.parts;
+    final scale = parts.fold(0.0, (s, p) => s + p.outOf);
+    if (scale <= 0) continue;
+    value += avg.value / scale * e.weight;
+    weight += e.weight;
+    n++;
+  }
+  return n == 0 ? null : (value: value, weight: weight);
+}
+
 /// Resolves the course average from the [stored] figure and the published
-/// one in [off]; [detached] lists overrides the user has diverged on.
+/// one in [off]; [detached] lists overrides the user has diverged on. With no
+/// typed and no published one, [evals] gives a figure worked out from the
+/// components ([derivedCourseAverage]). Stored and published figures are in
+/// course units: [factor] (`MarksSummary.factor`) puts every figure (and the published one a typed figure stands in front of)
+/// on the shown scale.
 SourcedAverage? courseAverageOf(
   double? stored,
   Offering? off,
-  Map<String, int> detached,
-) => _stored(stored, off?.courseAverage, courseAverageGranule, detached);
+  Map<String, int> detached, [
+  List<Evaluative> evals = const [],
+  double factor = 1,
+]) {
+  final a = _stored(stored, off?.courseAverage, courseAverageGranule, detached);
+  if (a != null) {
+    return (
+      value: a.value * factor,
+      source: a.source,
+      official: a.official == null ? null : a.official! * factor,
+    );
+  }
+  if (off?.courseAverage != null) return null;
+  final d = derivedCourseAverage(evals);
+  return d == null
+      ? null
+      : (
+        value: d.value * factor,
+        source: AverageSource.fromParts,
+        official: null,
+      );
+}
 
 /// Resolves the average of component [e]: typed or official, else derived
 /// from its parts.
@@ -103,15 +148,16 @@ SourcedAverage? partAverageOf(
 
 /// The one line under an average: "Published by your CR", "You typed this;
 /// the official 13.90 is not used", "Worked out from the 3 part averages".
-String sourceLine(SourcedAverage a, {int parts = 0}) => switch (a.source) {
-  AverageSource.official => 'Published by your CR',
-  AverageSource.yours =>
-    a.official == null
-        ? 'You typed this'
-        : 'You typed this; the official ${_m(a.official!)} is not used',
-  AverageSource.fromParts =>
-    'Worked out from the ${parts == 0 ? '' : '$parts '}part averages',
-};
+String sourceLine(SourcedAverage a, {int parts = 0, String noun = 'part'}) =>
+    switch (a.source) {
+      AverageSource.official => 'Published by your CR',
+      AverageSource.yours =>
+        a.official == null
+            ? 'You typed this'
+            : 'You typed this; the official ${_m(a.official!)} is not used',
+      AverageSource.fromParts =>
+        'Worked out from the ${parts == 0 ? '' : '$parts '}$noun averages',
+    };
 
 /// The averages whose typed value differs from [before]'s on an official
 /// component: each granule to detach, with a line for the warning.
