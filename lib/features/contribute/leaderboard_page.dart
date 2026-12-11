@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';

@@ -16,7 +16,7 @@ That is the intended direction. The real import graph has exceptions:
 | feature -> core | 271 | intended |
 | feature -> shared | 350 | intended (the theme now lives here) |
 | feature -> app | 18 | routes |
-| feature -> admin | 29 | all of them import `lib/admin/widgets.dart` |
+| feature -> admin | 22 | all of them import `lib/admin/widgets.dart` |
 | admin -> feature | 17 | |
 | core -> legacy | 16 | `cgpa.dart`, `forecast.dart`, `requirements.dart`, `minor_progress.dart`, `catalog.dart`, `publish.dart` import `course.dart` or `mastercourselist.dart` |
 | legacy -> feature | 32 | |
@@ -51,7 +51,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 ## Deferred admin code
 
 - `lib/app/router.dart` imports `admin/admin.dart deferred as admin`. Every admin route builds through `DeferredPage`, which calls `admin.loadLibrary()`.
-- Of the 27 files in `lib/admin`, 26 (12,702 lines) are reachable only through `admin.dart`. `lib/admin/widgets.dart` (1,045 lines, the maintainer widget kit) is imported eagerly by 29 feature files, so it ships in the main bundle (debt: admin-boundary).
+- Of the 27 files in `lib/admin`, 26 (12,702 lines) are reachable only through `admin.dart`. `lib/admin/widgets.dart` (485 lines, the maintainer widgets that remain after the generic atoms moved to `lib/shared/widgets`) is still imported eagerly by 22 feature files, for `TierTag`, `ago`, `shortDay`, `problem`, `Loaded` and `shortEmail`, so it ships in the main bundle (debt: admin-boundary).
 - `/admin/terms` is a redirect to `/admin/roles`, not a deferred page.
 - `prefetchPresidentPages()` loads the library and calls `admin.prefetchDeptScreens` for presidents.
 
@@ -99,8 +99,8 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 ## Widget kit
 
 - Tokens, palettes, the Material theme and the circle-reveal transition: `lib/shared/theme/`.
-- Compose new screens from `lib/shared/widgets` (26 files) and `lib/admin/widgets.dart`. Do not add styles.
-- Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge.
+- Compose new screens from `lib/shared/widgets` (39 files) and `lib/admin/widgets.dart`. Do not add styles.
+- Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge. Moved from `admin/widgets.dart` in W1b: amber_pill, choice_pills, icon_tile, ink_card, label_row, mini_chip, nav_row, note, row_group, scope_chip, section_label, select_row, text_link.
 - Not enforced: feature code re-defines kit names. `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`), `CourseEdit` (`core/catalog/publish.dart` and `semester/edit_course_sheet.dart`) (debt: UI-07, HEALTH-04).
 - Staging is the UI spec. Screens or parts that your task does not name must not change.
 - New or changed screens for backend work are drawn first. The plan lists every screen it changes, including screens that only change who can open them.

@@ -1,4 +1,4 @@
-import 'package:cgpa_calculator/admin/widgets.dart' show LabelRow;
+import 'package:cgpa_calculator/shared/widgets/label_row.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
