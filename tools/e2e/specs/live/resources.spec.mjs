@@ -19,11 +19,22 @@ test('QA-21: a resource link added, edited and removed in the app shows on anoth
     try { const j = JSON.parse(String(f.payload)); arr.push({ t: j.t, path: j.path }); } catch { /* not JSON */ }
   }));
 
-  const b = await openAs(browser, 'student_full', '/more/resources/A3', (p) => p.getByRole('button', { name: 'More options for this link' }).first(), tap(frames.bGot, 'framereceived'));
+  // B's list is loaded when it shows a link, or the empty note (staging's ELEC list may have none).
+  const empty = 'No department links yet.';
+  const listed = (p) => p.getByRole('button', { name: 'More options for this link' }).or(p.getByText(empty)).or(p.getByLabel(empty)).first();
+  const b = await openAs(browser, 'student_full', '/more/resources/A3', listed, tap(frames.bGot, 'framereceived'));
   const A = await openAs(browser, 'president', '/maintain/goa/ELEC/resources', (p) => p.getByRole('button', { name: 'Add a link' }), tap(frames.aSent, 'framesent'));
   // A row is a semantics group labelled "<title>\n<host> · added by ..."; matching up to the newline is an exact title.
   const rowOf = (page, t) => page.locator(`xpath=//flt-semantics[starts-with(@aria-label, "${t}\n")]`);
   const seen = (t) => rowOf(b.page, t);
+  // Flutter attaches its editing element on focus; on a slower host the first keys can be lost
+  // (staging dropped the "h" of https), and fill() alone can leave the box empty. Retype until it holds the text.
+  const typeInto = (box, text) => expect(async () => {
+    await box.click();
+    await box.press('ControlOrMeta+a');
+    await box.page().keyboard.type(text);
+    await expect(box).toHaveValue(text, { timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   // The contributor nudge can open over B's list at any load; it is not what is under test.
   const clearNudge = () => b.page.getByRole('button', { name: 'Not now' }).first().click({ timeout: 500 }).catch(() => {});
   const waitB = async (step, what, check, t0) => {
@@ -45,11 +56,8 @@ test('QA-21: a resource link added, edited and removed in the app shows on anoth
   try {
     await test.step('add', async () => {
       await A.page.getByRole('button', { name: 'Add a link' }).click();
-      await A.page.getByRole('textbox', { name: 'Name' }).fill(title);
-      const link = A.page.getByRole('textbox', { name: 'Link' });
-      await link.click(); // fill() alone left the Link box empty
-      await A.page.keyboard.type(`https://example.com/qa21-${n}`);
-      await expect(link, 'the Link box holds the typed address').toHaveValue(`https://example.com/qa21-${n}`);
+      await typeInto(A.page.getByRole('textbox', { name: 'Name' }), title);
+      await typeInto(A.page.getByRole('textbox', { name: 'Link' }), `https://example.com/qa21-${n}`);
       await A.page.getByRole('button', { name: 'Save' }).click();
       // A's own save must finish (the sheet closes) before B is blamed.
       await expect(A.page.getByRole('button', { name: 'Save' }), 'A saved the link').toBeHidden({ timeout: 15_000 });
@@ -61,7 +69,7 @@ test('QA-21: a resource link added, edited and removed in the app shows on anoth
     await test.step('edit', async () => {
       await rowOf(A.page, title).first().click();
       const name = A.page.getByRole('textbox', { name: 'Name' });
-      await name.fill(edited);
+      await typeInto(name, edited);
       await A.page.getByRole('button', { name: 'Save' }).click();
       // A's own save must finish (the sheet closes) before B is blamed.
       await expect(A.page.getByRole('button', { name: 'Save' }), 'A saved the link').toBeHidden({ timeout: 15_000 });
