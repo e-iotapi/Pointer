@@ -6,7 +6,7 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
 
 /// The signed-in user's contributor store, or `null` before sign-in.
@@ -37,7 +37,7 @@ bool contributePromptShown = false;
 
 /// The department a student applies for: their main degree's.
 String? myContribDept() {
-  for (final code in programmesOf(selecteddiscipline).reversed) {
+  for (final code in programmesOf(AppSettings.instance.discipline).reversed) {
     if (departmentOfProgramme(code) case final d?) return d;
   }
   return null;

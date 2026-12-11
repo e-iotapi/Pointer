@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -17,7 +18,6 @@ import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:flutter/material.dart';
 
 /// Opens the add sheet. Resolves to the course to store, or null.
@@ -554,7 +554,8 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   /// credit hours, and no limit for those is published yet.
   Future<void> _add(BuildContext context, Course course) async {
     final total = semesterCredits(widget.held, widget.sem) + course.credits;
-    if (app.batch < firstUBatch && total > maxSemesterCredits) {
+    if (AppSettings.instance.batch < firstUBatch &&
+        total > maxSemesterCredits) {
       String f(double v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
       final go = await confirmDialog(
         context,

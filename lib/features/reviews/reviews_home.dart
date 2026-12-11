@@ -17,7 +17,7 @@ import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
-import 'package:cgpa_calculator/script.dart' show selecteddiscipline;
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/catalog/course_labels.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_widgets.dart';
@@ -197,7 +197,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
             mine,
             _filter,
             taking: takingNow(),
-            electives: electiveIds(allCourses(), selecteddiscipline),
+            electives: electiveIds(allCourses(), AppSettings.instance.discipline),
           );
           final sorted = [
             for (final r in shown)

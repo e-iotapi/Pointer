@@ -1,6 +1,7 @@
 /// The compulsory-reviews gate as the student's screens see it (feature 2).
 library;
 
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/dates.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -21,8 +22,6 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/reviews/mine_filter.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
 import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
-import 'package:cgpa_calculator/script.dart'
-    show currentsem, selecteddiscipline;
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
@@ -38,7 +37,7 @@ GateStore? get gateStore => switch (roleStore) {
 /// requirement cards use) the student has a result for. One still in progress
 /// or left blank is not taken yet.
 List<Course> electivesTaken() {
-  final ids = electiveIds(allCourses(), selecteddiscipline);
+  final ids = electiveIds(allCourses(), AppSettings.instance.discipline);
   return [
     for (final c in allCourses())
       if (ids.contains(c.id) &&
@@ -76,7 +75,7 @@ int myReviewCount() {
 /// loaded is off, so nothing is locked and nothing spins.
 GateState myGate(String campus) => gateState(
   on: gateStore?.peekOf(campus) ?? false,
-  currentsem: currentsem,
+  currentsem: AppSettings.instance.sem,
   electivesTaken: electivesTaken().length,
   myReviewCount: myReviewCount(),
 );

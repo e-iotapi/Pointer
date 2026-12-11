@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:async';
 
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
@@ -114,7 +115,7 @@ final List<RouteBase> appRoutes = [
     routes: [
       GoRoute(
         path: 'stats',
-        builder: (_, _) => StatsPage(discipline: selecteddiscipline),
+        builder: (_, _) => StatsPage(discipline: AppSettings.instance.discipline),
       ),
       GoRoute(path: 'calendar', builder: (_, _) => const CalendarPage()),
       GoRoute(path: 'settings', builder: (_, _) => const SettingsPage()),

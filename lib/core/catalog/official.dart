@@ -2,6 +2,7 @@
 /// they hold, and keeping those fresh.
 library;
 
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
@@ -9,7 +10,6 @@ import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 
 /// Set at startup (main.dart); null reads nothing, as in widget tests.
 OfferingSource? offeringSource;
@@ -17,13 +17,15 @@ OfferingSource? offeringSource;
 /// [c]'s term for this student, or null when there is no campus yet or the
 /// semester has no year ("PS 1" has one; a custom label may not).
 String? termFor(Course c) =>
-    app.campus == null ? null : termOf(app.batch, c.sem);
+    AppSettings.instance.campus == null
+        ? null
+        : termOf(AppSettings.instance.batch, c.sem);
 
 /// The cached offering for [c], if any.
 Offering? offeringFor(Course c) {
   final term = termFor(c);
   if (term == null) return null;
-  return cachedOffering(c.id, app.campus!.name, term);
+  return cachedOffering(c.id, AppSettings.instance.campus!.name, term);
 }
 
 /// Reads [c]'s offering again when its version on the campus head moved, or
@@ -34,7 +36,7 @@ Future<Offering?> refreshOfferingFor(
 }) async {
   final term = termFor(c), source = offeringSource;
   if (term == null || source == null) return offeringFor(c);
-  final campus = app.campus!.name;
+  final campus = AppSettings.instance.campus!.name;
   final head = await headFor(campus);
   return refreshOffering(
     source,
@@ -62,7 +64,7 @@ String currentTerm(DateTime now) {
 /// On app open: refresh the offerings of courses being taken this term, at
 /// most twice a day each. Never on the first paint's path.
 Future<void> refreshCurrentOfferings({DateTime? now}) async {
-  if (app.campus == null) return;
+  if (AppSettings.instance.campus == null) return;
   final term = currentTerm(now ?? DateTime.now());
   for (final c in allCourses().toList()) {
     final taking = c.grade1 == GradeCode.ongoing || c.grade1 == GradeCode.clr;
@@ -79,7 +81,7 @@ Set<String> takingNow() {
   return {
     for (final c in allCourses())
       if ((c.grade1 == GradeCode.ongoing || c.grade1 == GradeCode.clr) &&
-          termOf(app.batch, c.sem) == term)
+          termOf(AppSettings.instance.batch, c.sem) == term)
         c.id,
   };
 }

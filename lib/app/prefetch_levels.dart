@@ -16,7 +16,7 @@ import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
 import 'package:cgpa_calculator/core/roles/contacts.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 
 Future<void> Function() _job(Future<Object?> Function() call) =>
     () => call().then((_) {});
@@ -73,7 +73,7 @@ List<PrefetchLevel> prefetchLevels() {
   }
   final store = resourceStore;
   if (store != null) {
-    for (final code in programmesOf(selecteddiscipline)) {
+    for (final code in programmesOf(AppSettings.instance.discipline)) {
       if (departmentOfProgramme(code) case final dept?) {
         two.add(_job(() => store.department(campus, dept)));
       }

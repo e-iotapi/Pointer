@@ -27,7 +27,8 @@ import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
-import 'package:cgpa_calculator/script.dart' show batch, selectedprofile;
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/script.dart' show selectedprofile;
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
@@ -146,7 +147,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> _autoFill(Timetable t) async {
     final c = _cal!;
     final fresh = c.state.picks.isEmpty;
-    await c.autoFill(autoPicks(t, allCourses(), batch));
+    await c.autoFill(autoPicks(t, allCourses(), AppSettings.instance.batch));
     final prefs = widget.prefs ?? (Hive.isBoxOpen('settingsBox') ? Hive.box('settingsBox') : null);
     if (!fresh || c.state.picks.isEmpty || prefs?.get(_seenKey) == true) return;
     _added = true;

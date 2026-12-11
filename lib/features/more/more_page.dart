@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -9,7 +10,6 @@ import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
 import 'package:cgpa_calculator/features/resources/resources_page.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
@@ -18,10 +18,10 @@ import 'package:flutter/material.dart';
 /// "GOA · B3 A7 · 2026-27 SEM 1": campus, degrees and the running term.
 String moreEyebrow({DateTime? now}) =>
     [
-      if (app.campus case final c?) c.label,
+      if (AppSettings.instance.campus case final c?) c.label,
       [
-        app.selecteddiscipline.substring(0, 2),
-        app.selecteddiscipline.substring(2),
+        AppSettings.instance.discipline.substring(0, 2),
+        AppSettings.instance.discipline.substring(2),
       ].where((h) => h != '--' && h != 'B-').join(' '),
       termLabel(currentTerm(now ?? DateTime.now())),
     ].where((s) => s.isNotEmpty).join(' · ').toUpperCase();
@@ -45,7 +45,7 @@ class _MorePageState extends State<MorePage> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final campus = app.campus?.label;
+    final campus = AppSettings.instance.campus?.label;
     return PageFrame(
       header: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

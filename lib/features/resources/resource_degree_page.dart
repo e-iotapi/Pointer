@@ -13,7 +13,7 @@ import 'package:cgpa_calculator/shared/sheets/link_row.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -36,7 +36,7 @@ class ResourceDegreePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final campus = viewCampus();
-    final dual = programmesOf(selecteddiscipline).length > 1;
+    final dual = programmesOf(AppSettings.instance.discipline).length > 1;
     final now = takingNow();
     return Loaded<List<ResourceDegreeData>>(
       cacheKey: degreesKey(campus),
@@ -86,7 +86,7 @@ class ResourceDegreePage extends StatelessWidget {
                   _CodeTile(
                     d.code,
                     second:
-                        programmesOf(selecteddiscipline).indexOf(d.code) > 0,
+                        programmesOf(AppSettings.instance.discipline).indexOf(d.code) > 0,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
