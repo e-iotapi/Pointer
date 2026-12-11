@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ---- Who is asking -----------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    // Only verified BITS Pilani student accounts (faculty and alumni are
+    // refused, as in the app's mayUseApp). A client-side check is bypassable —
+    // this is the real enforcement.
+    function isBits() {
+      return signedIn()
+        && request.auth.token.email.matches(
+             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+    }
+
+    function me() { return request.auth.token.email.lower(); }
+    function myName() { return request.auth.token.get('name', ''); }
+
+    function isBitsAddress(email) {
+      return email.matches('^[^@]+@(goa|pilani|dubai|hyderabad)[.]bits-pilani[.]ac[.]in$');
+    }
+
+    // A student: a letter, the four-digit batch year, the serial, a campus
+    // (docs/topics/03_roles_and_rules.md). Faculty and alumni addresses do not match.
+    function isStudent(email) {
+      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+    }
+
+    // 'goa' from f20230802@goa.bits-pilani.ac.in. pii-ok
+    function campusOf(email) { return email.split('@')[1].split('[.]')[0]; }
+
+    // Departments are keyed by course prefix; electronics is one (§4). A
+    // prefix no department owns belongs to GEN, the electives department (B2).
+    function deptOf(course) {
+      // Strings, not list literals: every list element costs an expression,
+      // and this runs several times in an appointment. p is letters only
+      // before it is used as a pattern.
+      let p = course.trim().upper().split(' ')[0];
+      return !p.matches('[A-Z]{2,5}') ? 'GEN'
+        : '|EEE|ECE|INSTR|ECOM|'.matches('.*[|]' + p + '[|].*') ? 'ELEC'
+        : p == 'FIN' ? 'ECON'
+        : '|BIO|BIOT|CE|CHE|CHEM|CS|ECON|ELEC|ENVS|MAC|MATH|ME|MF|PHA|PHY|SNS|'
+            .matches('.*[|]' + p + '[|].*') ? p : 'GEN';
+    }
+
+    // Who manages a course: its department, or, for a GEN course a department
+    // has claimed (courseClaims, B2), the claimant.
+    function claimPath(campus, course) {
+      return /databases/$(db)/documents/courseClaims/$(campus + '|' + course);
+    }
+    function managingDept(campus, course) {
+      let d = deptOf(course);
+      let c = claimPath(campus, course);
+      return d == 'GEN' && exists(c) ? get(c).data.dept : d;
+    }
+
+    // An owner need not be a BITS account: the list in owners/{email} is the
+    // only way a non-BITS address gets in. A get() on a missing document is an
+    // error, and an error denies — so no exists() first (lookups are capped).
+    // A missing document is a clean false, not an error: an error on the left
+    // of && does not stop the right side from being evaluated, and a failing
+    // identity check was costing the budget its whole chain (the same holds
+    // for holds, live, customMay and the other readers of one grant below).
+    function isOwner() {
+      let o = /databases/$(db)/documents/owners/$(me());
+      return signedIn() && exists(o) && get(o).data.active == true;
+    }
+
+    function mayUse() { return isBits() || isOwner(); }
+
+    function grantPath(role, campus, scope, email) {
+      return /databases/$(db)/documents/grants/$(role + '|' + campus + '|' + scope + '|' + email);
+    }
+
+    // A live grant, used on the holder's own campus (checked on use as well as
+    // on write, which catches a grant typed by hand in the console).
+    function holds(role, campus, scope) {
+      let p = grantPath(role, campus, scope, me());
+      let g = get(p).data;
+      return exists(p) && g.active == true && request.time < g.expiresAt
+        && (campus == 'all' || campusOf(me()) == campus);
+    }
+
+    function isAdmin() { return isBits() && holds('admin', 'all', 'all'); }
+    function isPresident(c, dept) { return isStudent(me()) && holds('dept', c, dept); }
+    function isCr(c, course) { return isStudent(me()) && holds('course', c, course); }
+

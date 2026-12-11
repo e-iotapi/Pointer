@@ -88,16 +88,6 @@ what = "Several rules (review votes and reports, resourceReports, resourceFlags,
 where = "firestore.rules:1919"
 target = "doc states reality, or rules use mayUse()"
 [[debts]]
-id = "ROLE-19"
-what = "The rules' inline default capabilities are copied by hand; the capabilities test checks only Dart against the JSON."
-where = "test/core/capabilities_test.dart"
-target = "a test parses the rules defaults against contracts/capabilities.json"
-[[debts]]
-id = "ROLE-21"
-what = "Two hand-kept lists of 16 department keys (rules and Dart departments) are equal today with no test comparing them."
-where = "firestore.rules:40"
-target = "a test compares the two lists"
-[[debts]]
 id = "QUOTA-05"
 what = "The Worker read ceiling counts only alarm reads; anonymous /heads, /timetable and /calendar also read Firestore."
 where = "server/src/index.ts:103"

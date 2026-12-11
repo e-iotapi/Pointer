@@ -1,0 +1,76 @@
+    // ---- The audit log (§4) ------------------------------------------------
+
+    // A shared write carries auditId, and the entry it names describes this
+    // very document, written by this very person, in the same batch.
+    function audited(path) {
+      let a = getAfter(/databases/$(db)/documents/audit/$(request.resource.data.auditId)).data;
+      // at == request.time: an audit entry from an earlier batch cannot be reused.
+      return a.path == path && a.actor.email == me() && a.at == request.time;
+    }
+
+    function afterPath(p) { return path('/databases/' + db + '/documents/' + p); }
+
+    // An audit entry: [d] is the new document, bound once.
+    function auditOk(id, d) {
+      let ap = afterPath(d.path);
+      return d.keys().hasAll(['actor', 'action', 'path', 'campus', 'at'])
+        && d.actor.email == me()
+        && d.actor.name == myName()
+        && d.at == request.time
+        && d.path is string
+        // The document it describes names it, or is deleted in this batch
+        // (an unclaim, B2: the only delete in the build-out).
+        && (existsAfter(ap) ? getAfter(ap).data.auditId == id : exists(ap));
+    }
+
+    match /audit/{id} {
+      allow create: if mayUse() && auditOk(id, request.resource.data);
+      allow read: if readsRoster(resource.data.campus);
+      allow update, delete: if false;
+    }
+
+    // ---- Sign-in failures (lib/core/diag/sign_in_log.dart) -------------------
+
+    // Written by people who could not sign in, so signed out: anyone may add
+    // one small entry of this exact shape (no address); owners read them.
+    match /signInLog/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['outcome', 'stage', 'code',
+             'message', 'attempt', 'ms', 'ua', 'device', 'browser', 'standalone', 'path', 'at'])
+        && request.resource.data.outcome in ['failed', 'ok']
+        && request.resource.data.stage is string && request.resource.data.stage.size() <= 40
+        && request.resource.data.code is string && request.resource.data.code.size() <= 80
+        && request.resource.data.message is string && request.resource.data.message.size() <= 300
+        && request.resource.data.attempt is int && request.resource.data.attempt >= 0
+        && request.resource.data.attempt <= 1000
+        && request.resource.data.ms is int && request.resource.data.ms >= 0
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 400
+        && request.resource.data.device is string && request.resource.data.device.size() <= 20
+        && request.resource.data.browser is string && request.resource.data.browser.size() <= 20
+        && request.resource.data.standalone is bool
+        && request.resource.data.path is string && request.resource.data.path.size() <= 40
+        && request.resource.data.at == request.time;
+      allow read: if isOwner();
+      allow update, delete: if false;
+    }
+
+    // ---- People who have signed in (§16.3 fix 12) ---------------------------
+
+    // Self-written on every first sign-in; checked, never browsed.
+    match /people/{email} {
+      allow get: if email == me() || isOwner() || isAdmin()
+        || (isPresidentOn(campusOf(me()))
+            && (resource == null || resource.data.campus == campusOf(me())))
+        // A custom appointer reads the directory name of someone in their scope.
+        || customMayAny(['manageRoles', 'appointAdmins', 'appointPresidents', 'appointCrs'],
+                        campusOf(email), 'all');
+      // Owners only, for site analytics' count() queries.
+      allow list: if isOwner();
+      allow create, update: if mayUse() && email == me()
+        && request.resource.data.keys().hasOnly(['name', 'campus', 'firstSignIn', 'lastSeen'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && (isBits() ? request.resource.data.campus == campusOf(me())
+                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']);
+    }
+

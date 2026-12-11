@@ -1,0 +1,42 @@
+    // ---- The user's own data -----------------------------------------------
+
+    match /users/{uid} {
+      allow get, delete: if mayUse() && request.auth.uid == uid;
+      // The pull check: where uid == me and rev > mine (§A.4).
+      allow list: if mayUse() && resource.data.uid == request.auth.uid;
+      // Prefs (B1): an owner's update that touches only `prefs`, whose keys
+      // are the two known flags and whose values are bool, needs no rev/data.
+      allow update: if mayUse() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prefs'])
+        && request.resource.data.prefs is map
+        && request.resource.data.prefs.keys().hasOnly(['offshootHidden', 'tourSeen'])
+        && request.resource.data.prefs.get('offshootHidden', false) is bool
+        && request.resource.data.prefs.get('tourSeen', false) is bool;
+      // rev moves by exactly one per push, so a plain update is safe without
+      // a transaction read: another device's push makes this one fail, and
+      // the app pulls (docs/topics/04_quota_and_perf.md).
+      allow create, update: if mayUse() && request.auth.uid == uid
+        && request.resource.data.rev is int
+        && (resource == null || request.resource.data.rev == resource.data.rev + 1)
+        && request.resource.data.get('uid', uid) == uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 500000
+        // The pre-step-3 snapshot, kept once so the migration can be undone.
+        && (!('v1' in request.resource.data)
+            || (request.resource.data.v1 is string
+                && request.resource.data.v1.size() < 500000));
+    }
+
+    // Bug reports / course requests. Write-only from the app: a signed-in user
+    // can file one under their own uid, but nothing can be read back from the
+    // client. Read them in the Firebase console, which bypasses these rules.
+    match /reports/{reportId} {
+      allow create: if mayUse()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() < 5000;
+      allow read, update, delete: if false;
+    }
+  }
+}

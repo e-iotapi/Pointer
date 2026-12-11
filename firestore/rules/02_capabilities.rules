@@ -1,0 +1,177 @@
+    // ---- Roles as data (docs/topics/03_roles_and_rules.md) ----------------------------
+
+    // roles/builtin holds the rows of admin, president and CR. Until an owner
+    // saves it, the defaults below apply, so no deploy can lock staff out.
+    // THE DEFAULTS: they must equal defaultBuiltinCaps() and defaultTermDays in
+    // lib/core/roles/capabilities.dart (the ticked cells of docs/topics/03_roles_and_rules.md;
+    // "✓ own campus" and the like count as ticked). Change them together.
+    function builtin() {
+      let p = /databases/$(db)/documents/roles/builtin;
+      return exists(p) ? get(p).data : {
+        'admin': {'termDays': 730, 'caps': [
+          'appointPresidents', 'appointCrs', 'publicContact', 'grantTermsCrPresident',
+          'mergeProfessors', 'courseStructures', 'bulkUpload', 'degreeRequirements',
+          'departmentResources', 'courseResources', 'averages', 'professors',
+          'moderateReviews', 'readAuditAndRoster', 'contribute', 'manageRoles',
+          'approveContributors', 'claimElectives', 'reviewGateSwitch',
+          'publishTimetable', 'publishDirectly']},
+        'president': {'termDays': 365, 'caps': [
+          'appointCrs', 'mergeProfessors', 'courseStructures', 'bulkUpload',
+          'degreeRequirements', 'departmentResources', 'courseResources', 'averages',
+          'professors', 'moderateReviews', 'readAuditAndRoster', 'contribute',
+          'approveContributors', 'claimElectives', 'publishDirectly']},
+        'cr': {'termDays': 183, 'caps': [
+          'courseStructures', 'courseResources', 'averages', 'contribute']}};
+    }
+
+    // [cap] is a row of built-in role [r]. The seeded document is read alone
+    // (one lookup: a batch gets 20, and exists() on top of get() tipped a
+    // two-link approval over it); the defaults are asked only when it is
+    // absent, and only the one role's list, not the whole map of builtin().
+    // ponytail: these lists repeat builtin()'s defaults; change them together.
+    function capIn(r, cap) {
+      let p = /databases/$(db)/documents/roles/builtin;
+      // The defaults as one string, not a list: every list element counts as an
+      // evaluated expression, and a request has only 1000 of them. exists()
+      // first: a get() of the missing doc cost an admin who is also a
+      // president their renewals on the stable app (backtest renew-president).
+      return cap in get(p).data[r].caps || (!exists(p) && (r == 'admin'
+        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|'
+        : r == 'president'
+        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|'
+        : '|courseStructures|courseResources|averages|contribute|').matches('.*[|]' + cap + '[|].*'));
+    }
+
+    // The CAMPUS DATA rows of §4 (Decision 11): every non-owner acts on the
+    // campus of their own address only. One expression, not a list literal.
+    function campusData(cap) {
+      return '|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|contribute|'
+        .matches('.*[|]' + cap + '[|].*');
+    }
+
+    function customGrantPath() {
+      return /databases/$(db)/documents/grants/$('custom|' + me());
+    }
+
+    // A grant that is active and unexpired. (Rules count every expression
+    // evaluated in a request, 1000 at most, so may() below is written lean:
+    // one me(), no repeated signedIn(), no grantPath() round trips.)
+    function live(p) {
+      let g = get(p).data;
+      return exists(p) && g.active == true && request.time < g.expiresAt;
+    }
+
+    // The signed-in person's live custom grant covers [cap] at campus [c],
+    // department [d]. An everywhere row is asked with c == 'all'; a campus row
+    // with d == 'all'. Someone with no custom grant gets false.
+    function customMay(cap, c, d) {
+      let e = me();
+      let gp = /databases/$(db)/documents/grants/$('custom|' + e);
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(e)
+        && cap in r.caps
+        && ((c == 'all' && !campusData(cap))
+            || (campusOf(e) == c && (r.campus == 'all'
+                || (r.campus == c && (r.dept == 'all' || r.dept == d || d == 'all')))));
+    }
+
+    // [customMay] for any of several rows (a site that takes either): one
+    // read of the grant and role, however many rows.
+    function customMayAny(caps, c, d) {
+      let e = me();
+      let gp = /databases/$(db)/documents/grants/$('custom|' + e);
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(e)
+        && r.caps.hasAny(caps)
+        && (c == 'all'
+            || (campusOf(e) == c && (r.campus == 'all'
+                || (r.campus == c && (r.dept == 'all' || r.dept == d || d == 'all')))));
+    }
+
+    // The one check every §4 row goes through. '' for d or k means "no
+    // department / course at this site". Cap tests come before the grant
+    // reads, so an unticked role costs no lookup. Worst case: owners 1 +
+    // roles/builtin 1 + admin, president and CR grants 3 + custom grant and
+    // role 2 = 7 lookups, before the site's own.
+    function may(cap, c, d, k) {
+      let e = me();
+      return signedIn() && (
+        get(/databases/$(db)/documents/owners/$(e)).data.active == true
+        || (capIn('admin', cap) && isStudent(e)
+            && live(/databases/$(db)/documents/grants/$('admin|all|all|' + e))
+            && (c == campusOf(e) || !campusData(cap)))
+        || (d != '' && capIn('president', cap) && isStudent(e) && campusOf(e) == c
+            && live(/databases/$(db)/documents/grants/$('dept|' + c + '|' + d + '|' + e)))
+        || (k != '' && capIn('cr', cap) && isStudent(e) && campusOf(e) == c
+            && live(/databases/$(db)/documents/grants/$('course|' + c + '|' + k + '|' + e)))
+        || customMay(cap, c, d));
+    }
+
+    function staffCrOn(c) {
+      let s = get(staffPath(me())).data;
+      return s.campus == c && request.time < s.expiresAt && s.get('courses', []).size() > 0;
+    }
+
+    // A row of campus reach (docs/topics/03_roles_and_rules.md and the like):
+    // sites pass d == 'all', which only a campus or everywhere role covers. A
+    // built-in president reaches it on their own campus through the
+    // department grant [pd] the site names ('' when it names none).
+    function mayCampus(cap, c, pd) {
+      return may(cap, c, 'all', '')
+        || (pd != '' && capIn('president', cap) && isPresident(c, pd))
+        // A CR on that campus, from the staff index (read-trusted, as in readsRoster).
+        || (capIn('cr', cap) && staffCrOn(c));
+    }
+
+    // A course's structure and class averages. Saves of the whole scheme (and
+    // a bulk upload, which writes the same documents) need courseStructures,
+    // bulkUpload or averages; a save that moves only courseAverage needs
+    // averages. ponytail: component and part averages live inside the
+    // components list, which rules cannot compare field by field, so an
+    // averages-only holder can also edit a scheme; the app only offers them
+    // the averages.
+    function mayOffering(campus, course, avgOnly) {
+      let d = managingDept(campus, course);
+      return avgOnly ? may('averages', campus, d, course)
+        : (may('courseStructures', campus, d, course)
+           || may('bulkUpload', campus, d, course)
+           || may('averages', campus, d, course));
+    }
+
+    // [caps] lie inside the rows the signed-in author holds (an admin's current
+    // rows, or those of their live custom role) and [campus]/[dept] inside that
+    // role's scope; an admin's reach is everywhere. (Each side may error when the
+    // author is not that kind of holder; || shrugs that off.) Owners skip it.
+    function withinMyRows(caps, campus, dept) {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return (isAdmin() && caps.hasOnly(capsOf('admin')))
+        || (exists(gp) && g.active == true && request.time < g.expiresAt && caps.hasOnly(r.caps)
+            && ((r.campus == 'all' && (campus == 'all' || campus == campusOf(me())))
+                || (r.campus == campus && (r.dept == 'all' || r.dept == dept))));
+    }
+
+    function staffPath(email) { return /databases/$(db)/documents/staff/$(email); }
+
+    // The staff index says who is a president where. It is trusted for reads
+    // only; every write checks the grant itself.
+    function isPresidentOn(campus) {
+      let s = get(staffPath(me())).data;
+      return isBits() && s.presidentOf.size() > 0 && s.campus == campus
+        && request.time < s.expiresAt;
+    }
+
+    function readsRoster(campus) {
+      return isOwner()
+        || (capIn('admin', 'readAuditAndRoster') && isAdmin())
+        // Built-in presidents and CRs: student addresses, own campus (as may()).
+        || (capIn('president', 'readAuditAndRoster') && isStudent(me())
+            && (campus == campusOf(me()) || campus == 'all') && isPresidentOn(campusOf(me())))
+        || (capIn('cr', 'readAuditAndRoster') && isStudent(me())
+            && campus == campusOf(me()) && staffCrOn(campus))
+        || customMay('readAuditAndRoster', campus, 'all');
+    }
+
