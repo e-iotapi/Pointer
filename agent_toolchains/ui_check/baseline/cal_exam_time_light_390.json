@@ -1,7 +1,7 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"+5 more all-day\" 2.71:1, needs 4.5 (10.5 px)",
+  "contrast: \"+4 more all-day\" 2.71:1, needs 4.5 (10.5 px)",
   "contrast: \"1 AM\" 1.56:1, needs 4.5 (8.5 px)",
   "contrast: \"1 PM\" 3.48:1, needs 4.5 (8.5 px)",
   "contrast: \"10 AM\" 1.56:1, needs 4.5 (8.5 px)",

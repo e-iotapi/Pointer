@@ -23,7 +23,7 @@
   "overlap: \"ALL DAY\" over \"5 AM\"",
   "overlap: \"ALL DAY\" over \"6 AM\"",
   "overlap: \"Add\" over \"3 AM\"",
-  "tap: \"+5 more all-day\" 138x27",
+  "tap: \"+4 more all-day\" 140x27",
   "tap: \"Add\" 73x42",
   "tap: \"Back\" 40x40",
   "tap: \"Day\" 91x38",
