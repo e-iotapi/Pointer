@@ -10,6 +10,13 @@
 #include <unistd.h>
 
 static long fixed = -1, shift;
+static int frozen;
+
+// A test calls this (dart:ffi, see test/helpers/freeze_clock.dart) to stop the
+// clock at UI_CHECK_NOW, so one card's relative times ("edited ... ago") cannot
+// drift on a slow run. Seeds stamped after UI_CHECK_NOW read as the future, which
+// "ago" shows as "just now".
+void ui_check_freeze(int on) { frozen = on; }
 
 __attribute__((constructor)) static void init(void) {
   char exe[256] = {0};
@@ -25,7 +32,7 @@ int clock_gettime(clockid_t c, struct timespec *t) {
   static int (*real)(clockid_t, struct timespec *);
   if (!real) real = dlsym(RTLD_NEXT, "clock_gettime");
   int r = real(c, t);
-  if (fixed >= 0 && c == CLOCK_REALTIME) { t->tv_sec += shift; }
+  if (fixed >= 0 && c == CLOCK_REALTIME) { t->tv_sec = frozen ? fixed : t->tv_sec + shift; if (frozen) t->tv_nsec = 0; }
   return r;
 }
 
@@ -33,7 +40,7 @@ int gettimeofday(struct timeval *t, void *z) {
   static int (*real)(struct timeval *, void *);
   if (!real) real = dlsym(RTLD_NEXT, "gettimeofday");
   int r = real(t, z);
-  if (fixed >= 0 && t) { t->tv_sec += shift; }
+  if (fixed >= 0 && t) { t->tv_sec = frozen ? fixed : t->tv_sec + shift; if (frozen) t->tv_usec = 0; }
   return r;
 }
 
