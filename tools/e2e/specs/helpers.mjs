@@ -261,7 +261,8 @@ export async function openAs(browser, key, route, ready, beforeLoad) {
   page.on('websocket', (w) => process.env.LIVE_DEBUG && (console.log(`[${key}] ws`, w.url()), w.on('framereceived', (f) => console.log(`[${key}] ws<-`, String(f.payload).slice(0, 200)))));
   await installLocalCanvasKit(page);
   beforeLoad?.(page); // listeners that must see the sockets the app opens while loading
-  await page.goto(`${route}?as=${key}`);
+  // semantics=1: only the emulator build has the semantics tree on by default (staging keeps it off, owner 2026-10-04).
+  await page.goto(`${route}?as=${key}&semantics=1`);
   const later = page.getByRole('button', { name: 'Not now' }); // the contributor nudge, shown once per open
   await later.first().waitFor({ timeout: 8000 }).then(() => later.first().click()).catch(() => {});
   await ready(page).waitFor({ timeout: 60_000 });
