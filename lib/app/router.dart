@@ -8,6 +8,7 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
+import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
@@ -145,6 +146,22 @@ final List<RouteBase> appRoutes = [
                       )
                       : ResourceCoursePage(courseId: id);
                 },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'semesters',
+            builder: (_, s) => PastSemestersPage(
+              liveSem: s.uri.queryParameters['live'],
+              onOpen: (c, campus, sem) => c.push(Routes.pastSemester(campus, sem)),
+            ),
+            routes: [
+              GoRoute(
+                path: 'view',
+                builder: (_, s) => TimetableView(
+                  campus: s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa',
+                  sem: s.uri.queryParameters['sem'] ?? '',
+                ),
               ),
             ],
           ),
@@ -335,6 +352,23 @@ final List<RouteBase> appRoutes = [
             courseToolsCaps,
           ),
           _admin('reviews', () => admin.ReviewsToolsPage(), reviewsCaps),
+          _admin(
+            'timetable',
+            () => admin.TimetableHome(),
+            Capability.publishTimetable,
+            routes: [
+              GoRoute(
+                path: 'view',
+                builder: (_, s) => _deferred(
+                  () => admin.TimetableViewPage(
+                    campus: s.uri.queryParameters['campus'] ?? 'goa',
+                    sem: s.uri.queryParameters['sem'] ?? '',
+                    live: s.uri.queryParameters['live'] == '1',
+                  ),
+                ),
+              ),
+            ],
+          ),
           _admin(
             'professors/merge',
             () => admin.ProfessorMerge(),

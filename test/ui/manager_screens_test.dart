@@ -8,6 +8,7 @@ import 'package:cgpa_calculator/admin/admin.dart';
 import 'package:cgpa_calculator/admin/scheme_editor.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
+import 'package:cgpa_calculator/features/calendar/timetable_view.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_data.dart';
 import '../helpers/fonts.dart';
+import '../helpers/fake_timetable.dart';
 
 /// Screens that still fail, and why (docs/topics/07_testing_and_tooling.md). A fix makes its test fail
 /// until it is taken off this list.
@@ -25,6 +27,7 @@ void main() {
   setUpAll(() async {
     await loadAppFonts();
     await seedAll();
+    await seedTimetableDocs(sharedDb);
   });
 
   final screens = <(String, Widget Function(), As, double)>[
@@ -69,6 +72,13 @@ void main() {
       ),
       As.president,
       980,
+    ),
+    ('m_timetable', () => const TimetableHome(), As.owner, 844),
+    (
+      'm_timetable_view',
+      () => const TimetableView(campus: 'goa', sem: '2025-2'),
+      As.owner,
+      844,
     ),
     ('m_open_as', () => const OpenAsPage(), As.owner, 844),
     ('m_view_as_dept', () => const ViewAsDeptPage(), As.owner, 1400),

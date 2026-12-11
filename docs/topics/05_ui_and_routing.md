@@ -60,6 +60,8 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - CR appointment (`lib/admin/grant_form.dart`) suggests catalogue courses by code or by name through `searchCourses`; a name match shows as `CODE · Title`.
 - Maintainers (`lib/admin/people.dart`) and Roster (`lib/admin/roster.dart`) list every grant: admins, presidents, secretaries (a `SECRETARY` tag), CRs, contributors and custom roles. A contributor has no expiry, so its tile shows no date. Roster's filters are All, Presidents, Secretaries, CRs, Contributors, custom roles' names and Expiring.
 - A contributor revoked from Person goes through `ContributorStore.revoke`.
+- Timetable (`lib/admin/timetable_admin.dart`, `/admin/timetable`): campus pills, the live semester, older semesters read-only; opens for `publishTimetable` holders. Semesters are listed with `where('campus','==',campus)` on the meta docs.
+- Past semesters (students, `lib/features/calendar/timetable_view.dart`, `/more/semesters`, a pill on the Calendar): the same read-only viewer. It reads `timetable/<campus>|<sem>` and its chunks from Firestore only when opened and saves them in the shared cache (list 1 day, a semester 30 days). Reads per student per day: 0 unless they open it; then S (list) once a day and 1 + chunks once a month per semester.
 
 ## Routes
 
@@ -82,13 +84,14 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 | `/more/leaderboard` | `LeaderboardPage` | none |
 | `/more/contribute`, `/more/contribute/apply`, `/more/contribute/add`, `/more/contribute/edit/:id` | contribute pages | none |
 | `/more/representatives` | `RepresentativesPage` | none |
+| `/more/semesters`, `/more/semesters/view` | `PastSemestersPage`, `TimetableView` | none |
 | `/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId` | review pages | `compulsory` needs a campus |
 | `/course/:id` | `MarksPage` | Home if the course id is unknown |
 | `/setup/owner` | `OwnerSetupPage` | reached by `profileGate` |
 | `/welcome` | `RepProfilePage` | Home unless privileged |
 | `/campus` | `CampusPickPage` | owner only |
 | `/roles` | `RoleSwitchPage` | privileged only |
-| `/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `course-tools`, `reviews`, `professors/merge` | deferred admin pages | `_admin(path, page, caps, presidents:)`: staff, and some capability with reach |
+| `/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `course-tools`, `reviews`, `timetable`, `timetable/view`, `professors/merge` | deferred admin pages | `_admin(path, page, caps, presidents:)`: staff, and some capability with reach |
 | `/maintain/:campus/:dept` and children `approvals`, `professors`, `professors/add`, `succession`, `succession/confirm`, `reviews`, `resources`, `courses` | `DeptHome` and pages | any of 6 capabilities on the parent; children have no redirect of their own (debt: UI-09) |
 | `/maintain/:campus/course/:courseId` | `CrHome` | any of courseStructures, averages, courseResources |
 <!-- /gen:routes -->

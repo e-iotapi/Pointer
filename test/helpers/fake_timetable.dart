@@ -109,3 +109,29 @@ Timetable fakeTimetable({bool midsemWeek = false}) => Timetable.fromJson({
     },
   },
 });
+
+/// Two published semesters of Goa as the rules store them: 2026-1 live and 2025-2 older
+/// (meta, one chunk each, and the `current` pointer).
+Future<void> seedTimetableDocs(FirebaseFirestore db) async {
+  final col = db.collection('timetable');
+  for (final (sem, marker, at) in [
+    ('2025-2', 3, DateTime.utc(2026, 1, 10)),
+    ('2026-1', 5, DateTime.utc(2026, 7, 20)),
+  ]) {
+    final j = fakeTimetable().toJson();
+    await col.doc('goa|$sem').set({
+      'v': 1,
+      'sem': sem,
+      'campus': 'goa',
+      'hours': j['hours'],
+      'examSlots': j['examSlots'],
+      'events': j['events'],
+      'chunks': 1,
+      'publishedAt': Timestamp.fromDate(at),
+      'marker': marker,
+      'auditId': 'a$marker',
+    });
+    await col.doc('goa|$sem|0').set({'n': 0, 'courses': j['courses']});
+  }
+  await col.doc('goa|current').set({'sem': '2026-1', 'marker': 5});
+}

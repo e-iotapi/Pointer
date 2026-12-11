@@ -148,6 +148,10 @@ paths = '`/more/representatives`'
 page = '`RepresentativesPage`'
 guard = 'none'
 [[docs.annotations.routes]]
+paths = '`/more/semesters`, `/more/semesters/view`'
+page = '`PastSemestersPage`, `TimetableView`'
+guard = 'none'
+[[docs.annotations.routes]]
 paths = '`/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId`'
 page = 'review pages'
 guard = '`compulsory` needs a campus'
@@ -172,7 +176,7 @@ paths = '`/roles`'
 page = '`RoleSwitchPage`'
 guard = 'privileged only'
 [[docs.annotations.routes]]
-paths = '`/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `course-tools`, `reviews`, `professors/merge`'
+paths = '`/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `course-tools`, `reviews`, `timetable`, `timetable/view`, `professors/merge`'
 page = 'deferred admin pages'
 guard = '`_admin(path, page, caps, presidents:)`: staff, and some capability with reach'
 [[docs.annotations.routes]]

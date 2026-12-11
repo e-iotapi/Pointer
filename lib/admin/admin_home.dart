@@ -214,7 +214,7 @@ class _AdminHomeState extends State<AdminHome> {
           ),
         ]),
         ],
-        if (can(courseToolsCaps) || can(reviewsCaps)) ...[
+        if (can(courseToolsCaps) || can(reviewsCaps) || can(const [Capability.publishTimetable])) ...[
         const SectionLabel('Tools'),
         _Rows([
           if (can(courseToolsCaps))
@@ -231,6 +231,14 @@ class _AdminHomeState extends State<AdminHome> {
             'Reviews',
             'Moderation and compulsory reviews',
             () => go(Routes.adminReviews),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+          ),
+          if (can(const [Capability.publishTimetable]))
+          _Row(
+            Icons.calendar_month_outlined,
+            'Timetable',
+            'Upload or edit a campus timetable',
+            () => go(Routes.adminTimetable),
             titleBadge: const CountBadge('NEW', tone: CountTone.on),
           ),
         ]),

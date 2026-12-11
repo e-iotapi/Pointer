@@ -861,7 +861,8 @@ void main() {
     expect(find.text('TOOLS'), findsOneWidget);
     expect(find.text('Course tools'), findsOneWidget);
     expect(find.text('Reviews'), findsOneWidget);
-    expect(find.text('NEW'), findsNWidgets(3));
+    expect(find.text('Timetable'), findsOneWidget);
+    expect(find.text('NEW'), findsNWidgets(4)); // Roles, Course tools, Reviews, Timetable
     // They moved inside Course tools and Reviews.
     expect(find.text('Merge professors'), findsNothing);
     expect(find.text('Contributor approvals'), findsNothing);

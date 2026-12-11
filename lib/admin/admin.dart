@@ -19,3 +19,4 @@ export 'package:cgpa_calculator/admin/professors.dart';
 export 'package:cgpa_calculator/admin/publish_page.dart';
 export 'package:cgpa_calculator/admin/roles_page.dart';
 export 'package:cgpa_calculator/admin/roster.dart';
+export 'package:cgpa_calculator/admin/timetable_admin.dart';
