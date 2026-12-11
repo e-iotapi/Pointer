@@ -1,0 +1,72 @@
+    // ---- Professors (§10.1, §16.3 fix 7) ----------------------------------------
+
+    // Presidents in scope, admins and owners add, rename and merge; CRs only
+    // pick one for their offering.
+    function editsProfessors(campus, dept, merging) {
+      return may(merging ? 'mergeProfessors' : 'professors', campus, dept, '');
+    }
+
+    function professorOk(d) {
+      return d.name is string && d.name.size() > 1 && d.name.size() <= 80
+        && d.nameTokens is list && d.nameTokens.size() <= 200
+        && d.aliases is list && d.aliases.size() <= 20
+        && d.mergedIds is list && d.mergedIds.size() <= 20
+        && d.campus in ['goa', 'hyderabad', 'pilani', 'dubai'];
+    }
+
+    // A survivor's change in a merge: the batch's audit entry names a
+    // duplicate that now points here (merge by pointer).
+    function mergedHere(id) {
+      let a = getAfter(/databases/$(db)/documents/audit/$(request.resource.data.auditId)).data;
+      return a.actor.email == me()
+        && a.path.split('/')[1] in request.resource.data.mergedIds
+        && getAfter(afterPath(a.path)).data.mergedInto == id;
+    }
+
+    // Soft delete: a removed doc is frozen (like a merged one) until restored;
+    // the flip itself changes only the removal fields and names its actor.
+    function removalOk() {
+      let was = resource.data.get('removed', false);
+      let now = request.resource.data.get('removed', false);
+      let flip = request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['removed', 'removedBy', 'removedAt', 'updatedBy', 'updatedAt', 'auditId']);
+      return was == now
+        ? !was && !('removedAt' in request.resource.data.diff(resource.data).affectedKeys())
+        : flip && (!now || (request.resource.data.removedBy.email == me()
+                            && request.resource.data.removedAt == request.time));
+    }
+
+    match /professors/{id} {
+      // A review's counters can name a professor who is gone (a deleted or
+      // reseeded doc). The Reviews screen reads each named professor; a
+      // get() on a missing doc must answer "absent", not fail the screen.
+      // Nothing is leaked by confirming a doc is absent (as for grants).
+      allow get: if mayUse()
+        && (resource == null
+            || resource.data.campus == campusOf(me()) || isOwner() || isAdmin());
+      allow list: if mayUse()
+        && (resource.data.campus == campusOf(me()) || isOwner() || isAdmin());
+      allow create: if mayUse()
+        && professorOk(request.resource.data)
+        && editsProfessors(request.resource.data.campus, request.resource.data.department, false)
+        && request.resource.data.mergedIds.size() == 0
+        && !('mergedInto' in request.resource.data)
+        && request.resource.data.get('removed', false) == false
+        && stamped()
+        && audited('professors/' + id)
+        && pathBumped(request.resource.data.campus, 'professors/' + request.resource.data.department);
+      allow update: if mayUse()
+        && professorOk(request.resource.data)
+        && request.resource.data.campus == resource.data.campus
+        && request.resource.data.department == resource.data.department
+        && !('mergedInto' in resource.data)
+        && removalOk()
+        && editsProfessors(resource.data.campus, resource.data.department,
+             request.resource.data.mergedIds != resource.data.mergedIds
+             || 'mergedInto' in request.resource.data)
+        && stamped()
+        && (audited('professors/' + id) || mergedHere(id))
+        && pathBumped(resource.data.campus, 'professors/' + resource.data.department);
+      allow delete: if false;
+    }
+

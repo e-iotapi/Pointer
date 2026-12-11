@@ -1,0 +1,457 @@
+    // ---- Grants and the staff index (§4) -----------------------------------
+
+    // The term of a grant. While config/grantTerms exists it is THE term, as
+    // before roles (the stable app's Grant terms page writes it; the new app
+    // mirrors every term change into it, RoleStore.saveBuiltin). Without it,
+    // roles/builtin termDays, else the defaults.
+    // ponytail: B12 drops the grantTerms read once stable carries B9.
+    // The built-in map is never read whole: its saved fields one at a time,
+    // and the defaults as plain numbers (each use of builtin() costs the
+    // budget dear, seeded or not).
+    function termFor(role) {
+      let p = /databases/$(db)/documents/config/grantTerms;
+      let bp = /databases/$(db)/documents/roles/builtin;
+      return exists(p)
+        ? get(p).data.get(role == 'admin' ? 'adminDays'
+            : role == 'dept' ? 'presidentDays' : 'crDays', 0)
+        : exists(bp)
+          ? get(bp).data[role == 'admin' ? 'admin' : role == 'dept' ? 'president' : 'cr'].termDays
+          : role == 'admin' ? 730 : role == 'dept' ? 365 : 183;
+    }
+
+    // Counted from today; a grant can end sooner, never later.
+    function expiryOk(d) {
+      return d.role == 'contributor' ? d.expiresAt == timestamp.date(2100, 1, 1)
+        : d.expiresAt is timestamp && d.expiresAt > request.time
+        && d.expiresAt <= request.time + duration.value(termFor(d.role), 'd');
+    }
+
+    // Who may give this grant, for this term: roles/builtin read once for both.
+    // [renew]: an update, where a revoke (active false) needs no term.
+    function grantOk(d, renew) {
+      return mayGrant(d) && (renew ? (d.active == false || expiryOk(d))
+                                    : (d.active == true && expiryOk(d)));
+    }
+
+    // ---- One appointment rule (M1) -----------------------------------------
+    function appointRow(d) {
+      return d.role == 'admin' ? 'appointAdmins'
+           : d.role == 'dept' ? 'appointPresidents'
+           : d.role == 'course' ? 'appointCrs' : 'manageRoles';
+    }
+
+    function targetRole(d) { return get(/databases/$(db)/documents/roles/$(d.roleId)).data; }
+
+    // The rows of built-in role [r]: as saved, else the defaults.
+    function capsOf(r) {
+      let p = /databases/$(db)/documents/roles/builtin;
+      return exists(p) ? get(p).data[r].caps : builtin()[r].caps;
+    }
+
+    function targetCaps(d) {
+      return d.role == 'admin' ? capsOf('admin')
+           : d.role == 'dept' ? capsOf('president')
+           : d.role == 'course' ? capsOf('cr') : targetRole(d).caps;
+    }
+
+    // The target's rows lie inside role [r]'s. With no roles/builtin saved,
+    // the defaults nest (CR inside president inside admin), so a built-in
+    // target needs no comparison.
+    function withinCaps(d, r) {
+      return (d.role != 'custom' && !exists(/databases/$(db)/documents/roles/builtin))
+        || targetCaps(d).hasOnly(capsOf(r));
+    }
+
+    function targetCampus(d) { return d.role == 'custom' ? targetRole(d).campus : d.campus; }
+
+    function targetDept(d) {
+      return d.role == 'admin' ? 'all'
+           : d.role == 'dept' ? d.scope
+           : d.role == 'course' ? managingDept(d.campus, d.scope) : targetRole(d).dept;
+    }
+
+    // A custom manager: a live custom grant whose role holds the appoint row
+    // and every row of the target, with a scope that covers the target's.
+    // Never for themselves.
+    function customAppoints(d, row) {
+      let e = me();
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return exists(gp) && d.email != e && g.active == true && request.time < g.expiresAt
+        && row in r.caps && isStudent(e) && targetCaps(d).hasOnly(r.caps)
+        && campusOf(e) == d.campus
+        && (r.campus == 'all'
+            || (r.campus == targetCampus(d)
+                && (r.dept == 'all' || r.dept == targetDept(d))));
+    }
+
+    // Who may appoint [d]: an owner; an admin or a president holding the
+    // appoint row, for a role whose rows lie inside theirs; or a custom manager.
+    // Row tests come before grant reads, so a role without the row costs none.
+    function mayAppoint(d) {
+      let row = appointRow(d);
+      return isOwner()
+        // A president is the usual appointer of CRs, so that branch is asked
+        // first, and each branch asks who they are (their grant) before the
+        // row lists are compared: for anyone else it fails at once and the
+        // list work is never done.
+        // A custom role is mostly given by an admin: asked first, so that
+        // case never pays for the president's failing grant lookups.
+        || (d.role == 'custom'
+            && ((isAdmin() && capIn('admin', row) && withinCaps(d, 'admin'))
+                || customAppoints(d, row)))
+        || (d.role != 'admin' && capIn('president', row)
+            && isPresident(d.campus, targetDept(d))
+            && withinCaps(d, 'president'))
+        || (isAdmin() && capIn('admin', row) && withinCaps(d, 'admin'))
+        || customAppoints(d, row);
+    }
+
+    // Who may give or change a grant like [d].
+    function mayGrant(d) {
+      return d.role == 'admin'
+          ? mayAppoint(d) && d.campus == 'all' && d.scope == 'all' && isBitsAddress(d.email)
+        : d.role == 'dept'
+          ? (d.get('secretary', false) == true
+              // A secretary serves one branch: the appointing president's.
+              ? (presidentNotSecretary(d.campus, d.scope)
+                  && d.get('programme', null) == get(grantPath('dept', d.campus,
+                       d.scope, me())).data.get('programme', null)
+                || (mayAppoint(d)
+                  && (d.get('programme', null) == null || d.programme is string)))
+              : d.scope == 'GEN'
+                // The electives department: no branch, no handover (B2).
+                ? mayAppoint(d) && d.get('programme', null) == null
+                // An admin is asked first: an admin who is also this
+                // department's president must not pay for the handover
+                // lookups (budget; backtest renew-president).
+                : ((isAdmin() && capIn('admin', 'appointPresidents') && withinCaps(d, 'admin'))
+                   || (presidentNotSecretary(d.campus, d.scope)
+                     && (handsOver(d) || cancelsHandover(d)))
+                   || mayAppoint(d))
+                  && d.programme is string)
+            && isStudent(d.email) && campusOf(d.email) == d.campus
+        : d.role == 'course'
+          ? mayAppoint(d)
+            && isStudent(d.email) && campusOf(d.email) == d.campus
+        // B7: campus-wide, no expiry; `dept` names the president (or
+        // secretary) whose request it answers. isPresident covers both.
+        : d.role == 'contributor'
+          ? d.scope == d.campus && isStudent(d.email) && campusOf(d.email) == d.campus
+            && (isOwner() || isAdmin()
+                || (d.get('dept', null) is string && isPresident(d.campus, d.dept)))
+        : false;
+    }
+
+    // A secretary is a dept grant flagged `secretary`: every president right
+    // but handing over and appointing secretaries.
+    function presidentNotSecretary(c, dept) {
+      return isPresident(c, dept)
+        && get(grantPath('dept', c, dept, me())).data.get('secretary', false) == false;
+    }
+
+    // Succession (§13.4): a live president names the next one. Their own
+    // grant, in the same batch, records the successor — once: a second
+    // handover while one runs is refused.
+    // (handsOver and cancelsHandover assume the caller asked presidentNotSecretary
+    // once, for both: a failing one is the expensive part for a non-president.)
+    function handsOver(d) {
+      let mine = grantPath('dept', d.campus, d.scope, me());
+      return d.get('secretary', false) == false
+        && get(mine).data.get('handedTo', null) == null
+        && getAfter(mine).data.get('handedTo', '') == d.email
+        && d.get('programme', '') == get(mine).data.get('programme', '');
+    }
+
+    // The outgoing president cancels while the overlap runs.
+    function cancelsHandover(d) {
+      let mine = grantPath('dept', d.campus, d.scope, me());
+      return d.active == false
+        && get(mine).data.get('handedTo', '') == d.email
+        && getAfter(mine).data.get('handedTo', null) == null;
+    }
+
+    // The staff index is written in the same batch and agrees with the grant.
+    function staffAgrees(id, d) {
+      return d.role == 'contributor' || staffListed(id, d);
+    }
+
+    // A custom grant's staff entry: exactly its role's reach, there iff active.
+    // The built-in fields are held by staffWriteOk.
+    function customStaffAgrees(id, d) {
+      let s = getAfter(staffPath(d.email)).data;
+      return s.lastGrant == id && s.reach is list && (reachOf(d) in s.reach) == d.active;
+    }
+
+    // The staff index's reach entry for a grant (docs/topics/03_roles_and_rules.md): who,
+    // where. A custom grant's entry is its role's scope, not the holder's.
+    // ponytail: rules cannot scan a list of maps, so the readers (readsRoster,
+    // staffOn, isPresidentOn, readsFlags) keep using presidentOf / courses /
+    // admin, which every write still maintains beside reach; reach is checked
+    // here and read by the app. Custom holders are read from their grant.
+    function reachOf(g) {
+      return g.role == 'admin' ? {'role': 'admin', 'campus': 'all'}
+        : g.role == 'dept' ? {'role': 'president', 'campus': g.campus, 'dept': g.scope}
+        : g.role == 'course' ? {'role': 'cr', 'campus': g.campus, 'course': g.scope}
+        : customReach(get(/databases/$(db)/documents/roles/$(g.roleId)).data);
+    }
+
+    function customReach(r) { return {'role': 'custom', 'campus': r.campus, 'dept': r.dept}; }
+
+    function staffListed(id, d) {
+      let s = getAfter(staffPath(d.email)).data;
+      return s.lastGrant == id
+        && (!('reach' in s) || (reachOf(d) in s.reach) == d.active)
+        && (d.role == 'admin' ? s.admin == d.active
+          : d.role == 'dept' ? (d.scope in s.presidentOf) == d.active
+          : (d.scope in s.courses) == d.active);
+    }
+
+    // A built-in grant (admin, dept, course, contributor) is created: [d] is
+    // the new document, bound once (each request.resource.data costs three
+    // expressions, and this path is near the 1000-expression limit).
+    function builtinGrantOk(id, d) {
+      return id == d.role + '|' + d.campus + '|' + d.scope + '|' + d.email
+        && grantOk(d, false)
+        // Only someone who has signed in can be appointed; the name is theirs.
+        && d.name == get(/databases/$(db)/documents/people/$(d.email)).data.name
+        && d.grantedBy.email == me()
+        && d.grantedAt == request.time
+        && staffAgrees(id, d)
+        && (d.role != 'contributor' || contributorApproved(d))
+        && audited('grants/' + id)
+        && pathBumped(markerCampus(d.campus), 'grants');
+    }
+
+    match /grants/{id} {
+      // A get() on a grant that does not exist yet is how the app checks
+      // whether an appointment is new or a renewal (RoleStore.appoint); with
+      // no document there is nothing to leak, so any mayUse() reader may see
+      // that absence. A list still needs the full check, per document.
+      allow get: if resource == null
+        ? mayUse()
+        : ((signedIn() && resource.data.email == me())
+            || readsRoster(resource.data.campus));
+      allow list: if (signedIn() && resource.data.email == me())
+        || readsRoster(resource.data.campus);
+      allow create: if mayUse() && builtinGrantOk(id, request.resource.data);
+      // A custom role's grant: one per person, id custom|{email}, scope 'role',
+      // on the holder's campus. granter by mayAppoint (customGrantOk).
+      allow create: if mayUse()
+        && request.resource.data.role == 'custom'
+        && id == 'custom|' + request.resource.data.email
+        && customGrantOk(request.resource.data)
+        && request.resource.data.active == true
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(
+             get(/databases/$(db)/documents/roles/$(request.resource.data.roleId)).data.termDays, 'd')
+        && request.resource.data.name
+             == get(/databases/$(db)/documents/people/$(request.resource.data.email)).data.name
+        && request.resource.data.grantedBy.email == me()
+        && request.resource.data.grantedAt == request.time
+        && customStaffAgrees(id, request.resource.data)
+        && audited('grants/' + id)
+        && pathBumped(request.resource.data.campus, 'grants');
+      // Revoke a custom grant whose role was deleted: nothing to read the old
+      // scope from, so an owner or admin may switch it off, and only that
+      // (active, grantedBy, grantedAt, auditId move), with a fresh audit entry
+      // and the grants marker. The staff write in the batch must drop exactly
+      // one reach entry (staffWriteOk lets a revoke only lose entries).
+      // ponytail: rules cannot tell which entry went; a holder has one custom
+      // entry, and the app removes it.
+      allow update: if resource.data.role == 'custom'
+        && !exists(/databases/$(db)/documents/roles/$(resource.data.roleId))
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['active', 'grantedBy', 'grantedAt', 'auditId'])
+        && sameButOff(resource.data, request.resource.data)
+        && (isOwner() || isAdmin())
+        && audited('grants/' + id)
+        && droppedOneReach(resource.data.email)
+        && pathBumped(request.resource.data.campus, 'grants');
+      // Revoke, renew or change the role of a custom grant.
+      allow update: if resource.data.role == 'custom'
+        // (no mayUse(): every way through mayAppoint is an owner, an admin or
+        // a BITS student, and the budget has no room for it twice. The
+        // deleted-role clause above goes first: its exists() answers for this
+        // clause too, from the same lookup.)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['active', 'expiresAt', 'name', 'grantedBy', 'grantedAt', 'auditId', 'roleId'])
+        && customGrantOk(request.resource.data)
+        && replaceOk(resource.data, request.resource.data)
+        && (request.resource.data.active == false
+            || (request.resource.data.expiresAt is timestamp
+                && request.resource.data.expiresAt > request.time
+                && request.resource.data.expiresAt <= request.time + duration.value(
+                     get(/databases/$(db)/documents/roles/$(request.resource.data.roleId)).data.termDays, 'd')))
+        && request.resource.data.grantedBy.email == me()
+        && request.resource.data.grantedAt == request.time
+        && customStaffAgrees(id, request.resource.data)
+        && audited('grants/' + id)
+        && pathBumped(request.resource.data.campus, 'grants');
+      // Revoke (active false) or renew (a new expiry); who and what are fixed,
+      // save the branch a renewed president is appointed for.
+      allow update: if mayUse()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['active', 'expiresAt', 'name', 'grantedBy', 'grantedAt',
+                       'auditId', 'programme'])
+        && grantOk(request.resource.data, true)
+        && staffAgrees(id, request.resource.data)
+        && audited('grants/' + id)
+        && pathBumped(markerCampus(request.resource.data.campus), 'grants');
+      // A president's own grant during succession: shortened to at most
+      // twenty days — never extended — beside the successor's new grant; or
+      // restored, beside its revocation, by a cancel.
+      allow update: if mayUse()
+        && resource.data.role == 'dept' && resource.data.email == me()
+        && resource.data.get('secretary', false) == false
+        && isPresident(resource.data.campus, resource.data.scope)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['expiresAt', 'handedTo', 'expiresBefore', 'auditId'])
+        && request.resource.data.active == true
+        && (handingOver(resource.data, request.resource.data)
+            || cancellingHandover(resource.data, request.resource.data))
+        && staffAgrees(id, request.resource.data)
+        && audited('grants/' + id)
+        && pathBumped(markerCampus(request.resource.data.campus), 'grants');
+      allow delete: if false;
+    }
+
+    // The staff index loses exactly one reach entry in this batch.
+    // A missing list counts as empty: the stable app's staff write leaves
+    // `reach` out (backtest stable-app-wipes-reach), and there is then no
+    // entry left to drop.
+    function droppedOneReach(email) {
+      let b = get(staffPath(email)).data.get('reach', []).size();
+      return getAfter(staffPath(email)).data.get('reach', []).size()
+        == (b > 0 ? b - 1 : 0);
+    }
+
+    // A custom grant as it was, switched off by me now (the fields that name
+    // who, what and where are as they were).
+    function sameButOff(was, d) {
+      return d.active == false
+        && d.roleId == was.roleId && d.email == was.email
+        && d.campus == was.campus && d.role == was.role
+        && d.grantedBy.email == me() && d.grantedAt == request.time;
+    }
+
+    // Naming another role than the grant held: the manager covers the old role
+    // too (owners and admins need not), and the staff index drops the old
+    // role's reach entry. A deleted old role has nothing left to cover.
+    function replaceOk(was, d) {
+      let op = /databases/$(db)/documents/roles/$(was.roleId);
+      return was.roleId == d.roleId || !exists(op)
+        || (coversOld(get(op).data) && oldReachGone(d));
+    }
+
+    function coversOld(old) {
+      let g = get(customGrantPath()).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      // (g is live and a student's: customAppoints asked for the new role.)
+      return (old.caps.hasOnly(r.caps)
+            && (r.campus == 'all'
+                || (r.campus == old.campus && (r.dept == 'all' || r.dept == old.dept))))
+        || isOwner() || isAdmin();
+    }
+
+    // The old entry went as the new one came: the list is as long as it was.
+    // ponytail: rules cannot tell which entry went (the same limit as
+    // droppedOneReach); the readers do not use reach.
+    function oldReachGone(d) {
+      return getAfter(staffPath(d.email)).data.get('reach', []).size()
+        == get(staffPath(d.email)).data.get('reach', []).size();
+    }
+
+    // A custom grant: a student on their own campus, naming a role that
+    // exists and sits on that campus (or on every campus), by mayAppoint.
+    function customGrantOk(d) {
+      let r = get(/databases/$(db)/documents/roles/$(d.roleId)).data;
+      return d.email != me() && d.scope == 'role' && isStudent(d.email) && d.campus == campusOf(d.email)
+        && (r.campus == 'all' || r.campus == d.campus)
+        && mayAppoint(d);
+    }
+
+    function handingOver(before, d) {
+      return before.get('handedTo', null) == null
+        && d.handedTo is string && d.handedTo != me()
+        && d.expiresBefore == before.expiresAt
+        && d.expiresAt > request.time
+        && d.expiresAt <= before.expiresAt
+        && d.expiresAt <= request.time + duration.value(20, 'd')
+        && getAfter(grantPath('dept', d.campus, d.scope, d.handedTo)).data.active == true;
+    }
+
+    function cancellingHandover(before, d) {
+      return before.get('handedTo', null) is string
+        && d.get('handedTo', null) == null
+        && d.get('expiresBefore', null) == null
+        && d.expiresAt == before.expiresBefore
+        && getAfter(grantPath('dept', d.campus, d.scope, before.handedTo)).data.active == false;
+    }
+
+    // staff/{email}: { name, email, campus, owner, admin, presidentOf: [dept],
+    // courses: [courseId], expiresAt, lastGrant }. Changed only beside the
+    // grant it names, and only in that grant's own field, by that scope.
+    function grantChanged(id) {
+      let p = /databases/$(db)/documents/grants/$(id);
+      let before = exists(p) ? get(p).data.get('auditId', '') : '';
+      return getAfter(p).data.auditId != before;
+    }
+
+    function moved(before, after, field) {
+      return after.get(field, []).toSet().difference(before.get(field, []).toSet())
+        .union(before.get(field, []).toSet().difference(after.get(field, []).toSet()));
+    }
+
+    function same(before, after, field, empty) {
+      return after.get(field, empty) == before.get(field, empty);
+    }
+
+    // The new `reach` list adds nothing, or only this grant's own entry.
+    function reachGains(d, before, g) {
+      let gained = d.reach.toSet().difference(before.get('reach', []).toSet());
+      return d.reach is list && (gained.size() == 0 || (g.active && gained.hasOnly([reachOf(g)])));
+    }
+
+    function staffWriteOk(email) {
+      let d = request.resource.data;
+      let before = resource == null ? {} : resource.data;
+      let g = getAfter(/databases/$(db)/documents/grants/$(d.lastGrant)).data;
+      return g.email == email && d.email == email
+        // A new entry takes the grant's campus, and the campus never moves.
+        // The expiry stays as it was, or becomes this grant's (the app keeps the latest).
+        && d.campus == (resource == null ? g.campus : before.campus)
+        && d.expiresAt is timestamp
+        && (d.expiresAt == before.get('expiresAt', null) || d.expiresAt == g.expiresAt)
+        && same(before, d, 'owner', false)
+        // reach, when written, gains at most this grant's own entry (an old
+        // build leaves it out, and the old fields still stand).
+        && (!('reach' in d) || reachGains(d, before, g))
+        && (g.role == 'custom'
+            ? same(before, d, 'presidentOf', []) && same(before, d, 'courses', [])
+              && same(before, d, 'admin', false)
+          : g.role == 'admin'
+            ? same(before, d, 'presidentOf', []) && same(before, d, 'courses', [])
+          : g.role == 'dept'
+            ? moved(before, d, 'presidentOf').hasOnly([g.scope])
+              && same(before, d, 'courses', []) && same(before, d, 'admin', false)
+          : moved(before, d, 'courses').hasOnly([g.scope])
+              && same(before, d, 'presidentOf', []) && same(before, d, 'admin', false));
+    }
+
+    match /staff/{email} {
+      allow get: if (signedIn() && email == me()) || isOwner() || isAdmin()
+        || isPresidentOn(resource == null ? campusOf(me()) : resource.data.campus)
+        // Custom appointers and roster readers, for people inside their scope.
+        || customMayAny(['manageRoles', 'appointAdmins', 'appointPresidents', 'appointCrs',
+                         'readAuditAndRoster'], campusOf(email), 'all');
+      allow list: if isOwner() || (isAdmin() && capIn('admin', 'readAuditAndRoster'));
+      // Owners are trusted with the index outright (their own owner flag too).
+      allow create, update: if isOwner()
+        || (mayUse() && grantChanged(request.resource.data.lastGrant)
+            && staffWriteOk(email));
+      allow delete: if false;
+    }
+

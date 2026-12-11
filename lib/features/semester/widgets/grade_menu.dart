@@ -10,7 +10,7 @@ const letterGrades = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'];
 /// is where a wrong tap costs a believable CGPA, so the menu says it.
 const specialGrades = [
   ('NC', 'Not cleared. No credits, and no effect on the CGPA until repeated.'),
-  ('RC', 'Repeat course. The credits leave the CGPA entirely.'),
+  ('RC', 'Registration cancelled. The credits leave the CGPA entirely.'),
   ('W', 'Withdrawn. The credits leave the CGPA entirely.'),
   ('GD', 'Passed without points. Credits count, the CGPA does not change.'),
 ];

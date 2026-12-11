@@ -112,4 +112,5 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 ## Open points
 
 - Whether Firebase Auth has providers other than Google enabled in prod is not visible in the repo. It decides how the rules in `docs/topics/03_roles_and_rules.md` that check only the email pattern behave for unverified emails.
+- `window.pointerTtTool` in `web/index.html` loads `tt/web_api.mjs` on demand (the admin Timetable PDF reader).
 - `web/index.html` hard-codes both projects' web keys. They are public by design. App Check is not on, so the rules are the only backend gate.

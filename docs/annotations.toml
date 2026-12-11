@@ -15,6 +15,9 @@ cmd = '`flutter test [file] [--plain-name "..."]`'
 do = 'Rules tests'
 cmd = '`cd test/rules && npm test`'
 [[docs.commands]]
+do = 'Build the rules'
+cmd = '`node tools/rules/build.mjs` after editing a part in `firestore/rules/`; `--check` in CI'
+[[docs.commands]]
 do = 'Worker tests'
 cmd = '`cd server && npm test`'
 [[docs.commands]]

@@ -55,6 +55,12 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - `/admin/terms` is a redirect to `/admin/roles`, not a deferred page.
 - `prefetchPresidentPages()` loads the library and calls `admin.prefetchDeptScreens` for presidents.
 
+## Admin lists and forms
+
+- CR appointment (`lib/admin/grant_form.dart`) suggests catalogue courses by code or by name through `searchCourses`; a name match shows as `CODE · Title`.
+- Maintainers (`lib/admin/people.dart`) and Roster (`lib/admin/roster.dart`) list every grant: admins, presidents, secretaries (a `SECRETARY` tag), CRs, contributors and custom roles. A contributor has no expiry, so its tile shows no date. Roster's filters are All, Presidents, Secretaries, CRs, Contributors, custom roles' names and Expiring.
+- A contributor revoked from Person goes through `ContributorStore.revoke`.
+
 ## Routes
 
 `lib/app/router.dart`, `lib/app/routes.dart`. The global redirect first runs `leaveRoleOutside(location)`, then `profileGate(location) ?? movedPath(uri)`.
@@ -98,7 +104,9 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 ## One GPA function
 
-- `tally` in `lib/core/grading/cgpa.dart` turns grades into points and credits. `semesterTally` and `cumulativeTally` wrap it; `progression` uses `semesterTally`.
+- `tally` in `lib/core/grading/cgpa.dart` turns grades into points and credits. `semesterTally` and `cumulativeTally` wrap it; `progression` uses `semesterTally` for each SGPA.
+- Repeats: the same course id in two semesters is a repeat, and its credits count once. `latestAttempts` keeps the attempt in the latest semester with a letter grade (a later NC, W, RC or Ongoing leaves the old letter counting, even when the new letter is lower), or with no letter the latest whose grade earns credits without points; empty ids are never grouped. `semesterTally`, `cumulativeTally` and `progression` all tally through it, so an older semester's SGPA and every CGPA-history point leave out an attempt a later repeat replaced (pass them every course). The replaced attempt still shows in its old semester with no mark (debt: UI-11).
+- Descriptive grades and symbols (Excellent, S, U, GA...) have codes -9 and down in `grade_scale.dart` and carry no points. Which of them count is set in `config/grades.toml` (run `python3 tools/gen_grades.py` after an edit). "Counts" means `creditsWithoutPoints`: the credits count toward the degree everywhere GD counts (`tally` credits shown, degree audit, minor progress, forecast), never in the CGPA. All the descriptive grades, GA, TGA and I count; AU and RRA count nowhere. Letters, NC, CLR, GD, RC, W and Ongoing keep their rules in code. RC is Registration cancelled.
 - Callers: `script.dart` (`sgcalc`, `cgcalc`, `creditTotals`), `requirements.dart`, `stats_controller.dart`, `semester_controller.dart`, `add_course_controller.dart`, `import_plan.dart`. `home_page.dart` calls `sgcalc` and `cgcalc`.
 - Not through `tally`: `core/grading/minor_progress.dart` sums `grade1 * credits` in its own loop (ignores GD and NC rules and the profile), and `forecast.dart` `withPlanned` builds a `GpaTally` from a prior tally plus planned credits (debt: UI-03).
 - Lists and GPA share one `inDiscipline` filter.
@@ -108,6 +116,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - `programmes` (`lib/core/models/programmes.dart`) drives which discipline codes a campus offers (see `docs/topics/01_topology_and_env.md`).
 - AJ shows only the common-core courses (no branch courses entered yet).
 - `Programme.gap` carries the reason a course list is incomplete.
+- The 'Counts as' menu (`categoryOptions`) offers DEL1 whenever the first half of the discipline code is a programme (a single M.Sc. or a dual) and DEL2 whenever the second is. It is one sheet (`pickCategory`), shared by the add sheet, the edit sheet and the Degree page. A choice is pinned (`setCourseCategory`) and never moved by the department rules.
 
 ## ui_check
 

@@ -23,6 +23,7 @@ Router for coding agents. Read this, then one topic file from the table below.
 | Run locally | `tools/test_env/up.sh`, then open `http://localhost:5000/?as=student_full` |
 | Dart tests | `flutter test [file] [--plain-name "..."]` |
 | Rules tests | `cd test/rules && npm test` |
+| Build the rules | `node tools/rules/build.mjs` after editing a part in `firestore/rules/`; `--check` in CI |
 | Worker tests | `cd server && npm test` |
 | All tiers | `tools/qa/run.sh --tier 0\|1\|2\|3\|4\|all [--base <ref>]` |
 | Verify a change | `python3 agent_toolchains/code/verify.py [--fast\|--affected]` |
@@ -44,7 +45,7 @@ If your change would break one, stop and ask the owner.
 | No `?as=` test sign-in or `pointer-test-only` in a prod build | `check.yml` and `deploy.yml` grep for `pointer-test-only` (that string only; debt: TOPO-01); pre-commit scans staged diffs for keys and BITS student emails |
 | New analyzer issues are not allowed | `tools/check_analyze_baseline.mjs` in T0 (`check.yml`), baseline in `ratchet.toml` |
 | Rules changes have rules tests | `cd test/rules && npm test` in T1 (`check.yml`). That a test exists for your change: not enforced yet |
-| Dart capability table equals `contracts/capabilities.json` | `test/core/capabilities_test.dart`. The rules' inline defaults: not enforced yet (debt: ROLE-19) |
+| Dart capability table equals `contracts/capabilities.json` | `test/core/capabilities_test.dart`; `test/rules/parity.test.mjs` for the rules' inline defaults |
 | Every GPA and credit figure uses `tally` (`lib/core/grading/cgpa.dart`) | not enforced yet (debt: UI-03) |
 | Screens use `lib/shared/widgets` and `lib/admin/widgets.dart`, no new styles | not enforced yet (debt: UI-07, HEALTH-04) |
 | Staging is the UI spec: untouched screens do not change | `agent_toolchains/ui_check` baseline compare, T0 locally |

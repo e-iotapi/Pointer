@@ -95,6 +95,18 @@
    "kind": "surface",
    "reason": "Dubai left the Campus enum. A stored dubai campus parses to no campus and M2 resets it to the address's campus; the old-data fixtures with dubai samples round-trip (export 50/50, mixed fleet 30/30, sync identical).",
    "keyRegex": "^lib/core/models/programmes\\.dart$"
+  },
+  {
+   "id": "surface-grade-codes-qa18",
+   "kind": "surface",
+   "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere. grade_config.dart is generated from config/grades.toml (which non-letter grades count toward the degree); forecast.dart and minor_progress.dart only call creditsWithoutPoints so those grades count as passed. No stored shape changes.",
+   "keyRegex": "^lib/core/grading/(grade_scale|grade_config|forecast|minor_progress)\\.dart$"
+  },
+  {
+   "id": "surface-average-sources-qa17",
+   "kind": "surface",
+   "reason": "QA-17 (#50) works out a course's class average from its components and shows typed, published and derived averages on the course's scale. It only changes what is displayed: no stored field changes shape or meaning, and the published course average stays stored in course units.",
+   "keyRegex": "^lib/core/grading/average_sources\\.dart$"
   }
  ]
 }

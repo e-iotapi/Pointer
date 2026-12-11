@@ -128,7 +128,7 @@ export function parseMidsem(text) {
 const ROW_SKIP = /^(BIRLA INSTITUTE|TIMETABLE FIRST|\s*HOUR\s*$)/;
 
 function offsets(header) {
-  return COLS.map((c) => header.indexOf(c));
+  return COLS.map((c) => (c === 'LPU' ? header.search(/L\s?P\s?U/) : header.indexOf(c)));
 }
 
 /**
@@ -170,7 +170,7 @@ export function parseTable(text, hours = DEFAULT_HOURS) {
 }
 
 function splitLine(l, c, first) {
-  const out = { title: l.slice(first ? c[1] : 0, c[2]).trim() };
+  const out = { title: l.slice(first ? c[1] : 0, c[2] - 2).trim() };
   if (first) {
     // LPU (or a bare credit count, or "3*"): three digits are lectures, practicals, units.
     const lp = l.slice(c[2] - 2, c[4] - 1).match(/(\d+)\*?\s*$/)?.[1];

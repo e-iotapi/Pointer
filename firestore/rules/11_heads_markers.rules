@@ -1,0 +1,204 @@
+    // ---- Campus heads (docs/topics/04_quota_and_perf.md) -----------------------------
+
+    // One small doc per campus says what moved, so an app open reads it
+    // instead of polling the catalogue marker, the contact and each offering.
+    function staffOn(campus) {
+      let s = get(staffPath(me())).data;
+      return s.campus == campus && request.time < s.expiresAt
+        && (s.presidentOf.size() > 0 || s.get('courses', []).size() > 0);
+    }
+
+    // A live custom role that spans every campus moves the markers of any
+    // campus (its holder's writes there carry a marker bump).
+    function wideCustom() {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(me())
+        && get(/databases/$(db)/documents/roles/$(g.roleId)).data.campus == 'all';
+    }
+
+    function headDiff() {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
+    }
+
+    // Every course's review counter on a campus in one doc: an entry moves
+    // only by what its stats doc moved in the same batch.
+    match /reviewIndex/{campus} {
+      allow read: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow create, update: if mayUse()
+        && request.resource.data.keys().hasOnly(['c', 'k'])
+        && indexMoved(campus)
+        && pathBumped(campus, 'reviews');
+      allow delete: if false;
+    }
+
+    function indexMoved(campus) {
+      let was = resource == null ? {} : resource.data.get('c', {});
+      let now = request.resource.data.c;
+      let k = request.resource.data.k;
+      let ks = now.diff(was).affectedKeys();
+      let p = /databases/$(db)/documents/courses/$(k)/stats/$(campus);
+      let before = exists(p) ? get(p).data : {};
+      let after = getAfter(p).data;
+      let o = was.get(k, {});
+      return ks.hasOnly([k])
+        && now[k].keys().hasOnly(['count', 'starSum', 'recommendCount'])
+        && now[k].count - o.get('count', 0) == after.count - before.get('count', 0)
+        && now[k].starSum - o.get('starSum', 0) == after.starSum - before.get('starSum', 0)
+        && now[k].recommendCount - o.get('recommendCount', 0)
+             == after.recommendCount - before.get('recommendCount', 0);
+    }
+
+    function headPath(campus) { return /databases/$(db)/documents/heads/$(campus); }
+
+    // A write to a shared path moves that path's marker by exactly one in the
+    // same batch (docs/topics/04_quota_and_perf.md).
+    function pathBumped(campus, path) {
+      let h = headPath(campus);
+      let now = getAfter(h).data.get('v', {}).get(path, 0);
+      let w = get(h).data.get('v', {}).get(path, 0);
+      // From the head as it stands (a non-int counts as 0), or from no head
+      // at all. (The head is read first and exists() asked only when that
+      // finds none: the usual case is one lookup less of the twenty a batch
+      // gets.)
+      return (now == 1 && !exists(h)) || now == (w is number ? w : 0) + 1;
+    }
+
+    // Admin grants (campus 'all') count on the goa head, as owners and terms
+    // do; the app moves every campus's head for those.
+    function markerCampus(c) { return c == 'all' ? 'goa' : c; }
+
+    // searchHints/{campus} (owner, 2026-10-06): what students taught the
+    // search boxes, q: {query: {otherQuery: relevance}}. A vote moves one
+    // pair by +1 or -1 (owner, 2026-10-13), named by k and t. A bad pair is
+    // removed in the console.
+    function hintKey(s) { return s is string && s.matches('^[a-z0-9 ]{1,40}$'); }
+
+    function hintVote() {
+      let a = request.resource.data;
+      let b = resource == null ? {} : resource.data.get('q', {});
+      let before = b.get(a.k, {});
+      return a.keys().hasOnly(['q', 'k', 't'])
+        && hintKey(a.k) && hintKey(a.t) && a.k != a.t
+        && a.q is map && a.q.size() <= 500
+        && a.q.diff(b).affectedKeys().hasOnly([a.k])
+        && a.q[a.k] is map && a.q[a.k].size() <= 20
+        && a.q[a.k].diff(before).affectedKeys().hasOnly([a.t])
+        && a.q[a.k][a.t] in [before.get(a.t, 0) + 1, before.get(a.t, 0) - 1];
+    }
+
+    match /searchHints/{campus} {
+      allow get: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow create, update: if isBits() && campus == campusOf(me()) && hintVote();
+      allow delete: if false;
+    }
+
+    // Who may move markers on [campus]'s head and how: [nv] is the new `v`
+    // map, its diff bound once (this runs in every batch that bumps a marker,
+    // and the diff and the head lookups are most of its expressions).
+    function markersOk(campus, nv) {
+      let dv = nv.diff(resource == null ? {} : resource.data.get('v', {}));
+      return (campus == campusOf(me()) || isOwner() || isAdmin() || wideCustom()
+                // The global roles marker lives on goa: any custom role manager
+                // may move it (that key only).
+                || (campus == 'goa' && dv.affectedKeys().hasOnly(['roles'])
+                    && customMay('manageRoles', 'all', 'all')))
+        && nv.size() <= 3000
+        && dv.removedKeys().size() == 0
+        && dv.affectedKeys().size() <= 4;
+    }
+
+    match /heads/{campus} {
+      allow read: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
+      // Offering versions move in the batch that saves a scheme. ponytail:
+      // not tied to the offering written; a stray bump only costs students
+      // one re-read of that course, never wrong data.
+        // Markers move by writes that bumped them elsewhere (pathBumped, in
+        // the source rule, enforces the exact +1). This only limits who moves
+        // markers, how many at once, how big the map grows, and that none is
+        // removed. ponytail: decreases and +2 are not checkable in rules (no
+        // Set to List, so no per-key value check); clients compare markers by
+        // equality, so a decrease costs a re-read, never a freeze. A stray
+        // string is healed by pathBumped (a non-int counts as 0) and skipped
+        // by Head.fromMap.
+      allow create, update: if (mayUse() && headDiff().hasOnly(['v']) && request.resource.data.v is map
+            && markersOk(campus, request.resource.data.v))
+        || (
+          headDiff().hasOnly(['offerings'])
+            && request.resource.data.offerings is map
+            && (isOwner() || isAdmin() || staffOn(campus)
+                || customMayAny(['courseStructures', 'bulkUpload', 'averages'], campus, 'all')))
+        || (headDiff().hasOnly(['catalog', 'catalogSchema'])
+            && request.resource.data.catalog
+                 == getAfter(/databases/$(db)/documents/catalog/marker).data.version
+            && may('publish', 'all', 'all', ''))
+        || (headDiff().hasOnly(['contact'])
+            && request.resource.data.contact.contactEnabled
+                 == getAfter(/databases/$(db)/documents/config/public).data.contactEnabled
+            && request.resource.data.contact.contactTarget
+                 == getAfter(/databases/$(db)/documents/config/public).data.contactTarget
+            && may('publicContact', 'all', 'all', ''));
+      allow delete: if false;
+    }
+
+    // The review gate switch (B6, ruling R-A): one doc per campus, read by
+    // anyone on it. The unlock count is enforced in the app only.
+    match /reviewGate/{campus} {
+      allow read: if mayUse();
+      // Owners and admins (own campus) by default; a president only if an owner ticks the row. A dept grant names the
+      // dept whose grant authorises the write; owners and admins need none.
+      allow create, update: if mayCampus('reviewGateSwitch', campus,
+            request.resource.data.get('dept', ''))
+        && request.resource.data.keys().hasOnly(['on', 'by', 'at', 'auditId', 'dept'])
+        && request.resource.data.on is bool
+        && request.resource.data.by.email == me()
+        && request.resource.data.at == request.time
+        && audited('reviewGate/' + campus)
+        && pathBumped(campus, 'reviewGate');
+      allow delete: if false;
+    }
+
+    match /config/public {
+      allow read: if mayUse();
+      allow write: if may('publicContact', 'all', 'all', '')
+        && request.resource.data.contactMethod in ['whatsapp', 'phone', 'email']
+        && request.resource.data.contactEnabled is bool
+        && audited('config/public');
+    }
+
+    // The broadcast timetable (B8b), written only by the owner-run script, in
+    // one batch: the meta doc timetable/<campus>|<sem> (audited, moves the
+    // `timetable` marker), its chunks <campus>|<sem>|<n> (same audit id) and
+    // the pointer <campus>|current (marker equal to the head's after the batch).
+    match /timetable/{id} {
+      allow read: if mayUse();
+      allow create, update: if may('publishTimetable', id.split('[|]')[0], 'all', '') && ttOk(id);
+      allow delete: if false;
+    }
+
+    function ttOk(id) {
+      let p = id.split('[|]');
+      let d = request.resource.data;
+      let tag = getAfter(headPath(p[0])).data.get('v', {}).get('timetable', 0);
+      return (p.size() == 2 && p[1] == 'current'
+            && d.keys().hasOnly(['sem', 'marker'])
+            && d.sem is string && d.marker == tag
+            && pathBumped(p[0], 'timetable'))
+        || (p.size() == 2 && p[1] != 'current'
+            && d.keys().hasOnly(['v', 'sem', 'campus', 'hours', 'examSlots', 'events',
+                                 'chunks', 'publishedAt', 'marker', 'auditId'])
+            && d.v == 1 && d.campus == p[0] && d.sem == p[1]
+            && d.chunks is int && d.chunks > 0 && d.chunks <= 40
+            && d.hours is map && d.examSlots is map && d.events is list
+            && d.publishedAt == request.time && d.marker == tag
+            && audited('timetable/' + id)
+            && pathBumped(p[0], 'timetable'))
+        || (p.size() == 3
+            && d.keys().hasOnly(['n', 'courses'])
+            && d.n is int && string(d.n) == p[2] && d.courses is map
+            && d.n < getAfter(metaPath(p)).data.chunks
+            && getAfter(/databases/$(db)/documents/audit/$(getAfter(metaPath(p)).data.auditId)).data.actor.email == me());
+    }
+
+    function metaPath(p) { return /databases/$(db)/documents/timetable/$(p[0] + '|' + p[1]); }
+

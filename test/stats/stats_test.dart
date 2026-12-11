@@ -550,6 +550,57 @@ void main() {
       expect(idsIn('Disciplinary Electives'), ['EEE F311']);
     });
 
+    test("a dual's DEL moved to DEL1 stays there", () async {
+      List<String> dual(String label) => [
+        for (final a in degreeAudit(allCourses(), 'B3A7').categories)
+          if (a.label == label) ...a.members.map((m) => m.id),
+      ];
+      final eee = allCourses().firstWhere((m) => m.id == 'EEE F311');
+      await setCourseCategory(eee, Elective.del1.tag);
+      pinnedCategories = {};
+      loadPinnedCategories(Hive.box('settingsBox'));
+      expect(dual('Disciplinary Elective 1'), ['EEE F311']);
+    });
+
+    testWidgets('a dual can move a DEL to DEL1 from the Degree page', (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final courses = [
+        for (final m in allCourses())
+          if (m.id == 'EEE F311') m,
+      ];
+      pinnedCategories = {'EEE F311'};
+      (Course, String)? got;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppPalette.light.materialTheme,
+          home: StatsScreen(
+            data: StatsData.from(all: courses, discipline: 'B3A7'),
+            view: StatsView.degree,
+            onViewChanged: (_) {},
+            onTargetChanged: (_) {},
+            onPlanChanged: (_, _) {},
+            onBack: () {},
+            onAssign: (course, tag) async => got = (course, tag),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Disciplinary Elective 2').first);
+      await t.pumpAndSettle();
+      final field = find.bySemanticsLabel(RegExp('^Counts as')).last;
+      await Scrollable.ensureVisible(t.element(field), alignment: 0.5);
+      await t.pumpAndSettle();
+      await t.tap(field);
+      await t.pumpAndSettle();
+      expect(find.text('Disciplinary Elective (B3)'), findsOneWidget);
+      await t.tap(find.text('Disciplinary Elective (B3)'));
+      await t.pumpAndSettle();
+      expect(got?.$1.id, 'EEE F311');
+      expect(got?.$2, Elective.del1.tag);
+    });
+
     testWidgets('the Unassigned course moves once assigned', (t) async {
       t.view.physicalSize = const Size(390, 844);
       t.view.devicePixelRatio = 1;

@@ -22,7 +22,7 @@
   "overlap: \"ALL DAY\" over \"6 AM\"",
   "overlap: \"October 2026\" over \"12 AM\"",
   "overlap: \"Week of\" over \"2 AM\"",
-  "tap: \"+5 more all-day\" 138x27",
+  "tap: \"+4 more all-day\" 140x27",
   "tap: \"Add\" 73x42",
   "tap: \"Back\" 40x40",
   "tap: \"Day\" 91x38",

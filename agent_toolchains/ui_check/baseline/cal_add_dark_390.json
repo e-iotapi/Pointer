@@ -2,10 +2,9 @@
  "errors": [],
  "issues": [
   "contrast: \"23\" 3.92:1, needs 4.5 (12.5 px)",
-  "contrast: \"8\" 1.00:1, needs 3.0 (17.0 px)",
   "contrast: \"All\" 3.92:1, needs 4.5 (12.5 px)",
   "contrast: \"Month\" 3.92:1, needs 4.5 (12.5 px)",
   "contrast: \"OCT\" 1.72:1, needs 4.5 (9.0 px)",
-  "contrast: \"Quiz 2\" 1.00:1, needs 4.5 (13.0 px)"
+  "contrast: \"Quiz 1\" 1.00:1, needs 4.5 (13.0 px)"
  ]
 }
