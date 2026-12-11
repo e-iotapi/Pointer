@@ -299,3 +299,13 @@ id = "UI-10"
 what = "A long descriptive grade (\"Above Average\") fits in the semester row's grade chip but squeezes the course title to a few letters at 320 wide."
 where = "lib/features/semester/widgets/course_row.dart"
 target = "a design for long grade labels in the row (a UI session's call)"
+[[debts]]
+id = "UI-11"
+what = "A course attempt replaced by a later repeat still shows in its old semester with no mark, though that semester's SGPA and the CGPA history leave it out."
+where = "lib/features/semester/widgets/course_row.dart"
+target = "a replaced attempt is marked in its semester list"
+[[debts]]
+id = "UI-12"
+what = "The official non-letter grades (word grades, AU, GA, TGA, I, RRA) can be picked only on the grade wheel; the grade menu and the add-course sheet offer letters plus NC, RC, W and GD."
+where = "lib/features/semester/widgets/grade_menu.dart"
+target = "every grade picker offers the same grades"

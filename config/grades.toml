@@ -1,0 +1,29 @@
+# Which non-letter grades count toward the degree. They carry no grade
+# points, so the CGPA never changes; true means the course's credits count
+# like GD (credits shown, degree audit, minors, forecast).
+# Every other grade (letters, NC, RC, W, GD, Ongoing) is fixed in code, so
+# older app versions agree with this one.
+# After an edit, run `python3 tools/gen_grades.py` and commit both files.
+
+[counts_toward_degree]
+# Descriptive grades (official grade sheet, point 2).
+Excellent = true
+Outstanding = true
+"Very Good" = true
+Good = true
+"Above Average" = true
+Average = true
+"Below Average" = true
+Fair = true
+Poor = true
+Acceptable = true
+Unacceptable = true
+S = true # Satisfactory
+U = true # Unsatisfactory
+Continuing = true
+# Symbols (official grade sheet, point 4).
+AU = false # Audit
+GA = true # Grade Awaited
+TGA = true # Thesis Grade Awaited
+I = true # Incomplete
+RRA = false # Required to Register Again

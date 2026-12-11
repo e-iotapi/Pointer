@@ -102,9 +102,11 @@ class MinorProgress {
 
   /// The number of core slots passed.
   int get coreDone => core.where((s) => s.state == MinorState.done).length;
+
   /// The number of slots passed in pool index [pool].
   int doneIn(int pool) =>
       pools[pool].where((s) => s.state == MinorState.done).length;
+
   /// The number of elective slots passed across all pools.
   int get electivesDone => [
     for (var i = 0; i < pools.length; i++) doneIn(i),
@@ -129,7 +131,7 @@ MinorProgress minorProgress(
   String discipline,
 ) {
   final used = <Course>{};
-  bool passed(Course c) => c.grade1 > 0 || c.grade1 == GradeCode.gd;
+  bool passed(Course c) => c.grade1 > 0 || creditsWithoutPoints(c.grade1);
   bool core(Course c) => switch (auditCategory(c, discipline)) {
     null || Elective.cdc1 || Elective.cdc2 => true,
     _ => false,

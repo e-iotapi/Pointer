@@ -94,7 +94,6 @@ class SemesterData {
     // The CGPA as it stood after [sem]: an earlier semester's tab leaves out
     // the semesters after it.
     final after = semesters.skipWhile((s) => s != sem).skip(1).toSet();
-    final upToSem = allCourses.where((c) => !after.contains(c.sem));
     ProfileFigures figures(Profile p) => ProfileFigures(
       term: semesterTally(
         allCourses,
@@ -102,7 +101,12 @@ class SemesterData {
         discipline: discipline,
         profile: p,
       ),
-      overall: cumulativeTally(upToSem, discipline: discipline, profile: p),
+      overall: cumulativeTally(
+        allCourses,
+        discipline: discipline,
+        profile: p,
+        leaveOut: after,
+      ),
       previous:
           progression(
             allCourses,

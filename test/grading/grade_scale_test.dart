@@ -7,8 +7,8 @@ void main() {
   test('gradecalc matches the original for every stored value', () {
     for (var s = -150; s <= 150; s++) {
       // Ongoing and the official descriptive grades and symbols (-9 and
-      // down to GradeCode.xr) are new; the original had none.
-      if (s == GradeCode.ongoing || (s <= -9 && s >= GradeCode.xr)) continue;
+      // down to GradeCode.rra) are new; the original had none.
+      if (s == GradeCode.ongoing || (s <= -9 && s >= GradeCode.rra)) continue;
       expect(gradecalc(s), legacy.gradecalc(s), reason: '$s');
     }
   });
@@ -18,7 +18,7 @@ void main() {
       ...gradeValues.keys.where(
         (k) =>
             k != 'ONG' &&
-            gradeValues[k]! > GradeCode.xr - 1 &&
+            gradeValues[k]! > GradeCode.rra - 1 &&
             gradeValues[k]! > -9,
       ),
       '',

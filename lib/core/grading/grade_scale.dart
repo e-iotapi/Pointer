@@ -1,3 +1,5 @@
+import 'package:cgpa_calculator/core/grading/grade_config.dart';
+
 /// Grades are stored on a course as ints: the grade point for letter grades,
 /// and a negative code for everything that carries no points.
 abstract final class GradeCode {
@@ -14,7 +16,7 @@ abstract final class GradeCode {
   /// Rendered as a dash.
   static const dash = -5;
 
-  /// Registered for the course again (RC).
+  /// Registration cancelled (RC).
   static const rc = -6;
 
   /// Withdrawn.
@@ -66,61 +68,36 @@ abstract final class GradeCode {
   /// Continuing: no grade points.
   static const continuing = -22;
 
-  /// AC: no grade points.
-  static const ac = -23;
-
   /// AU: no grade points.
-  static const au = -24;
-
-  /// DP: no grade points.
-  static const dp = -25;
-
-  /// EL: no grade points.
-  static const el = -26;
-
-  /// DEL: no grade points.
-  static const del = -27;
-
-  /// HEL: no grade points.
-  static const hel = -28;
+  static const au = -23;
 
   /// GA: no grade points.
-  static const ga = -29;
+  static const ga = -24;
 
   /// TGA: no grade points.
-  static const tga = -30;
+  static const tga = -25;
 
   /// I: no grade points.
-  static const incomplete = -31;
-
-  /// NA: no grade points.
-  static const na = -32;
+  static const incomplete = -26;
 
   /// RRA: no grade points.
-  static const rra = -33;
-
-  /// XR: no grade points.
-  static const xr = -34;
+  static const rra = -27;
 
   /// What [reversegradecalc] returns for an unknown letter.
   static const unknown = -100;
 }
 
-/// Codes that count in the credits shown, like GD, and nowhere else: no
-/// points, no denominator. Pending the owner's confirmation of the list.
-const creditGrades = <int>{
-  GradeCode.excellent,
-  GradeCode.outstanding,
-  GradeCode.veryGood,
-  GradeCode.good,
-  GradeCode.aboveAverage,
-  GradeCode.average,
-  GradeCode.belowAverage,
-  GradeCode.fair,
-  GradeCode.poor,
-  GradeCode.acceptable,
-  GradeCode.satisfactory,
+/// Codes set to count toward the degree in config/grades.toml.
+final creditGrades = <int>{
+  for (final e in gradeConfig.entries)
+    if (e.value && gradeValues[e.key] != null) gradeValues[e.key]!,
 };
+
+/// Whether grade [g] earns its credits without grade points: GD, or a grade
+/// set true in config/grades.toml. Such credits count toward the degree
+/// (credits shown, degree audit, minors, forecast), never in the CGPA.
+bool creditsWithoutPoints(int g) =>
+    g == GradeCode.gd || creditGrades.contains(g);
 
 /// Letter → stored value, for every grade the app accepts.
 const gradeValues = <String, int>{
@@ -152,18 +129,11 @@ const gradeValues = <String, int>{
   'S': GradeCode.satisfactory,
   'U': GradeCode.unsatisfactory,
   'Continuing': GradeCode.continuing,
-  'AC': GradeCode.ac,
   'AU': GradeCode.au,
-  'DP': GradeCode.dp,
-  'EL': GradeCode.el,
-  'DEL': GradeCode.del,
-  'HEL': GradeCode.hel,
   'GA': GradeCode.ga,
   'TGA': GradeCode.tga,
   'I': GradeCode.incomplete,
-  'NA': GradeCode.na,
   'RRA': GradeCode.rra,
-  'XR': GradeCode.xr,
 };
 
 final _letters = {
@@ -208,36 +178,22 @@ const pickerGrades = [
   'S',
   'U',
   'Continuing',
-  'AC',
   'AU',
-  'DP',
-  'EL',
-  'DEL',
-  'HEL',
   'GA',
   'TGA',
   'I',
-  'NA',
   'RRA',
-  'XR',
   '',
 ];
 
 const _words = <int, String>{
   GradeCode.satisfactory: 'Satisfactory',
   GradeCode.unsatisfactory: 'Unsatisfactory',
-  GradeCode.ac: 'Allowed to Continue',
   GradeCode.au: 'Audit',
-  GradeCode.dp: 'Discontinued from the Programme',
-  GradeCode.el: 'Elective',
-  GradeCode.del: 'Discipline Elective',
-  GradeCode.hel: 'Humanities Elective',
   GradeCode.ga: 'Grade Awaited',
   GradeCode.tga: 'Thesis Grade Awaited',
   GradeCode.incomplete: 'Incomplete',
-  GradeCode.na: 'Not Applicable',
   GradeCode.rra: 'Required to Register Again',
-  GradeCode.xr: "Previous grade 'X' repeated",
   GradeCode.ongoing: 'Ongoing',
 };
 
