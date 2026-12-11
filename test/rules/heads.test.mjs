@@ -4,7 +4,7 @@
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, increment, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
-import { CUSTOM, OTHER, PRES, STUDENT, as, customGrant, customRole, name, seed, useEmulator } from './helpers.mjs';
+import { CUSTOM, OTHER, OWNER, PRES, STUDENT, as, customGrant, customRole, name, seed, useEmulator } from './helpers.mjs';
 
 useEmulator();
 
@@ -28,6 +28,21 @@ describe('heads', () => {
     await seed((db) => setDoc(doc(db, 'heads', 'goa'), { offerings: {} }));
     await assertSucceeds(getDoc(doc(as(STUDENT), 'heads', 'goa')));
     await assertFails(getDoc(doc(as(OTHER), 'heads', 'goa')));
+  });
+});
+
+describe('offering markers need a real campus (W0)', () => {
+  test('a campus-scoped custom role cannot write heads/all; its own campus still passes', async () => {
+    await customRole('structs', ['courseStructures'], 365, 'goa', 'all');
+    await customGrant(CUSTOM, 'structs');
+    await assertFails(bump(as(CUSTOM), 'all', 'EEE F211|2026-27-1'));
+    await assertFails(bump(as(CUSTOM), 'hyderabad', 'EEE F211|2026-27-1'));
+    await assertSucceeds(bump(as(CUSTOM), 'goa', 'EEE F211|2026-27-1'));
+  });
+  test('no one writes an offerings marker on an unknown campus, an owner included', async () => {
+    await assertFails(bump(as(OWNER), 'all', 'x'));
+    await assertFails(bump(as(OWNER), 'dubai', 'x'));
+    await assertSucceeds(bump(as(OWNER), 'pilani', 'x'));
   });
 });
 

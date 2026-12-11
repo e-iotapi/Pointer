@@ -179,8 +179,14 @@ service cloud.firestore {
       let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
       return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(e)
         && r.caps.hasAny(caps)
+        // An everywhere ask ('all') needs a row held in BOTH lists that is not campus data,
+        // as customMay does. EVERYWHERE ROWS = the rows of the table outside campusData();
+        // test/rules/parity.test.mjs keeps the two lists whole.
         && (c == 'all'
-            || (campusOf(e) == c && (r.campus == 'all'
+            ? r.caps.toSet().intersection(caps.toSet()).hasAny(['addRemoveOwners', 'appointAdmins',
+                'appointPresidents', 'appointCrs', 'publish', 'publicContact', 'grantTermsCrPresident',
+                'grantTermsAdmin', 'readAuditAndRoster', 'manageRoles', 'openAs', 'postNotices'])
+            : (campusOf(e) == c && (r.campus == 'all'
                 || (r.campus == c && (r.dept == 'all' || r.dept == d || d == 'all')))));
     }
 
@@ -1604,6 +1610,7 @@ service cloud.firestore {
         || (
           headDiff().hasOnly(['offerings'])
             && request.resource.data.offerings is map
+            && campus in ['goa', 'hyderabad', 'pilani']
             && (isOwner() || isAdmin() || staffOn(campus)
                 || customMayAny(['courseStructures', 'bulkUpload', 'averages'], campus, 'all')))
         || (headDiff().hasOnly(['catalog', 'catalogSchema'])

@@ -126,6 +126,7 @@
         || (
           headDiff().hasOnly(['offerings'])
             && request.resource.data.offerings is map
+            && campus in ['goa', 'hyderabad', 'pilani']
             && (isOwner() || isAdmin() || staffOn(campus)
                 || customMayAny(['courseStructures', 'bulkUpload', 'averages'], campus, 'all')))
         || (headDiff().hasOnly(['catalog', 'catalogSchema'])
