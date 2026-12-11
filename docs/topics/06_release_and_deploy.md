@@ -132,6 +132,7 @@ Why the order matters:
 | 6. After | Sign in as the owner, a student and a president: Home, theme, reviews, resources, calendar, Contribute, approvals. Watch Firebase usage and the Worker request count for a day | |
 
 - Never run `tools/test_env/seed.mjs` against production. It refuses the prod project.
+- `tools/timetable/web_api.mjs` and its modules are also served as `web/tt/` (copied by `sync_web.mjs`, checked by `web_copy.test.mjs`) so the admin Timetable page reads a PDF in the browser; the owner script remains the way to add courses, professors and offerings.
 - Data tools take `--project`, `--key`, `--allow-prod`, `--commit`. The prod guard is in `connect()` in `tools/timetable/extract.mjs`; `import.mjs` reuses it. The inputs `tools/course_reviews_out/` are gitignored and absent from a clone.
 
 ### Rollback

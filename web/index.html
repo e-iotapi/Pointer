@@ -342,6 +342,11 @@
           window.removeEventListener('drop', drop, true);
         };
       };
+
+      // The admin Timetable page's PDF reader (web/tt/, loaded on demand).
+      window.pointerTtTool = function() {
+        return import(new URL('tt/web_api.mjs', document.baseURI).href);
+      };
     })();
 
     // Chromium on Android can drop the canvas's GL context while the file
