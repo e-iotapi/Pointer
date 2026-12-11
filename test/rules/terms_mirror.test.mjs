@@ -9,7 +9,7 @@ import { ADMIN, DEFAULT_CAPS, OWNER, PRES, STUDENT, as, bump, days, grantId, nam
 
 useEmulator();
 
-const CAMPUSES = ['goa', 'pilani', 'hyderabad', 'dubai'];
+const CAMPUSES = ['goa', 'pilani', 'hyderabad'];
 
 /// roles/builtin with [terms], plus config/grantTerms = [mirror], each with
 /// its audit entry and marker bumps, in one batch.

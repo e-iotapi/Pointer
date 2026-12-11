@@ -11,7 +11,7 @@
         && d.nameTokens is list && d.nameTokens.size() <= 200
         && d.aliases is list && d.aliases.size() <= 20
         && d.mergedIds is list && d.mergedIds.size() <= 20
-        && d.campus in ['goa', 'hyderabad', 'pilani', 'dubai'];
+        && d.campus in ['goa', 'hyderabad', 'pilani'];
     }
 
     // A survivor's change in a merge: the batch's audit entry names a

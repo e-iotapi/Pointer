@@ -15,7 +15,7 @@
                                'createdBy', 'updatedAt', 'auditId'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
-        && d.campus in ['all', 'goa', 'pilani', 'hyderabad', 'dubai']
+        && d.campus in ['all', 'goa', 'pilani', 'hyderabad']
         && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
                       'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
         && (d.campus != 'all' || d.dept == 'all')

@@ -80,7 +80,7 @@
       allow create: if mayUse()
         && id == request.resource.data.campus + '|' + request.resource.data.courseId
         && request.resource.data.keys().hasOnly(['campus', 'courseId', 'dept', 'by', 'at', 'auditId'])
-        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']
+        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani']
         && deptOf(request.resource.data.courseId) == 'GEN'
         && request.resource.data.dept is string && request.resource.data.dept != 'GEN'
         && may('claimElectives', request.resource.data.campus, request.resource.data.dept, '')

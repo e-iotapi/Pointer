@@ -59,9 +59,13 @@ describe("GET /heads/:campus", () => {
     expect(await (await call("/heads/pilani")).json()).toEqual({});
   });
 
+  it("404s on dubai (removed, 8b-3)", async () => {
+    expect((await call("/heads/dubai")).status).toBe(404);
+  });
+
   it("502s on a Firestore error and does not cache", async () => {
     vi.mocked(readDoc).mockRejectedValue(new Error("boom"));
-    expect((await call("/heads/dubai")).status).toBe(502);
+    expect((await call("/heads/pilani")).status).toBe(502);
     await new Promise((r) => setTimeout(r, 0));
     expect(store.size).toBe(0);
   });
@@ -109,6 +113,7 @@ describe("GET /live/:campus", () => {
 
   it("404s on an unknown campus, 426s without an upgrade", async () => {
     expect((await live("/live/mars", ws)).status).toBe(404);
+    expect((await live("/live/dubai", ws)).status).toBe(404);
     expect((await live("/live/goa", { "Sec-WebSocket-Protocol": "pointer, tok" })).status).toBe(426);
   });
 

@@ -15,7 +15,7 @@ const USER_GAP_MS = 250; // per socket: pokeUser frames
 const USER_POKES_PER_HOUR = 30; // per sender: pokeUser frames (an appointer does a few an hour; a stranger's cost is capped)
 const MAX_SENDERS = 512;
 
-export const CAMPUSES = ["goa", "hyderabad", "pilani", "dubai"];
+export const CAMPUSES = ["goa", "hyderabad", "pilani"];
 const STUDENT = new RegExp(`^[fhp][0-9]{4}[0-9]+@(${CAMPUSES.join("|")})[.]bits-pilani[.]ac[.]in$`);
 /** A student address (f/h/p, batch year, id) at one of the Worker's campuses. */
 export const isStudentEmail = (email: string) => STUDENT.test(email);

@@ -63,7 +63,7 @@ export function corruption(h) {
   write('terms-strings', ['OWNER', 'ADMIN_G'], async (h_, db, e) => {
     const b = writeBatch(db); const a = au(b, db, e, 'config/grantTerms', 'all');
     b.set(doc(db, 'config', 'grantTerms'), { crDays: 'many', presidentDays: 365, adminDays: 730, auditId: a });
-    for (const c of ['goa', 'hyderabad', 'pilani', 'dubai']) bump(b, db, c, 'terms');
+    for (const c of ['goa', 'hyderabad', 'pilani']) bump(b, db, c, 'terms');
     await b.commit();
   });
   write('heads-v-string', ['OWNER', 'STUDENT', 'PRES'], (h_, db) => setDoc(doc(db, 'heads', 'goa'), { v: 'x' }, { merge: true }));

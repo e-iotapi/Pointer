@@ -31,7 +31,7 @@ covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_ut
 ## Who gets in
 
 - `signedIn()`: auth present, `email_verified == true`, email is a string.
-- `isBits()`: signed in and the email matches `(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai).bits-pilani.ac.in$`. Student addresses only. Faculty and alumni fail. The rules still accept the removed Dubai domain until their next deploy; the app refuses a Dubai student (`removedCampusRefusal` in `lib/auth_util.dart`, shown by `refusal` in `lib/main.dart`) and `isStudentAddress` in `lib/core/roles/roles.dart` has no Dubai.
+- `isBits()`: signed in and the email matches `(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani).bits-pilani.ac.in$`. Student addresses only. Faculty and alumni fail. Dubai is out of the rules and the Worker (8b-3; its documents stay, unreachable, `test/rules/dubai_removed.test.mjs`); the app also refuses a Dubai student (`removedCampusRefusal` in `lib/auth_util.dart`, shown by `refusal` in `lib/main.dart`) and `isStudentAddress` in `lib/core/roles/roles.dart` has no Dubai.
 - `isOwner()`: signed in, `owners/{email}` exists, `active == true`.
 - `mayUse() = isBits() || isOwner()`. This is the gate on almost every collection. A non-BITS Google account gets in only through `owners/{email}`.
 - The client mirrors it: `mayUseApp` in `lib/auth_util.dart` (student regex, else read `owners/{email}`). Anyone else is signed out. The Dart regex equals the rules regex (`lib/core/roles/roles.dart`).

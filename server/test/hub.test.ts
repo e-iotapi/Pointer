@@ -305,16 +305,16 @@ describe("CampusHub", () => {
     const poke = (hub: CampusHub, ws: any, extra: object = {}) =>
       hub.webSocketMessage(ws, JSON.stringify({ t: "poke", path: "p", ...extra }));
 
-    async function four() {
+    async function three() {
       vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
       const hubs: Record<string, any> = {};
-      const m = Object.fromEntries(["goa", "hyderabad", "pilani", "dubai"].map((c) => [c, makeHub(c, hubs)]));
+      const m = Object.fromEntries(["goa", "hyderabad", "pilani"].map((c) => [c, makeHub(c, hubs)]));
       for (const [c, h] of Object.entries(m)) await h.ctx.storage.put("campus", c);
       return m;
     }
 
     it("a poke naming another campus arms that campus's hub, not its own", async () => {
-      const m = await four();
+      const m = await three();
       const ws = await m.goa.connect("owner");
       await poke(m.goa.hub, ws, { campuses: ["hyderabad"] });
       expect(m.hyderabad.setAlarm).toHaveBeenCalledTimes(1);
@@ -322,35 +322,43 @@ describe("CampusHub", () => {
     });
 
     it("a poke without campuses arms the hub it came to (older apps)", async () => {
-      const m = await four();
+      const m = await three();
       const ws = await m.goa.connect("u");
       await poke(m.goa.hub, ws);
       expect(m.goa.setAlarm).toHaveBeenCalledTimes(1);
       expect(m.hyderabad.setAlarm).not.toHaveBeenCalled();
     });
 
-    it("an every-campus poke arms all four hubs once each", async () => {
-      const m = await four();
+    it("an every-campus poke arms all three hubs once each", async () => {
+      const m = await three();
       const ws = await m.goa.connect("owner");
-      await poke(m.goa.hub, ws, { campuses: ["goa", "hyderabad", "pilani", "dubai"] });
+      await poke(m.goa.hub, ws, { campuses: ["goa", "hyderabad", "pilani"] });
       for (const h of Object.values(m)) expect(h.setAlarm).toHaveBeenCalledTimes(1);
     });
 
     it("unknown campuses are ignored, duplicates arm once, a burst fans out once per second", async () => {
-      const m = await four();
+      const m = await three();
       const ws = await m.goa.connect("owner");
       await poke(m.goa.hub, ws, { campuses: ["mars", "pilani", "pilani"] });
       expect(m.pilani.setAlarm).toHaveBeenCalledTimes(1);
       m.pilani.clearAlarm();
-      await poke(m.goa.hub, ws, { campuses: ["dubai"] }); // inside the gap: dropped
-      expect(m.dubai.setAlarm).not.toHaveBeenCalled();
+      await poke(m.goa.hub, ws, { campuses: ["hyderabad"] }); // inside the gap: dropped
+      expect(m.hyderabad.setAlarm).not.toHaveBeenCalled();
       vi.setSystemTime(1_000_000 + 1100);
+      await poke(m.goa.hub, ws, { campuses: ["hyderabad"] });
+      expect(m.hyderabad.setAlarm).toHaveBeenCalledTimes(1);
+    });
+
+    it("a poke naming dubai (removed, 8b-3) arms no other hub", async () => {
+      const m = await three();
+      const ws = await m.goa.connect("owner");
       await poke(m.goa.hub, ws, { campuses: ["dubai"] });
-      expect(m.dubai.setAlarm).toHaveBeenCalledTimes(1);
+      expect(m.hyderabad.setAlarm).not.toHaveBeenCalled();
+      expect(m.pilani.setAlarm).not.toHaveBeenCalled();
     });
 
     it("each armed hub reads its own head once and pushes the moved marker to its own clients", async () => {
-      const m = await four();
+      const m = await three();
       const hyd = await m.hyderabad.connect("s");
       const owner = await m.goa.connect("owner");
       vi.mocked(readDoc).mockClear();
@@ -364,7 +372,7 @@ describe("CampusHub", () => {
     });
 
     it("pokeUser tells the person's sockets on every campus, nobody else, and carries only a counter", async () => {
-      const m = await four();
+      const m = await three();
       const owner = await m.goa.connect("owner");
       const hyd = await m.hyderabad.connect("u2", S1);
       const phone = await m.hyderabad.connect("u2", S1);
@@ -376,7 +384,7 @@ describe("CampusHub", () => {
     });
 
     it("pokeUser: a burst is one, 30 an hour per sender, none dropped for the target's sake; the counter shows at hello", async () => {
-      const m = await four();
+      const m = await three();
       const owner = await m.goa.connect("owner");
       const sam = await m.hyderabad.connect("u2", S1);
       const tell = () => m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: S1 }));
@@ -401,7 +409,7 @@ describe("CampusHub", () => {
     });
 
     it("pokeUser ignores a missing or oversized email", async () => {
-      const m = await four();
+      const m = await three();
       const owner = await m.goa.connect("owner");
       await m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser" }));
       await m.goa.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: "a".repeat(300) }));
@@ -413,7 +421,7 @@ describe("CampusHub", () => {
     const STU = S1;
     const stubs = () => {
       const hubs: Record<string, any> = {};
-      for (const c of ["hyderabad", "pilani", "dubai"]) hubs[c] = { notifyUser: async () => {}, arm: async () => {} };
+      for (const c of ["hyderabad", "pilani"]) hubs[c] = { notifyUser: async () => {}, arm: async () => {} };
       return hubs;
     };
     const tell = (h: any, ws: any, email: string) => h.hub.webSocketMessage(ws, JSON.stringify({ t: "pokeUser", email }));
@@ -475,7 +483,7 @@ describe("CampusHub", () => {
     vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
     const hubs: Record<string, any> = {};
     const a = makeHub("goa", hubs), b = makeHub("hyderabad", hubs);
-    hubs.pilani = hubs.dubai = { notifyUser: async () => {}, arm: async () => {} };
+    hubs.pilani = { notifyUser: async () => {}, arm: async () => {} };
     await b.ctx.storage.put("campus", "hyderabad");
     const owner = await a.connect("owner");
     const sam = await b.connect("u2", S1);

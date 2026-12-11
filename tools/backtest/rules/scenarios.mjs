@@ -4,7 +4,7 @@
 // run throws when the rules refuse. replay.mjs runs it as every actor under old/new rules.
 // ADD A SCENARIO HERE when the app gains a Firestore call site; add a fixture doc in
 // fixtures/prod_shapes.json when it needs data.
-const HEADS = ['goa', 'hyderabad', 'pilani', 'dubai']; // Campus.values: bumpPathOnAllHeads
+const HEADS = ['goa', 'hyderabad', 'pilani']; // Campus.values: bumpPathOnAllHeads
 
 export function scenarios(h) {
   const { A, doc, collection, writeBatch, serverTimestamp, increment, getDoc, getDocs, query, where, orderBy, limit, setDoc, updateDoc, deleteDoc, days, name, deleteField, collectionGroup } = h;

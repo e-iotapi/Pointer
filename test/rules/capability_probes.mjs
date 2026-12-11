@@ -388,7 +388,7 @@ const termsProbe = (role) => mk(none, async (db, actor, t) => {
     const days = { crDays: 183, presidentDays: 365, adminDays: 730 };
     days[{ cr: 'crDays', admin: 'adminDays' }[role]] = 100 + t.n;
     b.set(doc(db, 'config', 'grantTerms'), { ...days, auditId: audit(b, db, actor, 'config/grantTerms', 'all') });
-    for (const c of ['goa', 'pilani', 'hyderabad', 'dubai']) bump(b, db, c, 'terms');
+    for (const c of ['goa', 'pilani', 'hyderabad']) bump(b, db, c, 'terms');
     return b.commit();
   }
   const auditId = audit(b, db, actor, 'roles/builtin', 'all');

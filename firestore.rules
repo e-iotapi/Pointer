@@ -16,20 +16,20 @@ service cloud.firestore {
     function isBits() {
       return signedIn()
         && request.auth.token.email.matches(
-             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)[.]bits-pilani[.]ac[.]in$');
     }
 
     function me() { return request.auth.token.email.lower(); }
     function myName() { return request.auth.token.get('name', ''); }
 
     function isBitsAddress(email) {
-      return email.matches('^[^@]+@(goa|pilani|dubai|hyderabad)[.]bits-pilani[.]ac[.]in$');
+      return email.matches('^[^@]+@(goa|pilani|hyderabad)[.]bits-pilani[.]ac[.]in$');
     }
 
     // A student: a letter, the four-digit batch year, the serial, a campus
     // (docs/topics/03_roles_and_rules.md). Faculty and alumni addresses do not match.
     function isStudent(email) {
-      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)[.]bits-pilani[.]ac[.]in$');
     }
 
     // 'goa' from f20230802@goa.bits-pilani.ac.in. pii-ok
@@ -342,7 +342,7 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80
         && (isBits() ? request.resource.data.campus == campusOf(me())
-                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']);
+                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani']);
     }
 
     // ---- Site analytics (docs/topics/04_quota_and_perf.md) ------------------------------
@@ -1068,7 +1068,7 @@ service cloud.firestore {
       allow create: if mayUse()
         && id == request.resource.data.campus + '|' + request.resource.data.courseId
         && request.resource.data.keys().hasOnly(['campus', 'courseId', 'dept', 'by', 'at', 'auditId'])
-        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']
+        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani']
         && deptOf(request.resource.data.courseId) == 'GEN'
         && request.resource.data.dept is string && request.resource.data.dept != 'GEN'
         && may('claimElectives', request.resource.data.campus, request.resource.data.dept, '')
@@ -1324,7 +1324,7 @@ service cloud.firestore {
                                'createdBy', 'updatedAt', 'auditId'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
         && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
-        && d.campus in ['all', 'goa', 'pilani', 'hyderabad', 'dubai']
+        && d.campus in ['all', 'goa', 'pilani', 'hyderabad']
         && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
                       'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
         && (d.campus != 'all' || d.dept == 'all')
@@ -1694,7 +1694,7 @@ service cloud.firestore {
         && d.nameTokens is list && d.nameTokens.size() <= 200
         && d.aliases is list && d.aliases.size() <= 20
         && d.mergedIds is list && d.mergedIds.size() <= 20
-        && d.campus in ['goa', 'hyderabad', 'pilani', 'dubai'];
+        && d.campus in ['goa', 'hyderabad', 'pilani'];
     }
 
     // A survivor's change in a merge: the batch's audit entry names a
