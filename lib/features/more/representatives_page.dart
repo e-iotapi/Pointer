@@ -16,7 +16,8 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 

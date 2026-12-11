@@ -2,7 +2,7 @@ import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';

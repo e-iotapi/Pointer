@@ -33,7 +33,7 @@ import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/prefetch/prefetch.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart' show viewCampus;
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:firebase_auth/firebase_auth.dart';

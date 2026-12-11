@@ -15,7 +15,7 @@ import 'package:cgpa_calculator/features/resources/resources_page.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/script.dart';
 
 Future<void> Function() _job(Future<Object?> Function() call) =>
