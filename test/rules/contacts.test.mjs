@@ -143,15 +143,16 @@ describe('succession', () => {
       email, name: name(email), campus: 'goa', owner: false, admin: false,
       presidentOf: ['ELEC'], courses: [], expiresAt: until, lastGrant,
     });
+    const term = days(300); // a staff entry carries its grant's own expiry
     const newGrant = (email, extra) => {
       const id = `dept|goa|ELEC|${email}`;
       b.set(doc(db, 'grants', id), {
         role: 'dept', campus: 'goa', scope: 'ELEC', programme: 'A3', email,
-        name: name(email), active: true, expiresAt: days(300),
+        name: name(email), active: true, expiresAt: term,
         grantedBy: { email: PRES, name: name(PRES) }, grantedAt: serverTimestamp(),
         auditId: audit(b, db, `grants/${id}`), ...extra,
       });
-      staff(email, days(300), id);
+      staff(email, term, id);
     };
     newGrant(STUDENT);
     b.update(doc(db, 'grants', mine), {

@@ -14,13 +14,14 @@ async function stableAppointsCr(email) {
   const b = writeBatch(db);
   const a = doc(collection(db, 'audit'));
   const id = `course|goa|EEE F211|${email}`;
+  const exp = days(100); // the staff entry carries the grant's own expiry
   b.set(doc(db, 'grants', id), {
     role: 'course', campus: 'goa', scope: 'EEE F211', email, name: name(email), active: true,
-    expiresAt: days(100), grantedBy: { email: OWNER, name: name(OWNER) }, grantedAt: serverTimestamp(), auditId: a.id,
+    expiresAt: exp, grantedBy: { email: OWNER, name: name(OWNER) }, grantedAt: serverTimestamp(), auditId: a.id,
   });
   b.set(doc(db, 'staff', email), {
     email, name: name(email), campus: 'goa', owner: false, admin: false, presidentOf: [],
-    courses: ['EEE F211'], expiresAt: days(100), lastGrant: id,
+    courses: ['EEE F211'], expiresAt: exp, lastGrant: id,
   });
   b.set(a, {
     actor: { email: OWNER, name: name(OWNER), role: 'owner' }, action: 'x', summary: 'x', path: `grants/${id}`,

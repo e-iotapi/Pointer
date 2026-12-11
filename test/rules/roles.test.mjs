@@ -154,13 +154,14 @@ describe('grants', () => {
     const id = grantId(cr);
     const b = writeBatch(db);
     const a = doc(collection(db, 'audit'));
+    const exp = days(200); // the staff entry carries the grant's own expiry
     b.set(doc(db, 'grants', id), {
-      ...cr, name: name(STUDENT), active: true, expiresAt: days(200),
+      ...cr, name: name(STUDENT), active: true, expiresAt: exp,
       grantedBy: { email: PRES }, grantedAt: serverTimestamp(), auditId: a.id,
     });
     b.set(doc(db, 'staff', STUDENT), {
       email: STUDENT, campus: 'goa', owner: false, admin: false, presidentOf: [], courses: ['EEE F211'],
-      expiresAt: days(200), lastGrant: id,
+      expiresAt: exp, lastGrant: id,
     });
     b.set(a, {
       actor: { email: PRES, name: name(PRES), role: 'president' }, action: 'grant',
@@ -206,11 +207,12 @@ describe('grants', () => {
       const db = as(ADMIN);
       const b = writeBatch(db);
       const a = doc(collection(db, 'audit'));
-      b.update(doc(db, 'grants', id), { active: true, expiresAt: days(100), auditId: a.id, ...extra });
+      const exp = days(100); // the staff entry carries the grant's own expiry
+      b.update(doc(db, 'grants', id), { active: true, expiresAt: exp, auditId: a.id, ...extra });
       bump(b, db, 'goa', 'grants');
       b.set(doc(db, 'staff', STUDENT), {
         name: name(STUDENT), email: STUDENT, campus: 'goa', owner: false, admin: false,
-        presidentOf: ['CS'], courses: [], expiresAt: days(100), lastGrant: id,
+        presidentOf: ['CS'], courses: [], expiresAt: exp, lastGrant: id,
       });
       b.set(a, {
         actor: { email: ADMIN, name: name(ADMIN), role: 'x' }, action: 'renew',
@@ -461,14 +463,15 @@ describe('the staff index reach list', () => {
     const b = writeBatch(db);
     const a = doc(collection(db, 'audit'));
     const id = `custom|${CUSTOM}`;
+    const exp = days(30); // the staff entry carries the grant's own expiry
     b.set(doc(db, 'grants', id), {
       role: 'custom', campus: 'goa', scope: 'role', email: CUSTOM, roleId: 'avg', name: name(CUSTOM),
-      active: true, expiresAt: days(30), grantedBy: { email: actor, name: name(actor) },
+      active: true, expiresAt: exp, grantedBy: { email: actor, name: name(actor) },
       grantedAt: serverTimestamp(), auditId: a.id,
     });
     b.set(doc(db, 'staff', CUSTOM), {
       email: CUSTOM, name: name(CUSTOM), campus: 'goa', owner: false, admin: false, presidentOf: [],
-      courses: [], expiresAt: days(30), lastGrant: id, reach, ...extra,
+      courses: [], expiresAt: exp, lastGrant: id, reach, ...extra,
     });
     b.set(a, {
       actor: { email: actor, name: name(actor), role: 'test' }, action: 'grant', path: `grants/${id}`,
