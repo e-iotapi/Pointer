@@ -539,7 +539,8 @@ class MyRoles {
 
   // CAMPUS DATA (Decision 11): every non-owner acts on the campus of their own
   // address only. Admin's other rows (appointments, public contact, roles,
-  // the audit log) keep every campus. Mirrors the rules' campusData().
+  // the audit log) keep every campus, and so does approveContributors (QA-24,
+  // 8b-13). Mirrors the rules' campusData().
   static const _ownCampus = {
     Capability.mergeProfessors,
     Capability.courseStructures,
@@ -550,7 +551,6 @@ class MyRoles {
     Capability.averages,
     Capability.professors,
     Capability.moderateReviews,
-    Capability.approveContributors,
     Capability.claimElectives,
     Capability.reviewGateSwitch,
     Capability.publishTimetable,

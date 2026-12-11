@@ -7,7 +7,7 @@
 # must not rise. When one improves, the tool says so: edit the number here.
 dart_tests = 1168
 dart_groups = 98
-rules_tests = 298
+rules_tests = 328
 feature_to_admin = 0
 admin_to_feature = 17
 feature_to_feature = 64

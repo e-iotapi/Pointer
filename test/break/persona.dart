@@ -12,11 +12,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 const liveStates = {'live', 'soon', 'handed'};
 const expiryDays = {'live': 100, 'soon': 2, 'expired': -3, 'revoked': 100, 'handed': 1};
 // The rows only a holder's own campus may use (Decision 11), from the rules' campusData().
+// approveContributors is not one: the built-in admin approves on every campus (R3, QA-24, 8b-13).
 const ownCampusRows = {
   Capability.mergeProfessors, Capability.courseStructures, Capability.bulkUpload,
   Capability.degreeRequirements, Capability.departmentResources, Capability.courseResources,
   Capability.averages, Capability.professors, Capability.moderateReviews,
-  Capability.approveContributors, Capability.claimElectives, Capability.reviewGateSwitch,
+  Capability.claimElectives, Capability.reviewGateSwitch,
   Capability.publishTimetable, Capability.publishDirectly, Capability.contribute,
 };
 
