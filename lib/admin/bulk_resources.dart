@@ -11,7 +11,7 @@ import 'package:cgpa_calculator/core/resources/resource_import.dart';
 import 'package:cgpa_calculator/core/roles/claim_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';

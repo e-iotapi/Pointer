@@ -17,8 +17,8 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/marks/add_evaluative_page.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/features/marks/course_setup_page.dart';
-import 'package:cgpa_calculator/features/marks/marks_format.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
+import 'package:cgpa_calculator/shared/format.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/marks/scheme_editor_page.dart';
 import 'package:cgpa_calculator/features/marks/widgets/average_sources.dart';
 import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';
@@ -28,7 +28,6 @@ import 'package:cgpa_calculator/features/marks/widgets/evaluative_card.dart';
 import 'package:cgpa_calculator/features/semester/add_course_controller.dart'
     show semLabel;
 import 'package:cgpa_calculator/features/semester/edit_course_sheet.dart';
-import 'package:cgpa_calculator/features/semester/semester_controller.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';

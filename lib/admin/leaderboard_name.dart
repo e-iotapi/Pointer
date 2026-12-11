@@ -4,7 +4,7 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';

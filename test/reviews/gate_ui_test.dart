@@ -12,7 +12,7 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';

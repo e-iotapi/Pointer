@@ -188,9 +188,5 @@ class SemesterData {
   }
 }
 
-/// "24", "0.5", "3.5" — credits without a trailing ".0".
-String formatCredits(double c) =>
-    c == c.roundToDouble() ? c.toInt().toString() : c.toString();
-
 /// A GPA for display: "–" when nothing is graded.
 String formatGpa(GpaTally t) => t.gradedCredits == 0 ? '–' : t.fixed;

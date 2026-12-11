@@ -2,7 +2,7 @@ import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
 

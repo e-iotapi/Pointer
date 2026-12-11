@@ -13,8 +13,7 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart'
-    show viewCampus;
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';

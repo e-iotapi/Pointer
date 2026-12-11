@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:cgpa_calculator/features/semester/semester_controller.dart';
 
 /// Marks as typed: "14", "2.76".
 String marks2(double v) =>
@@ -42,3 +41,7 @@ String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
+
+/// "24", "0.5", "3.5" — credits without a trailing ".0".
+String formatCredits(double c) =>
+    c == c.roundToDouble() ? c.toInt().toString() : c.toString();

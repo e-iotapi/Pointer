@@ -11,6 +11,7 @@ import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -569,3 +570,9 @@ class ContactStore {
     await forget('vol|');
   }
 }
+
+/// The signed-in user's contact store, or `null` before sign-in.
+ContactStore? get contactStore => switch (roleStore) {
+  final r? => ContactStore(r),
+  null => null,
+};

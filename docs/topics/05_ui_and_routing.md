@@ -17,16 +17,17 @@ That is the intended direction. The real import graph has exceptions:
 | feature -> shared | 350 | intended (the theme now lives here) |
 | feature -> app | 18 | routes |
 | feature -> admin | 0 | `test/shared/layers_test.dart` enforces it |
-| admin -> feature | 17 | |
+| admin -> feature | 14 | |
 | core -> legacy | 16 | `cgpa.dart`, `forecast.dart`, `requirements.dart`, `minor_progress.dart`, `catalog.dart`, `publish.dart` import `course.dart` or `mastercourselist.dart` |
 | legacy -> feature | 32 | |
-| shared -> app | 1 | `layout/responsive.dart` reads `app/routes.dart`; `test/shared/layers_test.dart` allows only that |
+| shared -> app | 2 | `layout/responsive.dart` and `sheets/campus_prompt.dart` read `app/routes.dart`; `test/shared/layers_test.dart` allows only that |
 | core -> features, admin, app | 0 | holds |
 
 - There are 9 import cycles; the largest has 11 files (contribute and resources pages). The router is in a cycle with `home_page`, `calendar_page`, `settings_page` and the tour (debt: import-cycle).
 - The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. The error screen for it is not drawn yet.
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
-- Thirteen files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- Twelve files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
 - `lib/script.dart` (617 lines) is imported by 21 files and holds legacy globals (debt: script-globals).
 - Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).
 - Six `*_web.dart` files look unimported. They are chosen by conditional imports (`if (dart.library.js_interop)`) and are not dead.

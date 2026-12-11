@@ -35,6 +35,7 @@ import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
 import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 

@@ -6,7 +6,7 @@ import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_fields.dart';
-import 'package:cgpa_calculator/features/semester/semester_controller.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/stats/stats_controller.dart';
 import 'package:cgpa_calculator/features/stats/stats_page.dart';
 import 'package:cgpa_calculator/shared/widgets/retired_tag.dart';

@@ -4,8 +4,8 @@ import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/script.dart';
 import 'package:flutter/foundation.dart';
 
@@ -112,8 +112,8 @@ bool get contributesDirectly => myRoles.value.may(Capability.publishDirectly);
 
 /// Whether a link for [campus] and [dept] publishes at once; otherwise it
 /// waits for approval.
-bool publishesDirectly(String campus, String dept) => myRoles.value.may(
-  Capability.publishDirectly,
-  campus: campus,
-  scope: dept,
-);
+bool publishesDirectly(String campus, String dept) =>
+    myRoles.value.may(Capability.publishDirectly, campus: campus, scope: dept);
+
+/// The cache key of my links on [campus].
+String mineKey(String campus) => 'rmine-ui|$campus|${roleStore?.me}';

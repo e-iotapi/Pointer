@@ -3,7 +3,7 @@
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_apply_test.dart
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_widgets.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:flutter_test/flutter_test.dart';

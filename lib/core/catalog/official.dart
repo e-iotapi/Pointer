@@ -70,3 +70,16 @@ Future<void> refreshCurrentOfferings({DateTime? now}) async {
     await refreshOfferingFor(c);
   }
 }
+
+/// Courses the student is taking now: in progress or cleared without a
+/// grade, and charted for this term (not a past or future semester's course
+/// carrying the same status).
+Set<String> takingNow() {
+  final term = currentTerm(DateTime.now());
+  return {
+    for (final c in allCourses())
+      if ((c.grade1 == GradeCode.ongoing || c.grade1 == GradeCode.clr) &&
+          termOf(app.batch, c.sem) == term)
+        c.id,
+  };
+}
