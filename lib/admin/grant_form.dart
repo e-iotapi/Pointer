@@ -7,14 +7,13 @@ import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/app/theme/palette.dart';
 import 'package:cgpa_calculator/app/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
+import 'package:cgpa_calculator/core/catalog/course_search.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/timings.dart';
-import 'package:cgpa_calculator/features/semester/add_course_controller.dart';
-import 'package:cgpa_calculator/script.dart' show selecteddiscipline;
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -314,7 +313,8 @@ class _AdminGrantState extends State<AdminGrant> {
       _hits = searchCourses(
         t,
         held: const [],
-        discipline: selecteddiscipline,
+        // No programme: the CR form only needs the code and title.
+        discipline: '----',
         limit: 6,
       );
     }
