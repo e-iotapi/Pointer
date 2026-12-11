@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';

@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A long card of rows that builds only the rows on screen (docs/topics/05_ui_and_routing.md):

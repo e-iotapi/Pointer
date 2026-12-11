@@ -5,7 +5,7 @@
 // `flutter build web -t demo/main.dart` (demo/build.sh).
 // ignore_for_file: depend_on_referenced_packages, invalid_use_of_visible_for_testing_member
 import 'package:cgpa_calculator/app/router.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/catalog/catalog_store.dart';
 import 'package:cgpa_calculator/core/resources/resource_store.dart';
 import 'package:cgpa_calculator/core/reviews/review_store.dart';

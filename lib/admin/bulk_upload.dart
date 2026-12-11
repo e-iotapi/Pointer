@@ -1,6 +1,6 @@
 import 'package:cgpa_calculator/admin/widgets.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/grading/eval_import.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';

@@ -1,5 +1,5 @@
 // docs/topics/05_ui_and_routing.md: cards clip only when asked; the shape still rounds them.
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

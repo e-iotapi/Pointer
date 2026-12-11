@@ -1,5 +1,5 @@
 import 'package:cgpa_calculator/admin/bulk_resources.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';

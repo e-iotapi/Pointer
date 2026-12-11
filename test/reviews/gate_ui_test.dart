@@ -1,7 +1,7 @@
 // U10: the compulsory-reviews gate on the student's screens and the staff row.
 import 'dart:io';
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';

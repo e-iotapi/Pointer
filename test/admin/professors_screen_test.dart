@@ -1,6 +1,6 @@
 // U9: DeptProfessors / ProfessorAdd over a fake Firestore (B3 store).
 import 'package:cgpa_calculator/admin/professors.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/professors/professor_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';

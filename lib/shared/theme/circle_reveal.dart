@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:cgpa_calculator/app/theme/screen_cover.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/screen_cover.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/perf/device_tier.dart';
 import 'package:cgpa_calculator/core/perf/frame_stats.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
@@ -85,13 +85,12 @@ enum SwitchMethod {
 /// Firefox reads WebGL pixels back slowly (each Flutter picture froze the
 /// page 1.5-3 s, owner, 2026-10-06), so there the browser copies the screen
 /// instead. `?fx=pictures`, `cover` or `veil` force one, to compare.
-SwitchMethod switchMethod({required bool firefox, String? fx}) =>
-    switch (fx) {
-      'pictures' => SwitchMethod.pictures,
-      'cover' => SwitchMethod.cover,
-      'veil' => SwitchMethod.veil,
-      _ => firefox ? SwitchMethod.cover : SwitchMethod.pictures,
-    };
+SwitchMethod switchMethod({required bool firefox, String? fx}) => switch (fx) {
+  'pictures' => SwitchMethod.pictures,
+  'cover' => SwitchMethod.cover,
+  'veil' => SwitchMethod.veil,
+  _ => firefox ? SwitchMethod.cover : SwitchMethod.pictures,
+};
 
 /// Radius that covers all of [size] from [center].
 double _coverRadius(Offset center, Size size) => [

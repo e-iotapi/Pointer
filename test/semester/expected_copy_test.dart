@@ -1,5 +1,5 @@
 // The Expected profile's round copy button (board `Expected`).
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/semester/widgets/copy_profile_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

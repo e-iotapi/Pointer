@@ -6,7 +6,7 @@ covers: [lib/app/**, lib/features/**, lib/admin/**, lib/shared/**, lib/home_page
 ## Layers
 
 ```
-main.dart -> app (router, theme) -> features/* and admin -> shared/widgets -> core -> Hive + Firestore
+main.dart -> app (router) -> features/* and admin -> shared (theme, widgets) -> core -> Hive + Firestore
 ```
 
 That is the intended direction. The real import graph has exceptions:
@@ -14,13 +14,13 @@ That is the intended direction. The real import graph has exceptions:
 | Edge | Count | Note |
 |---|---|---|
 | feature -> core | 271 | intended |
-| feature -> shared | 212 | intended |
-| feature -> app | 151 | theme, routes |
+| feature -> shared | 350 | intended (the theme now lives here) |
+| feature -> app | 18 | routes |
 | feature -> admin | 29 | all of them import `lib/admin/widgets.dart` |
 | admin -> feature | 17 | |
 | core -> legacy | 16 | `cgpa.dart`, `forecast.dart`, `requirements.dart`, `minor_progress.dart`, `catalog.dart`, `publish.dart` import `course.dart` or `mastercourselist.dart` |
 | legacy -> feature | 32 | |
-| shared -> app | 51 | widgets read theme tokens |
+| shared -> app | 1 | `layout/responsive.dart` reads `app/routes.dart`; `test/shared/layers_test.dart` allows only that |
 | core -> features, admin, app | 0 | holds |
 
 - There are 9 import cycles; the largest has 11 files (contribute and resources pages). The router is in a cycle with `home_page`, `calendar_page`, `settings_page` and the tour (debt: import-cycle).
@@ -89,6 +89,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 ## Widget kit
 
+- Tokens, palettes, the Material theme and the circle-reveal transition: `lib/shared/theme/`.
 - Compose new screens from `lib/shared/widgets` (26 files) and `lib/admin/widgets.dart`. Do not add styles.
 - Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge.
 - Not enforced: feature code re-defines kit names. `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`), `CourseEdit` (`core/catalog/publish.dart` and `semester/edit_course_sheet.dart`) (debt: UI-07, HEALTH-04).

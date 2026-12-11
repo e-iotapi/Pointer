@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/screen_cover_stub.dart'
-    if (dart.library.js_interop) 'package:cgpa_calculator/app/theme/screen_cover_web.dart'
+import 'package:cgpa_calculator/shared/theme/screen_cover_stub.dart'
+    if (dart.library.js_interop) 'package:cgpa_calculator/shared/theme/screen_cover_web.dart'
     as impl;
 import 'package:flutter/painting.dart';
 

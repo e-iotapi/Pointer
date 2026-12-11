@@ -1,6 +1,6 @@
 // Light and dark lay every text and icon out in the same place: a border
 // only one theme drew padded the nav by 1 px (owner, 2026-10-06).
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';

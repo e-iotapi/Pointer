@@ -1,7 +1,7 @@
 // SHOTS_DIR=/some/dir flutter test test/semester/semester_screenshots_test.dart
 import 'dart:io';
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/grading/offshoot.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
