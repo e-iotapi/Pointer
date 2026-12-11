@@ -99,8 +99,8 @@
   {
    "id": "surface-grade-codes-qa18",
    "kind": "surface",
-   "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere.",
-   "keyRegex": "^lib/core/grading/grade_scale\\.dart$"
+   "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere. grade_config.dart is generated from config/grades.toml (which non-letter grades count toward the degree); forecast.dart and minor_progress.dart only call creditsWithoutPoints so those grades count as passed. No stored shape changes.",
+   "keyRegex": "^lib/core/grading/(grade_scale|grade_config|forecast|minor_progress)\\.dart$"
   },
   {
    "id": "surface-average-sources-qa17",
