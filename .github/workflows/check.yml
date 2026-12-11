@@ -47,6 +47,9 @@ jobs:
       - run: npm ci
         working-directory: tools/test_env
 
+      - name: Rules build check (firestore.rules equals firestore/rules/*.rules)
+        run: node tools/rules/build.mjs --check
+
       - name: T0 + T1 (analyzer vs ratchet.toml baseline, Dart, Worker, tools, rules)
         run: tools/qa/run.sh --tier 0,1
 

@@ -1,0 +1,242 @@
+    // ---- Resources (§6, §16.3 fixes 3 and 17) ---------------------------------
+
+    // https links to known hosts only, the same list as lib/core/resources.
+    function linkOk(url) {
+      return url is string && url.size() <= 500
+        // Any website (docs/topics/05_ui_and_routing.md): http(s) and a dotted host.
+        && url.matches('^https?://[^/?#@\\s]+[.][^/?#@\\s]+([/?#].*)?$');
+    }
+
+    function resourceOk(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && linkOk(d.url)
+        && d.scope in ['department', 'course']
+        && d.courseIds is list && d.courseIds.size() <= 20
+        && (d.scope == 'department'
+            || (d.courseIds.size() > 0 && managingDept(d.campus, d.courseIds[0]) == d.department))
+        && d.removed is bool && d.pinnedToDepartment is bool;
+    }
+
+    function versionsPath(campus) {
+      return /databases/$(db)/documents/resourceVersions/$(campus);
+    }
+
+    // Every resource write moves the campus version in the same batch, so a
+    // cached department is re-read (§6).
+    function versionBumped(campus) {
+      return exists(versionsPath(campus))
+        ? getAfter(versionsPath(campus)).data.v == get(versionsPath(campus)).data.v + 1
+        : getAfter(versionsPath(campus)).data.v == 1;
+    }
+
+    // A CR acting for their course: it must be on the link, before or after.
+    function crOn(campus, a, before, after) {
+      return a is string && a != '' && (a in after || a in before)
+        && isCr(campus, a);
+    }
+
+    match /resources/{id} {
+      allow read: if mayUse()
+        && (resource.data.campus == campusOf(me()) || isOwner());
+      allow create: if request.resource.data.get('approved', true) == true
+        && mayUse()
+        && resourceOk(request.resource.data)
+        && (isOwner() || request.resource.data.campus == campusOf(me()))
+        // The kind of link names the row; a role that publishes directly may
+        // add either kind. A CR acts for their course, named by actingFor.
+        && ((request.resource.data.scope == 'department'
+              ? may('departmentResources', request.resource.data.campus,
+                    request.resource.data.department, '')
+              : may('courseResources', request.resource.data.campus, request.resource.data.department,
+                    request.resource.data.get('actingFor', '') == request.resource.data.courseIds[0]
+                    ? request.resource.data.get('actingFor', '') : ''))
+            || may('publishDirectly', request.resource.data.campus, request.resource.data.department, ''))
+        && request.resource.data.addedBy.email == me()
+        && request.resource.data.addedAt == request.time
+        && audited('resources/' + id)
+        && versionBumped(request.resource.data.campus)
+        && pathBumped(request.resource.data.campus, 'resources');
+      // A contributor's link is live but unapproved (B7), listed in pending.
+      allow create: if request.resource.data.get('approved', true) == false
+        && mayUse()
+        && resourceOk(request.resource.data)
+        && request.resource.data.removed == false
+        && (isOwner() || request.resource.data.campus == campusOf(me()))
+        // Contributors queue links; so do a role ticked "Contribute links" and
+        // owners. Built-in staff publish directly instead.
+        && (holds('contributor', request.resource.data.campus, request.resource.data.campus)
+            || isOwner()
+            || customMay('contribute', request.resource.data.campus, 'all'))
+        && request.resource.data.publishedAt == request.time
+        && request.resource.data.batchId is string
+        && getAfter(contribDoc('pending/' + request.resource.data.campus + '|'
+             + request.resource.data.department)).data.k == id
+        && request.resource.data.addedBy.email == me()
+        && request.resource.data.addedAt == request.time
+        && audited('resources/' + id)
+        && versionBumped(request.resource.data.campus)
+        && pathBumped(request.resource.data.campus, 'resources');
+      // Approve: false to true inside the 15 days, +4 to the author beside it.
+      allow update: if resource.data.get('approved', true) == false
+        && request.resource.data.get('approved', true) == true
+        && mayUse()
+        && approves(resource.data.campus, resource.data.department)
+        && resource.data.removed == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'auditId'])
+        && resource.data.publishedAt + duration.value(15, 'd') > request.time
+        // +4 on the author's points: from their doc, or a first doc of 4. (The
+        // common case reads the doc once; exists() would be a lookup more.)
+        && (getAfter(contribDoc('contributors/' + resource.data.addedBy.email)).data.points
+              == get(contribDoc('contributors/' + resource.data.addedBy.email)).data.points + 4
+            || (getAfter(contribDoc('contributors/' + resource.data.addedBy.email)).data.points == 4
+                && !exists(contribDoc('contributors/' + resource.data.addedBy.email))))
+        && audited('resources/' + id)
+        && versionBumped(resource.data.campus)
+        && pathBumped(resource.data.campus, 'resources');
+      // Reject (an admin; owners and presidents may already remove).
+      allow update: if resource.data.get('approved', true) == false
+        && request.resource.data.removed == true
+        && mayUse()
+        && approves(resource.data.campus, resource.data.department)
+        && request.resource.data.rejectedReason is string
+        && request.resource.data.rejectedReason.size() > 0
+        && request.resource.data.rejectedReason.size() <= 200
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['removed', 'rejectedReason', 'auditId'])
+        && audited('resources/' + id)
+        && versionBumped(resource.data.campus)
+        && pathBumped(resource.data.campus, 'resources');
+      // A contributor edits their own link: approval and window untouched
+      // (an edited approved link stays approved, no new points), never removed.
+      allow update: if mayUse()
+        && resourceOk(request.resource.data)
+        && resource.data.removed == false
+        && resource.data.addedBy.email == me()
+        && holds('contributor', resource.data.campus, resource.data.campus)
+        && request.resource.data.diff(resource.data).unchangedKeys()
+             .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt', 'removed',
+                      'approved', 'publishedAt', 'batchId'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['title', 'url', 'host', 'kind', 'courseIds', 'pinnedToDepartment',
+                       'actingFor', 'auditId'])
+        && audited('resources/' + id)
+        && versionBumped(resource.data.campus)
+        && pathBumped(resource.data.campus, 'resources');
+      allow update: if request.resource.data.get('approved', true) == resource.data.get('approved', true)
+        && mayUse()
+        && resourceOk(request.resource.data)
+        && request.resource.data.diff(resource.data).unchangedKeys()
+             .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt'])
+        && (resource.data.campus == campusOf(me()) || isOwner())
+        // The CR's act is cheap to rule out, so it goes first (rules stop at
+        // 1000 evaluated expressions per request).
+        && ((request.resource.data.get('actingFor', '') != ''
+                && capIn('cr', 'courseResources')
+                && crOn(resource.data.campus, request.resource.data.actingFor,
+                     resource.data.courseIds, request.resource.data.courseIds)
+                && ((resource.data.scope == 'course'
+                     && resource.data.courseIds[0] == request.resource.data.actingFor)
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['courseIds', 'actingFor', 'auditId'])))
+            || (resource.data.scope == 'department'
+              ? may('departmentResources', resource.data.campus, resource.data.department, '')
+              : may('courseResources', resource.data.campus, resource.data.department, '')))
+        && audited('resources/' + id)
+        && versionBumped(resource.data.campus)
+        && pathBumped(resource.data.campus, 'resources');
+      allow delete: if false;
+    }
+
+    // The version moves on every link write, and `links` holds a copy of
+    // each live link that matches it after the batch (removed: no copy).
+    match /resourceVersions/{campus} {
+      allow read: if mayUse();
+      allow create: if mayUse() && request.resource.data.keys().hasOnly(['v', 'k', 'links'])
+        && request.resource.data.v == 1
+        && linksMirror(campus, {});
+      allow update: if mayUse() && request.resource.data.keys().hasOnly(['v', 'k', 'links'])
+        && request.resource.data.v == resource.data.v + 1
+        && linksMirror(campus, resource.data.get('links', {}));
+      allow delete: if false;
+    }
+
+    function linksMirror(campus, was) {
+      let now = request.resource.data.get('links', {});
+      let k = request.resource.data.get('k', '');
+      let ks = now.diff(was).affectedKeys();
+      return ks.size() == 0
+        || (ks.hasOnly([k]) && linkCopy(campus, k, now));
+    }
+
+    function linkCopy(campus, k, now) {
+      let r = getAfter(/databases/$(db)/documents/resources/$(k)).data;
+      return r.campus == campus
+        && (r.get('removed', false) == true
+            ? !(k in now)
+            : now[k].title == r.title && now[k].url == r.url
+              && now[k].department == r.department && now[k].scope == r.scope
+              && now[k].courseIds == r.courseIds
+              && now[k].pinnedToDepartment == r.pinnedToDepartment
+              && now[k].get('approved', true) == r.get('approved', true)
+              && now[k].get('publishedAt', null) == r.get('publishedAt', null));
+    }
+
+    // Reports: one per person per link, id sha256(uid + resourceId), no uid
+    // stored. Nobody reads entries back; the flag carries the counts.
+    function reportPath(rid) {
+      return /databases/$(db)/documents/resourceReports/$(rid)/entries/$(
+        hashing.sha256(request.auth.uid + rid).toHexString().lower());
+    }
+
+    match /resourceReports/{rid}/entries/{entry} {
+      allow create: if isBits()
+        && entry == hashing.sha256(request.auth.uid + rid).toHexString().lower()
+        && request.resource.data.keys().hasOnly(['reason', 'note', 'campus', 'createdAt'])
+        && request.resource.data.reason in ['broken', 'wrong', 'spam', 'other']
+        && request.resource.data.get('note', '').size() <= 300
+        && request.resource.data.campus == campusOf(me())
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(db)/documents/resourceFlags/$(rid)).data.lastAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // The staff index is trusted for reads (§4): who may see a link's reports.
+    function readsFlags(d) {
+      let s = get(staffPath(me())).data;
+      return isOwner() || (s.campus == d.campus && request.time < s.expiresAt
+        && (d.department in s.presidentOf || d.courseIds.hasAny(s.courses)));
+    }
+
+    match /resourceFlags/{rid} {
+      // Anyone on the campus may see a link's count (to report it); the
+      // lists are for the people who can fix it.
+      allow get: if mayUse()
+        && (resource == null || resource.data.campus == campusOf(me()) || readsFlags(resource.data));
+      allow list: if mayUse() && readsFlags(resource.data);
+      // A new report: its entry lands in the same batch, and the count moves
+      // by exactly one.
+      allow create, update: if isBits()
+        && existsAfter(reportPath(rid)) && !exists(reportPath(rid))
+        && request.resource.data.keys().hasOnly(['campus', 'department',
+             'courseIds', 'open', 'count', 'reasons', 'lastAt', 'auditId'])
+        && request.resource.data.open == true
+        && request.resource.data.count
+             == (resource == null ? 0 : resource.data.count) + 1
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.campus == campusOf(me())
+        && get(/databases/$(db)/documents/resources/$(rid)).data.campus == campusOf(me())
+        && request.resource.data.department
+             == get(/databases/$(db)/documents/resources/$(rid)).data.department;
+      // Closing: It works · dismiss, or Fix the link with the resource edit.
+      allow update: if mayUse()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open', 'auditId'])
+        && request.resource.data.open == false
+        && (isOwner() || isPresident(resource.data.campus, resource.data.department)
+            || (resource.data.courseIds.size() > 0
+                && isCr(resource.data.campus, resource.data.courseIds[0])))
+        && (audited('resourceFlags/' + rid)
+            || getAfter(/databases/$(db)/documents/resources/$(rid)).data.auditId
+                 == request.resource.data.auditId);
+      allow delete: if false;
+    }
+

@@ -1,0 +1,31 @@
+    // ---- Volunteers (§16.3 fix 16) -----------------------------------------
+
+    function readsOffers(d) {
+      return isOwner() || isAdmin() || isPresident(d.campus, d.dept);
+    }
+
+    match /volunteers/{id} {
+      allow get: if (signedIn() && resource.data.email == me()) || readsOffers(resource.data);
+      allow list: if readsOffers(resource.data);
+      // Offered, or offered again, by the student themselves.
+      allow create, update: if isBits()
+        && id == request.resource.data.campus + '|' + request.resource.data.courseId + '|' + me()
+        && request.resource.data.keys().hasOnly(
+             ['name', 'email', 'campus', 'courseId', 'dept', 'term', 'open', 'createdAt', 'closedBy'])
+        && request.resource.data.email == me()
+        && request.resource.data.campus == campusOf(me())
+        && request.resource.data.dept == managingDept(request.resource.data.campus, request.resource.data.courseId)
+        && nameOk(request.resource.data.name)
+        && request.resource.data.term is string
+        && request.resource.data.open == true
+        && request.resource.data.createdAt == request.time
+        && pathBumped(request.resource.data.campus, 'volunteers/' + request.resource.data.dept);
+      // Withdrawn by them; dismissed, or closed by an appointment, by a reader.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['open', 'closedBy'])
+        && request.resource.data.open == false
+        && ((signedIn() && resource.data.email == me()) || readsOffers(resource.data))
+        && pathBumped(resource.data.campus, 'volunteers/' + resource.data.dept);
+      allow delete: if false;
+    }
+

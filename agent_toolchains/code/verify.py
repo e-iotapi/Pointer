@@ -16,7 +16,7 @@ Exit 0 only when every gate passes. Gates:
   tests    flutter test, all passing; failures listed by name. With --affected,
            only the test files whose import closure reaches a changed file
            (the full suite when FULL_SUITE files changed).
-  rules    when firestore.rules or test/rules/** changed: the rules tests,
+  rules    when firestore.rules, firestore/rules/**, tools/rules/** or test/rules/** changed: the build check, then the rules tests,
            against the running emulator (up.sh) when port 8085 answers,
            else cold through `firebase emulators:exec`.
 """
@@ -164,8 +164,11 @@ def gate_affected():
 
 
 def gate_rules():
-    if not any(f == 'firestore.rules' or f.startswith('test/rules/') for f in changed_files()):
+    if not any(f == 'firestore.rules' or f.startswith(('test/rules/', 'firestore/rules/', 'tools/rules/')) for f in changed_files()):
         return True, 'rules    skip  unchanged', []
+    b = sh('bash', '-lc', 'source ~/.nvm/nvm.sh >/dev/null; node tools/rules/build.mjs --check')
+    if b.returncode != 0:
+        return False, 'rules    FAIL  firestore.rules differs from its parts', (b.stdout + b.stderr).strip().splitlines()[-8:]
     import socket
     warm = socket.socket().connect_ex(('127.0.0.1', 8085)) == 0
     script = 'test:warm' if warm else 'test'

@@ -1,9 +1,32 @@
 ---
-covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_util.dart, server/src/**, contracts/capabilities.json, test/rules/**, test/core/capabilities_test.dart]
+covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_util.dart, server/src/**, contracts/capabilities.json, test/rules/**, test/core/capabilities_test.dart, firestore/rules/**, tools/rules/**]
 ---
 # Roles and rules
 
 `firestore.rules` is the backend. There are no Cloud Functions. Roles are Firestore documents that the rules look up on every request. The UI mirrors the rules but never replaces them.
+
+## Source layout
+
+`firestore.rules` is built from `firestore/rules/NN_<domain>.rules` by `node tools/rules/build.mjs`; the deploy still reads the built file. Edit a part, run the build, commit both. Never edit `firestore.rules` by hand. `node tools/rules/build.mjs --check` runs in `check.yml` and `verify.py`. A part holds whole top-level items; splitting one further renumbers all parts in the same change.
+
+| Part | Domain |
+|---|---|
+| `01_identity.rules` | identity: `signedIn`, `isBits`, `isStudent`, `isOwner`, `mayUse`, `isAdmin`, `isCr` |
+| `02_capabilities.rules` | roles as data: `builtin`, `capIn`, `may` |
+| `03_audit_signin_people.rules` | audit log, sign-in log, `people` |
+| `04_analytics.rules` | site analytics |
+| `05_owners.rules` | `owners` |
+| `06_grants_and_staff.rules` | terms, appointments, grants, `staff` |
+| `07_contacts_reps_directory.rules` | contacts, `repIndex`, `directory` |
+| `08_volunteers.rules` | `volunteers` |
+| `09_contributors.rules` | contributor requests, claims, activity, `contributors`, `usernames`, `leaderboard` |
+| `10_roles_config.rules` | `roles`, `config/grantTerms` |
+| `11_heads_markers.rules` | `heads`, `reviewIndex`, `reviewGate`, `config/public`, `timetable` |
+| `12_courses_catalog.rules` | catalog, `courses`, `offerings` |
+| `13_professors.rules` | `professors` |
+| `14_reviews.rules` | reviews, `stats` |
+| `15_resources.rules` | resources, versions, reports, flags |
+| `16_user_data.rules` | `users`, `reports`, and the closing braces |
 
 ## Who gets in
 

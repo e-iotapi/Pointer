@@ -1,0 +1,101 @@
+    // ---- Configuration (§4, §10.5) -----------------------------------------
+
+    // ---- Roles (docs/topics/03_roles_and_rules.md) ------------------------------------
+
+    function capsOk(l) { return l is list && l.size() <= 60; }
+    function termOk(n) { return n is int && n >= 1 && n <= 1095; }
+    // Averages live inside the eval scheme, so a role holding Averages must
+    // hold Course structures too (the rules cannot tell the two apart).
+    function avgOk(l) { return !('averages' in l) || 'courseStructures' in l; }
+    function builtinRoleOk(x) { return x is map && capsOk(x.caps) && avgOk(x.caps) && termOk(x.termDays); }
+
+    // A custom role: a name, rows, a term and a scope (campus, department).
+    function customRoleOk(d) {
+      return d.keys().hasOnly(['name', 'caps', 'termDays', 'campus', 'dept',
+                               'createdBy', 'updatedAt', 'auditId'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
+        && d.campus in ['all', 'goa', 'pilani', 'hyderabad', 'dubai']
+        && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
+                      'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
+        && (d.campus != 'all' || d.dept == 'all')
+        && d.createdBy.email == me() && d.updatedAt == request.time;
+    }
+
+    // Only the terms differ: the rows of every role are as before.
+    function onlyTermsChanged() {
+      let n = request.resource.data;
+      let o = resource.data;
+      return (n.admin.termDays != o.admin.termDays || n.president.termDays != o.president.termDays
+              || n.cr.termDays != o.cr.termDays)
+        && n.admin.diff(o.admin).affectedKeys().hasOnly(['termDays'])
+        && n.president.diff(o.president).affectedKeys().hasOnly(['termDays'])
+        && n.cr.diff(o.cr).affectedKeys().hasOnly(['termDays'])
+        && (n.admin.termDays == o.admin.termDays
+            || may('grantTermsAdmin', 'all', 'all', ''))
+        && ((n.president.termDays == o.president.termDays && n.cr.termDays == o.cr.termDays)
+            || may('grantTermsCrPresident', 'all', 'all', ''));
+    }
+
+    match /roles/builtin {
+      allow read: if mayUse();
+      // All three roles at once, so a partial write can never leave a hole
+      // that denies every built-in check. An owner changes anything; an admin
+      // only the terms their rows grant (grantTermsCrPresident, grantTermsAdmin).
+      allow create, update: if (isOwner() || (resource != null && onlyTermsChanged()))
+        && request.resource.data.keys().hasOnly(['admin', 'president', 'cr', 'auditId'])
+        && builtinRoleOk(request.resource.data.get('admin', null))
+        && builtinRoleOk(request.resource.data.get('president', null))
+        && builtinRoleOk(request.resource.data.get('cr', null))
+        && audited('roles/builtin')
+        && pathBumped('goa', 'roles');
+      allow delete: if false;
+    }
+
+    // Custom roles: an owner, or a manager whose own rows include every row
+    // of the role, before and after.
+    match /roles/{id} {
+      allow read: if mayUse();
+      allow create: if id != 'builtin' && customRoleOk(request.resource.data)
+        && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && withinMyRows(request.resource.data.caps,
+                               request.resource.data.campus, request.resource.data.dept)))
+        && audited('roles/' + id)
+        && pathBumped('goa', 'roles');
+      allow update: if id != 'builtin' && customRoleOk(request.resource.data)
+        && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && withinMyRows(request.resource.data.caps,
+                               request.resource.data.campus, request.resource.data.dept)
+                          && withinMyRows(resource.data.caps, resource.data.campus,
+                               resource.data.dept)))
+        && audited('roles/' + id)
+        && pathBumped('goa', 'roles');
+      allow delete: if id != 'builtin'
+        && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && withinMyRows(resource.data.caps, resource.data.campus,
+                               resource.data.dept)))
+        && pathBumped('goa', 'roles');
+    }
+
+    // Each term needs its row: CR and president terms grantTermsCrPresident,
+    // the admin term grantTermsAdmin (owners any). An unchanged term needs none.
+    match /config/grantTerms {
+      allow read: if mayUse();
+      allow write: if (isOwner()
+          || ((request.resource.data.get('crDays', 0) == (resource == null ? 183 : resource.data.crDays)
+               && request.resource.data.get('presidentDays', 0)
+                    == (resource == null ? 365 : resource.data.presidentDays)
+               || may('grantTermsCrPresident', 'all', 'all', ''))
+              && (request.resource.data.get('adminDays', 0)
+                    == (resource == null ? 730 : resource.data.adminDays)
+                  || may('grantTermsAdmin', 'all', 'all', ''))))
+        && request.resource.data.crDays is int
+        && request.resource.data.crDays > 0 && request.resource.data.crDays <= 400
+        && request.resource.data.presidentDays is int
+        && request.resource.data.presidentDays > 0 && request.resource.data.presidentDays <= 800
+        && request.resource.data.adminDays is int
+        && request.resource.data.adminDays > 0 && request.resource.data.adminDays <= 1500
+        && audited('config/grantTerms')
+        && pathBumped('goa', 'terms');
+    }
+

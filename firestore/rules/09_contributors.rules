@@ -1,0 +1,321 @@
+    // ---- Contributors (B7, docs/topics/03_roles_and_rules.md) ------------------------------
+
+    function contribDoc(p) { return afterPath(p); }
+
+    function contributorApproved(d) {
+      return getAfter(contribDoc('contributorRequests/' + d.campus + '|' + d.dept
+        + '|' + d.email)).data.status == 'approved';
+    }
+
+    // Owner, admin, or the dept's president or secretary (holds() covers both).
+    function approves(campus, dept) {
+      return may('approveContributors', campus, dept, '');
+    }
+
+    // volunteers pattern: id campus|dept|email.
+    match /contributorRequests/{id} {
+      // A missing request reads as missing to its own applicant (the app
+      // checks before applying; resource.data on null would deny it).
+      allow get: if resource == null
+        ? signedIn() && id.split('[|]')[2] == me()
+        : (signedIn() && resource.data.email == me())
+          || approves(resource.data.campus, resource.data.dept);
+      allow list: if approves(resource.data.campus, resource.data.dept);
+      // Apply, or apply again after a decline or a withdrawal.
+      allow create, update: if isBits()
+        && id == request.resource.data.campus + '|' + request.resource.data.dept + '|' + me()
+        && request.resource.data.keys().hasOnly(
+             ['name', 'email', 'campus', 'dept', 'status', 'createdAt'])
+        && request.resource.data.email == me()
+        && request.resource.data.campus == campusOf(me())
+        && request.resource.data.dept is string
+        && request.resource.data.dept.size() > 0 && request.resource.data.dept.size() <= 8
+        && nameOk(request.resource.data.name)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && (resource == null || resource.data.status in ['declined', 'withdrawn'])
+        && pathBumped(request.resource.data.campus, 'contributorRequests/' + request.resource.data.dept);
+      allow update: if signedIn() && resource.data.email == me()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'withdrawn'
+        && pathBumped(resource.data.campus, 'contributorRequests/' + resource.data.dept);
+      // A revoked contributor may apply again: the revoke batch (grant
+      // active:false, audited there) moves the request approved to withdrawn.
+      allow update: if mayUse() && approves(resource.data.campus, resource.data.dept)
+        && resource.data.status == 'approved'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'withdrawn'
+        && getAfter(grantPath('contributor', resource.data.campus, resource.data.campus,
+             resource.data.email)).data.active == false
+        && pathBumped(resource.data.campus, 'contributorRequests/' + resource.data.dept);
+      // Decided by an approver; approval comes with the grant, same batch.
+      allow update: if mayUse() && approves(resource.data.campus, resource.data.dept)
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'decidedBy', 'decidedAt', 'reason', 'auditId'])
+        && request.resource.data.status in ['approved', 'declined']
+        && request.resource.data.decidedBy == me()
+        && request.resource.data.decidedAt == request.time
+        && request.resource.data.get('reason', '').size() <= 200
+        && (request.resource.data.status == 'declined'
+            || getAfter(grantPath('contributor', resource.data.campus, resource.data.campus,
+                 resource.data.email)).data.active == true)
+        && audited('contributorRequests/' + id)
+        && pathBumped(resource.data.campus, 'contributorRequests/' + resource.data.dept);
+      allow delete: if false;
+    }
+
+    // pending/{campus|dept}: { batches: { <batchId>: { email, username, at,
+    // links: { <resourceId>: {title, url} } } } }. A link enters beside its
+    // create and leaves beside its approval or rejection.
+    function pendingId(id, i) { return id.split('[|]')[i]; }
+
+    // courseClaims/{campus}|{course}: a department takes over a GEN-prefix
+    // course (B2). Created or deleted (the one hard delete) by that
+    // department's president or secretary, audited; never edited, so a
+    // claim by another department is a delete then a create.
+    match /courseClaims/{id} {
+      allow read: if mayUse();
+      allow create: if mayUse()
+        && id == request.resource.data.campus + '|' + request.resource.data.courseId
+        && request.resource.data.keys().hasOnly(['campus', 'courseId', 'dept', 'by', 'at', 'auditId'])
+        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']
+        && deptOf(request.resource.data.courseId) == 'GEN'
+        && request.resource.data.dept is string && request.resource.data.dept != 'GEN'
+        && may('claimElectives', request.resource.data.campus, request.resource.data.dept, '')
+        && request.resource.data.by.email == me()
+        && request.resource.data.at == request.time
+        && audited('courseClaims/' + id)
+        && pathBumped(request.resource.data.campus, 'courseClaims');
+      allow update: if false;
+      allow delete: if mayUse()
+        && may('claimElectives', resource.data.campus, resource.data.dept, '')
+        // A deleted doc cannot name its audit entry; its id is derived.
+        && getAfter(/databases/$(db)/documents/audit/$('del|' + id + '|' + string(resource.data.at.toMillis()))).data.path
+             == 'courseClaims/' + id
+        && getAfter(/databases/$(db)/documents/audit/$('del|' + id + '|' + string(resource.data.at.toMillis()))).data.actor.email == me()
+        && pathBumped(resource.data.campus, 'courseClaims');
+    }
+
+    // activity/{campus}: { course: {<id>: ts}, dept: {<dept>: ts}, c, d }:
+    // when staff last made a meaningful edit (Last updated, B4). `c` and `d`
+    // name the one course and department the write touched; each moves to
+    // request.time. Not a marker; read with a plain age.
+    match /activity/{campus} {
+      allow get: if mayUse();
+      allow create, update: if privileged()
+        && request.resource.data.keys().hasOnly(['course', 'dept', 'c', 'd'])
+        && touchedNow('course', request.resource.data.c)
+        && touchedNow('dept', request.resource.data.d)
+        // A stamped course belongs to the stamped department (B4). Not tied to
+        // a resource/structure/professor write in the same batch: rules cannot
+        // tell which of those documents the batch touched.
+        && (request.resource.data.c == ''
+            || request.resource.data.d == deptOf(request.resource.data.c)
+            || request.resource.data.d == managingDept(campus, request.resource.data.c));
+      allow delete: if false;
+    }
+
+    function touchedNow(field, key) {
+      let was = resource == null ? {} : resource.data.get(field, {});
+      let now = request.resource.data.get(field, {});
+      return key is string && now.diff(was).affectedKeys().hasOnly([key])
+        && (key == '' || now[key] == request.time);
+    }
+
+    match /pending/{id} {
+      allow get: if mayUse() && approves(pendingId(id, 0), pendingId(id, 1));
+      allow create, update: if mayUse()
+        && request.resource.data.keys().hasOnly(['batches', 'b', 'k'])
+        && pendingMoved(id, resource == null ? {} : resource.data.get('batches', {}))
+        && pathBumped(pendingId(id, 0), 'pending/' + pendingId(id, 1));
+      allow delete: if false;
+    }
+
+    // `b` and `k` name the one batch and link that moved (rules cannot list a
+    // diff's keys, as with resourceVersions.k).
+    function pendingMoved(id, was) {
+      let now = request.resource.data.batches;
+      let b = request.resource.data.b;
+      let k = request.resource.data.k;
+      let wasL = b in was ? was[b].links : {};
+      let nowL = b in now ? now[b].links : {};
+      let r = getAfter(contribDoc('resources/' + k)).data;
+      return now.diff(was).affectedKeys().hasOnly([b])
+        && nowL.diff(wasL).affectedKeys().hasOnly([k])
+        && (b in now ? nowL.size() > 0 : wasL.size() == 1)
+        && (!(k in wasL) && k in nowL
+            // Added beside the contributor's own unapproved create.
+            ? !exists(contribDoc('resources/' + k))
+              && now[b].email == me() && r.addedBy.email == me()
+              // Only into a new batch or the contributor's own.
+              && (!(b in was) || was[b].email == me())
+              && r.batchId == b && r.get('approved', true) == false
+              && r.campus == pendingId(id, 0) && r.department == pendingId(id, 1)
+              && nowL[k].title == r.title && nowL[k].url == r.url
+            // Refreshed beside the contributor's own edit of it, still unapproved.
+            : k in wasL && k in nowL
+            ? now[b].diff(was[b]).affectedKeys().hasOnly(['links'])
+              && r.addedBy.email == me() && r.get('approved', true) == false
+              && nowL[k].keys().hasOnly(['title', 'url'])
+              && nowL[k].title == r.title && nowL[k].url == r.url
+            // Dropped beside its approval or rejection.
+            : k in wasL && !(k in nowL)
+              && approves(pendingId(id, 0), pendingId(id, 1))
+              && (r.get('approved', true) == true || r.get('removed', false) == true));
+    }
+
+    // +4 is earned in the batch where a link turns approved (false to true,
+    // inside its 15 days), or is created approved by its own staff author.
+    function pointsMoved(email, campus) {
+      let p = contribDoc('resources/' + request.resource.data.lastLink);
+      let a = getAfter(p).data;
+      return request.resource.data.points is int
+        && a.addedBy.email == email && a.campus == campus
+        && (exists(p)
+            ? get(p).data.get('approved', true) == false && a.get('approved', true) == true
+              && request.time < get(p).data.publishedAt + duration.value(15, 'd')
+            : email == me() && a.get('approved', true) == true);
+    }
+
+    // Who may hold a username (#7): a contributor, active or revoked (they
+    // keep the grant doc), or an applicant whose request for dept `d` is
+    // pending after this write (the app claims it beside the request), or
+    // staff, whose links earn points too (owner, 2026-10-06).
+    function mayHoldName(campus, d) {
+      return exists(grantPath('contributor', campus, campus, me()))
+        || (d is string && d.size() > 0 && d.size() <= 8
+            && getAfter(contribDoc('contributorRequests/' + campus + '|' + d + '|' + me()))
+                 .data.status == 'pending')
+        || isOwner() || isAdmin() || isPresidentOn(campus);
+    }
+
+    // A declined applicant's username goes back (#7): cleared beside the
+    // decline of their request, unless they ever held the grant.
+    // ponytail: keyed by the dept they first claimed with; a withdraw and a
+    // re-apply elsewhere keeps the name until that request is declined too.
+    function declinedNow(campus, d, email) {
+      let r = contribDoc('contributorRequests/' + campus + '|' + d + '|' + email);
+      return d is string && d.size() > 0 && approves(campus, d)
+        && get(r).data.status == 'pending' && getAfter(r).data.status == 'declined'
+        && !exists(grantPath('contributor', campus, campus, email));
+    }
+
+    function nameFree(campus, u) {
+      let p = contribDoc('usernames/' + campus + '|' + u);
+      return u.matches('^[a-z0-9_]{3,20}$') && existsAfter(p) && !exists(p)
+        && getAfter(p).data.email == me();
+    }
+
+    // +2 for a review, in the batch that creates the writer's own review of
+    // course c (owner, 2026-10-06); edits earn nothing.
+    function reviewedNow(c) {
+      return c is string
+        && existsAfter(/databases/$(db)/documents/reviews/$(c)/entries/$(hashOf(c)))
+        && !exists(/databases/$(db)/documents/reviews/$(c)/entries/$(hashOf(c)));
+    }
+
+    // contributors/{email}: { username?, campus, points }. Self writes the
+    // username once; points move only by +4 beside a link's approval, or
+    // +2 beside the writer's new review.
+    match /contributors/{email} {
+      allow get: if resource == null ? mayUse()
+        : (signedIn() && email == me()) || readsRoster(resource.data.campus)
+          || customMay('approveContributors', resource.data.campus, 'all');
+      allow create: if isBits() && email == me()
+        && request.resource.data.keys().hasOnly(['username', 'campus', 'points', 'd'])
+        && request.resource.data.points == 0
+        && request.resource.data.campus == campusOf(me())
+        && mayHoldName(request.resource.data.campus, request.resource.data.get('d', ''))
+        && nameFree(request.resource.data.campus, request.resource.data.username);
+      allow create: if mayUse()
+        && request.resource.data.keys().hasOnly(['campus', 'points', 'lastLink'])
+        && request.resource.data.points == 4
+        && request.resource.data.campus is string
+        && pointsMoved(email, request.resource.data.campus);
+      allow update: if isBits() && email == me()
+        && resource.data.get('username', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'd'])
+        && mayHoldName(resource.data.campus, request.resource.data.get('d', ''))
+        && nameFree(resource.data.campus, request.resource.data.username);
+      allow update: if mayUse()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points', 'lastLink'])
+        && request.resource.data.points == resource.data.points + 4
+        && pointsMoved(email, resource.data.campus);
+      allow create: if isBits() && email == me()
+        && request.resource.data.keys().hasOnly(['campus', 'points', 'lastReview'])
+        && request.resource.data.points == 2
+        && request.resource.data.campus == campusOf(me())
+        && reviewedNow(request.resource.data.lastReview);
+      allow update: if isBits() && email == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points', 'lastReview'])
+        && request.resource.data.points == resource.data.points + 2
+        && reviewedNow(request.resource.data.lastReview);
+      // A president clears an offensive username (audited, points stay).
+      allow update: if mayUse() && resource.data.get('username', null) != null
+        && (isOwner() || (isAdmin() && resource.data.campus == campusOf(me()))
+            || isPresidentOn(resource.data.campus))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'auditId'])
+        && !('username' in request.resource.data)
+        && audited('contributors/' + email);
+      allow update: if mayUse() && resource.data.get('username', null) != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username'])
+        && !('username' in request.resource.data)
+        && declinedNow(resource.data.campus, resource.data.get('d', ''), email);
+      allow delete: if false;
+    }
+
+    // usernames/{campus|name}: unique, created beside the claimant's own
+    // contributors doc, deleted only by a president clearing it.
+    match /usernames/{id} {
+      allow get: if mayUse()
+        && (resource == null || resource.data.email == me() || readsRoster(pendingId(id, 0)));
+      allow create: if isBits() && pendingId(id, 0) == campusOf(me())
+        && pendingId(id, 1).matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.keys().hasOnly(['email', 'claimedAt'])
+        && request.resource.data.email == me()
+        && request.resource.data.claimedAt == request.time
+        && getAfter(contribDoc('contributors/' + me())).data.get('username', null)
+             == pendingId(id, 1);
+      allow delete: if mayUse()
+        && (isOwner() || (isAdmin() && pendingId(id, 0) == campusOf(me()))
+            || isPresidentOn(pendingId(id, 0))
+            || declinedNow(pendingId(id, 0),
+                 get(contribDoc('contributors/' + resource.data.email)).data.get('d', ''),
+                 resource.data.email))
+        && getAfter(contribDoc('contributors/' + resource.data.email)).data
+             .get('username', null) != pendingId(id, 1);
+      allow update: if false;
+    }
+
+    // leaderboard/{campus}: { p: {username: points}, tags: {username: branch} }.
+    // `k` names the one username that moved; its points must equal the
+    // contributors doc after the batch.
+    match /leaderboard/{campus} {
+      allow read: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow create, update: if mayUse()
+        && request.resource.data.keys().hasOnly(['p', 'tags', 'k'])
+        && boardMirrors(campus, resource == null ? {} : resource.data.get('p', {}),
+                        resource == null ? {} : resource.data.get('tags', {}))
+        && pathBumped(campus, 'leaderboard');
+      allow delete: if false;
+    }
+
+    function boardMirrors(campus, was, tagsWas) {
+      let now = request.resource.data.get('p', {});
+      let tags = request.resource.data.get('tags', {});
+      let k = request.resource.data.k;
+      let u = contribDoc('usernames/' + campus + '|' + k);
+      return now.diff(was).affectedKeys().hasOnly([k])
+        && (k in now
+            ? now[k] is int
+              && getAfter(contribDoc('contributors/' + get(u).data.email)).data.username == k
+              && getAfter(contribDoc('contributors/' + get(u).data.email)).data.points == now[k]
+              && (tags.diff(tagsWas).affectedKeys().size() == 0
+                  || (tags.diff(tagsWas).affectedKeys().hasOnly([k])
+                      && get(u).data.email == me() && privileged()
+                      && tags[k] is string && tags[k].size() <= 8))
+            : !existsAfter(u) && tags.diff(tagsWas).affectedKeys().hasOnly([k]));
+    }
+

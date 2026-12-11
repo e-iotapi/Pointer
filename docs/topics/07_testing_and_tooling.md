@@ -108,6 +108,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/import/` | course reviews and faculty import, `rebuild` backfill | owner (runbook) |
 | `tools/timetable/` | timetable PDF extractor with a prod guard | owner (runbook) |
 | `tools/state/` | `inventory.mjs` (repo facts as JSON), `config.py` (validates and merges `pointer.toml`, `ratchet.toml`, `docs/annotations.toml`, `debts.toml`), `state.mjs` (writes `STATE.md` on demand), `record-deploy.sh` (appends to `deploys.jsonl`), `github_rules.sh` | you, CODEOWNERS-protected |
+| `tools/rules/build.mjs` | writes `firestore.rules` from `firestore/rules/*.rules`; `--check` compares only and exits 1 on drift (runs in `check.yml` and `verify.py`). Tested by `test/rules/rules_build.test.mjs` | you, CODEOWNERS-protected |
 | `tools/fresh/` | `check.mjs` (references, `covers:`, size caps, co-change, debt tags), `gen.mjs` (fills gen blocks), `ratchet.mjs` (test counts must not drop, debt counts must not rise) | T0 |
 | `tools/check_analyze_baseline.mjs` | CI analyzer gate | T0 |
 | `tools/export_catalog.dart` | writes `assets/catalog.json` from a bundle | owner |
