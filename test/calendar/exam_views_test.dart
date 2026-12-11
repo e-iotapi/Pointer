@@ -8,6 +8,7 @@ import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
+import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -302,6 +303,101 @@ void main() {
     testWidgets('seven columns at 320 with exams leave no overflow', (t) async {
       await pump(t, size: const Size(320, 640));
       expect(t.takeException(), isNull);
+    });
+  });
+
+  group('a course\'s own exam date (QA-16)', () {
+    final t = fakeTimetable();
+    final st = const CalendarState().copy(
+      picks: {
+        _aaa: ['$_aaa|L1'],
+      },
+    );
+    List<CalendarEntry> mk(List<Evaluative> ev) => calendarEntries(ev);
+    Evaluative pub(String name, String date, {String? src = 'c1'}) => Evaluative(
+      courseId: _aaa,
+      name: name,
+      weight: 30,
+      sourceId: src,
+      parts: [EvalPart(name: '', outOf: 90, date: date)],
+    );
+    List<Occurrence> week(Map<(String, OccKind), String> own, CalendarState s) =>
+        expandOccurrences(t, s, from: '2026-10-12', to: '2026-10-25', examDates: own);
+
+    test('moved midsem: one Month entry, Week block on the new date, published time', () {
+      final all = mk([pub('Midsem', '2026-10-15')]);
+      final own = examDates(all);
+      final month = evalEntries(t, st, all, own).where((e) => e.courseId == _aaa && e.label == 'Midsem');
+      expect(month.map((e) => (dayStr(e.date), e.time)), [('2026-10-15', '9:30 AM')]);
+      final occs = week(own, st).where((o) => o.kind == OccKind.midsem).toList();
+      expect(occs.map((o) => (o.date, o.start, o.end, o.id)), [('2026-10-15', 570, 660, '$_aaa|mid|2026-10-12')]);
+      final r = marksInSpan(t, st, all, week(own, st), from: '2026-10-12', to: '2026-10-25');
+      expect(r.allDay, isEmpty);
+      expect(r.timed, isEmpty);
+    });
+
+    test('same date: one entry, as today', () {
+      final all = mk([pub('Midsem', '2026-10-12')]);
+      final own = examDates(all);
+      expect(evalEntries(t, st, all, own).where((e) => e.courseId == _aaa && e.label == 'Midsem'), hasLength(1));
+      expect(week(own, st).where((o) => o.kind == OccKind.midsem).single.date, '2026-10-12');
+    });
+
+    test('compre moves; "Mid-Sem Exam" is a midsem; "Quiz 1" is untouched', () {
+      expect(examKindOf('Mid-Sem Exam'), OccKind.midsem);
+      expect(examKindOf('Mid Term'), OccKind.midsem);
+      final all = mk([pub('Compre', '2026-12-12'), pub('Quiz 1', '2026-10-20')]);
+      final own = examDates(all);
+      expect(own, {(_aaa, OccKind.compre): '2026-12-12'});
+      final month = evalEntries(t, st, all, own).where((e) => e.courseId == _aaa);
+      expect(month.map((e) => (dayStr(e.date), e.label)), [
+        ('2026-10-12', 'Midsem'),
+        ('2026-10-20', 'Quiz 1'),
+        ('2026-12-12', 'Compre'),
+      ]);
+    });
+
+    test('a student\'s own component never moves the exam', () {
+      final all = mk([pub('Midsem', '2026-10-15', src: null)]);
+      expect(examDates(all), isEmpty);
+    });
+
+    test('examsOff: unchanged', () {
+      final off = st.copy(examsOff: {_aaa});
+      final all = mk([pub('Midsem', '2026-10-15')]);
+      final own = examDates(all);
+      expect(week(own, off).where((o) => o.kind == OccKind.midsem), isEmpty);
+      final month = evalEntries(t, off, all, own).where((e) => e.courseId == _aaa);
+      expect(month.map((e) => dayStr(e.date)), ['2026-10-15']);
+      expect(month.single.time, isNull);
+    });
+
+    test('midsem-kind parts on two days leave the published date', () {
+      final all = mk([pub('Midsem', '2026-10-16'), pub('Mid-Sem Makeup', '2026-10-14')]);
+      final own = examDates(all);
+      expect(own, isEmpty);
+      final occs = week(own, st);
+      expect(occs.where((o) => o.kind == OccKind.midsem).single.date, '2026-10-12');
+      final r = marksInSpan(t, st, all, occs, from: '2026-10-12', to: '2026-10-25');
+      expect(r.allDay.map((e) => dayStr(e.date)), ['2026-10-14', '2026-10-16']);
+    });
+
+    test('a published Midsem with two parts on one day moves', () {
+      final ev = Evaluative(
+        courseId: _aaa,
+        name: 'Midsem',
+        weight: 30,
+        sourceId: 'c1',
+        parts: [
+          EvalPart(name: 'A', outOf: 45, date: '2026-10-15'),
+          EvalPart(name: 'B', outOf: 45, date: '2026-10-15'),
+        ],
+      );
+      final all = mk([ev]);
+      final own = examDates(all);
+      expect(own, {(_aaa, OccKind.midsem): '2026-10-15'});
+      final month = evalEntries(t, st, all, own).where((e) => e.courseId == _aaa && e.label == 'Midsem');
+      expect(month.map((e) => dayStr(e.date)), ['2026-10-15']);
     });
   });
 }
