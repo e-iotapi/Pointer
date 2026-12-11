@@ -225,7 +225,7 @@ where = "lib/core/storage/stats.dart"
 target = "a learned course-category mapping"
 [[debts]]
 id = "QA-24"
-what = "Only department presidents approve contributors, each on their own campus. Owners and admins should approve and revoke on every campus, with an All filter and a Reject all button beside the existing Approve all, both acting on the current filter. Needs a rules change (owner deploys). Fix with QA-11."
+what = "Only department presidents approve contributors, each on their own campus. Owners and admins should approve and revoke on every campus, with an All filter and a Reject all button beside the existing Approve all, both acting on the current filter. The rules side landed (admin approves on every campus; owner deploys); the All filter and Reject all button are not built. Fix with QA-11."
 where = "firestore.rules"
 target = "owner and admin approvals on every campus; Reject all"
 [[debts]]

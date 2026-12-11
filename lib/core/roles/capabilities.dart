@@ -161,7 +161,7 @@ enum Capability {
   approveContributors(
     'Approve contributors',
     '✓',
-    '✓ own campus',
+    '✓',
     '✓',
     '—',
     CapReach.dept,

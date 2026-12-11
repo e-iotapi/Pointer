@@ -43,9 +43,10 @@
     }
 
     // The CAMPUS DATA rows of §4 (Decision 11): every non-owner acts on the
-    // campus of their own address only. One expression, not a list literal.
+    // campus of their own address only (approveContributors is the exception:
+    // the built-in admin approves on every campus, 8b-13). One expression, not a list literal.
     function campusData(cap) {
-      return '|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|contribute|'
+      return '|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|contribute|'
         .matches('.*[|]' + cap + '[|].*');
     }
 
