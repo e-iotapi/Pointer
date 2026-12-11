@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Two equal buttons, radius 14, ink selected (§3.7): "One mark" / "Several
@@ -48,7 +48,7 @@ class SegmentedPair<T> extends StatelessWidget {
                 ),
                 child: Text(
                   pair.$2,
-                  style: TypeScale.body.copyWith(
+                  style: AppStyle.of(context).text.body.copyWith(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: on ? p.onInverse : p.text,
@@ -115,7 +115,7 @@ class SegmentedTrack<T> extends StatelessWidget {
                       alignment: Alignment.center,
                       child: Text(
                         tab.$2,
-                        style: TypeScale.body.copyWith(
+                        style: AppStyle.of(context).text.body.copyWith(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: tab.$1 == value ? p.onInverse : p.textMuted,

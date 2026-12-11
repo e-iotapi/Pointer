@@ -1,4 +1,6 @@
 import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
+import 'package:cgpa_calculator/shared/theme/scheme.dart';
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -285,7 +287,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
         labelStyle: TypeScale.body.copyWith(color: textMuted),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: text),
-      extensions: [this],
+      extensions: [this, AppStyle.standard],
       pageTransitionsTheme: base.pageTransitionsTheme,
     );
   }
@@ -318,6 +320,36 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ahead: ahead,
     behind: behind,
   );
+
+  /// This palette in colour scheme [s]: only the accent family changes.
+  /// Mint is today's colours, so it returns this same instance.
+  AppPalette withScheme(AppScheme s) {
+    if (s == AppScheme.mint) return this;
+    final c = s.of(isDark);
+    return AppPalette(
+      name: '$name-${s.id}',
+      background: background,
+      surface: surface,
+      surfaceRaised: surfaceRaised,
+      surfaceSunken: surfaceSunken,
+      text: text,
+      textMuted: textMuted,
+      divider: divider,
+      border: border,
+      outline: outline,
+      accent: c.accent,
+      icon: icon,
+      inverse: inverse,
+      onInverse: onInverse,
+      hero: c.hero,
+      onHero: c.onHero,
+      onHeroMuted: c.onHeroMuted,
+      navBackground: navBackground,
+      navIcon: navIcon,
+      ahead: ahead,
+      behind: behind,
+    );
+  }
 
   @override
   AppPalette copyWith() => this;

@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
@@ -154,7 +155,9 @@ class AppNav extends StatelessWidget {
           // 2026-10-04); the pill keeps the dark nav colour.
           color: vertical && p.isDark ? p.hero : p.navBackground,
           borderRadius: BorderRadius.circular(
-            vertical ? Radii.card : Radii.nav,
+            vertical
+                ? AppStyle.of(context).shape.card
+                : AppStyle.of(context).shape.nav,
           ),
         ),
         // On dark grounds the nav is only a shade lighter; a hairline keeps
@@ -165,7 +168,9 @@ class AppNav extends StatelessWidget {
                 ? BoxDecoration(
                   border: Border.all(color: p.divider),
                   borderRadius: BorderRadius.circular(
-                    vertical ? Radii.card : Radii.nav,
+                    vertical
+                        ? AppStyle.of(context).shape.card
+                        : AppStyle.of(context).shape.nav,
                   ),
                 )
                 : null,
@@ -229,7 +234,7 @@ class _SelectedPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final style = TextStyle(
-      fontFamily: TypeScale.family,
+      fontFamily: AppStyle.of(context).text.family,
       fontSize: 12.5,
       fontWeight: FontWeight.w700,
       color: p.onHero,
@@ -326,8 +331,10 @@ class _RailItem extends StatelessWidget {
         onMint
             ? (selected ? p.hero : p.onHero)
             : (selected ? p.onHero : p.navIcon);
-    const shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(Radii.row)),
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(
+        Radius.circular(AppStyle.of(context).shape.row),
+      ),
     );
     return Semantics(
       button: true,
@@ -357,7 +364,7 @@ class _RailItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: TypeScale.family,
+                      fontFamily: AppStyle.of(context).text.family,
                       fontSize: 10.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       color: fg,

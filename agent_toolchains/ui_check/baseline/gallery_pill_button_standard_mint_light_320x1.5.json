@@ -1,0 +1,12 @@
+{
+ "errors": [],
+ "issues": [
+  "dead: button \"Disabled\" has no tap action",
+  "stretch: PillButton \"A label of twenty eight ch\" 280 of 320 wide",
+  "stretch: PillButton \"Add\" 280 of 320 wide",
+  "stretch: PillButton \"Disabled\" 280 of 320 wide",
+  "stretch: PillButton \"Selected\" 280 of 320 wide",
+  "stretch: PillButton \"\" 280 of 320 wide",
+  "truncated: \"A label of twenty eight ch\""
+ ]
+}

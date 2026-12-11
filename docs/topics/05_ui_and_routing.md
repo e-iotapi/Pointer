@@ -16,7 +16,7 @@ That is the intended direction. The real import graph has exceptions:
 | feature -> core | 271 | intended |
 | feature -> shared | 350 | intended (the theme now lives here) |
 | feature -> app | 18 | routes |
-| feature -> admin | 29 | all of them import `lib/admin/widgets.dart` |
+| feature -> admin | 0 | `test/shared/layers_test.dart` enforces it |
 | admin -> feature | 17 | |
 | core -> legacy | 16 | `cgpa.dart`, `forecast.dart`, `requirements.dart`, `minor_progress.dart`, `catalog.dart`, `publish.dart` import `course.dart` or `mastercourselist.dart` |
 | legacy -> feature | 32 | |
@@ -51,7 +51,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 ## Deferred admin code
 
 - `lib/app/router.dart` imports `admin/admin.dart deferred as admin`. Every admin route builds through `DeferredPage`, which calls `admin.loadLibrary()`.
-- Of the 27 files in `lib/admin`, 26 (12,702 lines) are reachable only through `admin.dart`. `lib/admin/widgets.dart` (1,045 lines, the maintainer widget kit) is imported eagerly by 29 feature files, so it ships in the main bundle (debt: admin-boundary).
+- Of the 27 files in `lib/admin`, 26 (12,702 lines) are reachable only through `admin.dart`. `lib/admin/widgets.dart` holds four admin-only widgets (`ScopePills`, `CampusPills`, `NameEmail`, `ManagerHomeHeader`) and no feature imports it, so it is not in the main bundle through features.
 - `/admin/terms` is a redirect to `/admin/roles`, not a deferred page.
 - `prefetchPresidentPages()` loads the library and calls `admin.prefetchDeptScreens` for presidents.
 
@@ -96,12 +96,18 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 | `/maintain/:campus/course/:courseId` | `CrHome` | any of courseStructures, averages, courseResources |
 <!-- /gen:routes -->
 
+## Tokens and skins
+
+- Two independent layers in `lib/shared/theme/`. `scheme.dart`: `AppScheme` holds the accent family (`accent`, `hero`, `onHero`, `onHeroMuted`) per light and dark; `AppPalette.withScheme(s)` returns a palette with those four swapped (Mint returns the same instance). `style.dart`: `AppStyle` (a `ThemeExtension`, registered in `AppPalette`'s Material theme) holds corner radii (`shape`), text styles (`text`, not `type`, because `ThemeExtension.type` is the lookup key), and `density`.
+- Standard with Mint is the reference: its values are the `Radii` and `TypeScale` constants, and ui_check must show no change.
+- Only `lib/shared/**` reads `AppStyle`; feature code asks the kit. Shared widgets read `AppStyle.of(context)`; the `Radii` and `TypeScale` statics are the Standard values and are read only by `shared/theme`, `AppStyle.standard`, `appFieldDecoration` and `appFieldStyle` (public, no `BuildContext`, used by legacy `settings_page`; marked `// skin: n/a`) and feature code not yet migrated (Waves 2-3, 6). `AppCard.radius` and `SliverRowGroup.radius` are nullable and default to the style's `row`. `test/shared/skin_test.dart` checks it, including that no kit file uses the statics unmarked. Nothing is persisted.
+
 ## Widget kit
 
-- Tokens, palettes, the Material theme and the circle-reveal transition: `lib/shared/theme/`.
-- Compose new screens from `lib/shared/widgets` (26 files) and `lib/admin/widgets.dart`. Do not add styles.
-- Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge.
-- Not enforced: feature code re-defines kit names. `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`), `CourseEdit` (`core/catalog/publish.dart` and `semester/edit_course_sheet.dart`) (debt: UI-07, HEALTH-04).
+- Tokens, palettes, colour schemes and styles (see Tokens and skins), the Material theme and the circle-reveal transition: `lib/shared/theme/`.
+- Compose new screens from `lib/shared/widgets` (41 files; `timetable_view.dart` holds two data-loading screens, `PastSemestersPage` and `TimetableView`, so it has no gallery entry). Do not add styles.
+- Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge. Moved from `admin/widgets.dart` in W1b: amber_pill, choice_pills, icon_tile, ink_card, label_row, mini_chip, nav_row, note, row_group, scope_chip, section_label, select_row, text_link; from W1c: tier_tag. Pure helpers: `lib/shared/dates.dart` (`ago`, `shortDay`) and `lib/core/load/{loaded,problem}.dart` (`Loaded`, `prefetchLoaded`, `problem`); `tierTagOf` and `tierTagOfGrant` are in `lib/core/roles/tier_tags.dart`.
+- Enforced by `test/shared/kit_ratchet_test.dart`: lines in `lib/features` and `lib/admin` with a hard-coded colour, font or shape, and class names declared in more than one file, must equal the `kit_*` baselines in `ratchet.toml` (colours 24, fonts 778, shapes 249, duplicate names 3), not just stay below them. No ignore comment: add the widget or token to `lib/shared/`. Leftover duplicates (debt: UI-07): `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`). `CourseEdit` (`core/catalog/publish.dart` class, `semester/edit_course_sheet.dart` typedef) is not seen by the class scan.
 - Staging is the UI spec. Screens or parts that your task does not name must not change.
 - New or changed screens for backend work are drawn first. The plan lists every screen it changes, including screens that only change who can open them.
 
@@ -127,7 +133,8 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 
 ## ui_check
 
-- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1090 files).
+- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1490 files).
+- Gallery: `test/ui/gallery_test.dart` renders every `lib/shared/widgets` widget, in every `AppStyle` x `AppScheme`, light and dark, as `gallery_<widget>_<style>_<scheme>_<mode>_<frame>`. A new shared widget needs an entry in `test/ui/gallery_entries.dart` (`gallery_complete_test.dart` fails without it). A new style or scheme added to `AppStyle.all` / `AppScheme.all` renders its own cards on the next run; accept only those. Findings recorded as they are: the `official` `CompactField` overflows by 2 px at 150% text (dropped from the entry; debt not yet filed).
 - Subcommands: `run`, `compare`, `accept`, `sheet`, `show`, `audit`, `atlas`. Exit 0 clean, 1 look at it, 2 tooling broken.
 - Needs Flutter, `pillow` and `numpy`. Tier T0 runs it locally and skips it when `$CI` is set.
 - Widget tests: give them in-memory data (`test/helpers/fake_seed.dart`). See `docs/topics/02_data_sync_and_hive.md` for the Hive limit.

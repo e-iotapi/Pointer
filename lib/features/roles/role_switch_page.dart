@@ -1,4 +1,8 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/roles/tier_tags.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -67,7 +71,7 @@ class RoleSwitchPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    g == null ? const TierTag('STUDENT') : TierTag.ofGrant(g, myRoles.value.roleDefs),
+                    g == null ? const TierTag('STUDENT') : tierTagOfGrant(g, myRoles.value.roleDefs),
                     const SizedBox(height: 6),
                     Text(
                       g == null

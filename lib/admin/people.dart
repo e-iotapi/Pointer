@@ -1,4 +1,14 @@
 import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/core/roles/tier_tags.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -77,7 +87,7 @@ class GrantTile extends StatelessWidget {
                       // A custom grant goes by its role's name and scope.
                       g.role == GrantRole.dept && g.secretary
                           ? const TierTag('SECRETARY')
-                          : TierTag.ofGrant(g, myRoles.value.roleDefs),
+                          : tierTagOfGrant(g, myRoles.value.roleDefs),
                       if (def != null) ...[
                         ScopeChip(
                           campusName(def.campus ?? g.campus),

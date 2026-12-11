@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Board 3.6: the selected count pill is mint.
@@ -36,7 +36,7 @@ class CountPill extends StatelessWidget {
               widthFactor: 1,
               child: Text(
                 label,
-                style: TypeScale.caption.copyWith(
+                style: AppStyle.of(context).text.caption.copyWith(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: selected ? p.onHero : p.text,

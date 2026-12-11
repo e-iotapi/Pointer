@@ -13,11 +13,6 @@ what = "lib/ has 9 import cycles; the largest is 11 files (tools/state/inventory
 where = "lib/"
 target = "no cycles"
 [[debts]]
-id = "admin-boundary"
-what = "Deferred admin boundary is broken by eager imports of lib/admin/widgets.dart."
-where = "lib/admin/widgets.dart"
-target = "students never download admin code"
-[[debts]]
 id = "hive-in-ui"
 what = "UI code calls Hive directly."
 where = "lib/features/"
@@ -119,9 +114,9 @@ where = "lib/core/grading/minor_progress.dart:190"
 target = "every GPA and credit figure goes through tally"
 [[debts]]
 id = "UI-07"
-what = "Same-named classes exist in two places (SheetButton, CodeBadge); nothing flags it."
-where = "lib/shared/widgets/icon_dialog.dart"
-target = "a check rejects duplicate public widget names"
+what = "Kit names SheetButton and CodeBadge are re-declared in features, and SchemeEditorPage is declared in features and admin; hard-coded colours, fonts and shapes in features are ratcheted at the kit_* baselines in ratchet.toml, not removed."
+where = "lib/features/calendar/cal_sheet.dart, lib/features/setup/programme_pick_page.dart"
+target = "the duplicates renamed or merged, and kit_* at 0"
 [[debts]]
 id = "REL-01"
 what = "release.yml runs check and qa tiers 3 and 4 only; tier 2 runs only on path-filtered pushes or by hand."
@@ -187,11 +182,6 @@ id = "HEALTH-02"
 what = "About 42 files, such as progression_view.dart and evaluative_card.dart, have no direct test import."
 where = "lib/features/stats/widgets/progression_view.dart"
 target = "tests for them"
-[[debts]]
-id = "HEALTH-04"
-what = "Duplicate public names (SheetButton, CodeBadge, SchemeEditorPage, CourseEdit) are flagged by no check."
-where = "lib/"
-target = "a check flags them"
 [[debts]]
 id = "HEALTH-07"
 what = "10 files exceed 900 lines; 5 are admin (maintain, config_pages, widgets, professors, dept_resources)."

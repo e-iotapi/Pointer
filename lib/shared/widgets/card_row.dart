@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -50,7 +51,9 @@ class CardRow extends StatelessWidget {
       title,
       maxLines: titleLines,
       overflow: TextOverflow.ellipsis,
-      style: TypeScale.body.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
+      style: AppStyle.of(
+        context,
+      ).text.body.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
     );
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
@@ -78,7 +81,7 @@ class CardRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TypeScale.caption.copyWith(
+                      style: AppStyle.of(context).text.caption.copyWith(
                         fontSize: 10.5,
                         color: p.textMuted,
                       ),

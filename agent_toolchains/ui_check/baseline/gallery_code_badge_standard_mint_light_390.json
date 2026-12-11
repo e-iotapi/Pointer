@@ -1,0 +1,9 @@
+{
+ "errors": [],
+ "issues": [
+  "stretch: CodeBadge \"\" 350 of 390 wide",
+  "stretch: CodeBadge \"A-long-code-28-characters-xx\" 350 of 390 wide",
+  "stretch: CodeBadge \"A7\" 350 of 390 wide",
+  "stretch: chip \"A7\" 350 of 390 wide"
+ ]
+}

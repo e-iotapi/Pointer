@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// "Retired", beside a course the catalogue no longer offers. The word
@@ -15,12 +15,12 @@ class RetiredTag extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surfaceSunken,
         border: Border.all(color: p.outline),
-        borderRadius: BorderRadius.circular(Radii.check),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).shape.check),
       ),
       child: Text(
         'Retired',
         maxLines: 1,
-        style: TypeScale.caption.copyWith(
+        style: AppStyle.of(context).text.caption.copyWith(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,

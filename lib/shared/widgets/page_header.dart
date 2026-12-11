@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
@@ -84,7 +85,7 @@ class _TitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final titleStyle = TypeScale.title.copyWith(
+    final titleStyle = AppStyle.of(context).text.title.copyWith(
       fontSize: leading ? 21 : 22,
       letterSpacing: leading ? -0.5 : -0.7,
       color: p.text,
@@ -96,7 +97,7 @@ class _TitleBlock extends StatelessWidget {
           eyebrow,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TypeScale.label.copyWith(color: p.textMuted),
+          style: AppStyle.of(context).text.label.copyWith(color: p.textMuted),
         ),
         const SizedBox(height: 1),
         LayoutBuilder(

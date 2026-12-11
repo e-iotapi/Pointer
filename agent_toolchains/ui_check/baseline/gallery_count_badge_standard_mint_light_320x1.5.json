@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "stretch: CountBadge \"3\" 280 of 320 wide",
+  "stretch: CountBadge \"99+ pending approvals now\" 280 of 320 wide",
+  "stretch: chip \"3\" 280 of 320 wide"
+ ]
+}

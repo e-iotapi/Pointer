@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The 52-tall pill of a board sheet or dialog: outlined, ink, or [fill]
@@ -37,7 +37,7 @@ class SheetButton extends StatelessWidget {
           child: Center(
             child: Text(
               label,
-              style: TypeScale.body.copyWith(
+              style: AppStyle.of(context).text.body.copyWith(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: fg ?? (ink ? p.onInverse : p.text),
@@ -105,7 +105,7 @@ class IconDialog extends StatelessWidget {
               header: true,
               child: Text(
                 title,
-                style: TypeScale.title.copyWith(
+                style: AppStyle.of(context).text.title.copyWith(
                   fontSize: 18,
                   letterSpacing: -0.3,
                   height: 1.25,
@@ -115,7 +115,7 @@ class IconDialog extends StatelessWidget {
             ),
             Text(
               body,
-              style: TypeScale.caption.copyWith(
+              style: AppStyle.of(context).text.caption.copyWith(
                 fontSize: 12,
                 height: 1.45,
                 color: p.textMuted,

@@ -47,7 +47,7 @@ If your change would break one, stop and ask the owner.
 | Rules changes have rules tests | `cd test/rules && npm test` in T1 (`check.yml`). That a test exists for your change: not enforced yet |
 | Dart capability table equals `contracts/capabilities.json` | `test/core/capabilities_test.dart`; `test/rules/parity.test.mjs` for the rules' inline defaults |
 | Every GPA and credit figure uses `tally` (`lib/core/grading/cgpa.dart`) | not enforced yet (debt: UI-03) |
-| Screens use `lib/shared/widgets` and `lib/admin/widgets.dart`, no new styles | not enforced yet (debt: UI-07, HEALTH-04) |
+| Screens use `lib/shared/widgets`, no new styles | `test/shared/kit_ratchet_test.dart` counts hard-coded colours, fonts and shapes in features and admin against `ratchet.toml` (`kit_*`), and duplicate widget names too (debt: UI-07) |
 | Staging is the UI spec: untouched screens do not change | `agent_toolchains/ui_check` baseline compare, T0 locally |
 | Legacy files are never `dart format`ted | `agent_toolchains/code/verify.py` format gate skips them; pre-commit refuses a >40% rewrite; `claude_guard.py` blocks `dart format` with no path, on a legacy file or a folder containing one |
 | Shared writes bump their heads marker by exactly +1 in the same batch | `firestore.rules` `pathBumped`; `test/rules/heads.test.mjs` |

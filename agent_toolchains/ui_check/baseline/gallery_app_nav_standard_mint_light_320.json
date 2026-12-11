@@ -1,0 +1,9 @@
+{
+ "errors": [],
+ "issues": [
+  "dead: button \"A long profile name\" has no tap action",
+  "dead: button \"Home\" has no tap action",
+  "dead: button \"Marks\" has no tap action",
+  "truncated: \"A long profile name\""
+ ]
+}

@@ -1,5 +1,5 @@
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/admin/widgets.dart' show ScopeChip;
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/auth_util.dart';

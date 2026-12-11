@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -26,12 +27,12 @@ class GradeChip extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: tone.fill,
-        borderRadius: BorderRadius.circular(Radii.chip),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).shape.chip),
       ),
       child: Text(
         grade,
         maxLines: 1,
-        style: TypeScale.gradeChip.copyWith(color: tone.text),
+        style: AppStyle.of(context).text.gradeChip.copyWith(color: tone.text),
       ),
     );
   }

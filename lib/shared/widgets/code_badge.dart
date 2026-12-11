@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The colouring of a [CodeBadge].
@@ -41,7 +41,7 @@ class CodeBadge extends StatelessWidget {
       ),
       child: Text(
         code,
-        style: TypeScale.body.copyWith(
+        style: AppStyle.of(context).text.body.copyWith(
           fontSize: 12.5,
           fontWeight: FontWeight.w800,
           color: ink,

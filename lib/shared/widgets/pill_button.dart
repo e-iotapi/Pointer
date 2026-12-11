@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -62,7 +63,7 @@ class PillButton extends StatelessWidget {
         label!,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TypeScale.button.copyWith(
+        style: AppStyle.of(context).text.button.copyWith(
           color: fg,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         ),

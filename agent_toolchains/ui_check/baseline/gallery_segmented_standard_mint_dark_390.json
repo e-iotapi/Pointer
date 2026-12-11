@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"Plan\" 115x34",
+  "tap: \"Progress\" 115x34",
+  "tap: \"Stats\" 115x34"
+ ]
+}

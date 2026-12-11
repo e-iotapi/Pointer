@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The rounded surface everything sits on: course rows, chart panels,
@@ -9,7 +9,7 @@ class AppCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-    this.radius = Radii.row,
+    this.radius,
     this.color,
     this.border,
     this.onTap,
@@ -18,7 +18,7 @@ class AppCard extends StatelessWidget {
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final double radius;
+  final double? radius;
 
   /// Defaults to the palette's surface.
   final Color? color;
@@ -35,7 +35,9 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(
+        radius ?? AppStyle.of(context).shape.row,
+      ),
       side: border ?? BorderSide.none,
     );
     return Material(

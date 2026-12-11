@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +73,7 @@ class AppTextField extends StatelessWidget {
           number
               ? [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))]
               : null,
-      style: TypeScale.body.copyWith(
+      style: AppStyle.of(context).text.body.copyWith(
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: p.text,
@@ -102,11 +103,21 @@ class AppTextField extends StatelessWidget {
           horizontal: 14,
           vertical: labelAbove ? 16 : 14,
         ),
-        labelStyle: TypeScale.caption.copyWith(color: p.textMuted),
-        floatingLabelStyle: TypeScale.caption.copyWith(color: p.textMuted),
-        hintStyle: TypeScale.caption.copyWith(fontSize: 12, color: p.textMuted),
-        suffixStyle: TypeScale.caption.copyWith(color: p.textMuted),
-        errorStyle: TypeScale.caption.copyWith(fontSize: 11, color: p.behind),
+        labelStyle: AppStyle.of(
+          context,
+        ).text.caption.copyWith(color: p.textMuted),
+        floatingLabelStyle: AppStyle.of(
+          context,
+        ).text.caption.copyWith(color: p.textMuted),
+        hintStyle: AppStyle.of(
+          context,
+        ).text.caption.copyWith(fontSize: 12, color: p.textMuted),
+        suffixStyle: AppStyle.of(
+          context,
+        ).text.caption.copyWith(color: p.textMuted),
+        errorStyle: AppStyle.of(
+          context,
+        ).text.caption.copyWith(fontSize: 11, color: p.behind),
         errorMaxLines: 2,
         border: border,
         enabledBorder: border,
@@ -126,7 +137,7 @@ class AppTextField extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             label.toUpperCase(),
-            style: TypeScale.label.copyWith(
+            style: AppStyle.of(context).text.label.copyWith(
               fontSize: 9.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
@@ -228,7 +239,7 @@ class _BoxedFieldState extends State<BoxedField> {
               w.number
                   ? [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))]
                   : null,
-          style: TypeScale.body.copyWith(
+          style: AppStyle.of(context).text.body.copyWith(
             fontSize: w.fontSize,
             fontWeight: FontWeight.w600,
             color: p.text,
@@ -239,13 +250,15 @@ class _BoxedFieldState extends State<BoxedField> {
             border: InputBorder.none,
             hintText: w.hint ?? w.label,
             hintMaxLines: 1,
-            hintStyle: TypeScale.caption.copyWith(
+            hintStyle: AppStyle.of(context).text.caption.copyWith(
               fontSize: w.fontSize - 1.5,
               fontWeight: FontWeight.w600,
               color: p.textMuted,
             ),
             suffixText: w.suffix,
-            suffixStyle: TypeScale.caption.copyWith(color: p.textMuted),
+            suffixStyle: AppStyle.of(
+              context,
+            ).text.caption.copyWith(color: p.textMuted),
           ),
         ),
       ),
@@ -261,7 +274,9 @@ class _BoxedFieldState extends State<BoxedField> {
           child: Text(
             w.error!,
             maxLines: 2,
-            style: TypeScale.caption.copyWith(fontSize: 11, color: p.behind),
+            style: AppStyle.of(
+              context,
+            ).text.caption.copyWith(fontSize: 11, color: p.behind),
           ),
         ),
       ],
@@ -334,14 +349,13 @@ class CompactField extends StatelessWidget {
           children: [
             Text(
               c.text,
-              style: TypeScale.body.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
+              style: AppStyle.of(
+                context,
+              ).text.body.copyWith(fontSize: 12, fontWeight: FontWeight.w800),
             ),
             Text(
               'OFFICIAL',
-              style: TypeScale.caption.copyWith(
+              style: AppStyle.of(context).text.caption.copyWith(
                 fontSize: 7.5,
                 fontWeight: FontWeight.w800,
                 color: p.isDark ? p.hero : const Color(0xFF1F5240),
@@ -374,7 +388,9 @@ class FieldLabel extends StatelessWidget {
     padding: const EdgeInsets.only(top: Space.lg, bottom: Space.sm),
     child: Text(
       text.toUpperCase(),
-      style: TypeScale.label.copyWith(color: AppPalette.of(context).textMuted),
+      style: AppStyle.of(
+        context,
+      ).text.label.copyWith(color: AppPalette.of(context).textMuted),
     ),
   );
 }
@@ -423,7 +439,7 @@ class PrimaryButton extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TypeScale.body.copyWith(
+                    style: AppStyle.of(context).text.body.copyWith(
                       fontSize: tall ? 14.5 : null,
                       fontWeight: FontWeight.w700,
                       color: fg,
@@ -453,6 +469,7 @@ InputDecoration appFieldDecoration(
     borderRadius: BorderRadius.circular(14),
     borderSide: BorderSide(color: p.outline),
   );
+  // skin: n/a (no BuildContext; public, used by legacy settings_page)
   final caption = TypeScale.caption.copyWith(color: p.textMuted);
   return InputDecoration(
     isDense: true,
@@ -478,6 +495,7 @@ InputDecoration appFieldDecoration(
 }
 
 /// The typed text in an [appFieldDecoration] field.
+// skin: n/a (no BuildContext; public, used by legacy settings_page)
 TextStyle appFieldStyle(AppPalette p) => TypeScale.body.copyWith(
   fontSize: 13,
   fontWeight: FontWeight.w600,

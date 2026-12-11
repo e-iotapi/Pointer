@@ -80,12 +80,12 @@ tools/qa/run.sh --tier 0,1                            # what check.yml runs
 tools/qa/run.sh --tier all                            # about 30 minutes
 ```
 
-   If you changed `firestore.rules`, run `cd test/rules && npm test`. If you changed `server/`, run `cd server && npm test`. If you changed a screen, run `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>`.
+   If you changed `firestore.rules`, run `cd test/rules && npm test`. If you changed `server/`, run `cd server && npm test`. If you changed a screen, run `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>`. A new shared widget needs a gallery entry in `test/ui/gallery_entries.dart`.
 5. **PR.** Agents run `commit.py`, which pushes an `agent/…` branch and opens a PR into `pointer-dev` with auto-merge; never push `pointer-dev` directly. Humans push a branch and open the PR by hand. State the Firestore reads per user per day your change adds, if any. List every screen a backend change touches. Update the topic file whose `covers:` globs match the files you changed.
 
 ## Rules
 
-- Compose screens from `lib/shared/widgets` and `lib/admin/widgets.dart`. Add no new styles. Staging is the UI spec: leave screens you were not asked to change alone.
+- Compose screens from `lib/shared/widgets`. Add no new styles. Staging is the UI spec: leave screens you were not asked to change alone.
 - Every grade, GPA or credit figure comes from `tally` in `lib/core/grading/cgpa.dart`.
 - A rules change needs tests in `test/rules`.
 - Never run `dart format` on legacy files. Edit them by hand.

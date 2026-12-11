@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"Back\" 42x42",
+  "truncated: \"A long title that goes over the line\""
+ ]
+}

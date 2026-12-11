@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "word-break: \"Cancel\" split across lines in \"Cancel\"",
+  "word-break: \"Delete\" split across lines in \"Delete\""
+ ]
+}
