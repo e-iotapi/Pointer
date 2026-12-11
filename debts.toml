@@ -204,11 +204,6 @@ what = "Contributor approvals picks one department at a time: no All filter, no 
 where = "lib/admin/approvals.dart"
 target = "All plus filters, usernames only below admin"
 [[debts]]
-id = "QA-12"
-what = "Approving a contributor writes two activity-log entries (Appointed ... contributor and Approved ... as contributor)."
-where = "lib/core/contrib/contributor_store.dart"
-target = "one log entry per approval"
-[[debts]]
 id = "QA-13"
 what = "Maintainers and Roster leave out contributors (dropped in lib/admin/people.dart and lib/admin/roster.dart), and secretaries show as presidents (no Secretary label). Admins, presidents, CRs and custom roles are already listed."
 where = "lib/admin/roster.dart"
