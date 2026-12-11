@@ -297,6 +297,95 @@ void main() {
       expect(find.textContaining('CGPA', findRichText: true), findsWidgets);
     });
 
+    // Six semesters to plan, so the list is taller than the screen.
+    final longPlan = StatsData.from(
+      all: [
+        ..._synthetic,
+        for (final s in ['3 - 1', '3 - 2', '4 - 1', '4 - 2'])
+          _c(s, 4, GradeCode.clr),
+      ],
+      discipline: 'B3A7',
+      target: 9,
+    );
+    double dy(WidgetTester t, Finder f) => t.getTopLeft(f).dy;
+    final title = find.text('CGPA by semester');
+    final toReach = find.textContaining(RegExp('^TO REACH'));
+
+    Future<void> drag(WidgetTester t, [double by = 500]) async {
+      await t.drag(find.byType(ListView), Offset(0, -by));
+      await t.pump();
+    }
+
+    testWidgets('the chart stays while the plan scrolls', (t) async {
+      await _pump(
+        t,
+        longPlan,
+        StatsView.progression,
+        size: const Size(390, 844),
+      );
+      final chartY = dy(t, title);
+      final askY = dy(t, toReach.first);
+      await drag(t, 60);
+      expect(dy(t, title), chartY);
+      expect(title.hitTestable(), findsOneWidget);
+      expect(dy(t, toReach.first), lessThan(askY));
+    });
+
+    testWidgets('the To reach card scrolls with the plan', (t) async {
+      await _pump(
+        t,
+        longPlan,
+        StatsView.progression,
+        size: const Size(390, 844),
+      );
+      final askY = dy(t, toReach.first);
+      final planY = dy(t, find.text('Plan the rest'));
+      await drag(t, 60);
+      final moved = askY - dy(t, toReach.first);
+      expect(moved, greaterThan(0));
+      expect(planY - dy(t, find.text('Plan the rest')), moved);
+    });
+
+    testWidgets('a short screen does not pin the chart', (t) async {
+      await _pump(
+        t,
+        longPlan,
+        StatsView.progression,
+        size: const Size(390, 500),
+      );
+      await drag(t);
+      expect(title.hitTestable(), findsNothing);
+    });
+
+    testWidgets('large text does not pin the chart', (t) async {
+      await _pump(
+        t,
+        longPlan,
+        StatsView.progression,
+        size: const Size(390, 844),
+        textScale: 2,
+      );
+      await drag(t);
+      expect(title.hitTestable(), findsNothing);
+    });
+
+    testWidgets('the pinned chart is 96 high, unpinned 170', (t) async {
+      await _pump(
+        t,
+        longPlan,
+        StatsView.progression,
+        size: const Size(390, 844),
+      );
+      expect(t.getSize(find.byType(CgpaChart)).height, 96);
+      await _pump(
+        t,
+        longPlan,
+        StatsView.progression,
+        size: const Size(390, 500),
+      );
+      expect(t.getSize(find.byType(CgpaChart)).height, 170);
+    });
+
     testWidgets('degree shows requirement cards', (t) async {
       await _pump(t, d, StatsView.degree);
       expect(find.text('CREDITS EARNED'), findsOneWidget);
