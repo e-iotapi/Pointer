@@ -5,7 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'gallery_entries.dart';
 
 /// Public shared widgets with no gallery entry, and why (none expected).
-const exempt = <String, String>{};
+const exempt = <String, String>{
+  'PastSemestersPage': 'a screen that loads timetables from Firestore',
+  'TimetableView': 'a screen that loads one timetable from Firestore',
+};
+
+/// Files whose widgets are all in [exempt].
+const exemptFiles = {'timetable_view'};
 
 void main() {
   test('every public shared widget has a gallery entry', () {
@@ -37,7 +43,8 @@ void main() {
             .where((f) => f.path.endsWith('.dart'))
             .map((f) => f.uri.pathSegments.last.replaceAll('.dart', ''))
             .toSet();
-    expect({for (final e in galleryEntries) e.name}, files);
-    expect(galleryEntries.length, files.length);
+    final want = files.difference(exemptFiles);
+    expect({for (final e in galleryEntries) e.name}, want);
+    expect(galleryEntries.length, want.length);
   });
 }

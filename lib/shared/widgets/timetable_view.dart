@@ -4,6 +4,7 @@
 library;
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -46,9 +47,9 @@ class _Note extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, Space.sm, 4, 0),
     child: Text(
       text,
-      style: TypeScale.caption.copyWith(
-        color: AppPalette.of(context).textMuted,
-      ),
+      style: AppStyle.of(
+        context,
+      ).text.caption.copyWith(color: AppPalette.of(context).textMuted),
     ),
   );
 }
@@ -322,9 +323,9 @@ class _TimetableViewState extends State<TimetableView> {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               sectionLine(s),
-                              style: TypeScale.caption.copyWith(
-                                color: p.textMuted,
-                              ),
+                              style: AppStyle.of(
+                                context,
+                              ).text.caption.copyWith(color: p.textMuted),
                             ),
                           ),
                         ),
