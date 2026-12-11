@@ -97,7 +97,9 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 ## One GPA function
 
-- `tally` in `lib/core/grading/cgpa.dart` turns grades into points and credits. `semesterTally` and `cumulativeTally` wrap it; `progression` uses `semesterTally`.
+- `tally` in `lib/core/grading/cgpa.dart` turns grades into points and credits. `semesterTally` and `cumulativeTally` wrap it; `progression` uses `semesterTally` for each SGPA.
+- Repeats: `latestAttempts` keeps, per course id, only the attempts from the latest semester with a letter grade (empty ids are never grouped). `cumulativeTally` tallies through it, and `progression` recounts the running CGPA in a semester that repeats an earlier course.
+- Descriptive grades and symbols (Excellent, S, U, AC, GA...) have codes -9 and down in `grade_scale.dart` and carry no points or denominator credits. Those in `creditGrades` (Excellent to Acceptable, S) count in credits shown like GD; the rest count nowhere.
 - Callers: `script.dart` (`sgcalc`, `cgcalc`, `creditTotals`), `requirements.dart`, `stats_controller.dart`, `semester_controller.dart`, `add_course_controller.dart`, `import_plan.dart`. `home_page.dart` calls `sgcalc` and `cgcalc`.
 - Not through `tally`: `core/grading/minor_progress.dart` sums `grade1 * credits` in its own loop (ignores GD and NC rules and the profile), and `forecast.dart` `withPlanned` builds a `GpaTally` from a prior tally plus planned credits (debt: UI-03).
 - Lists and GPA share one `inDiscipline` filter.

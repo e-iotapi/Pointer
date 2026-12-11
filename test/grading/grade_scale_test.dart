@@ -6,15 +6,21 @@ import '../fixtures/legacy_grading.dart' as legacy;
 void main() {
   test('gradecalc matches the original for every stored value', () {
     for (var s = -150; s <= 150; s++) {
-      // Ongoing is new; the original had no such grade.
-      if (s == GradeCode.ongoing) continue;
+      // Ongoing and the official descriptive grades and symbols (-9 and
+      // down to GradeCode.xr) are new; the original had none.
+      if (s == GradeCode.ongoing || (s <= -9 && s >= GradeCode.xr)) continue;
       expect(gradecalc(s), legacy.gradecalc(s), reason: '$s');
     }
   });
 
   test('reversegradecalc matches the original for every input', () {
     final inputs = [
-      ...gradeValues.keys.where((k) => k != 'ONG'),
+      ...gradeValues.keys.where(
+        (k) =>
+            k != 'ONG' &&
+            gradeValues[k]! > GradeCode.xr - 1 &&
+            gradeValues[k]! > -9,
+      ),
       '',
       '–',
       '?',

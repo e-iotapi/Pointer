@@ -118,7 +118,7 @@ _Sheet _sample() {
       _r('ECON F212', 'FUNDA OF FIN AND ACCOUNT', 'C'),
       _r('GS F211', 'MOD POLITICAL CONCEPTS', 'B-', tag: 'HEL'),
       _r('BITS F225', 'ENVIRONMENTAL STUDIES', 'GD'),
-      _r('MATH F211', 'MATHEMATICS III', 'I'),
+      _r('MATH F211', 'MATHEMATICS III', 'Z'),
     ],
     'SECOND SEMESTER 2024-2025',
     [_r('ECON F354', 'DERIVATIVES & RISK MGMT', 'B', tag: 'DEL')],
@@ -326,7 +326,7 @@ void main() {
     });
 
     test('an unknown grade is reported and left ungraded', () {
-      expect(plan.unknownGrades, ['MATH F211: I']);
+      expect(plan.unknownGrades, ['MATH F211: Z']);
       expect(after('MATH F211')!.grade1, GradeCode.clr);
     });
 
