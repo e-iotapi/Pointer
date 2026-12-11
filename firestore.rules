@@ -2255,5 +2255,23 @@ service cloud.firestore {
         && request.resource.data.message.size() < 5000;
       allow read, update, delete: if false;
     }
+
+    // QA-23b: counts of students' first manual category choice for a course,
+    // per degree and category. One document per counter, one int. The app only
+    // ever adds one and never reads; the owner's script reads with the admin SDK.
+    // Nothing identifies a student. No heads marker: no client reads it.
+    function catCountId(id) {
+      return id.matches('[A-Z0-9-]{4}[|][A-Z]{2,5} [A-Z]?[0-9]{3}[A-Z]?[|](DEL1|DEL2|OPEL|HEL)');
+    }
+
+    match /categoryCounts/{id} {
+      allow create: if mayUse() && catCountId(id)
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == 1;
+      allow update: if mayUse() && catCountId(id)
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+      allow read, delete: if false;
+    }
   }
 }

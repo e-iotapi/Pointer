@@ -109,6 +109,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 |---|---|
 | Any `mayUse` user, own campus | `heads`, `repIndex`, `leaderboard`, `reviewIndex`, `searchHints`, `professors`, `resources`, `directory` |
 | Any `mayUse` user, any campus | `catalog`, `timetable`, `config/public`, `config/grantTerms`, `roles/*`, `courseClaims`, `reviewGate`, `resourceVersions`, `activity` |
+| Add one only (create with `n` 1, or `n + 1`), never read | `categoryCounts/{degree}\|{course}\|{category}`: counts of first manual placements of a course into DEL1, DEL2, OPEL or HEL, per degree; no marker, nobody reads it in the app; the owner reads it with the admin SDK (QA-23b) |
 | Own doc only | `users/{uid}` (rev + 1, `data` under 500000 chars), `people/{email}`, `volunteers`, `contributorRequests`, `directory` self-write |
 | Owner only | `signInLog` and `analytics` reads, `courses` drafts (owner or admin), `people` list |
 | Roster readers | `audit`, `grants`, `owners` list, `contributors`, `usernames`. Owner; admin; president or CR with the row and a staff entry. CRs lack the row by default |
