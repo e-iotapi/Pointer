@@ -8,13 +8,12 @@ import 'package:cgpa_calculator/core/grading/marks.dart';
 import 'package:cgpa_calculator/core/grading/official_scheme.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
-import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
-import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/core/storage/overrides.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/marks/add_evaluative_page.dart';
+import 'package:cgpa_calculator/features/marks/marks_controller.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/features/marks/course_setup_page.dart';
 import 'package:cgpa_calculator/shared/format.dart';
@@ -60,61 +59,28 @@ class MarksPage extends StatefulWidget {
 }
 
 class _MarksPageState extends State<MarksPage> {
-  String get _id => widget.course.id;
+  late final _m = MarksController(widget.course);
+  String get _id => _m.id;
 
   @override
   void initState() {
     super.initState();
-    refreshOfferingFor(widget.course).then((_) {
-      if (mounted) setState(() {});
-    });
+    _m.addListener(_changed);
+    _m.init();
   }
 
-  /// Asks before [granule] of [off] becomes the student's; true when it may
-  /// change (it is not official, already theirs, or they said so).
-  Future<bool> _mayChange(
-    Offering? off,
-    String granule,
-    String name,
-    String change,
-  ) async {
-    if (off == null || detachedFor(_id).containsKey(granule)) return true;
-    final mine = await confirmDivergence(context, name: name, change: change);
-    if (mine) await detach(_id, {granule: off.updatedAt});
-    return mine;
+  @override
+  void dispose() {
+    _m.dispose();
+    super.dispose();
   }
 
-  Future<void> _useOfficial(Offering off, bool Function(String) which) async {
-    await reattach(_id, which);
-    await applyOfficial(_id, off);
+  void _changed() {
     if (mounted) setState(() {});
   }
 
-  /// The student's own course average. Cleared, the official one comes
-  /// back (§8).
-  Future<void> _setCourseAverage(Offering? off, double? v) async {
-    final official = off?.courseAverage;
-    final config = configFor(_id) ?? CourseConfig(courseId: _id);
-    if (v == null && official != null) {
-      await reattach(_id, (g) => g == courseAverageGranule);
-      config.classAverage = official;
-    } else {
-      if (official != null &&
-          v != official &&
-          !await _mayChange(
-            off,
-            courseAverageGranule,
-            'the course average',
-            'Course average ${marks2(official)} → '
-                '${v == null ? 'blank' : marks2(v)}',
-          )) {
-        return;
-      }
-      config.classAverage = v;
-    }
-    await saveConfig(config);
-    if (mounted) setState(() {});
-  }
+  Future<bool> _ask(String name, String change) =>
+      confirmDivergence(context, name: name, change: change);
 
   /// Asks, removes the course, and goes Home. No spinner: the removal is a
   /// local write; a failure leaves the page and says so.
@@ -150,33 +116,6 @@ class _MarksPageState extends State<MarksPage> {
     if (mounted) setState(() {});
   }
 
-  /// "The official Mid Semester is now 35%. Yours stays at 30% until you
-  /// choose."
-  String _changedBody(
-    Offering off,
-    List<(String, Evaluative)> evals,
-    List<String> changed,
-  ) {
-    final lines = <String>[];
-    for (final name in changed) {
-      final e = evals.map((x) => x.$2).where((x) => x.name == name).firstOrNull;
-      final o = e?.sourceId == null ? null : off.component(e!.sourceId!);
-      if (e != null && o != null && o.weight != e.weight) {
-        final unit = off.weighted ? '%' : ' marks';
-        lines.add(
-          'The official $name is now ${marks2(o.weight)}$unit. Yours stays '
-          'at ${marks2(e.weight)}$unit until you choose.',
-        );
-      } else {
-        lines.add(
-          'The official $name changed. Yours stays as it is until you '
-          'choose.',
-        );
-      }
-    }
-    return lines.join(' ');
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
@@ -186,49 +125,24 @@ class _MarksPageState extends State<MarksPage> {
     final grade = c.grade1 > 0 ? gradecalc(c.grade1) : null;
     final off = offeringFor(c);
     final detached = detachedFor(_id);
-    // What the student made theirs, by name, and what changed since.
-    final yours = <String, bool Function(String)>{};
-    final changed = <String>[];
-    if (off != null) {
-      final stale = staleGranules(detached, off).toSet();
-      for (final (_, e) in evals) {
-        final id = e.sourceId;
-        if (id == null) continue;
-        final gs = detached.keys.where((g) => ofComponent(g, id));
-        if (gs.isEmpty) continue;
-        yours[e.name] = (g) => ofComponent(g, id);
-        if (gs.any(stale.contains)) changed.add(e.name);
-      }
-      if (detached.containsKey(outOfGranule)) {
-        yours['scale'] = (g) => g == outOfGranule;
-        if (stale.contains(outOfGranule)) changed.add('scale');
-      }
-      if (detached.containsKey(courseAverageGranule)) {
-        yours['course average'] = (g) => g == courseAverageGranule;
-        if (stale.contains(courseAverageGranule)) {
-          changed.add('course average');
-        }
-      }
-    }
-    String? tag(Evaluative e) {
-      final id = e.sourceId;
-      if (off == null || id == null) return null;
-      if (off.component(id) == null) return 'NOT OFFICIAL';
-      return detached.keys.any((g) => ofComponent(g, id)) ? 'YOURS' : null;
-    }
+    final div = _m.divergence(off, evals, detached);
+    final yours = div.yours;
+    final changed = div.changed;
+    String? tag(Evaluative e) => _m.tag(off, detached, e);
 
     Widget courseSetup() => CourseSetupPage(
       course: c,
-      onCourseAverage: (v) => _setCourseAverage(off, v),
+      onCourseAverage: (v) => _m.setCourseAverage(off, v, _ask),
       onOutOf:
           (v) async =>
               off?.outOf == null ||
               v == off!.outOf ||
-              await _mayChange(
+              await _m.mayChange(
                 off,
                 outOfGranule,
                 'the scale',
                 'Shown out of ${marks2(off.outOf!)} → ${marks2(v)}',
+                _ask,
               ),
     );
     void editEval(String key, Evaluative e) => _open(
@@ -239,12 +153,7 @@ class _MarksPageState extends State<MarksPage> {
         existing: e,
         existingKey: key,
         averagesFrom: off,
-        official:
-            off != null &&
-                    off.component(e.sourceId ?? '') != null &&
-                    !detached.containsKey(componentGranule(e.sourceId!))
-                ? off
-                : null,
+        official: _m.officialFor(off, detached, e),
       ),
     );
 
@@ -318,12 +227,9 @@ class _MarksPageState extends State<MarksPage> {
               yours: yours.keys.toList(),
               changed: changed,
               age: ago(DateTime.fromMillisecondsSinceEpoch(off.updatedAt)),
-              body: _changedBody(off, evals, changed),
+              body: _m.changedBody(off, evals, changed),
               onReview: () => _open(SchemeEditorPage(course: c)),
-              onKeepMine: () async {
-                await keepMine(_id, off.updatedAt);
-                if (mounted) setState(() {});
-              },
+              onKeepMine: () => _m.keepMineAll(off),
             ),
           ),
           const SizedBox(height: Space.md),
@@ -398,10 +304,7 @@ class _MarksPageState extends State<MarksPage> {
             child: EvaluativeCard(
               e: e,
               weighted: s.config.weighted,
-              onDuplicate: () async {
-                await saveEvaluative(duplicateEvaluative(e));
-                if (mounted) setState(() {});
-              },
+              onDuplicate: () => _m.duplicate(e),
               tag: tag(e),
               classAverage: off?.component(e.sourceId ?? '')?.average,
               onTap: () => editEval(key, e),
@@ -413,7 +316,7 @@ class _MarksPageState extends State<MarksPage> {
           for (final y in yours.entries)
             UseOfficialButton(
               name: y.key,
-              onPressed: () => _useOfficial(off, y.value),
+              onPressed: () => _m.useOfficial(off, y.value),
             ),
         for (final (_, e) in evals)
           if (tag(e) == 'NOT OFFICIAL' && e.parts.any((x) => x.marks != null))
@@ -688,9 +591,9 @@ class _VersusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    if (outOf <= 0) return const SizedBox.shrink();
-    final a = (you / outOf).clamp(0.0, 1.0);
-    final b = (classAverage / outOf).clamp(0.0, 1.0);
+    final v = MarksController.versus(you, classAverage, outOf);
+    if (v == null) return const SizedBox.shrink();
+    final (a, b) = v;
     return ExcludeSemantics(
       child: SizedBox(
         height: 11,
