@@ -45,6 +45,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 - `node tools/fresh/gen.mjs [--check]`: fills the `<!-- gen:NAME -->` blocks from `pointer.toml`, the source files and the inventory. Facts the code cannot show (Hive box sync, route guards, workflow triggers, tier steps) are in `docs/annotations.toml`; a workflow or tier without an annotation fails the run; a new box, route or define without one renders an empty cell (annotations are optional there, a stale annotation still fails).
 - `node tools/state/state.mjs`: writes `./STATE.md` on demand. It is generated and gitignored; `check.yml` publishes it to the run summary on a push to `pointer-dev`.
 - `node tools/fresh/ratchet.mjs [--base <ref>]`: counts against `ratchet.toml` `[ratchet]`. With `--base`, `ratchet.toml` may not loosen any value vs `<ref>` (a count raised, a test count lowered, an analyzer entry added or raised) unless `pointer.toml` `[test_ratchet]` allows it (`allow_removed` ids for test counts, `allow_loosen = { key = amount }`); tightening is always fine. Test counts (`dart_tests`, `dart_groups`, `rules_tests`) must not drop (`[test_ratchet].allow_removed` excuses that many); import edges, cycles, Hive files, `script.dart` importers, skipped tests, `// ignore:` comments and the analyzer baseline total must not rise. When one improves, the tool says to edit the baseline.
+- The `kit_*` keys in `ratchet.toml` `[ratchet]` are checked by `test/shared/kit_ratchet_test.dart` (equal, not just no-higher), not by `ratchet.mjs`.
 
 ## Break suite
 
