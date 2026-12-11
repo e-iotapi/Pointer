@@ -80,6 +80,30 @@ class AuditEntry {
   }
 }
 
+/// An approval writes two rows, one per document (the rules want one audit
+/// entry per path): "Approved X as contributor" on the request and
+/// "Appointed X contributor" on the grant. The log shows the first.
+List<AuditEntry> oneRowPerApproval(List<AuditEntry> rows) {
+  String who(String p) => p.substring(p.lastIndexOf('|') + 1);
+  bool twin(AuditEntry a, AuditEntry b) =>
+      a.path.startsWith('contributorRequests/') &&
+      a.summary.startsWith('Approved ') &&
+      a.summary.endsWith(' as contributor') &&
+      b.path.startsWith('grants/contributor|') &&
+      b.summary.startsWith('Appointed ') &&
+      b.summary.endsWith(' contributor') &&
+      a.actorEmail == b.actorEmail &&
+      a.campus == b.campus &&
+      a.at != null &&
+      b.at != null &&
+      a.at!.millisecondsSinceEpoch == b.at!.millisecondsSinceEpoch &&
+      who(a.path) == who(b.path);
+  return [
+    for (final b in rows)
+      if (!rows.any((a) => twin(a, b))) b,
+  ];
+}
+
 /// [campus]'s marker of [path] as a cache version; null (so the cache's
 /// `maxAge` decides) when there is no campus, no head or no marker yet.
 Future<String?> markerOf(
@@ -275,7 +299,9 @@ class RoleStore {
       if (actor != null) q = q.where('actor.email', isEqualTo: actor);
       if (course != null) q = q.where('course', isEqualTo: course);
       final r = await q.orderBy('at', descending: true).limit(limit).get();
-      return [for (final d in r.docs) AuditEntry.fromMap(d.data())];
+      return oneRowPerApproval([
+        for (final d in r.docs) AuditEntry.fromMap(d.data()),
+      ]);
     },
     encode: (l) => [for (final e in l) e.toMap()],
     decode: _decodeAudit,
@@ -284,9 +310,9 @@ class RoleStore {
   static String _auditKey(String? campus, String? actor, String? course, int n) =>
       'audit|${campus ?? '*'}|${actor ?? '*'}|${course ?? '*'}|$n';
 
-  static List<AuditEntry> _decodeAudit(Object? o) => [
+  static List<AuditEntry> _decodeAudit(Object? o) => oneRowPerApproval([
     for (final m in o as List) AuditEntry.fromMap((m as Map).cast()),
-  ];
+  ]);
 
   /// The saved [audit], read synchronously; null when none is saved.
   List<AuditEntry>? peekAudit({

@@ -204,16 +204,6 @@ what = "Contributor approvals picks one department at a time: no All filter, no 
 where = "lib/admin/approvals.dart"
 target = "All plus filters, usernames only below admin"
 [[debts]]
-id = "QA-12"
-what = "Approving a contributor writes two activity-log entries (Appointed ... contributor and Approved ... as contributor)."
-where = "lib/core/contrib/contributor_store.dart"
-target = "one log entry per approval"
-[[debts]]
-id = "QA-13"
-what = "Maintainers and Roster leave out contributors (dropped in lib/admin/people.dart and lib/admin/roster.dart), and secretaries show as presidents (no Secretary label). Admins, presidents, CRs and custom roles are already listed."
-where = "lib/admin/roster.dart"
-target = "contributors listed and secretaries labelled; both counted and filterable"
-[[debts]]
 id = "QA-14"
 what = "Where you land (Progress): the CGPA chart and the To reach card scroll away while planning semesters."
 where = "lib/features/stats/widgets/progression_view.dart"
@@ -223,11 +213,6 @@ id = "QA-15"
 what = "Inner pages cannot be bookmarked or opened directly by URL."
 where = "lib/app/router.dart"
 target = "every screen has a URL that survives reload, bookmark and sign-in, with role guards"
-[[debts]]
-id = "QA-19"
-what = "CR appointment searches courses by code or professor only, not by course name."
-where = "lib/admin/volunteers.dart"
-target = "course-name search"
 [[debts]]
 id = "QA-21"
 what = "Shared-resource updates are not instant on staging or prod; users clear the cache or sign out and in to see them."
@@ -240,9 +225,9 @@ where = "lib/admin/"
 target = "admin Timetable section: upload and edit"
 [[debts]]
 id = "QA-23"
-what = "Degree stats reassign dropdown cannot move a second-degree DEL to DEL1. Also wanted: a mapping, learned from users' reassignments, of which courses are DELs for one degree and OPELs for another."
+what = "A mapping, learned from users' reassignments, of which courses are DELs for one degree and OPELs for another."
 where = "lib/core/storage/stats.dart"
-target = "DEL1 in the dropdown; a learned course-category mapping"
+target = "a learned course-category mapping"
 [[debts]]
 id = "QA-24"
 what = "Only department presidents approve contributors, each on their own campus. Owners and admins should approve and revoke on every campus, with an All filter and a Reject all button beside the existing Approve all, both acting on the current filter. Needs a rules change (owner deploys). Fix with QA-11."

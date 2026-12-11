@@ -79,9 +79,41 @@ void main() {
     expect(categoryFor('CS F376', 'B3A7'), Elective.del2.tag);
     expect(categoryFor('ME F376', 'A7--'), Elective.open.tag);
     expect(categoryOptions('A7--'), isNot(contains(Elective.cdc2.tag)));
-    // A single M.Sc. has its DEL; a dual's comes from the B.E. half.
-    expect(categoryOptions('B3--'), contains(Elective.del1.tag));
-    expect(categoryOptions('B3A7'), isNot(contains(Elective.del1.tag)));
+    // DEL1 is the first half's, DEL2 the second's; a dual has both.
+    expect(categoryOptions('B3A7'), [
+      noCategory,
+      Elective.cdc1.tag,
+      Elective.cdc2.tag,
+      Elective.open.tag,
+      Elective.humanity.tag,
+      Elective.del1.tag,
+      Elective.del2.tag,
+    ]);
+    expect(categoryOptions('B3--'), [
+      noCategory,
+      Elective.cdc1.tag,
+      Elective.open.tag,
+      Elective.humanity.tag,
+      Elective.del1.tag,
+    ]);
+    expect(categoryOptions('--A7'), [
+      noCategory,
+      Elective.cdc2.tag,
+      Elective.open.tag,
+      Elective.humanity.tag,
+      Elective.del2.tag,
+    ]);
+    expect(categoryOptions('A7--'), [
+      noCategory,
+      Elective.cdc1.tag,
+      Elective.open.tag,
+      Elective.humanity.tag,
+      Elective.del1.tag,
+    ]);
+    expect(
+      categoryLabel(Elective.del1.tag, 'B3A7'),
+      'Disciplinary Elective (B3)',
+    );
     expect(categoryLabel(Elective.cdc1.tag, 'A7--'), 'CDC (A7)');
   });
 

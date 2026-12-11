@@ -40,8 +40,10 @@ class _RosterPageState extends State<RosterPage> {
   late bool _volunteers = widget.initialVolunteers;
 
   bool _shows(Grant g) => switch (_filter) {
-    'Presidents' => g.role == GrantRole.dept,
+    'Presidents' => g.role == GrantRole.dept && !g.secretary,
+    'Secretaries' => g.role == GrantRole.dept && g.secretary,
     'CRs' => g.role == GrantRole.course,
+    'Contributors' => g.role == GrantRole.contributor,
     'Expiring' =>
       g.active && g.expiresAt.difference(DateTime.now()).inDays <= 14,
     'All' => true,
@@ -88,17 +90,15 @@ class _RosterPageState extends State<RosterPage> {
       },
       builder: (context, data, reload) {
         final (grants, phones, owners, offers) = data;
-        // Contributors are not maintainers; Approvals lists them (B7).
-        final all = [
-          for (final g in grants)
-            if (g.role != GrantRole.contributor) g,
-        ];
+        final all = grants;
         final live =
             all.where((g) => g.active).where(_shows).toList()..sort((a, b) {
               final c = a.campus.compareTo(b.campus);
               if (c != 0) return c;
               final t = a.role.index.compareTo(b.role.index);
-              return t != 0 ? t : a.name.compareTo(b.name);
+              if (t != 0) return t;
+              if (a.secretary != b.secretary) return a.secretary ? 1 : -1;
+              return a.name.compareTo(b.name);
             });
         final admins = live.where((g) => g.campus == 'all').toList();
         final activeOwners = [
@@ -148,14 +148,16 @@ class _RosterPageState extends State<RosterPage> {
                 values: [
                 'All',
                 'Presidents',
+                'Secretaries',
                 'CRs',
+                'Contributors',
                 for (final d in r.roleDefs.byId.values)
                   if (!d.builtin) d.name,
                 'Expiring',
               ],
                 selected: _filter,
                 label: (v) => v,
-                equal: true,
+                equal: false,
                 onSelected: (v) => setState(() => _filter = v),
               ),
               if (activeOwners.isNotEmpty || admins.isNotEmpty) ...[

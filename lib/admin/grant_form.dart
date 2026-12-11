@@ -7,6 +7,7 @@ import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/app/theme/palette.dart';
 import 'package:cgpa_calculator/app/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
+import 'package:cgpa_calculator/core/catalog/course_search.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
@@ -270,7 +271,8 @@ class _AdminGrantState extends State<AdminGrant> {
     if (_role == GrantRole.course &&
         code.isNotEmpty &&
         catalogLoaded &&
-        !catalog.master.any((m) => _bare(m.id).startsWith(_bare(code)))) {
+        !catalog.master.any((m) => _bare(m.id).startsWith(_bare(code))) &&
+        _nameHits.isEmpty) {
       return '$code is not in the catalogue.';
     }
     if (_role == GrantRole.course && !_roles.owner && !_roles.admin) {
@@ -300,15 +302,37 @@ class _AdminGrantState extends State<AdminGrant> {
     GrantRole.contributor || null => null,
   };
 
-  /// Catalogue codes starting with what is typed, until one is exact.
-  List<String> get _suggestions {
+  String _hitsFor = '';
+  List<CourseHit> _hits = const [];
+
+  /// Catalogue courses for what is typed: by code or by name.
+  List<CourseHit> get _nameHits {
+    final t = _course.text;
+    if (t != _hitsFor) {
+      _hitsFor = t;
+      _hits = searchCourses(
+        t,
+        held: const [],
+        // No programme: the CR form only needs the code and title.
+        discipline: '----',
+        limit: 6,
+      );
+    }
+    return _hits;
+  }
+
+  /// Catalogue courses matching what is typed, until one is exact.
+  List<CourseHit> get _suggestions {
     final q = _bare(_course.text);
     if (q.length < 2 || _exactCourse) return const [];
-    // A course listed under several programmes appears once.
-    return {
-      for (final m in catalog.master)
-        if (_bare(m.id).startsWith(q)) m.id,
-    }.take(6).toList();
+    return _nameHits;
+  }
+
+  /// A code typed shows bare ids; a name typed shows "CODE · Title".
+  String _pillLabel(CourseHit h) {
+    if (_bare(h.id).startsWith(_bare(_course.text))) return h.id;
+    final t = h.title.length > 24 ? '${h.title.substring(0, 23)}…' : h.title;
+    return '${h.id} · $t';
   }
 
   /// Whether the typed code is a catalogue course, spacing aside.
@@ -652,11 +676,11 @@ class _AdminGrantState extends State<AdminGrant> {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          for (final id in _suggestions)
+                          for (final h in _suggestions)
                             PillButton(
-                              label: id,
+                              label: _pillLabel(h),
                               onPressed:
-                                  () => setState(() => _course.text = id),
+                                  () => setState(() => _course.text = h.id),
                             ),
                         ],
                       ),

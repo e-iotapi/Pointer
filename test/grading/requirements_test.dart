@@ -368,6 +368,18 @@ void main() {
         (1, 0),
       );
     });
+
+    test("a dual's DEL set by hand to DEL1 counts under DEL 1", () {
+      pinnedCategories = {'CS F266'};
+      addTearDown(() => pinnedCategories = {});
+      final a = degreeAudit([el('CS F266', Elective.del1.tag)], 'B3A7');
+      int del(String label) =>
+          a.categories.singleWhere((c) => c.label == label).courses;
+      expect(
+        (del('Disciplinary Elective 2'), del('Disciplinary Elective 1')),
+        (0, 1),
+      );
+    });
   });
 
   test(
