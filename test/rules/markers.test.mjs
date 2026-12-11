@@ -53,7 +53,7 @@ describe('the head rule', () => {
   });
 
   test('owners and admins reach any campus', async () => {
-    await assertSucceeds(heads(as(OWNER), 'dubai', inc('a')));
+    await assertSucceeds(heads(as(OWNER), 'hyderabad', inc('a')));
     await assertSucceeds(heads(as(ADMIN), 'pilani', inc('a')));
   });
 });
@@ -287,7 +287,7 @@ describe('a marker moves by exactly one, on the right path', () => {
         addedAt: serverTimestamp(), auditId: a.id,
       });
       b.set(a, ad);
-      if (marker) for (const c of ['goa', 'hyderabad', 'pilani', 'dubai']) bump(b, db, c, 'owners');
+      if (marker) for (const c of ['goa', 'hyderabad', 'pilani']) bump(b, db, c, 'owners');
       return b.commit();
     };
     await assertFails(addOwner(false));
@@ -298,7 +298,7 @@ describe('a marker moves by exactly one, on the right path', () => {
       const [a, ad] = auditEntry(db, who, 'config/grantTerms', 'all');
       b.set(doc(db, 'config', 'grantTerms'), { crDays: 150, presidentDays: 365, adminDays: 730, auditId: a.id });
       b.set(a, ad);
-      if (marker) for (const c of ['goa', 'hyderabad', 'pilani', 'dubai']) bump(b, db, c, 'terms');
+      if (marker) for (const c of ['goa', 'hyderabad', 'pilani']) bump(b, db, c, 'terms');
       return b.commit();
     };
     await assertFails(terms(ADMIN, false));

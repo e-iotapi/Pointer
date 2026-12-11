@@ -71,6 +71,6 @@
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80
         && (isBits() ? request.resource.data.campus == campusOf(me())
-                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']);
+                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani']);
     }
 

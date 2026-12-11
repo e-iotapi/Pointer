@@ -464,12 +464,6 @@
     "terms": 1
    }
   },
-  "heads/dubai": {
-   "v": {
-    "grants": 1,
-    "terms": 1
-   }
-  },
   "courses/EEE F211": {
    "id": "EEE F211",
    "title": "Electromagnetic Theory",

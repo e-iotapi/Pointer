@@ -16,20 +16,20 @@ service cloud.firestore {
     function isBits() {
       return signedIn()
         && request.auth.token.email.matches(
-             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)[.]bits-pilani[.]ac[.]in$');
     }
 
     function me() { return request.auth.token.email.lower(); }
     function myName() { return request.auth.token.get('name', ''); }
 
     function isBitsAddress(email) {
-      return email.matches('^[^@]+@(goa|pilani|dubai|hyderabad)[.]bits-pilani[.]ac[.]in$');
+      return email.matches('^[^@]+@(goa|pilani|hyderabad)[.]bits-pilani[.]ac[.]in$');
     }
 
     // A student: a letter, the four-digit batch year, the serial, a campus
     // (docs/topics/03_roles_and_rules.md). Faculty and alumni addresses do not match.
     function isStudent(email) {
-      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)[.]bits-pilani[.]ac[.]in$');
     }
 
     // 'goa' from f20230802@goa.bits-pilani.ac.in. pii-ok
