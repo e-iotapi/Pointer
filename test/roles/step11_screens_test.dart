@@ -1131,40 +1131,190 @@ void main() {
     expect(expiresSoon(later), isFalse);
   });
 
-  testWidgets('Maintainers leaves contributors to Approvals', (t) async {
-    signIn(
-      'owner@example.com',
-      roles: const MyRoles(email: 'owner@example.com', owner: true),
-    );
-    final until = DateTime.now().add(const Duration(days: 300));
-    await seedGrant(
-      Grant(
-        role: GrantRole.dept,
-        email: 'p2@goa.bits-pilani.ac.in',
-        name: 'Rohan Deshpande',
-        campus: 'goa',
-        scope: 'CS',
-        active: true,
-        expiresAt: until,
-      ),
-    );
-    await seedGrant(
+  final forever = DateTime(2100);
+  Grant contributor(String email, String name, {String campus = 'goa'}) =>
       Grant(
         role: GrantRole.contributor,
-        email: 'f20231014@goa.bits-pilani.ac.in',
-        name: 'Ishaan Semwal',
-        campus: 'goa',
-        scope: 'goa',
+        email: email,
+        name: name,
+        campus: campus,
+        scope: campus,
         dept: 'CS',
         active: true,
-        expiresAt: until,
-      ),
-    );
+        expiresAt: forever,
+      );
+  Grant secretaryOf(String email, String name) => Grant(
+    role: GrantRole.dept,
+    email: email,
+    name: name,
+    campus: 'goa',
+    scope: 'CS',
+    active: true,
+    secretary: true,
+    expiresAt: DateTime.now().add(const Duration(days: 300)),
+  );
+  Grant presidentOf(String email, String name) => Grant(
+    role: GrantRole.dept,
+    email: email,
+    name: name,
+    campus: 'goa',
+    scope: 'CS',
+    active: true,
+    expiresAt: DateTime.now().add(const Duration(days: 300)),
+  );
+  Future<void> seedAll(List<Grant> gs) async {
+    for (final g in gs) {
+      await seedGrant(
+        g,
+        extra: {
+          if (g.secretary) 'secretary': true,
+          if (g.dept != null) 'dept': g.dept,
+          'grantedBy': {'email': 'x@example.com', 'name': 'Rohan Deshpande'},
+        },
+      );
+    }
+  }
+
+  const ownerMe = MyRoles(email: 'owner@example.com', owner: true);
+
+  testWidgets('Maintainers lists contributors and counts them', (t) async {
+    signIn('owner@example.com', roles: ownerMe);
+    await seedAll([
+      presidentOf('p2@goa.bits-pilani.ac.in', 'Rohan Deshpande'),
+      contributor('f20231014@goa.bits-pilani.ac.in', 'Ishaan Semwal'),
+    ]);
     await t.pumpWidget(app(const AdminPeople()));
     await t.pumpAndSettle();
     expect(find.text('Rohan Deshpande'), findsOneWidget);
-    expect(find.text('Ishaan Semwal'), findsNothing);
-    expect(find.text('1 PEOPLE'), findsOneWidget);
+    expect(find.text('Ishaan Semwal'), findsOneWidget);
+    expect(find.text('2 PEOPLE'), findsOneWidget);
+    expect(find.text('CONTRIBUTOR'), findsOneWidget);
+    expect(find.text('Every department'), findsOneWidget);
+    expect(find.textContaining('2100'), findsNothing);
+    expect(find.textContaining('until'), findsOneWidget);
+  });
+
+  testWidgets('Maintainers labels a secretary', (t) async {
+    signIn('owner@example.com', roles: ownerMe);
+    await seedAll([
+      secretaryOf('s1@goa.bits-pilani.ac.in', 'Meera Iyer'),
+      presidentOf('p2@goa.bits-pilani.ac.in', 'Rohan Deshpande'),
+    ]);
+    await t.pumpWidget(app(const AdminPeople()));
+    await t.pumpAndSettle();
+    expect(find.text('SECRETARY'), findsOneWidget);
+    expect(find.text('PRESIDENT'), findsOneWidget);
+  });
+
+  testWidgets('Maintainers campus pill filters contributors', (t) async {
+    signIn('owner@example.com', roles: ownerMe);
+    await seedAll([
+      contributor('c1@goa.bits-pilani.ac.in', 'Ishaan Semwal'),
+      contributor('c2@pilani.bits-pilani.ac.in', 'Kabir Rao', campus: 'pilani'),
+    ]);
+    await t.pumpWidget(app(const AdminPeople()));
+    await t.pumpAndSettle();
+    expect(find.text('Kabir Rao'), findsOneWidget);
+    await t.tap(
+      find.descendant(
+        of: find.byType(ChoicePills<String>),
+        matching: find.text('Goa'),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Ishaan Semwal'), findsOneWidget);
+    expect(find.text('Kabir Rao'), findsNothing);
+  });
+
+  Future<void> rosterOfThree(WidgetTester t) async {
+    signIn('owner@example.com', roles: ownerMe);
+    await seedAll([
+      presidentOf('p2@goa.bits-pilani.ac.in', 'Rohan Deshpande'),
+      secretaryOf('s1@goa.bits-pilani.ac.in', 'Meera Iyer'),
+      contributor('c1@goa.bits-pilani.ac.in', 'Ishaan Semwal'),
+    ]);
+    await t.pumpWidget(app(const RosterPage()));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('Roster lists contributors and secretaries under their campus', (
+    t,
+  ) async {
+    await rosterOfThree(t);
+    expect(find.text('3 PEOPLE'), findsOneWidget);
+    for (final n in ['Rohan Deshpande', 'Meera Iyer', 'Ishaan Semwal']) {
+      expect(find.text(n), findsOneWidget);
+    }
+    expect(find.text('SECRETARY'), findsOneWidget);
+    expect(find.text('CONTRIBUTOR'), findsOneWidget);
+  });
+
+  testWidgets('Roster filters: Presidents, Secretaries, Contributors', (
+    t,
+  ) async {
+    await rosterOfThree(t);
+    Future<void> pick(String pill, List<String> shown) async {
+      await t.tap(find.text(pill));
+      await t.pumpAndSettle();
+      for (final n in ['Rohan Deshpande', 'Meera Iyer', 'Ishaan Semwal']) {
+        expect(
+          find.text(n),
+          shown.contains(n) ? findsOneWidget : findsNothing,
+          reason: '$pill: $n',
+        );
+      }
+    }
+
+    await pick('Secretaries', ['Meera Iyer']);
+    await pick('Contributors', ['Ishaan Semwal']);
+    await pick('Presidents', ['Rohan Deshpande']);
+    await pick('All', ['Rohan Deshpande', 'Meera Iyer', 'Ishaan Semwal']);
+  });
+
+  testWidgets('revoking a contributor from Person goes through the contributor store', (
+    t,
+  ) async {
+    signIn('owner@example.com', roles: ownerMe);
+    const email = 'f20231014@goa.bits-pilani.ac.in';
+    final g = contributor(email, 'Ishaan Semwal');
+    await seedAll([g]);
+    await db.collection('contributorRequests').doc('goa|CS|$email').set({
+      'status': 'approved',
+    });
+    await t.pumpWidget(app(PersonPage(grant: g)));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Revoke Contributor'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Revoke').last);
+    await t.pumpAndSettle();
+    expect((await db.collection('grants').doc(g.id).get())['active'], false);
+    expect(
+      (await db.collection('contributorRequests').doc('goa|CS|$email').get())['status'],
+      'withdrawn',
+    );
+    final audit = await db.collection('audit').get();
+    expect(
+      audit.docs.map((d) => d['summary']),
+      contains('Revoked Ishaan Semwal as contributor'),
+    );
+    expect((await db.collection('staff').doc(email).get()).exists, isFalse);
+  });
+
+  testWidgets('Person shows Secretary for a secretary', (t) async {
+    signIn('owner@example.com', roles: ownerMe);
+    await t.pumpWidget(
+      app(PersonPage(grant: secretaryOf('s1@goa.bits-pilani.ac.in', 'Meera Iyer'))),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('SECRETARY'), findsWidgets);
+    expect(find.text('Revoke Secretary'), findsOneWidget);
+    expect(find.textContaining('Their CRs stay in place'), findsNothing);
+    await t.pumpWidget(const SizedBox()); // a fresh page state
+    await t.pumpWidget(
+      app(PersonPage(grant: presidentOf('p2@goa.bits-pilani.ac.in', 'Rohan Deshpande'))),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('Their CRs stay in place'), findsOneWidget);
   });
 
   // ---- T8.6 Appoint --------------------------------------------------------
@@ -2110,7 +2260,14 @@ void main() {
     );
     await t.pumpWidget(app(const RosterPage()));
     await t.pumpAndSettle();
-    for (final chip in ['All', 'Presidents', 'CRs', 'Resources lead']) {
+    for (final chip in [
+      'All',
+      'Presidents',
+      'Secretaries',
+      'CRs',
+      'Contributors',
+      'Resources lead',
+    ]) {
       expect(find.text(chip), findsOneWidget);
     }
   });

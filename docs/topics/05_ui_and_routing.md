@@ -58,6 +58,8 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 ## Admin lists and forms
 
 - CR appointment (`lib/admin/grant_form.dart`) suggests catalogue courses by code or by name through `searchCourses`; a name match shows as `CODE · Title`.
+- Maintainers (`lib/admin/people.dart`) and Roster (`lib/admin/roster.dart`) list every grant: admins, presidents, secretaries (a `SECRETARY` tag), CRs, contributors and custom roles. A contributor has no expiry, so its tile shows no date. Roster's filters are All, Presidents, Secretaries, CRs, Contributors, custom roles' names and Expiring.
+- A contributor revoked from Person goes through `ContributorStore.revoke`.
 
 ## Routes
 
