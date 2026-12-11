@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -39,7 +40,7 @@ class ChoicePills<T> extends StatelessWidget {
       final text = Text(
         n == null ? label(v) : '${label(v)} $n',
         maxLines: equal ? 1 : null,
-        style: TypeScale.body.copyWith(
+        style: AppStyle.of(context).text.body.copyWith(
           fontSize: small ? 11.5 : 12.5,
           fontWeight: on ? FontWeight.w700 : FontWeight.w600,
           color: on ? p.onInverse : p.text,

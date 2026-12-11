@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A 44-tall select: the choice and a chevron, opening a sheet (not a
@@ -42,7 +42,7 @@ class SelectRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     text,
-                    style: TypeScale.body.copyWith(
+                    style: AppStyle.of(context).text.body.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: placeholder ? p.textMuted : p.text,

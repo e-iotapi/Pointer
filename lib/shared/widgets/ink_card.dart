@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 
@@ -28,13 +28,17 @@ class InkCard extends StatelessWidget {
         children: [
           Text(
             eyebrow,
-            style: TypeScale.label.copyWith(color: p.hero, letterSpacing: 1.2),
+            style: AppStyle.of(
+              context,
+            ).text.label.copyWith(color: p.hero, letterSpacing: 1.2),
           ),
           const SizedBox(height: 6),
           if (text != null)
             Text(
               text!,
-              style: TypeScale.caption.copyWith(height: 1.45, color: p.navIcon),
+              style: AppStyle.of(
+                context,
+              ).text.caption.copyWith(height: 1.45, color: p.navIcon),
             ),
           ...children,
         ],

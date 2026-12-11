@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,7 @@ class Note extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, Space.sm, 4, 0),
     child: Text(
       text,
-      style: TypeScale.caption.copyWith(
+      style: AppStyle.of(context).text.caption.copyWith(
         fontSize: 11,
         height: 1.45,
         color: AppPalette.of(context).textMuted,

@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The amber notice card (§3.10): an icon, then text with a bold key
@@ -39,7 +39,7 @@ class Notice extends StatelessWidget {
           Expanded(
             child: Text.rich(
               text,
-              style: TypeScale.caption.copyWith(
+              style: AppStyle.of(context).text.caption.copyWith(
                 fontSize: 10.5,
                 height: 1.45,
                 color: tone.text,

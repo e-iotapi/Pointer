@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// An underlined text action with a 44 px target.
@@ -18,7 +18,7 @@ class TextLink extends StatelessWidget {
       child: Center(
         child: Text(
           text,
-          style: TypeScale.caption.copyWith(
+          style: AppStyle.of(context).text.caption.copyWith(
             fontWeight: FontWeight.w700,
             decoration: TextDecoration.underline,
             color: AppPalette.of(context).text,

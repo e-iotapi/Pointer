@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:flutter/material.dart';
 
@@ -29,7 +29,7 @@ class MiniChip extends StatelessWidget {
           child: Text(
             text,
             maxLines: 1,
-            style: TypeScale.caption.copyWith(
+            style: AppStyle.of(context).text.caption.copyWith(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               color: ink ?? p.textMuted,

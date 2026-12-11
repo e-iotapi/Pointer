@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The colouring of a tag badge.
@@ -38,7 +38,7 @@ class TagBadge extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           text.toUpperCase(),
-          style: TypeScale.caption.copyWith(
+          style: AppStyle.of(context).text.caption.copyWith(
             fontSize: 10,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.3,

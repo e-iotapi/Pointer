@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A campus or scope pill; [muted] for the second, grey one.
@@ -35,7 +35,7 @@ class ScopeChip extends StatelessWidget {
           ],
           Text(
             text,
-            style: TypeScale.caption.copyWith(
+            style: AppStyle.of(context).text.caption.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: muted ? p.text : p.onHero,

@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The colouring of a count badge.
@@ -31,7 +31,7 @@ class CountBadge extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           text,
-          style: TypeScale.caption.copyWith(
+          style: AppStyle.of(context).text.caption.copyWith(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
             color: ink,

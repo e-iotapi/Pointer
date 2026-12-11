@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A long card of rows that builds only the rows on screen (docs/topics/05_ui_and_routing.md):
@@ -13,7 +13,7 @@ class SliverRowGroup extends StatelessWidget {
     required this.count,
     required this.row,
     this.inset = 15,
-    this.radius = Radii.row,
+    this.radius,
   });
 
   final int count;
@@ -21,12 +21,12 @@ class SliverRowGroup extends StatelessWidget {
 
   /// How far the hairlines stop short of each edge.
   final double inset;
-  final double radius;
+  final double? radius;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final corner = Radius.circular(radius);
+    final corner = Radius.circular(radius ?? AppStyle.of(context).shape.row);
     return DecoratedSliver(
       decoration: BoxDecoration(
         color: p.surface,

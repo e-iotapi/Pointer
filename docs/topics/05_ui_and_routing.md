@@ -100,7 +100,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 - Two independent layers in `lib/shared/theme/`. `scheme.dart`: `AppScheme` holds the accent family (`accent`, `hero`, `onHero`, `onHeroMuted`) per light and dark; `AppPalette.withScheme(s)` returns a palette with those four swapped (Mint returns the same instance). `style.dart`: `AppStyle` (a `ThemeExtension`, registered in `AppPalette`'s Material theme) holds corner radii (`shape`), text styles (`text`, not `type`, because `ThemeExtension.type` is the lookup key), and `density`.
 - Standard with Mint is the reference: its values are the `Radii` and `TypeScale` constants, and ui_check must show no change.
-- Only `lib/shared/**` reads `AppStyle`; feature code asks the kit. Nothing reads it yet (the kit switches in W1e). Nothing is persisted.
+- Only `lib/shared/**` reads `AppStyle`; feature code asks the kit. Shared widgets read `AppStyle.of(context)`; the `Radii` and `TypeScale` statics are the Standard values and are read only by `shared/theme`, `AppStyle.standard`, `appFieldDecoration` and `appFieldStyle` (public, no `BuildContext`, used by legacy `settings_page`; marked `// skin: n/a`) and feature code not yet migrated (Waves 2-3, 6). `AppCard.radius` and `SliverRowGroup.radius` are nullable and default to the style's `row`. `test/shared/skin_test.dart` checks it, including that no kit file uses the statics unmarked. Nothing is persisted.
 
 ## Widget kit
 

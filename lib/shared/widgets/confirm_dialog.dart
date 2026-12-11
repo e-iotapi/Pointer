@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -119,7 +120,7 @@ class AppDialog extends StatelessWidget {
                 child: Text(
                   a.label,
                   textAlign: TextAlign.center,
-                  style: TypeScale.button.copyWith(
+                  style: AppStyle.of(context).text.button.copyWith(
                     fontSize: 13,
                     color: on ? text : text.withValues(alpha: .5),
                   ),
@@ -147,14 +148,16 @@ class AppDialog extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: TypeScale.section.copyWith(color: p.text),
+                  style: AppStyle.of(
+                    context,
+                  ).text.section.copyWith(color: p.text),
                 ),
               ),
               if (body != null) ...[
                 const SizedBox(height: Space.sm),
                 Text(
                   body!,
-                  style: TypeScale.body.copyWith(
+                  style: AppStyle.of(context).text.body.copyWith(
                     fontWeight: FontWeight.w500,
                     color: p.textMuted,
                   ),

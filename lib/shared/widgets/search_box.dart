@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A search field, 46 tall, radius 23 (§3.20).
@@ -40,13 +40,15 @@ class SearchBox extends StatelessWidget {
               child: TextField(
                 controller: controller,
                 onChanged: onChanged,
-                style: TypeScale.body.copyWith(fontSize: 13, color: p.text),
+                style: AppStyle.of(
+                  context,
+                ).text.body.copyWith(fontSize: 13, color: p.text),
                 cursorColor: p.text,
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
                   hintText: hint,
-                  hintStyle: TypeScale.body.copyWith(
+                  hintStyle: AppStyle.of(context).text.body.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: p.textMuted,

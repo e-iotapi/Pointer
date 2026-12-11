@@ -1,7 +1,7 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'dart:async';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/platform/online.dart';
 import 'package:flutter/material.dart';
 
@@ -70,7 +70,7 @@ class _OfflineStripState extends State<OfflineStrip> {
                 children: [
                   Text(
                     'Working offline',
-                    style: TypeScale.body.copyWith(
+                    style: AppStyle.of(context).text.body.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: p.text,
@@ -79,10 +79,9 @@ class _OfflineStripState extends State<OfflineStrip> {
                   Text(
                     'Everything is saved on this device'
                     '${waiting ? ' · changes will sync when you reconnect' : ''}',
-                    style: TypeScale.caption.copyWith(
-                      fontSize: 10,
-                      color: p.textMuted,
-                    ),
+                    style: AppStyle.of(
+                      context,
+                    ).text.caption.copyWith(fontSize: 10, color: p.textMuted),
                   ),
                 ],
               ),

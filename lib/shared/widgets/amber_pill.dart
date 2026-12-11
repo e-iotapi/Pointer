@@ -1,5 +1,5 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// An outlined amber pill, 34 tall: the quiet answer to a report.
@@ -23,7 +23,7 @@ class AmberPill extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             label,
-            style: TypeScale.body.copyWith(
+            style: AppStyle.of(context).text.body.copyWith(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: t.text,
