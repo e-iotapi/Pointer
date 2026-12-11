@@ -84,7 +84,7 @@ Tests that try to break Pointer for every kind of user: a persona matrix (`test/
 | `code/commit.py` | `python3 agent_toolchains/code/commit.py -m "msg" <files>`: stages only the named files, refuses forbidden files, runs verify (`--fast` skips the tests), commits, pushes. PR flow: on `pointer-dev` it switches to a new `agent/<slug>-<date>` branch (a name taken locally or on `origin` gets `-2`, `-3`, ...), pushes it, opens a PR into `pointer-dev` and enables squash auto-merge; never `--admin`, never a push to `pointer-dev`. `--no-push` / `--no-pr` stop earlier. Adds no trailer. Refuses `pointer-beta`, `master` and a detached HEAD |
 | `code/rules.py` | `LEGACY`, `FORBIDDEN`, `ALLOWED`, `PROTECTED`, `KNOWN_ANALYZE`, read from `pointer.toml` (`KNOWN_ANALYZE` from `ratchet.toml`) |
 | `code/edit.py` | dry-run-first exact text replacement; refuses legacy and protected files. No caller (debt: TOOL-19) |
-| `ui_check/` | screen renders vs baseline (`docs/topics/05_ui_and_routing.md`) |
+| `ui_check/` | screen renders vs baseline (`docs/topics/05_ui_and_routing.md`). `run` compiles `fakenow.c` (needs gcc) and preloads it into `flutter_tester`, so the wall clock starts at 2026-12-11 12:00 (`FROZEN_NOW`; `UI_CHECK_NOW_ISO` overrides) and ticks on: cards that print today's date do not drift. A card showing "N minutes ago" can still move by a minute on a slow run |
 
 - One analyzer baseline: `ratchet.toml` `[analyzer].baseline` (file, rule, count). CI (`check_analyze_baseline.mjs`) and `verify.py` both read it.
 - Python 3.11 or newer for `tools/state/config.py` and `agent_toolchains/code/rules.py` (`tomllib`).

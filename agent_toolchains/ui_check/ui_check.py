@@ -92,6 +92,28 @@ def at_1x(img):
 
 # ---- run ---------------------------------------------------------------------
 
+# Every render sees one fixed wall clock (UI_CHECK_NOW, ISO local time), so
+# cards that print today's date stop drifting. A small LD_PRELOAD shim does it
+# inside flutter_tester only; the app needs no clock seam.
+FROZEN_NOW = '2026-12-11T12:00:00'
+
+
+def frozen_clock(env):
+    import datetime
+    src = os.path.join(ROOT, 'agent_toolchains', 'ui_check', 'fakenow.c')
+    so = os.path.join(WORK, 'fakenow.so')
+    os.makedirs(WORK, exist_ok=True)
+    if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+        r = subprocess.run(['gcc', '-shared', '-fPIC', '-O1', '-o', so, src, '-ldl'],
+                           capture_output=True, text=True)
+        if r.returncode:
+            sys.exit('ui_check: cannot build the clock shim (needs gcc):\n' + r.stderr)
+    when = datetime.datetime.fromisoformat(env.get('UI_CHECK_NOW_ISO', FROZEN_NOW))
+    pre = env.get('LD_PRELOAD', '')
+    return {'UI_CHECK_NOW': str(int(when.timestamp())),
+            'LD_PRELOAD': so + (':' + pre if pre else '')}
+
+
 def run(paths, card, only=None):
     shutil.rmtree(NEW, ignore_errors=True)
     os.makedirs(NEW)
@@ -100,6 +122,7 @@ def run(paths, card, only=None):
         open(os.path.join(NEW, '.partial'), 'w').close()
     targets = (paths or SUITES) + [CANARY_TEST]
     env = dict(os.environ, SHOTS_DIR=NEW)
+    env.update(frozen_clock(env))
     env['PATH'] = os.path.expanduser('~/development/flutter/bin') + ':/opt/flutter/bin:' + env.get('PATH', '')
     name = (['--name', '^(canary_.*|' + '|'.join(re.escape(o) + '.*' for o in only) + ')$']
             if only else [])
