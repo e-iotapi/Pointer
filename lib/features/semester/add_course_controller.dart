@@ -6,7 +6,6 @@ import 'package:cgpa_calculator/core/grading/requirements.dart' show departments
 import 'package:cgpa_calculator/core/models/course_graph.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
-import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 
@@ -92,10 +91,9 @@ List<String> categoryOptions(String discipline) {
     if (b) Elective.cdc2.tag,
     Elective.open.tag,
     Elective.humanity.tag,
+    // DEL1 is the first degree's (the M.Sc. half of a dual), DEL2 the second's.
+    if (a) Elective.del1.tag,
     if (b) Elective.del2.tag,
-    // A single M.Sc. has its own DEL (decided 28 Sep 2026); a dual's comes
-    // from the B.E. half.
-    if (a && !isDualDiscipline(discipline)) Elective.del1.tag,
   ];
 }
 

@@ -113,6 +113,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - `programmes` (`lib/core/models/programmes.dart`) drives which discipline codes a campus offers (see `docs/topics/01_topology_and_env.md`).
 - AJ shows only the common-core courses (no branch courses entered yet).
 - `Programme.gap` carries the reason a course list is incomplete.
+- The 'Counts as' menu (`categoryOptions`) offers DEL1 whenever the first half of the discipline code is a programme (a single M.Sc. or a dual) and DEL2 whenever the second is. It is one sheet (`pickCategory`), shared by the add sheet, the edit sheet and the Degree page. A choice is pinned (`setCourseCategory`) and never moved by the department rules.
 
 ## ui_check
 

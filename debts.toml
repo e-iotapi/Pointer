@@ -230,9 +230,9 @@ where = "lib/admin/"
 target = "admin Timetable section: upload and edit"
 [[debts]]
 id = "QA-23"
-what = "Degree stats reassign dropdown cannot move a second-degree DEL to DEL1. Also wanted: a mapping, learned from users' reassignments, of which courses are DELs for one degree and OPELs for another."
+what = "A mapping, learned from users' reassignments, of which courses are DELs for one degree and OPELs for another."
 where = "lib/core/storage/stats.dart"
-target = "DEL1 in the dropdown; a learned course-category mapping"
+target = "a learned course-category mapping"
 [[debts]]
 id = "QA-24"
 what = "Only department presidents approve contributors, each on their own campus. Owners and admins should approve and revoke on every campus, with an All filter and a Reject all button beside the existing Approve all, both acting on the current filter. Needs a rules change (owner deploys). Fix with QA-11."
