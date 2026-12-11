@@ -4,9 +4,9 @@
 import { beforeEach, describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  Timestamp, collection, deleteField, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch,
+  Timestamp, collection, deleteDoc, deleteField, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch,
 } from 'firebase/firestore';
-import { CUSTOM, customGrant, customRole, ADMIN_GOA, OTHER, PRES, STUDENT, as, adminGoa, name, seed, useEmulator } from './helpers.mjs';
+import { CUSTOM, customGrant, customRole, ADMIN_GOA, days, OTHER, PRES, STUDENT, as, adminGoa, name, seed, useEmulator } from './helpers.mjs';
 
 useEmulator();
 beforeEach(() => adminGoa());
@@ -201,6 +201,31 @@ describe('the contributor log', () => {
     });
     bumps(b, db, ['grants']);
     await assertSucceeds(b.commit());
+  });
+
+  test('a revoke notice item named by the contributor log entry id', async () => {
+    await seedContributor();
+    await seed((db) => setDoc(doc(db, 'contributorRequests', reqId(C)), {
+      name: name(C), email: C, campus: 'goa', dept: 'ELEC', status: 'approved', createdAt: new Date(),
+    }));
+    for (const shape of ['log', 'audit']) {
+      const db = as(PRES);
+      const b = writeBatch(db);
+      const auditId = entry(b, db, shape, PRES, `grants/${gid(C)}`, { subject: C });
+      b.update(doc(db, 'grants', gid(C)), { active: false, auditId, name: name(C) });
+      b.update(doc(db, 'contributorRequests', reqId(C)), { status: 'withdrawn' });
+      b.set(doc(db, 'inbox', C, 'items', auditId), {
+        title: 'Access removed', body: 'x', kind: 'request', ref: `contributorRequests/${reqId(C)}`,
+        by: { email: PRES, name: name(PRES) }, at: serverTimestamp(), until: days(30),
+      });
+      bumps(b, db, ['grants', 'contributorRequests/ELEC']);
+      await assertSucceeds(b.commit());
+      await seed(async (d) => {
+        await setDoc(doc(d, 'grants', gid(C)), { role: 'contributor', campus: 'goa', scope: 'goa', email: C, name: name(C), dept: 'ELEC', active: true, expiresAt: SENTINEL });
+        await setDoc(doc(d, 'contributorRequests', reqId(C)), { name: name(C), email: C, campus: 'goa', dept: 'ELEC', status: 'approved', createdAt: new Date() });
+        await deleteDoc(doc(d, 'inbox', C, 'items', auditId));
+      });
+    }
   });
 
   test('an entry is bound to its document, actor, campus, department and subject', async () => {

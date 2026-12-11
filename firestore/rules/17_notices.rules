@@ -118,9 +118,14 @@
                 && revokeEntryMine(id)));
     }
 
+    // The revoke's log entry, in audit or in contributorLog (09_contributors.rules).
     function revokeEntryMine(id) {
       let a = getAfter(/databases/$(db)/documents/audit/$(id)).data;
-      return a.actor.email == me() && a.at == request.time;
+      let c = getAfter(/databases/$(db)/documents/contributorLog/$(id)).data;
+      return (existsAfter(/databases/$(db)/documents/audit/$(id))
+                && a.actor.email == me() && a.at == request.time)
+        || (existsAfter(/databases/$(db)/documents/contributorLog/$(id))
+                && c.actor.email == me() && c.at == request.time);
     }
 
     function inboxOk(email, id, it) {
