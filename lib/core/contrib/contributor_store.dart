@@ -66,6 +66,51 @@ class ContributorRequest {
   );
 }
 
+/// How many contributor-log entries one Activity read fetches at most.
+const activityCap = 50;
+
+/// One line of `contributorLog/`: a contributor's submission or an
+/// approver's decision about them.
+class ContribLogEntry {
+  const ContribLogEntry({
+    required this.subject,
+    required this.subjectName,
+    required this.actorName,
+    required this.summary,
+    required this.at,
+  });
+
+  /// The contributor's address and name (the name may be empty).
+  final String subject, subjectName;
+
+  /// Who wrote the entry, and what was done.
+  final String actorName, summary;
+
+  /// When (epoch ms).
+  final int at;
+
+  /// JSON-safe, for the cache.
+  Map<String, dynamic> toMap() => {
+    'subject': subject,
+    'subjectName': subjectName,
+    'actorName': actorName,
+    'summary': summary,
+    'at': at,
+  };
+
+  /// Reads a log document or [toMap].
+  static ContribLogEntry fromMap(Map m) => ContribLogEntry(
+    subject: m['subject'] as String? ?? '',
+    subjectName: m['subjectName'] as String? ?? '',
+    actorName:
+        m['actorName'] as String? ??
+        (m['actor'] as Map?)?['name'] as String? ??
+        '',
+    summary: m['summary'] as String? ?? '',
+    at: asDate(m['at'])?.millisecondsSinceEpoch ?? 0,
+  );
+}
+
 /// What the signed-in student is, as a contributor.
 class MyContributor {
   const MyContributor({
@@ -223,6 +268,48 @@ class ContributorStore {
   List<ContributorRequest>? peekRequests(String campus, String dept) =>
       peekCache('crq|$campus|$dept', _decodeAll);
 
+  /// The newest [activityCap] contributor-log entries of [dept] on [campus]
+  /// (approvers only): one query of at most [activityCap] reads, kept until
+  /// a marker the entries ride on moves (a submission moves `pending`, a
+  /// decision `contributorRequests` or `grants`) or ten minutes pass.
+  Future<List<ContribLogEntry>> activity(String campus, String dept) async {
+    final marks = [
+      for (final p in [
+        Paths.pending(dept),
+        Paths.contribRequests(dept),
+        Paths.grants,
+      ])
+        await markerOf(_db, campus, p),
+    ];
+    final v = marks.contains(null) ? null : marks.join('|');
+    return cacheFirst<List<ContribLogEntry>>(
+      key: 'clog|$campus|$dept',
+      maxAge: const Duration(minutes: 10),
+      version: v,
+      fetch: () async {
+        final q =
+            await _db
+                .collection('contributorLog')
+                .where('campus', isEqualTo: campus)
+                .where('dept', isEqualTo: dept)
+                .orderBy('at', descending: true)
+                .limit(activityCap)
+                .get();
+        return [for (final d in q.docs) ContribLogEntry.fromMap(d.data())];
+      },
+      encode: (l) => [for (final e in l) e.toMap()],
+      decode: _decodeLog,
+    );
+  }
+
+  static List<ContribLogEntry> _decodeLog(Object? o) => [
+    for (final m in o as List) ContribLogEntry.fromMap(m as Map),
+  ];
+
+  /// The saved [activity], read synchronously.
+  List<ContribLogEntry>? peekActivity(String campus, String dept) =>
+      peekCache('clog|$campus|$dept', _decodeLog);
+
   Future<void> _changed(String dept) async {
     LiveHeads.poke(Paths.contribRequests(dept));
     await forget('cr|');
@@ -234,11 +321,14 @@ class ContributorStore {
   Future<void> approve(ContributorRequest r) async {
     final name = await roles.personName(r.email) ?? r.name;
     final b = _db.batch();
-    final audit = roles.logInto(
+    final audit = roles.logContrib(
       b,
       path: 'contributorRequests/${r.id}',
       summary: 'Approved $name as contributor',
       campus: r.campus,
+      dept: r.dept,
+      subject: r.email,
+      subjectName: name,
     );
     b.update(_request(r.campus, r.dept, r.email), {
       'status': 'approved',
@@ -247,11 +337,14 @@ class ContributorStore {
       'auditId': audit,
     });
     final id = grantId(GrantRole.contributor, r.campus, r.campus, r.email);
-    final gAudit = roles.logInto(
+    final gAudit = roles.logContrib(
       b,
       path: 'grants/$id',
       summary: 'Appointed $name contributor',
       campus: r.campus,
+      dept: r.dept,
+      subject: r.email,
+      subjectName: name,
       after: {'active': true},
     );
     b.set(_db.collection('grants').doc(id), {
@@ -278,11 +371,14 @@ class ContributorStore {
   /// Declines [r], with an optional [reason] (200 characters at most).
   Future<void> decline(ContributorRequest r, {String? reason}) async {
     final b = _db.batch();
-    final audit = roles.logInto(
+    final audit = roles.logContrib(
       b,
       path: 'contributorRequests/${r.id}',
       summary: 'Declined ${r.name} as contributor',
       campus: r.campus,
+      dept: r.dept,
+      subject: r.email,
+      subjectName: r.name,
     );
     b.update(_request(r.campus, r.dept, r.email), {
       'status': 'declined',
@@ -320,11 +416,14 @@ class ContributorStore {
   /// contributor `privileged()` in the rules.)
   Future<void> revoke(Grant g) async {
     final b = _db.batch();
-    final audit = roles.logInto(
+    final audit = roles.logContrib(
       b,
       path: 'grants/${g.id}',
       summary: 'Revoked ${g.name} as contributor',
       campus: g.campus,
+      dept: g.dept ?? '',
+      subject: g.email,
+      subjectName: g.name,
       before: {'active': true},
       after: {'active': false},
     );

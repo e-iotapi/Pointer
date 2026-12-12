@@ -188,8 +188,8 @@ void main() {
   }
 
   testWidgets('Approvals: decline asks a reason; approve all', (t) async {
-    await open(t, As.president2, const Approvals(campus: 'goa', dept: 'CS'));
-    expect(find.text('Contributor approvals'), findsOneWidget);
+    await open(t, As.president2, const ContributorsPage(campus: 'goa', dept: 'CS'));
+    expect(find.text('Contributors'), findsWidgets);
     expect(find.text('Dev Patel'), findsOneWidget);
     await t.tap(
       find.descendant(
@@ -435,7 +435,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: AppPalette.light.materialTheme,
-        home: const Approvals(campus: 'goa', dept: 'ECE'),
+        home: const ContributorsPage(campus: 'goa', dept: 'ECE'),
       ),
     );
     await settle(t);

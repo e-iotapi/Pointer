@@ -19,7 +19,6 @@ import 'package:cgpa_calculator/admin/succession.dart';
 import 'package:cgpa_calculator/admin/volunteers.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/shared/dates.dart';
-import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
@@ -864,7 +863,8 @@ void main() {
     expect(find.text('Course tools'), findsOneWidget);
     expect(find.text('Reviews'), findsOneWidget);
     expect(find.text('Timetable'), findsOneWidget);
-    expect(find.text('NEW'), findsNWidgets(4)); // Roles, Course tools, Reviews, Timetable
+    expect(find.text('Contributors'), findsOneWidget);
+    expect(find.text('NEW'), findsNWidgets(5)); // Roles, Course tools, Reviews, Contributors, Timetable
     // They moved inside Course tools and Reviews.
     expect(find.text('Merge professors'), findsNothing);
     expect(find.text('Contributor approvals'), findsNothing);
@@ -1180,7 +1180,7 @@ void main() {
 
   const ownerMe = MyRoles(email: 'owner@example.com', owner: true);
 
-  testWidgets('Maintainers lists contributors and counts them', (t) async {
+  testWidgets('Maintainers leaves contributors out', (t) async {
     signIn('owner@example.com', roles: ownerMe);
     await seedAll([
       presidentOf('p2@goa.bits-pilani.ac.in', 'Rohan Deshpande'),
@@ -1189,12 +1189,8 @@ void main() {
     await t.pumpWidget(app(const AdminPeople()));
     await t.pumpAndSettle();
     expect(find.text('Rohan Deshpande'), findsOneWidget);
-    expect(find.text('Ishaan Semwal'), findsOneWidget);
-    expect(find.text('2 PEOPLE'), findsOneWidget);
-    expect(find.text('CONTRIBUTOR'), findsOneWidget);
-    expect(find.text('Every department'), findsOneWidget);
-    expect(find.textContaining('2100'), findsNothing);
-    expect(find.textContaining('until'), findsOneWidget);
+    expect(find.text('Ishaan Semwal'), findsNothing);
+    expect(find.text('CONTRIBUTOR'), findsNothing);
   });
 
   testWidgets('Maintainers labels a secretary', (t) async {
@@ -1209,26 +1205,6 @@ void main() {
     expect(find.text('PRESIDENT'), findsOneWidget);
   });
 
-  testWidgets('Maintainers campus pill filters contributors', (t) async {
-    signIn('owner@example.com', roles: ownerMe);
-    await seedAll([
-      contributor('c1@goa.bits-pilani.ac.in', 'Ishaan Semwal'),
-      contributor('c2@pilani.bits-pilani.ac.in', 'Kabir Rao', campus: 'pilani'),
-    ]);
-    await t.pumpWidget(app(const AdminPeople()));
-    await t.pumpAndSettle();
-    expect(find.text('Kabir Rao'), findsOneWidget);
-    await t.tap(
-      find.descendant(
-        of: find.byType(ChoicePills<String>),
-        matching: find.text('Goa'),
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(find.text('Ishaan Semwal'), findsOneWidget);
-    expect(find.text('Kabir Rao'), findsNothing);
-  });
-
   Future<void> rosterOfThree(WidgetTester t) async {
     signIn('owner@example.com', roles: ownerMe);
     await seedAll([
@@ -1240,19 +1216,18 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('Roster lists contributors and secretaries under their campus', (
-    t,
-  ) async {
+  testWidgets('Roster lists secretaries, not contributors', (t) async {
     await rosterOfThree(t);
-    expect(find.text('3 PEOPLE'), findsOneWidget);
-    for (final n in ['Rohan Deshpande', 'Meera Iyer', 'Ishaan Semwal']) {
+    expect(find.text('2 PEOPLE'), findsOneWidget);
+    for (final n in ['Rohan Deshpande', 'Meera Iyer']) {
       expect(find.text(n), findsOneWidget);
     }
+    expect(find.text('Ishaan Semwal'), findsNothing);
     expect(find.text('SECRETARY'), findsOneWidget);
-    expect(find.text('CONTRIBUTOR'), findsOneWidget);
+    expect(find.text('CONTRIBUTOR'), findsNothing);
   });
 
-  testWidgets('Roster filters: Presidents, Secretaries, Contributors', (
+  testWidgets('Roster filters: Presidents and Secretaries', (
     t,
   ) async {
     await rosterOfThree(t);
@@ -1269,9 +1244,8 @@ void main() {
     }
 
     await pick('Secretaries', ['Meera Iyer']);
-    await pick('Contributors', ['Ishaan Semwal']);
     await pick('Presidents', ['Rohan Deshpande']);
-    await pick('All', ['Rohan Deshpande', 'Meera Iyer', 'Ishaan Semwal']);
+    await pick('All', ['Rohan Deshpande', 'Meera Iyer']);
   });
 
   testWidgets('revoking a contributor from Person goes through the contributor store', (
@@ -2268,10 +2242,10 @@ void main() {
       'Presidents',
       'Secretaries',
       'CRs',
-      'Contributors',
       'Resources lead',
     ]) {
       expect(find.text(chip), findsOneWidget);
     }
+    expect(find.text('Contributors'), findsNothing);
   });
 }

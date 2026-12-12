@@ -77,6 +77,7 @@ POINTER_TEST_AS = 'test account key when `?as=` is absent'
 POINTER_TEST_PASSWORD = 'test account password'
 POINTER_PERF = 'perf counters (with `isTestEnv`)'
 POINTER_FRAMES = 'frame timing stats'
+POINTER_CONTRIB_LOG = 'contributor writes go to contributorLog, not audit; rules must be deployed first (topic 03)'
 
 [docs.annotations.workflows]   # keyed by file name in .github/workflows/
 "check.yml" = { trigger = 'push to `pointer-dev`, PR into `pointer-dev`, `workflow_call`', does = '`tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep' }
