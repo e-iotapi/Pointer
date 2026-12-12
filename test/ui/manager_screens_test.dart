@@ -10,7 +10,7 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
+import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

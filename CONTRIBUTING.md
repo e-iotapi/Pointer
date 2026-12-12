@@ -126,6 +126,13 @@ Branch protection (`tools/state/github_rules.sh`) is a dry run in the repo. Whet
 
 Staging deploys after a PR merges into `pointer-dev` and passes check (every push to `pointer-dev` deploys it) at https://pointer-staging.web.app. A `[reseed]` in the head commit message wipes and reseeds it.
 
+## Add a feature
+
+1. Draw its screens first (UI canvas), then make `lib/features/<name>/`.
+2. Add `<name>_module.dart` with a `FeatureModule` (routes, entries, bare pages) and one line in `lib/app/features.dart`. A folder with no route or entry goes in `moduleless` in `test/app/modules_complete_test.dart`.
+3. Never import another feature: open it with `openRoute`, or move the shared part to `lib/shared`.
+4. Add gallery entries for any new kit widget, and the routes to the route contract.
+
 ## Branches
 
 `pointer-dev` to `pointer-beta` (`/beta/`) to `master` (`/calculator/`), only through the `release` workflow. The owner merges release PRs. Details: `docs/topics/06_release_and_deploy.md`. Deploys of rules, indexes, the Worker and production are the owner's.

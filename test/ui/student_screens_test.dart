@@ -30,7 +30,7 @@ import 'package:cgpa_calculator/features/reviews/review_form.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
 import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
 import 'package:cgpa_calculator/features/setup/degree_setup_page.dart';
-import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
+import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart';
 import 'package:cgpa_calculator/features/stats/stats_page.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';

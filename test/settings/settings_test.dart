@@ -5,7 +5,7 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
-import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
+import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

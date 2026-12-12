@@ -27,10 +27,11 @@ final importModule = FeatureModule(
     GoRoute(
       path: 'import',
       redirect: (_, _) => kIsWeb ? null : Routes.home,
-      builder: (_, _) => const ErpImportPage(),
+      // The setup step passes its onDone as `extra`; a link has none.
+      builder: (_, s) => ErpImportPage(onDone: s.extra as VoidCallback?),
     ),
   ],
-  bare: {Routes.erpImport: (_, _) => const ErpImportPage()},
+  bare: {Routes.erpImport: (_, e) => ErpImportPage(onDone: e as VoidCallback?)},
   settingsEntries: [
     SettingsEntry(
       id: 'erp_import',

@@ -9,8 +9,8 @@ import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/storage/seed.dart';
-import 'package:cgpa_calculator/features/import/erp_import_page.dart';
-import 'package:cgpa_calculator/features/setup/programme_pick_page.dart'
+import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart'
     hide CodeBadge;
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart'
@@ -177,17 +177,10 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     await Sync.push();
     if (!mounted) return;
     setState(() => _busy = false);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder:
-            (c) => ErpImportPage(
-              onDone: () {
-                Navigator.of(c).pop();
-                widget.onDone();
-              },
-            ),
-      ),
-    );
+    await openRoute(context, Routes.erpImport, null, () {
+      Navigator.of(context).pop();
+      widget.onDone();
+    });
   }
 
   @override

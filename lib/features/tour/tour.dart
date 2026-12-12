@@ -11,7 +11,6 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/semester/widgets/course_row.dart';
 import 'package:cgpa_calculator/features/tour/tour_controller.dart';
 import 'package:cgpa_calculator/features/tour/tour_steps.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
@@ -56,7 +55,9 @@ TourController _build() => TourController(
     selectProfile: (p) => tourSelectProfile?.call(p),
     profile: () => selectedprofile,
     firstCourseId:
-        () => (tourKey('row', 1).currentWidget as CourseRow?)?.course.id,
+        // A CourseRow; read by shape so the tour imports no other feature.
+        () =>
+            (tourKey('row', 1).currentWidget as dynamic)?.course.id as String?,
     offshootHidden: () => offshootHiddenNow.value,
     seen: () => prefsStore?.tourSeen ?? true,
     markSeen: () async => prefsStore?.setTourSeen(true),

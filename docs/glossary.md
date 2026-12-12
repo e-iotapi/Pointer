@@ -6,6 +6,8 @@
 | allow-list | `tools/backtest/{rules,app}/allowlist.json`: intended differences between the base and the new build, each with a reason |
 | as key | The `?as=<key>` query on a staging or emulator build. Signs in as a test account from `test_env/accounts.json` |
 | base | The ref a compatibility test compares against. Default `origin/master` |
+| module | A feature's `FeatureModule` (`lib/app/module.dart`): its routes, entries and bare pages, listed in `lib/app/features.dart` |
+| entry | A card or row a module adds to More, Home or Settings (`MoreEntry`, `HomeEntry`, `SettingsEntry`) |
 | beta | The `pointer-beta` branch, served at `/beta/`. Uses production data |
 | box | A Hive box: a local key-value store in IndexedDB |
 | cache-first | `cacheFirst` in `lib/core/cache/cache_first.dart`: return the saved copy now, refresh when stale or when the marker moved |
