@@ -82,4 +82,37 @@ void main() {
     expect((stats.routes.single as GoRoute).path, 'stats');
     expect(stats.bare.keys, contains(Routes.stats));
   });
+
+  test('feature modules own the pages the More hub opens', () {
+    List<String> paths(String id) => [
+      for (final r in modules.firstWhere((m) => m.id == id).moreRoutes)
+        (r as GoRoute).path,
+    ];
+    expect(paths('resources'), ['resources']);
+    expect(paths('contribute'), ['leaderboard', 'contribute']);
+    expect(paths('reviews'), ['reviews']);
+    final marks = modules.firstWhere((m) => m.id == 'marks');
+    expect((marks.routes.single as GoRoute).path, 'course/:id');
+  });
+
+  test('the More cards come out in the hub order', () {
+    expect(
+      [for (final e in moreEntries()) e.id],
+      ['reviews', 'resources', 'contribute', 'leaderboard'],
+    );
+  });
+
+  test('each module registers the bare pages its routes need', () {
+    final bare = {for (final m in modules) ...m.bare};
+    for (final k in [
+      Routes.resources,
+      Routes.reviews,
+      Routes.contribute,
+      Routes.contributeApply,
+      Routes.contributeAdd,
+      '/course/:id',
+    ]) {
+      expect(bare.keys, contains(k));
+    }
+  });
 }

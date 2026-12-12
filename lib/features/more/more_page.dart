@@ -4,7 +4,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
-import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
+import 'package:cgpa_calculator/app/module_registry.dart';
+import 'package:cgpa_calculator/shared/sheets/more_card.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
@@ -82,58 +83,28 @@ class _MorePageState extends State<MorePage> {
       children: [
         KeyedSubtree(
           key: tourKey('more.reps'),
-          child: _MoreCard(
+          child: MoreCard(
             icon: Icons.groups_outlined,
             title: 'Representatives',
             subtitle: 'Your department president and the CR for each course',
             onTap: () => openRoute(context, Routes.representatives),
           ),
         ),
-        const SizedBox(height: 9),
-        KeyedSubtree(
-          key: tourKey('more.reviews'),
-          child: _MoreCard(
-            icon: Icons.rate_review_outlined,
-            title: 'Course reviews',
-            subtitle: 'Search any course, filter by the professor teaching it',
-            onTap: () => openRoute(context, Routes.reviews),
+        for (final e in moreEntries())
+          ListenableBuilder(
+            listenable: e.rebuildOn ?? const _Never(),
+            builder: (context, _) {
+              if (!e.visible()) return const SizedBox.shrink();
+              final card = e.builder(context);
+              return Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child:
+                    e.tourId == null
+                        ? card
+                        : KeyedSubtree(key: tourKey(e.tourId!), child: card),
+              );
+            },
           ),
-        ),
-        const SizedBox(height: 9),
-        KeyedSubtree(
-          key: tourKey('more.resources'),
-          child: _MoreCard(
-            icon: Icons.link_rounded,
-            title: 'Resources',
-            subtitle: 'Drive links, notes and papers, by degree',
-            onTap: () => openRoute(context, Routes.resources),
-          ),
-        ),
-        ValueListenableBuilder<ContribState>(
-          valueListenable: contribState,
-          builder: (context, st, _) {
-            if (st == ContribState.none || st == ContribState.declined) {
-              return const SizedBox.shrink();
-            }
-            return Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: _MoreCard(
-                icon: Icons.volunteer_activism_outlined,
-                title: 'Contribute',
-                subtitle:
-                    st == ContribState.applied
-                        ? 'Your application is with your president'
-                        : 'Add links and see where they stand',
-                onTap: () => openRoute(context, Routes.contribute),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 9),
-        KeyedSubtree(
-          key: tourKey('more.leaderboard'),
-          child: const LeaderboardCard(),
-        ),
         if (campus != null) ...[
           const SizedBox(height: 13),
           Text.rich(
@@ -164,74 +135,11 @@ class _MorePageState extends State<MorePage> {
   }
 }
 
-class _MoreCard extends StatelessWidget {
-  const _MoreCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title, subtitle;
-  final VoidCallback onTap;
-
+/// A listenable that never fires, for entries that are always shown.
+class _Never implements Listenable {
+  const _Never();
   @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return Material(
-      color: p.surface,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: p.hero,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(icon, size: 21, color: p.onHero),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TypeScale.body.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: p.text,
-                        ),
-                      ),
-                      Text(
-                        subtitle,
-                        style: TypeScale.caption.copyWith(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
-                          color: p.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(Icons.chevron_right_rounded, color: p.textMuted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  void addListener(VoidCallback listener) {}
+  @override
+  void removeListener(VoidCallback listener) {}
 }

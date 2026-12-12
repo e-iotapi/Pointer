@@ -20,7 +20,7 @@ import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show SetOptions;
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_widgets.dart';
+import 'package:cgpa_calculator/shared/sheets/contribute_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

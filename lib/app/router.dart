@@ -7,30 +7,12 @@ import 'package:cgpa_calculator/app/router_ref.dart';
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
-import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/core/storage/courses.dart';
-import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
 import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
-import 'package:cgpa_calculator/features/marks/marks_page.dart';
-import 'package:cgpa_calculator/features/contribute/add_page.dart';
-import 'package:cgpa_calculator/features/contribute/apply_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_page.dart';
-import 'package:cgpa_calculator/features/contribute/edit_page.dart';
-import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
-import 'package:cgpa_calculator/features/resources/bookmarks_page.dart';
-import 'package:cgpa_calculator/features/resources/resource_course_page.dart';
-import 'package:cgpa_calculator/features/resources/resource_courses_page.dart';
-import 'package:cgpa_calculator/features/resources/resource_degree_page.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
-import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
-import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
-import 'package:cgpa_calculator/features/reviews/professor_reviews.dart';
-import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
 import 'package:cgpa_calculator/home_page.dart';
@@ -104,33 +86,7 @@ final List<RouteBase> appRoutes = [
         path: 'more',
         builder: (_, _) => const MorePage(),
         routes: [
-          GoRoute(
-            path: 'resources',
-            builder: (_, _) => const ResourcesPage(),
-            routes: [
-              GoRoute(
-                path: 'courses',
-                builder: (_, _) => const ResourceCoursesPage(),
-              ),
-              GoRoute(
-                path: 'bookmarked',
-                builder: (_, _) => const BookmarksPage(),
-              ),
-              // A degree code (A7) or a course id (CS F372).
-              GoRoute(
-                path: ':id',
-                builder: (c, s) {
-                  final id = s.pathParameters['id']!;
-                  return departmentOfProgramme(id) != null
-                      ? ResourceDegreePage(
-                        code: id,
-                        onRepresentatives: () => c.push(Routes.representatives),
-                      )
-                      : ResourceCoursePage(courseId: id);
-                },
-              ),
-            ],
-          ),
+          ...modules.expand((m) => m.moreRoutes),
           GoRoute(
             path: 'semesters',
             builder:
@@ -157,57 +113,8 @@ final List<RouteBase> appRoutes = [
             ],
           ),
           GoRoute(
-            path: 'leaderboard',
-            builder: (_, _) => const LeaderboardPage(),
-          ),
-          GoRoute(
-            path: 'contribute',
-            builder: (_, _) => const ContributePage(),
-            routes: [
-              GoRoute(path: 'apply', builder: (_, _) => const ApplyPage()),
-              GoRoute(
-                path: 'add',
-                builder:
-                    (_, s) =>
-                        AddPage(course: s.uri.queryParameters['course'] == '1'),
-              ),
-              GoRoute(
-                path: 'edit/:id',
-                builder: (_, s) => EditPage(id: s.pathParameters['id']!),
-              ),
-            ],
-          ),
-          GoRoute(
             path: 'representatives',
             builder: (_, _) => const RepresentativesPage(),
-          ),
-          GoRoute(
-            path: 'reviews',
-            builder: (_, _) => const ReviewsHome(),
-            routes: [
-              // Before :courseId: no course code is "professor".
-              GoRoute(
-                path: 'compulsory',
-                redirect:
-                    (_, _) => viewCampus() == null ? Routes.reviews : null,
-                builder: (_, _) => const CompulsoryPickPage(),
-              ),
-              GoRoute(
-                path: 'professor/:id',
-                builder:
-                    (_, s) => ProfessorReviewsPage(
-                      professorId: s.pathParameters['id']!,
-                    ),
-              ),
-              GoRoute(
-                path: ':courseId',
-                builder:
-                    (_, s) => CourseReviewsPage(
-                      courseId: s.pathParameters['courseId']!,
-                      professorId: s.uri.queryParameters['professor'],
-                    ),
-              ),
-            ],
           ),
         ],
       ),
@@ -232,16 +139,6 @@ final List<RouteBase> appRoutes = [
                     ? Routes.home
                     : null,
         builder: (_, _) => const RepProfilePage(onSignOut: signOut),
-      ),
-      GoRoute(
-        path: 'course/:id',
-        // A link to a course this user does not hold goes Home.
-        redirect: (_, s) => _course(s) == null ? Routes.home : null,
-        builder:
-            (_, s) => MarksPage(
-              course: _course(s)!,
-              onEditCourse: s.extra as VoidCallback?,
-            ),
       ),
       GoRoute(
         path: 'campus',
@@ -621,9 +518,4 @@ class DeferredPage extends StatelessWidget {
                           body: Center(child: CircularProgressIndicator()),
                         ),
           );
-}
-
-Course? _course(GoRouterState s) {
-  final id = s.pathParameters['id'];
-  return allCourses().where((c) => c.id == id).firstOrNull;
 }

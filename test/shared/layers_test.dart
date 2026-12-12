@@ -97,14 +97,11 @@ void main() {
 
     test('a feature imports another feature only from the listed files', () {
       // The aggregator screens (more, settings, tour) plus the measured
-      // exceptions that wait for modules: resources and reviews open the
-      // contributor prompt, setup opens the ERP import.
+      // exception that waits for modules: setup opens the ERP import.
       const allowed = {
         'more',
         'settings',
         'tour',
-        'resources/resources_page.dart',
-        'reviews/reviews_home.dart',
         'setup/degree_setup_page.dart',
       };
       final bad = <String>[];

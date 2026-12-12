@@ -4,9 +4,9 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
-import 'package:cgpa_calculator/features/contribute/apply_page.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
-import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart' show SheetButton;
+import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart'
+    show SheetButton;
 import 'package:flutter/material.dart';
 
 /// The first Resources open of a session offers to become a contributor, to
@@ -40,7 +40,7 @@ Future<void> maybeShowContributePrompt(
     builder: (_) => _PromptSheet(reviews: reviews),
   );
   if (apply == true && context.mounted) {
-    openRoute(context, Routes.contributeApply, () => const ApplyPage());
+    openRoute(context, Routes.contributeApply);
   }
 }
 

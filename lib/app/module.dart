@@ -64,6 +64,7 @@ class FeatureModule {
   const FeatureModule({
     required this.id,
     this.routes = const [],
+    this.moreRoutes = const [],
     this.moreEntries = const [],
     this.homeEntries = const [],
     this.settingsEntries = const [],
@@ -74,6 +75,9 @@ class FeatureModule {
 
   /// Mounted under Home, after the routes `router.dart` still lists.
   final List<RouteBase> routes;
+
+  /// Mounted under Home's `more` route (the pages the hub opens).
+  final List<RouteBase> moreRoutes;
   final List<MoreEntry> moreEntries;
   final List<HomeEntry> homeEntries;
   final List<SettingsEntry> settingsEntries;
