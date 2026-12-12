@@ -91,6 +91,12 @@
    "keyRegex": "^lib/core/storage/(view_campus|bookmarks)\\.dart$"
   },
   {
+   "id": "surface-modular-w2-w3",
+   "kind": "surface",
+   "reason": "Modular waves W2d and W3a-W3d moved student-data code between files: semester figures, typed AppSettings and HomeState over the same settingsBox keys, course writes and the ERP import apply, and the settings-box prefs helper. Hive keys, box names and value types are unchanged (tier 2: sync identical, device diffs intended).",
+   "keyRegex": "^lib/core/(grading/semester_figures|settings/app_settings|settings/home_state|storage/course_ops|storage/courses|storage/settings_prefs)\\.dart$"
+  },
+  {
    "id": "surface-migrations-local-normalizers",
    "kind": "surface",
    "reason": "Local normalizers at startup and after a pull. M1 merges identical duplicate courses; M2 resets a stored dubai campus. Neither changes the stored shape.",

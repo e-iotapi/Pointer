@@ -1,5 +1,5 @@
 ---
-covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/settings/**, lib/core/grading/semester_figures.dart, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart]
+covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/timetable/calendar_box.dart, lib/core/roles/recent_open_as.dart, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/settings/**, lib/core/grading/semester_figures.dart, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart]
 ---
 # Data, sync and Hive
 
@@ -98,6 +98,6 @@ Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 2
 ## Rules of thumb
 
 - Hive writes started from widget tests stall under fake time. Unit-test storage; give widget tests in-memory data. `test/helpers/fake_seed.dart` is the fake data for widget tests and the `demo/` build.
-- Twelve files outside `lib/core` use Hive directly (debt: hive-in-ui). The preview-campus pick (`deviceBox` `previewCampus`) is read and written in `lib/core/storage/view_campus.dart`.
+- Four files outside `lib/core` still use Hive directly: `main.dart`, `sync.dart`, `course.dart`, `home_page.dart` (debt: hive-in-ui). Features and admin go through core: the `calendar` box in `core/timetable/calendar_box.dart`, Open-as recents (`deviceBox` `openAsRecent`) in `core/roles/recent_open_as.dart`, the settings-box prefs the Calendar and Reviews read in `core/storage/settings_prefs.dart`, the ERP import and course delete in `core/storage/courses.dart`. Keys, box names and value types are unchanged. The preview-campus pick (`deviceBox` `previewCampus`) is read and written in `lib/core/storage/view_campus.dart`.
 - Email-keyed maps: on web, `SetOptions(mergeFields:)` splits field paths at dots. Use `update` with a `FieldPath`. `fake_cloud_firestore` gets this wrong too, so test it on the emulator.
 - On the Wasm build, `dartify()` returns `double`. Read JS numbers as `num`. A throw after the first frame blanks the app.
