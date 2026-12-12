@@ -153,6 +153,12 @@ describe('capability defaults (ROLE-19)', () => {
     const own = json.map((r, k) => (r.admin.includes('own campus') ? rows[k].id : null)).filter(Boolean);
     same('ROLE-19', 'campusData()', campusData, 'JSON admin "own campus"', own);
   });
+  test('customMayAny() everywhere rows and campusData() together are every row', () => {
+    const body = fn('customMayAny');
+    const every = quoted(body.slice(body.indexOf('hasAny([', body.indexOf("c == 'all'")) + 7, body.indexOf('])', body.indexOf("c == 'all'"))));
+    same('W0', 'customMayAny everywhere rows + campusData()', uniq([...every, ...campusData, 'approveContributors']), 'enum ids', ids); // approveContributors: never an everywhere ask
+    assert.deepEqual(every.filter((x) => campusData.includes(x)), []);
+  });
   test('every id named is an enum id', () => {
     const named = uniq([...capIn.flat(), ...campusData, ...['admin', 'president', 'cr'].flatMap(builtinCaps), ...Object.values(DEFAULT_CAPS).flat()]);
     assert.deepEqual(named.filter((x) => !ids.includes(x)), []);

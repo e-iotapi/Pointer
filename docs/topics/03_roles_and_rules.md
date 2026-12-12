@@ -61,6 +61,8 @@ Owner, then admin, then department president (+ secretary flag), then CR (course
 
 ## Capabilities
 
+
+A custom role is asked an everywhere row (`c == 'all'`) only for rows outside `campusData()`: `customMay` and `customMayAny` both require one (W0; `customMayAny` used to pass any row). `heads/{campus}` offering writes also need `campus` in goa, hyderabad, pilani, so a campus-scoped custom role cannot write `heads/all`.
 One row per thing a role may do. All rows go through `may(cap, campus, dept, course)`: owner; or admin with the row and a live admin grant; or president with the row and a live dept grant on their campus; or CR with the row and a live course grant on their campus; or a live custom grant whose role has the row and scope. Students hold none. "Campus data" rows (non-owner acts on own campus only): mergeProfessors, courseStructures, bulkUpload, degreeRequirements, departmentResources, courseResources, averages, professors, moderateReviews, claimElectives, reviewGateSwitch, publishTimetable, publishDirectly, contribute. `approveContributors` is not one: the built-in admin approves, declines and revokes on every campus (QA-24); presidents and custom roles stay on their own campus. "Reject all" can send up to 249 declines in one batch (`MAX_DECLINES_BATCH`: 500 writes, an update and an audit entry each; the rules do not limit it, `test/rules/contributors_campus.test.mjs`).
 
 <!-- gen:capabilities -->

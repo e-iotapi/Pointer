@@ -173,4 +173,14 @@ describe('reports', () => {
     await assertFails(dismiss(as(STUDENT), STUDENT));
     await assertSucceeds(dismiss(as(PRES), PRES));
   });
+
+  // W0: readsFlags reads the staff index before isOwner(); an owner has no staff doc.
+  test('an owner with no staff doc lists and reads flags on any campus', async () => {
+    await existing('d1', {});
+    await report(as(STUDENT), STUDENT, 'd1', 1);
+    const open = (db) => getDocs(query(collection(db, 'resourceFlags'),
+      where('campus', '==', 'goa'), where('department', '==', 'ELEC'), where('open', '==', true)));
+    await assertSucceeds(open(as(OWNER)));
+    await assertSucceeds(getDoc(doc(as(OWNER), 'resourceFlags', 'd1')));
+  });
 });
