@@ -34,7 +34,8 @@ void main() {
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File &&
             f.path.endsWith('.dart') &&
-            !f.path.contains('features/tour/'))
+            (!f.path.contains('features/tour/') ||
+                f.path.endsWith('tour_module.dart')))
           f.readAsStringSync(),
     ].join('\n');
     for (final t in tourSteps.map((s) => s.target).toSet()) {

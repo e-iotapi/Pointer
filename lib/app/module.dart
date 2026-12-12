@@ -51,11 +51,15 @@ class SettingsEntry {
     required this.order,
     required this.section,
     required this.builder,
+    this.visible = _always,
   });
   final String id;
   final int order;
   final SettingsSection section;
   final Widget Function(BuildContext) builder;
+
+  /// The row is drawn only while this is true.
+  final bool Function() visible;
 }
 
 /// What a feature adds to the app. Declared in `<feature>/<feature>_module.dart`

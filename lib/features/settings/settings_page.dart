@@ -5,18 +5,16 @@ import 'package:cgpa_calculator/shared/theme/theme_state.dart';
 import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/auth_util.dart';
+import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
-import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
-import 'package:cgpa_calculator/features/import/erp_import_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
-import 'package:cgpa_calculator/features/tour/tour.dart';
 import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -32,6 +30,11 @@ import 'package:flutter/material.dart';
 
 /// Settings. Discipline changes only set [erase]; the home screen applies
 /// them through initializeCourses when this page closes, as before.
+/// Where the page gets the module rows; `registerBarePages` sets it to
+/// `settingsEntries`. The page must not import the registry: registry ->
+/// features -> settings_module -> this page would be an import cycle.
+List<SettingsEntry> Function() settingsEntriesOf = () => const [];
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -124,20 +127,14 @@ class _SettingsPageState extends State<SettingsPage> {
               onPickDiscipline: (dual) => _pickDiscipline(context, dual),
               campus: AppSettings.instance.campus?.label,
               onTheme: _setTheme,
-              showOffshoot: !offshootHiddenNow.value,
-              onShowOffshoot: prefsStore == null ? null : _setShowOffshoot,
+              entries: settingsEntriesOf(),
               onRenameProfile: (i) => _renameProfile(context, i),
               onExport: () => _exportCsv(context),
               onImportOld: () => _importFromOldSite(context),
-              onImportErp: kIsWeb ? () => _importFromErp(context) : null,
               onReport: () => _submitReport(context),
               onReset: () => _reset(context),
               onSignOut: _signOut,
               onInstall: kIsWeb ? () => _install(context) : null,
-              // U8: students only, like the first-run tour.
-              onReplayTour: (workingAs.value == null && viewAs.value == null)
-                  ? () => replayTour(context)
-                  : null,
               installed: kIsWeb && isStandalone(),
               onEmail: () => openUrl('mailto:mishra.siddharth@icloud.com'),
               onGithub: () => openUrl('https://github.com/e-iotapi'),
@@ -235,18 +232,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _install(BuildContext context) => offerInstall(context);
 
-  /// Tap only; the store writes the device copy first, so a failed sync
-  /// leaves the switch where the person put it.
-  Future<void> _setShowOffshoot(bool show) async {
-    final done = prefsStore!.setOffshootHidden(!show);
-    setState(() {});
-    try {
-      await done;
-    } catch (e) {
-      debugPrint('prefs: $e');
-    }
-  }
-
   Future<void> _setTheme(bool dark) => switchTheme(
     dark,
     then: () {
@@ -333,15 +318,6 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (e) {
       _toast(context, 'Export failed: $e');
     }
-  }
-
-  /// Reads the ERP performance sheet PDF, shows what it changes, then sets
-  /// Actual grades from it.
-  Future<void> _importFromErp(BuildContext context) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const ErpImportPage()),
-    );
-    if (mounted) setState(() {});
   }
 
   Future<void> _importFromOldSite(BuildContext context) async {

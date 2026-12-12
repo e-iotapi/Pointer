@@ -13,12 +13,10 @@ import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/features/more/representatives_page.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
-import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
 import 'package:cgpa_calculator/home_page.dart';
 import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -80,7 +78,6 @@ final List<RouteBase> appRoutes = [
     pageBuilder: (_, _) => _homePage(null),
     routes: [
       GoRoute(path: 'calendar', builder: (_, _) => const CalendarPage()),
-      GoRoute(path: 'settings', builder: (_, _) => const SettingsPage()),
       // More and the pages it opens (owner, 2026-10-06).
       GoRoute(
         path: 'more',
@@ -119,17 +116,6 @@ final List<RouteBase> appRoutes = [
         ],
       ),
       GoRoute(
-        path: 'setup/owner',
-        builder:
-            (c, _) => OwnerSetupPage(
-              email: myRoles.value.email,
-              onDone: () {
-                ownerSetupDue.value = false;
-                c.go(Routes.home);
-              },
-            ),
-      ),
-      GoRoute(
         path: 'welcome',
         // The profile page is a role holder's: a revoke while it is open
         // sends the person Home (BRK-012).
@@ -139,16 +125,6 @@ final List<RouteBase> appRoutes = [
                     ? Routes.home
                     : null,
         builder: (_, _) => const RepProfilePage(onSignOut: signOut),
-      ),
-      GoRoute(
-        path: 'campus',
-        redirect: (_, _) => myRoles.value.owner ? null : Routes.home,
-        builder: (_, _) => const CampusPickPage(),
-      ),
-      GoRoute(
-        path: 'roles',
-        redirect: (_, _) => myRoles.value.privileged ? null : Routes.home,
-        builder: (_, _) => const RoleSwitchPage(),
       ),
       GoRoute(
         path: 'admin',

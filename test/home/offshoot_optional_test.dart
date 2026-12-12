@@ -6,6 +6,8 @@ import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/home_page.dart';
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
+import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/features/offshoot/offshoot_module.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,8 +124,19 @@ void main() {
         onReset: () {},
         onSignOut: () {},
         campus: 'Goa',
-        showOffshoot: on ?? true,
-        onShowOffshoot: change,
+        entries: [
+          SettingsEntry(
+            id: 'show_offshoot',
+            order: 10,
+            section: SettingsSection.app,
+            visible: () => change != null,
+            builder:
+                (_) => offshootSwitchRow(
+                  show: on ?? true,
+                  onChanged: change ?? (_) {},
+                ),
+          ),
+        ],
       ),
     );
 

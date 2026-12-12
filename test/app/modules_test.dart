@@ -2,6 +2,7 @@ import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -114,5 +115,36 @@ void main() {
     ]) {
       expect(bare.keys, contains(k));
     }
+  });
+
+  test('the W4d modules own their routes and bare pages', () {
+    String path(String id, int i) =>
+        (modules.firstWhere((m) => m.id == id).routes[i] as GoRoute).path;
+    expect(path('roles', 0), 'roles');
+    expect(path('setup', 0), 'setup/owner');
+    expect(path('setup', 1), 'campus');
+    expect(path('settings', 0), 'settings');
+    final bare = {for (final m in modules) ...m.bare}.keys;
+    expect(bare, containsAll([Routes.welcome, Routes.roles, Routes.openAs]));
+    expect(bare, contains(Routes.previewCampus));
+  });
+
+  test('settings rows: the same ids in today\'s order', () {
+    expect(
+      [for (final e in settingsEntries()) e.id],
+      ['show_offshoot', 'replay_tour', 'erp_import'],
+    );
+    expect(
+      [for (final e in settingsEntries()) e.section],
+      [SettingsSection.app, SettingsSection.app, SettingsSection.data],
+    );
+  });
+
+  test('Replay the tour is hidden for a role holder, shown for a student', () {
+    final replay = settingsEntries().firstWhere((e) => e.id == 'replay_tour');
+    expect(replay.visible(), isTrue);
+    viewAs.value = ViewAs.student;
+    addTearDown(() => viewAs.value = null);
+    expect(replay.visible(), isFalse);
   });
 }

@@ -1,4 +1,6 @@
 // U8: Settings > "Replay the tour" shows for students only.
+import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/features/tour/tour_module.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +24,15 @@ Widget _view({VoidCallback? onReplayTour}) => MaterialApp(
     onReport: () {},
     onReset: () {},
     onSignOut: () {},
-    onReplayTour: onReplayTour,
+    entries: [
+      if (onReplayTour != null)
+        SettingsEntry(
+          id: 'replay_tour',
+          order: 20,
+          section: SettingsSection.app,
+          builder: (_) => replayTourRow(onReplayTour),
+        ),
+    ],
   ),
 );
 
