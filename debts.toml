@@ -179,7 +179,7 @@ where = "lib/features/stats/widgets/progression_view.dart"
 target = "tests for them"
 [[debts]]
 id = "HEALTH-07"
-what = "7 files exceed 900 lines; 4 are admin (approvals, config_pages, professors, dept_resources). role_store and maintain are split (W6)."
+what = "6 files exceed 900 lines; 3 are admin (approvals, professors, dept_resources). role_store, maintain and config_pages are split (W6)."
 where = "lib/admin/maintain.dart"
 target = "files under 900 lines"
 # Owner-reported bugs and features, 2026-11-16 to 2026-12-10. Same IDs as the owner's private QA tracker.
