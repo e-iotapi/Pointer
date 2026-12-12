@@ -27,6 +27,7 @@ That is the intended direction. The real import graph has exceptions:
 - The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. The error screen for it is not drawn yet.
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
 - Twelve files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- W2e: `Stars` and `CategoryDropdown` (with `pickCategory`) moved into `lib/shared/widgets` with gallery entries; `LinkRow`/`BookmarkButton` stay in `lib/shared/sheets/` (no gallery entry).
 - `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
 - `lib/script.dart` (462 lines) is imported by 6 files and holds startup, the theme globals and the settings shims over `AppSettings` (debt: script-globals).
 - Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).
@@ -106,7 +107,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 ## Widget kit
 
 - Tokens, palettes, colour schemes and styles (see Tokens and skins), the Material theme and the circle-reveal transition: `lib/shared/theme/`.
-- Compose new screens from `lib/shared/widgets` (41 files; `timetable_view.dart` holds two data-loading screens, `PastSemestersPage` and `TimetableView`, so it has no gallery entry). Do not add styles.
+- Compose new screens from `lib/shared/widgets` (43 files; `timetable_view.dart` holds two data-loading screens, `PastSemestersPage` and `TimetableView`, so it has no gallery entry). Do not add styles.
 - Kit files: app_card, app_nav, app_text_field, bottom_action, card_row, circle_icon_button, code_badge, confirm_dialog, count_badge, count_pill, dashed_outline, grade_chip, icon_dialog, not_found_page, notice, offline_strip, outlined_pill, page_header, pill_button, pointer_mark, retired_tag, search_box, segmented, sliver_row_group, stat_card, tag_badge. Moved from `admin/widgets.dart` in W1b: amber_pill, choice_pills, icon_tile, ink_card, label_row, mini_chip, nav_row, note, row_group, scope_chip, section_label, select_row, text_link; from W1c: tier_tag. Pure helpers: `lib/shared/dates.dart` (`ago`, `shortDay`) and `lib/core/load/{loaded,problem}.dart` (`Loaded`, `prefetchLoaded`, `problem`); `tierTagOf` and `tierTagOfGrant` are in `lib/core/roles/tier_tags.dart`.
 - Enforced by `test/shared/kit_ratchet_test.dart`: lines in `lib/features` and `lib/admin` with a hard-coded colour, font or shape, and class names declared in more than one file, must equal the `kit_*` baselines in `ratchet.toml` (colours 24, fonts 778, shapes 249, duplicate names 3), not just stay below them. No ignore comment: add the widget or token to `lib/shared/`. Leftover duplicates (debt: UI-07): `SheetButton` (kit and `calendar/cal_sheet.dart`), `CodeBadge` (kit and `setup/programme_pick_page.dart`), `SchemeEditorPage` (`features/marks` and `admin`). `CourseEdit` (`core/catalog/publish.dart` class, `semester/edit_course_sheet.dart` typedef) is not seen by the class scan.
 - Staging is the UI spec. Screens or parts that your task does not name must not change.
@@ -135,7 +136,7 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 
 ## ui_check
 
-- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1490 files).
+- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1510 files).
 - Gallery: `test/ui/gallery_test.dart` renders every `lib/shared/widgets` widget, in every `AppStyle` x `AppScheme`, light and dark, as `gallery_<widget>_<style>_<scheme>_<mode>_<frame>`. A new shared widget needs an entry in `test/ui/gallery_entries.dart` (`gallery_complete_test.dart` fails without it). A new style or scheme added to `AppStyle.all` / `AppScheme.all` renders its own cards on the next run; accept only those. Findings recorded as they are: the `official` `CompactField` overflows by 2 px at 150% text (dropped from the entry; debt not yet filed).
 - Subcommands: `run`, `compare`, `accept`, `sheet`, `show`, `audit`, `atlas`. Exit 0 clean, 1 look at it, 2 tooling broken.
 - Needs Flutter, `pillow` and `numpy`. Tier T0 runs it locally and skips it when `$CI` is set.

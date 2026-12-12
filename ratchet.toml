@@ -5,12 +5,12 @@
 [ratchet]
 # Baselines for tools/fresh/ratchet.mjs, set 2026-12-10. Test counts must not drop; every other count
 # must not rise. When one improves, the tool says so: edit the number here.
-dart_tests = 1179
-dart_groups = 99
+dart_tests = 1193
+dart_groups = 105
 rules_tests = 328
 feature_to_admin = 0
 admin_to_feature = 0
-feature_to_feature = 17
+feature_to_feature = 15
 non_core_hive_files = 9
 script_dart_importers = 6
 cycles = 7
@@ -20,8 +20,8 @@ ignore_comments = 2
 analyzer_baseline_total = 1
 # kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features and lib/admin; equal, not just no-higher
 kit_hard_colors = 24
-kit_hard_fonts = 770
-kit_hard_shapes = 243
+kit_hard_fonts = 769
+kit_hard_shapes = 239
 kit_duplicate_names = 3
 
 [analyzer]

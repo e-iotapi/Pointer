@@ -7,6 +7,7 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/catalog/add_course.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_fields.dart';
+import 'package:cgpa_calculator/shared/widgets/category_dropdown.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:flutter/material.dart';
 

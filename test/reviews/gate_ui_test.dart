@@ -18,7 +18,7 @@ import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';
-import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
 import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
