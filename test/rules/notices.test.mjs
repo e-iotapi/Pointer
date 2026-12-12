@@ -318,6 +318,7 @@ const reqRef = `contributorRequests/goa|ELEC|${APPLICANT}`;
 const CREATED = Timestamp.fromMillis(1790000000000);
 const seedRequest = (extra = {}) => seed(async (db) => {
   await setDoc(doc(db, 'people', APPLICANT), { name: name(APPLICANT), campus: 'goa', firstSignIn: 1 });
+  await setDoc(doc(db, 'contributors', APPLICANT), { username: 'applicant1', campus: 'goa', points: 0 });
   await setDoc(doc(db, ...reqRef.split('/')), {
     name: name(APPLICANT), email: APPLICANT, campus: 'goa', dept: 'ELEC', status: 'pending', createdAt: CREATED, ...extra,
   });

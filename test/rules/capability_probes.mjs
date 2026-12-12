@@ -304,6 +304,7 @@ const approveContributors = mk(
   () => seed(async (db) => {
     for (const t of [IN, OUT]) {
       const e = `f2023077${t.n}@${t.campus}.bits-pilani.ac.in`;
+      await setDoc(doc(db, 'contributors', e), { username: `u${t.n}`, campus: t.campus, points: 0 });
       await setDoc(doc(db, 'contributorRequests', `${t.campus}|${t.dept}|${e}`), {
         name: name(e), email: e, campus: t.campus, dept: t.dept, status: 'pending', createdAt: new Date(),
       });

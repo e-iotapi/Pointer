@@ -268,11 +268,13 @@ describe('compat: student writes', () => {
     }));
   });
 
-  test('stable app and beta app: a student applies to contribute (apply)', async () => {
+  test('a student applies to contribute with the claimed username; the stable app (none) is refused on purpose', async () => {
+    await seed((d) => setDoc(doc(d, 'contributors', STUDENT), { username: 'stud', campus: 'goa', points: 0 }));
     const db = as(STUDENT);
-    await assertSucceeds(putBumped(db, 'goa', 'contributorRequests/ELEC', doc(db, 'contributorRequests', `goa|ELEC|${STUDENT}`), {
-      name: name(STUDENT), email: STUDENT, campus: 'goa', dept: 'ELEC', status: 'pending', createdAt: serverTimestamp(),
-    }));
+    const req = { name: name(STUDENT), email: STUDENT, campus: 'goa', dept: 'ELEC', status: 'pending', createdAt: serverTimestamp() };
+    const ref = doc(db, 'contributorRequests', `goa|ELEC|${STUDENT}`);
+    await assertFails(putBumped(db, 'goa', 'contributorRequests/ELEC', ref, req));
+    await assertSucceeds(putBumped(db, 'goa', 'contributorRequests/ELEC', ref, { ...req, username: 'stud' }));
   });
 });
 

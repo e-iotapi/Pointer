@@ -46,6 +46,18 @@ export async function seed(fn) {
   await env.withSecurityRulesDisabled((c) => fn(c.firestore()));
 }
 
+/// The username claimed by [email] (what a contributor request carries since
+/// 2026-12-13): the contributors and usernames docs are seeded if absent.
+export const nameFor = (email) => 'u' + email.split('@')[0].replace(/[^a-z0-9]/g, '').slice(0, 15);
+export async function seedName(email, campus = 'goa') {
+  const u = nameFor(email);
+  await seed(async (db) => {
+    const c = doc(db, 'contributors', email);
+    if (!(await getDoc(c)).exists()) await setDoc(c, { username: u, campus, points: 0 });
+    await setDoc(doc(db, 'usernames', `${campus}|${u}`), { email, claimedAt: new Date() });
+  });
+}
+
 /// In a batch: moves [path]'s marker on [campus]'s head by one (the app's
 /// bumpPath). Campus 'all' is the goa head, where the rules check owners,
 /// terms and admin grants; the app bumps every head.

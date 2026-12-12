@@ -21,6 +21,7 @@ const seedRequests = (campus, n = 1) => seed(async (db) => {
   for (let i = 1; i <= n; i++) {
     const e = applicant(campus, i);
     await setDoc(doc(db, 'people', e), { name: name(e), campus, firstSignIn: 1 });
+    await setDoc(doc(db, 'contributors', e), { username: 'u' + campus + i, campus, points: 0 });
     await setDoc(doc(db, 'contributorRequests', rid(campus, e)), {
       name: name(e), email: e, campus, dept: 'ELEC', status: 'pending', createdAt: new Date(),
     });

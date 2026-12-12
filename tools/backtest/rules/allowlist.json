@@ -59,5 +59,10 @@
   "file": "roles.test.mjs",
   "test": "^(a\\ president\\ appoints\\ a\\ CR\\ in\\ their\\ department,\\ with\\ index\\ and\\ audit|a\\ president\\ appoints\\ a\\ secretary,\\ who\\ cannot\\ appoint\\ another|admins\\ appoint\\ presidents;\\ only\\ owners\\ appoint\\ admins|with\\ no\\ grant\\ terms\\ saved,\\ the\\ default\\ terms\\ apply|a\\ president\\ revokes\\ a\\ CR,\\ and\\ cannot\\ revoke\\ a\\ president|renewing\\ a\\ president\\ from\\ before\\ branches\\ were\\ kept\\ records\\ one|presidents\\ read\\ their\\ campus;\\ students\\ and\\ other\\ campuses\\ do\\ not)$",
   "reason": "The old suite writes a staff entry's expiresAt from its own days() call, a ms apart from the grant's; the app writes the grant's own value (StaffEntry.after), so the entry takes exactly it (roles/handover and the compat replays pass with that shape)"
+ },
+ {
+  "section": "replay",
+  "test": "^contrib/apply@(STUDENT|CR|MULTI|PRES)$",
+  "reason": "Owner ruling 2026-12-13: no contributor without a claimed username; the stable app's apply sends none and is refused until the next release"
  }
 ]

@@ -6,7 +6,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   Timestamp, collection, deleteDoc, deleteField, doc, getDocs, increment, limit, orderBy, query, serverTimestamp, setDoc, where, writeBatch,
 } from 'firebase/firestore';
-import { CUSTOM, customGrant, customRole, ADMIN_GOA, days, OTHER, PRES, STUDENT, as, adminGoa, name, seed, useEmulator } from './helpers.mjs';
+import { CUSTOM, customGrant, customRole, ADMIN_GOA, days, OTHER, PRES, STUDENT, as, adminGoa, name, nameFor, seed, seedName, useEmulator } from './helpers.mjs';
 
 useEmulator();
 beforeEach(() => adminGoa());
@@ -29,10 +29,12 @@ function entry(b, db, shape, actor, path, o = {}) {
 }
 
 const apply = async (e, dept = 'ELEC') => {
+  await seedName(e);
   const db = as(e);
   const b = writeBatch(db);
   b.set(doc(db, 'contributorRequests', reqId(e, dept)), {
     name: name(e), email: e, campus: 'goa', dept, status: 'pending', createdAt: serverTimestamp(),
+    username: nameFor(e),
   });
   bumps(b, db, [`contributorRequests/${dept}`]);
   await b.commit();
