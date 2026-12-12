@@ -14,7 +14,7 @@ import 'package:cgpa_calculator/features/resources/resources_common.dart';
 import 'package:cgpa_calculator/features/semester/add_course_sheet.dart';
 import 'package:cgpa_calculator/features/semester/edit_course_sheet.dart';
 import 'package:cgpa_calculator/features/semester/widgets/grade_menu.dart';
-import 'package:cgpa_calculator/features/settings/install_guide.dart';
+import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

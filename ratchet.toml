@@ -9,9 +9,9 @@ dart_tests = 1179
 dart_groups = 99
 rules_tests = 328
 feature_to_admin = 0
-admin_to_feature = 5
-feature_to_feature = 21
-non_core_hive_files = 11
+admin_to_feature = 0
+feature_to_feature = 17
+non_core_hive_files = 9
 script_dart_importers = 6
 cycles = 7
 largest_scc = 5
@@ -20,8 +20,8 @@ ignore_comments = 2
 analyzer_baseline_total = 1
 # kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features and lib/admin; equal, not just no-higher
 kit_hard_colors = 24
-kit_hard_fonts = 773
-kit_hard_shapes = 247
+kit_hard_fonts = 770
+kit_hard_shapes = 243
 kit_duplicate_names = 3
 
 [analyzer]

@@ -25,9 +25,8 @@ import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';
 import 'package:cgpa_calculator/features/marks/widgets/taken_by.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
 import 'package:cgpa_calculator/features/marks/widgets/evaluative_card.dart';
-import 'package:cgpa_calculator/features/semester/add_course_controller.dart'
-    show semLabel;
-import 'package:cgpa_calculator/features/semester/edit_course_sheet.dart';
+import 'package:cgpa_calculator/core/catalog/add_course.dart' show semLabel;
+import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';

@@ -22,7 +22,7 @@ import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cgpa_calculator/features/settings/install_guide.dart';
+import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:flutter/foundation.dart';

@@ -14,7 +14,7 @@ import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/marks/course_setup_page.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';
-import 'package:cgpa_calculator/features/semester/edit_course_sheet.dart';
+import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/features/semester/semester_controller.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_row.dart';
 import 'package:cgpa_calculator/sync.dart';

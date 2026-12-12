@@ -94,3 +94,12 @@ Future<void> placeDualPracticeSchool(Box<Course> box, String discipline) async {
     await box.put(secondPsKey, c.copyWith(sem: '5 - 1'));
   }
 }
+
+/// Removes [course] from its semester, under the key it was read from.
+Future<void> removeCourse(Course course) async {
+  if (course.isInBox) {
+    await course.delete();
+  } else {
+    await Hive.box<Course>(coursesBoxName).delete(course.id);
+  }
+}

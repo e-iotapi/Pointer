@@ -4,12 +4,11 @@ import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/semester/add_course_controller.dart';
+import 'package:cgpa_calculator/core/catalog/add_course.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_fields.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_ce/hive.dart';
 
 /// What the edit sheet asks for: the course to store.
 typedef CourseEdit = ({Course saved});
@@ -52,15 +51,6 @@ Future<void> applyCourseEdit(Course course, CourseEdit edit) async {
     await course.box!.put(course.key, saved);
   } else {
     await saveCourse(saved);
-  }
-}
-
-/// Removes [course] from its semester, under the key it was read from.
-Future<void> removeCourse(Course course) async {
-  if (course.isInBox) {
-    await course.delete();
-  } else {
-    await Hive.box<Course>(coursesBoxName).delete(course.id);
   }
 }
 
