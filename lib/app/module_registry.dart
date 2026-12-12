@@ -1,5 +1,9 @@
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/features/more/more_page.dart';
+import 'package:cgpa_calculator/features/settings/settings_page.dart';
+import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 
 List<T> _sorted<T>(
   List<FeatureModule> mods,
@@ -29,3 +33,16 @@ List<SettingsEntry> settingsEntries([List<FeatureModule>? mods]) => _sorted(
   (m) => m.settingsEntries,
   (e) => e.section.index * 1000 + e.order,
 );
+
+/// Wires the pages that must not import the registry (a cycle) and registers
+/// every module's `bare` pages for screens pumped without a router (widget
+/// tests; `main.dart` calls it too). Replaces `registerBarePages`.
+void registerModules() {
+  bareNotFound = () => const NotFoundPage();
+  settingsEntriesOf = settingsEntries;
+  moreEntriesOf = moreEntries;
+  for (final m in modules) {
+    m.bare.forEach(registerBarePage);
+  }
+}
+

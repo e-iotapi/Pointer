@@ -14,7 +14,6 @@ import 'package:cgpa_calculator/core/storage/minor.dart';
 import 'package:cgpa_calculator/core/storage/offshoot.dart';
 import 'package:cgpa_calculator/core/storage/course_order.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/features/offshoot/minor_panel.dart';
@@ -99,6 +98,7 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
     setnavcolor();
     offshootHiddenNow.addListener(_offshootChanged);
+    homeStale.addListener(_homeStale);
     // A saved Offshoot profile from before it was hidden (or from another
     // device): land on Actual instead of an unhighlighted nav.
     _follow(widget.profile);
@@ -142,12 +142,17 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void dispose() {
     offshootHiddenNow.removeListener(_offshootChanged);
+    homeStale.removeListener(_homeStale);
     if (tourSelectProfile == _tourSelectProfile) tourSelectProfile = null;
     super.dispose();
   }
 
   /// The Show Offshoot tab switch (Settings) or a pull changed. Only Home
   /// rebuilds, and only for this.
+  void _homeStale() {
+    if (mounted) setState(() {});
+  }
+
   void _offshootChanged() {
     if (!mounted) return;
     setState(() {
@@ -450,10 +455,6 @@ class _MyHomePageState extends State<MyHomePage> {
         });
         _persist(HomeChange.profile);
         _showPath();
-      },
-      onOpenCalendar: () async {
-        await openRoute(context, Routes.calendar, () => const CalendarPage());
-        if (mounted) setState(() {});
       },
       onOpenSettings: _openSettings,
       // docs/topics/05_ui_and_routing.md: no Home rebuild here until O3.1 makes that build cheap;

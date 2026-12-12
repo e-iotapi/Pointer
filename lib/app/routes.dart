@@ -115,7 +115,7 @@ typedef BarePage = Widget Function(Uri uri, Object? extra);
 
 final _bare = <String, BarePage>{};
 
-/// What an unregistered location shows; `registerBarePages` sets
+/// What an unregistered location shows; `registerModules` sets
 /// `NotFoundPage` (it imports this file, so this file cannot import it).
 Widget Function() bareNotFound = () => const SizedBox.shrink();
 
@@ -150,7 +150,7 @@ Widget barePage(String location, [Object? extra]) {
 
 /// Opens [location] above the current screen and completes when it closes.
 /// Without a router above (widget tests pump screens bare) it pushes [page]
-/// if given, else the page registered for [location] (`registerBarePages`).
+/// if given, else the page registered for [location] (`registerModules`).
 Future<void> openRoute(
   BuildContext context,
   String location, [

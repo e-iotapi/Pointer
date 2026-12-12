@@ -30,7 +30,7 @@ import 'package:flutter/material.dart';
 
 /// Settings. Discipline changes only set [erase]; the home screen applies
 /// them through initializeCourses when this page closes, as before.
-/// Where the page gets the module rows; `registerBarePages` sets it to
+/// Where the page gets the module rows; `registerModules` sets it to
 /// `settingsEntries`. The page must not import the registry: registry ->
 /// features -> settings_module -> this page would be an import cycle.
 List<SettingsEntry> Function() settingsEntriesOf = () => const [];

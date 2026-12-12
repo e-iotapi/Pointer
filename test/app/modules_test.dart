@@ -1,7 +1,7 @@
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/module_registry.dart';
-import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,5 +146,45 @@ void main() {
     viewAs.value = ViewAs.student;
     addTearDown(() => viewAs.value = null);
     expect(replay.visible(), isFalse);
+  });
+
+  test('every bare page stands for a real route', () {
+    // The bare registry is the widget-test stand-in for the router, so each
+    // of its patterns must be a path the router really has.
+    String norm(String p) => p.replaceAll(RegExp(r':[^/]+'), ':');
+    final real = <String>{};
+    void walk(List<RouteBase> rs, String prefix) {
+      for (final r in rs.whereType<GoRoute>()) {
+        final full = '$prefix/${r.path}'.replaceAll('//', '/');
+        real.add(norm(full));
+        walk(r.routes, full);
+      }
+    }
+
+    walk(appRoutes, '');
+    for (final m in modules) {
+      for (final k in m.bare.keys) {
+        expect(real, contains(norm(k)), reason: '${m.id}: $k has no route');
+      }
+    }
+  });
+
+  test('the router has every module route once', () {
+    final paths = <String>[];
+    void walk(List<RouteBase> rs, String prefix) {
+      for (final r in rs.whereType<GoRoute>()) {
+        final full = '$prefix/${r.path}'.replaceAll('//', '/');
+        paths.add(full);
+        walk(r.routes, full);
+      }
+    }
+
+    walk(appRoutes, '');
+    expect(paths.toSet().length, paths.length);
+    for (final m in modules) {
+      for (final r in m.routes.whereType<GoRoute>()) {
+        expect(paths, contains('/${r.path}'), reason: m.id);
+      }
+    }
   });
 }

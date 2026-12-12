@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:flutter/foundation.dart';
 
 /// The current semester's GPA under the selected profile.
 double sgpa = 0.00;
@@ -29,3 +30,7 @@ List<String> get profileNames => [
   AppSettings.instance.profile2,
   ...AppSettings.instance.moreProfiles,
 ];
+
+/// Bumped by a screen opened from Home when Home must redraw on return
+/// (the calendar: a changed timetable shows in the schedule).
+final homeStale = ValueNotifier<int>(0);

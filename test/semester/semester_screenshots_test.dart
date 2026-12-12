@@ -130,7 +130,6 @@ void main() {
                     onGradePicked: (_, _) {},
                     onClearRequested: () {},
                     onSwipe: (_) {},
-                    onOpenCalendar: () {},
                     onOpenSettings: () {},
                     onToggleTheme: () {},
                     offshoot:

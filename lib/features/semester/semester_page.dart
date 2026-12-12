@@ -33,7 +33,6 @@ class SemesterView extends StatefulWidget {
     required this.onGradePicked,
     required this.onClearRequested,
     required this.onSwipe,
-    required this.onOpenCalendar,
     required this.onOpenSettings,
     required this.onToggleTheme,
     this.offshoot,
@@ -75,7 +74,6 @@ class SemesterView extends StatefulWidget {
 
   /// +1 for the next tab, -1 for the previous.
   final ValueChanged<int> onSwipe;
-  final VoidCallback onOpenCalendar;
   final VoidCallback onOpenSettings;
 
   /// Flips between the light and dark palettes.
@@ -422,17 +420,8 @@ class _SemesterViewState extends State<SemesterView> {
           ),
         ),
         const SizedBox(width: Space.md),
-        _t(
-          'calendar',
-          CircleIconButton(
-            icon: Icons.calendar_today_outlined,
-            tooltip: 'Calendar',
-            onPressed: widget.onOpenCalendar,
-            size: btn,
-          ),
-        ),
-        for (final e in homeEntries()) ...[
-          const SizedBox(width: Space.sm),
+        for (final (i, e) in homeEntries().indexed) ...[
+          if (i > 0) const SizedBox(width: Space.sm),
           _t(e.tourId ?? e.id, e.builder(context, btn)),
         ],
         const SizedBox(width: Space.sm),

@@ -4,7 +4,7 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
-import 'package:cgpa_calculator/app/module_registry.dart';
+import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/shared/sheets/more_card.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
@@ -22,6 +22,11 @@ String moreEyebrow({DateTime? now}) =>
       ].where((h) => h != '--' && h != 'B-').join(' '),
       termLabel(currentTerm(now ?? DateTime.now())),
     ].where((s) => s.isNotEmpty).join(' · ').toUpperCase();
+
+/// Where the page gets its cards; `registerModules` sets it to `moreEntries`
+/// (this page must not import the registry: registry -> features ->
+/// more_module -> this page would be an import cycle).
+List<MoreEntry> Function() moreEntriesOf = () => const [];
 
 /// Board `More`: the bottom bar's fifth item, holding what is not a grade
 /// profile (§12). Representatives lives here, not as a destination.
@@ -90,7 +95,7 @@ class _MorePageState extends State<MorePage> {
             onTap: () => openRoute(context, Routes.representatives),
           ),
         ),
-        for (final e in moreEntries())
+        for (final e in moreEntriesOf())
           ListenableBuilder(
             listenable: e.rebuildOn ?? const _Never(),
             builder: (context, _) {

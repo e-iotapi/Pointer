@@ -21,7 +21,7 @@ void main() {
     });
 
     test('features, app, shared and core import nothing from admin', () {
-      // The router's deferred admin.dart is the one allowed edge.
+      // The admin module's deferred admin.dart is the one allowed edge.
       final link = RegExp(
         r'''^\s*(?:import|export)\s+['"]package:cgpa_calculator/admin/''',
         multiLine: true,
@@ -34,7 +34,7 @@ void main() {
       ];
       for (final f in files) {
         if (f is! File || !f.path.endsWith('.dart')) continue;
-        if (f.path == 'lib/app/router.dart') continue;
+        if (f.path == 'lib/app/admin_module.dart') continue;
         if (link.hasMatch(f.readAsStringSync())) bad.add(f.path);
       }
       expect(bad, isEmpty);

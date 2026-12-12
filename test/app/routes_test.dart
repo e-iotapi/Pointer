@@ -177,6 +177,22 @@ void main() {
       return router.routerDelegate.currentConfiguration.uri.path;
     }
 
+    testWidgets('a student is sent Home from every admin and maintain top route',
+        (t) async {
+      myRoles.value = MyRoles.none;
+      for (final p in [
+        '/admin',
+        '/admin/people',
+        '/admin/open-as',
+        '/admin/roster/volunteers',
+        '/maintain/goa/ELEC',
+        '/maintain/goa/ELEC/approvals',
+        '/maintain/goa/course/EEE%20F111',
+      ]) {
+        expect(await land(t, p), '/', reason: p);
+      }
+    });
+
     testWidgets('a president keeps today\'s Controls access (M4)', (t) async {
       myRoles.value = MyRoles(
         email: goa,

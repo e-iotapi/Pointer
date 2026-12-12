@@ -1,4 +1,5 @@
-import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/admin/open_as.dart';
+import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/features/resources/resource_course_page.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
@@ -6,7 +7,7 @@ import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// registerBarePages() runs in test/flutter_test_config.dart.
+// registerModules() runs in test/flutter_test_config.dart.
 void main() {
   testWidgets('every cross-feature target builds bare', (t) async {
     for (final l in [
@@ -21,13 +22,18 @@ void main() {
       Routes.welcome,
       Routes.previewCampus,
       Routes.roles,
-      Routes.openAs,
     ]) {
       await t.pumpWidget(MaterialApp(home: barePage(l)));
       await t.pump();
       expect(find.byType(NotFoundPage), findsNothing, reason: l);
       expect(t.takeException(), isNull, reason: l);
     }
+  });
+
+  testWidgets('Open as is the admin page, not Working as', (t) async {
+    await t.runAsync(loadAdmin);
+    await t.pumpWidget(MaterialApp(home: barePage(Routes.openAs)));
+    expect(find.byType(OpenAsPage), findsOneWidget);
   });
 
   testWidgets('the id and query reach the page', (t) async {

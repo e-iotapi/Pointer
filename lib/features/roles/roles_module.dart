@@ -19,6 +19,5 @@ final rolesModule = FeatureModule(
   bare: {
     Routes.welcome: (_, _) => const RepProfilePage(),
     Routes.roles: (_, _) => const RoleSwitchPage(),
-    Routes.openAs: (_, _) => const RoleSwitchPage(),
   },
 );
