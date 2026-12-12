@@ -31,10 +31,10 @@ String buildGradesCsv() {
       'Semester',
       'Discipline',
       'Type',
-      '$AppSettings.instance.profile1 Grade',
-      '$AppSettings.instance.profile1 Points',
-      '$AppSettings.instance.profile2 Grade',
-      '$AppSettings.instance.profile2 Points',
+      '${AppSettings.instance.profile1} Grade',
+      '${AppSettings.instance.profile1} Points',
+      '${AppSettings.instance.profile2} Grade',
+      '${AppSettings.instance.profile2} Points',
     ],
     for (final c in courses)
       [

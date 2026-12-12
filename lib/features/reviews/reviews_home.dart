@@ -156,7 +156,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     );
     if (_c.yours) {
       return Loaded<List<Review>>(
-        key: ValueKey('mine$_c.loads'),
+        key: ValueKey('mine${_c.loads}'),
         cacheKey: 'reviews-mine|${myReviewedCourses().join(',')}',
         load:
             () async => [
@@ -270,7 +270,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
         List<({String courseId, ReviewStats stats})> top,
       })
     >(
-      key: ValueKey('courses$_c.loads'),
+      key: ValueKey('courses${_c.loads}'),
       // A reopen shows the last numbers at once and refreshes behind them.
       cacheKey: 'reviews-courses|$campus|${now.join(',')}',
       load:
