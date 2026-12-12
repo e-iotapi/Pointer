@@ -1,5 +1,5 @@
 ---
-covers: [test/break/**, tools/e2e/break/**, tools/**, agent_toolchains/**, .github/workflows/**, demo/**, test/flutter_test_config.dart, test/helpers/**, test/rules/helpers.mjs, test/rules/capability_probes.mjs, server/vitest.config.ts]
+covers: [test/break/**, tools/e2e/break/**, tools/**, agent_toolchains/**, .github/workflows/**, .agents/**, demo/**, test/flutter_test_config.dart, test/helpers/**, test/rules/helpers.mjs, test/rules/capability_probes.mjs, server/vitest.config.ts]
 ---
 # Testing and tooling
 
@@ -10,7 +10,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 <!-- gen:tiers -->
 | Tier | Name | Steps |
 |---|---|---|
-| T0 | fast | `flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests |
+| T0 | fast | `flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests, `tools/agent-bridge/*` tests |
 | T1 | rules | `cd test/rules && npm test` (files in parallel, one emulator project each) |
 | T2 | compat | `tools/backtest/rules/run.mjs` and `tools/backtest/app/run.sh` against `<base>`, on shared fixtures; `bash test/break/run.sh --no-e2e` (break suite) |
 | T3 | live | release build with emulator and local Worker defines, then `tools/e2e/live.sh local`: local Worker (`wrangler dev`), emulators, browsers |
@@ -103,6 +103,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | Path | Purpose | Run by |
 |---|---|---|
 | `tools/qa/` | tier runner `run.sh`, lanes `heavy.sh`, `t4.sh`, `fixtures.mjs` (merge backtest fixtures into `test_env/fixtures/prod_shapes.json`), `allowlists.mjs`, `base_shim.py` | CI, you |
+| `tools/agent-bridge/` | `bridge.py` (persistent SQLite MCP pool), `bridge_wait.py` (`wait`/`brief`/`resume`), `listen.py`, `session_start.py` (`.agents/hooks.json` continuity), `install.sh`, `bridge_test.py` | `agy`, CI (`t0-tools`) |
 | `tools/backtest/rules`, `tools/backtest/app` | compatibility backtests vs a base ref; the app backtest asks for review when student-data code (sync, models, storage, grading, cache, prefs) differs from the base, ignoring comment-only edits | T2 |
 | `tools/e2e/` | Playwright specs, live suite (`live.sh`), `perf_run.mjs` (no caller), `serve.mjs` | `e2e.yml`, T3, T4 |
 | `tools/test_env/` | emulators, seed, staging helper, `gen_accounts.mjs` | `up.sh`, CI |
@@ -122,7 +123,12 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 
 ## Hooks and Claude guard rails
 
-Set once per clone: `git config core.hooksPath .githooks` (or `node tools/qa/doctor.mjs --fix`); Claude sessions set it automatically (`doctor.mjs --brief` on `SessionStart`). `node tools/qa/doctor.mjs` lists tools, caches and which tiers can run here.
+Set once per clone: `git config core.hooksPath .githooks` (or `node tools/qa/doctor.mjs --fix`); Claude and Antigravity (`agy`) sessions run `doctor.mjs --brief` on `SessionStart` to set it automatically. `node tools/qa/doctor.mjs` lists tools, caches and which tiers can run here.
+
+### Antigravity (`agy`) and `agent-bridge`
+
+- `.agents/hooks.json` runs `tools/agent-bridge/session_start.py` on `SessionStart`, running `doctor.mjs --brief`, reading `bridge_wait.py` `brief`, and locating `bugs/agent_specs/agy_state.md` (untracked rolling audit/sprint continuity).
+- `.agents/skills/audit-bridge/SKILL.md` defines the read-only, zero-trust audit workflow and quota-frugal `bridge-wait` listening rules. Run `tools/agent-bridge/install.sh` once per machine to sync `bridge.py`, `bridge-wait`, `listen.py`, and the global skill copy into `~/.local` and `~/.agents` without touching existing `bridge.db` or Claude's builder skill.
 
 Principle: a blocking gate stops only high-signal failures (secrets and PII, forbidden files, prod deploys and admin overrides, broken tests, loosened baselines, broken references). Doc co-change nags warn locally and block only in CI on PRs.
 

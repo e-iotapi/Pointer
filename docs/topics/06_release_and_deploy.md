@@ -67,6 +67,7 @@ These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DE
 - `pointer.toml`
 - `.githooks`
 - `.claude`
+- `.agents`
 - `.graphifyignore`
 <!-- /gen:dev_only -->
 

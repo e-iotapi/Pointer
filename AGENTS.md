@@ -58,7 +58,7 @@ If your change would break one, stop and ask the owner.
 | Never commit `bugs/`, `bug_*.md`, `tools/perf_out/`, `tools/course_reviews_out/`, `sensitive_data_NO_COMMIT/`, service-account keys | `.gitignore`; `.githooks/pre-commit` and `commit.py` refuse `pointer.toml` `[repo].forbidden`; gitleaks in `check.yml` |
 | No AI co-author or "Generated with" lines in commits or PRs | not enforced yet (agent rule; `git commit -m` is yours to write) |
 | Docs stay true to code | `check.yml` runs `tools/fresh/check.mjs` (co-change with `covers:`, `Docs-Unaffected:` escape); `.githooks/pre-commit` runs only `precommit.py` (secrets, forbidden paths, legacy reformat); `.githooks/pre-push` runs `check.mjs`, `gen.mjs --check` and the ratchet |
-| Environment is healthy before work starts | `node tools/qa/doctor.mjs` (the Claude `SessionStart` hook runs `--brief`, which also sets `core.hooksPath` when unset); `--fix` sets it too |
+| Environment is healthy before work starts | `node tools/qa/doctor.mjs` (Claude and `agy` `SessionStart` hooks run `--brief`, which also sets `core.hooksPath` when unset); `--fix` sets it too |
 | Only student addresses at BITS domains (plus listed owners) get in | `firestore.rules` `mayUse()`; `test/rules/*.test.mjs`; `lib/auth_util.dart` |
 
 ## Context routing
@@ -85,3 +85,8 @@ Read only the row that matches your task.
 - State what you verified. Do not copy a claim from a doc without checking the code.
 - Heavy runs (`flutter test`, emulators, Playwright) go through `tools/qa/heavy.sh` lanes; `tools/qa/run.sh` does this for you.
 - Use `pointer.toml` for config values (toolchain versions, dev-only paths, forbidden paths, legacy files). Known debts and features in progress are in `debts.toml`, baselines in `ratchet.toml`, doc facts in `docs/annotations.toml`; you may edit those three. Security findings stay out of tracked files.
+
+## Antigravity (`agy`)
+
+- Fresh `agy` sessions trigger `.agents/hooks.json` (`SessionStart` via `tools/agent-bridge/session_start.py`) and load `.agents/skills/audit-bridge/SKILL.md`.
+- On startup/resume: call `resume_inbox(recipient: "agy")`, read `bugs/agent_specs/agy_state.md` (untracked rolling ledger) and `bridge-wait brief --for agy` as needed, audit read-only against `origin/pointer-dev`, and update `agy_state.md` after each verdict or pause.

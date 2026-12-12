@@ -92,7 +92,7 @@ POINTER_FRAMES = 'frame timing stats'
 [[docs.annotations.tiers]]
 tier = 'T0'
 name = 'fast'
-steps = '`flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests'
+steps = '`flutter analyze` then `tools/check_analyze_baseline.mjs`; `flutter test`; `cd server && npm test`; `ui_check` (skipped when `$CI` is set); tool checks: `fixtures.mjs check`, `allowlists.mjs`, `markers.test.mjs`, `tools/qa/*.test.mjs`, `tools/fresh/*.test.mjs`, `tools/state/*` tests, `tools/fresh/check.mjs`, `gen.mjs --check`, `ratchet.mjs`, `run_usage.test.sh`, `tools/prod_mirror` tests, `tools/agent-bridge/*` tests'
 [[docs.annotations.tiers]]
 tier = 'T1'
 name = 'rules'
