@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "dead: button \"Counts as CDC (B3)\" has no tap action",
+  "dead: button \"Counts as None\" has no tap action"
+ ]
+}

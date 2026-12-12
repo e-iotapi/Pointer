@@ -7,7 +7,7 @@ import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
 import 'package:cgpa_calculator/features/semester/add_course_sheet.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/core/grading/cgpa.dart';

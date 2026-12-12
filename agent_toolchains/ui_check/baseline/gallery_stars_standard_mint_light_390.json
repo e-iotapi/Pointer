@@ -1,0 +1,15 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"\" 24x24",
+  "tap: \"\" 32x32",
+  "unlabeled: tappable at (0, 0) has no label",
+  "unlabeled: tappable at (128, 0) has no label",
+  "unlabeled: tappable at (24, 0) has no label",
+  "unlabeled: tappable at (32, 0) has no label",
+  "unlabeled: tappable at (48, 0) has no label",
+  "unlabeled: tappable at (64, 0) has no label",
+  "unlabeled: tappable at (72, 0) has no label",
+  "unlabeled: tappable at (96, 0) has no label"
+ ]
+}

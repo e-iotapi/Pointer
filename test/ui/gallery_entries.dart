@@ -7,6 +7,7 @@ import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
+import 'package:cgpa_calculator/shared/widgets/category_dropdown.dart';
 import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/code_badge.dart';
@@ -37,6 +38,7 @@ import 'package:cgpa_calculator/shared/widgets/section_label.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:cgpa_calculator/shared/widgets/select_row.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
 import 'package:cgpa_calculator/shared/widgets/stat_card.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/text_link.dart';
@@ -582,6 +584,20 @@ final galleryEntries = <GalleryEntry>[
     ],
   ),
   (
+    name: 'category_dropdown',
+    classes: {'CategoryDropdown'},
+    variants: [
+      CategoryDropdown(value: 'CDC1', discipline: 'B3A7', onChanged: (_) {}),
+      CategoryDropdown(
+        value: 'OPEL',
+        discipline: 'B3A7',
+        onChanged: (_) {},
+        bordered: false,
+      ),
+      CategoryDropdown(value: '', discipline: 'B3--', onChanged: (_) {}),
+    ],
+  ),
+  (
     name: 'select_row',
     classes: {'SelectRow'},
     variants: [
@@ -608,6 +624,15 @@ final galleryEntries = <GalleryEntry>[
           row: (c, i) => SizedBox(height: 44, child: Text('Row $i')),
         ),
       ),
+    ],
+  ),
+  (
+    name: 'stars',
+    classes: {'Stars'},
+    variants: [
+      const Stars(value: 3),
+      Stars(value: 5, size: 24, onChanged: (_) {}),
+      Stars(value: 0, onChanged: (_) {}),
     ],
   ),
   (
