@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:cgpa_calculator/app/router.dart';
+import 'package:cgpa_calculator/app/router_ref.dart';
 import 'package:cgpa_calculator/features/tour/tour.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ void main() {
   late bool wasSelected;
 
   setUp(() async {
+    appRouterRef = appRouter;
     tmp = Directory.systemTemp.createTempSync('tour');
     Hive.init(tmp.path);
     await Hive.openBox(deviceBoxName);

@@ -1,7 +1,7 @@
 /// Rules the old Settings screen applied, kept as functions of their inputs.
 library;
 
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/models/degrees.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 
 /// What initializeCourses does with the course box on the way back home:

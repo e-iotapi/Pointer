@@ -29,7 +29,6 @@ import 'package:cgpa_calculator/core/storage/stats.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/reviews/own_reviews.dart'
     show rememberReview;
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -165,11 +164,11 @@ Future<void> _seedStudentFull(DateTime now) async {
   AppSettings.instance.batch = 24;
   AppSettings.instance.campus = Campus.goa;
   erase = 1;
-  await app.setdis();
+  await AppSettings.instance.saveDiscipline();
   await initializeCourses();
   erase = 0;
   AppSettings.instance.sem = '3 - 1';
-  await app.setsem();
+  await AppSettings.instance.saveSem();
 
   final box = Hive.box<Course>(coursesBoxName);
   const gradedPastSems = {'1 - 1', '1 - 2', '2 - 1', '2 - 2', 'PS 1'};
@@ -273,11 +272,11 @@ Future<void> _seedStudentDual(DateTime now) async {
   AppSettings.instance.batch = 22;
   AppSettings.instance.campus = Campus.goa;
   erase = 1;
-  await app.setdis();
+  await AppSettings.instance.saveDiscipline();
   await initializeCourses();
   erase = 0;
   AppSettings.instance.sem = '5 - 1';
-  await app.setsem();
+  await AppSettings.instance.saveSem();
 
   final box = Hive.box<Course>(coursesBoxName);
   for (final c in box.values.toList()) {
@@ -338,9 +337,9 @@ Future<void> _startAt(String sem, int batch) async {
   AppSettings.instance.batch = batch;
   AppSettings.instance.campus = Campus.goa;
   erase = 1;
-  await app.setdis();
+  await AppSettings.instance.saveDiscipline();
   await initializeCourses();
   erase = 0;
   AppSettings.instance.sem = sem;
-  await app.setsem();
+  await AppSettings.instance.saveSem();
 }

@@ -85,6 +85,12 @@
    "keyRegex": "^lib/script\\.dart$"
   },
   {
+   "id": "surface-script-moved-w3e",
+   "kind": "surface",
+   "reason": "W3e moved script.dart's code verbatim: startup opens the same boxes in the same order, course_sort sorts a list in memory, degrees is a constant list, home_state holds display globals and a profile-name getter. No stored shape or key changed.",
+   "keyRegex": "^lib/core/(models/degrees|settings/home_state|storage/(startup|course_sort))\\.dart$"
+  },
+  {
    "id": "surface-moved-storage-helpers",
    "kind": "surface",
    "reason": "viewCampus and the bookmarks list moved out of feature files into core/storage (modular W2a, W2c); same device-box keys (previewCampus, pref.bookmarks) and value types.",

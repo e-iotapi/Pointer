@@ -1,5 +1,6 @@
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/export/grades_csv.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -37,6 +38,11 @@ void main() {
         ),
       );
       final csv = buildGradesCsv();
+      // The header names each profile, not the getter's source text.
+      final header = csv.split('\n').first;
+      expect(header, contains('${AppSettings.instance.profile1} Grade'));
+      expect(header, contains('${AppSettings.instance.profile2} Points'));
+      expect(header.contains('AppSettings'), isFalse);
       // Every leading-formula cell is prefixed with a plain quote so Excel
       // and Sheets read it as text, not run it as a formula.
       expect(csv, contains("'=1+2"));

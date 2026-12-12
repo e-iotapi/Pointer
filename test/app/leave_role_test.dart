@@ -1,4 +1,4 @@
-import 'package:cgpa_calculator/app/router.dart';
+import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
