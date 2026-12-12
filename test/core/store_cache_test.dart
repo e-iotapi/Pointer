@@ -90,6 +90,12 @@ void main() {
     },
   );
 
+  test('offline: open reports read as none, the links screen loads', () async {
+    final down = ResourceStore(RoleStore(_Down(), me: _me, myName: 'P'));
+    expect(await down.flags('goa', 'CS'), isEmpty);
+    expect(await down.courseFlags('goa', 'CS F111'), isEmpty);
+  });
+
   test('a write forgets the saved department', () async {
     await seedLink();
     final store = ResourceStore(roles);
