@@ -710,27 +710,38 @@ class ResourceStore {
 
   /// Open reports in [department] on [campus], rolled-up course links
   /// included.
-  Future<List<ResourceFlag>> flags(String campus, String department) async {
-    final q =
-        await _db
-            .collection('resourceFlags')
+  Future<List<ResourceFlag>> flags(String campus, String department) =>
+      _flagsWhere(
+        (c) => c
             .where('campus', isEqualTo: campus)
-            .where('department', isEqualTo: department)
-            .where('open', isEqualTo: true)
-            .get();
-    return [for (final d in q.docs) ResourceFlag.fromMap(d.id, d.data())];
-  }
+            .where('department', isEqualTo: department),
+      );
 
   /// Open reports on [courseId]'s links, for its CR.
-  Future<List<ResourceFlag>> courseFlags(String campus, String courseId) async {
-    final q =
-        await _db
-            .collection('resourceFlags')
+  Future<List<ResourceFlag>> courseFlags(String campus, String courseId) =>
+      _flagsWhere(
+        (c) => c
             .where('campus', isEqualTo: campus)
-            .where('courseIds', arrayContains: courseId)
-            .where('open', isEqualTo: true)
-            .get();
-    return [for (final d in q.docs) ResourceFlag.fromMap(d.id, d.data())];
+            .where('courseIds', arrayContains: courseId),
+      );
+
+  /// Open reports under [filter]. Reports are an extra on the screens that
+  /// show them: offline or refused, they read as none, so the links still list.
+  Future<List<ResourceFlag>> _flagsWhere(
+    Query<Map<String, dynamic>> Function(
+      CollectionReference<Map<String, dynamic>>,
+    )
+    filter,
+  ) async {
+    try {
+      final q =
+          await filter(
+            _db.collection('resourceFlags'),
+          ).where('open', isEqualTo: true).get();
+      return [for (final d in q.docs) ResourceFlag.fromMap(d.id, d.data())];
+    } on Object {
+      return const [];
+    }
   }
 
   /// It works · dismiss: closes the reports, logged.
