@@ -1,11 +1,10 @@
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
+import 'package:cgpa_calculator/features/contribute/edit_controller.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
-import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
-import 'package:cgpa_calculator/shared/sheets/link_sheet.dart';
 import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
@@ -25,37 +24,24 @@ class EditPage extends StatefulWidget {
 }
 
 class _EditPageState extends State<EditPage> {
-  final _title = TextEditingController(), _url = TextEditingController();
-  bool _filled = false, _busy = false;
-  String? _titleError, _urlError, _error;
+  final _c = EditController();
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
-    _title.dispose();
-    _url.dispose();
+    _c.dispose();
     super.dispose();
   }
 
   Future<void> _save(Resource r) async {
-    final title = _title.text.trim(), url = _url.text.trim();
-    setState(() {
-      _titleError = title.isEmpty ? 'Give the link a name.' : null;
-      _urlError = isWebLink(url) ? null : 'Paste a full web address.';
-      _error = null;
-    });
-    if (_titleError != null || _urlError != null) return;
-    setState(() => _busy = true);
-    try {
-      await resourceStore!.updateOwn(r.copyWith(title: title, url: url));
-      if (mounted) Navigator.of(context).maybePop();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = problem(e);
-        });
-      }
-    }
+    if (await _c.save(r) && mounted) Navigator.of(context).maybePop();
   }
 
   @override
@@ -78,39 +64,35 @@ class _EditPageState extends State<EditPage> {
             children: [Note('This link is no longer yours to edit.')],
           );
         }
-        if (!_filled) {
-          _filled = true;
-          _title.text = r.title;
-          _url.text = r.url;
-        }
+        _c.fill(r);
         return PageFrame(
           header: header,
           bottom: BottomAction(
             child: PrimaryButton(
-              label: _busy ? 'Saving…' : 'Save',
-              onPressed: _busy ? null : () => _save(r),
+              label: _c.busy ? 'Saving…' : 'Save',
+              onPressed: _c.busy ? null : () => _save(r),
             ),
           ),
           children: [
             AppTextField(
-              controller: _title,
+              controller: _c.title,
               label: 'Title',
               labelAbove: true,
               fill: AppPalette.of(context).surface,
-              error: _titleError,
+              error: _c.titleError,
             ),
             const SizedBox(height: Space.sm),
             AppTextField(
-              controller: _url,
+              controller: _c.url,
               label: 'URL',
               hint: 'https://',
               labelAbove: true,
               fill: AppPalette.of(context).surface,
-              error: _urlError,
+              error: _c.urlError,
             ),
-            if (_error != null) ...[
+            if (_c.error != null) ...[
               const SizedBox(height: Space.sm),
-              Notice(warning: true, text: TextSpan(text: _error)),
+              Notice(warning: true, text: TextSpan(text: _c.error)),
             ],
             const Note(
               'You can edit your links but not delete them. To remove one, '

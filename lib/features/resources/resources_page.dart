@@ -1,16 +1,13 @@
 import 'package:cgpa_calculator/features/resources/resources_common.dart';
+import 'package:cgpa_calculator/features/resources/resources_controller.dart';
 import 'package:cgpa_calculator/shared/sheets/link_row.dart';
-import 'package:cgpa_calculator/core/resources/resource_access.dart';
-import 'package:cgpa_calculator/core/catalog/course_labels.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
-import 'package:cgpa_calculator/core/resources/link_search.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
-import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_widgets.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
@@ -38,47 +35,25 @@ class ResourcesPage extends StatefulWidget {
 }
 
 class _ResourcesPageState extends State<ResourcesPage> {
-  final _search = TextEditingController();
-  final _learner = QueryLearner();
-  List<Resource>? _links;
+  final _c = ResourcesController();
 
-  String get _q => _search.text.trim();
-
-  List<Resource> _results() => searchLinks(
-    _links ?? const [],
-    _q,
-    also: queryPhrases(_q).skip(1).toList(),
-    learner: _learner,
-    courseTitle: courseTitle,
-    departmentName: departmentName,
-  );
-
-  void _typed(String campus) {
-    setState(() {});
-    _links ??= resourceStore?.peekAll(campus);
-    if (_links == null) {
-      resourceStore?.all(campus).then((l) {
-        if (mounted) setState(() => _links = l);
-      }, onError: (Object _) {});
-    }
-  }
+  String get _q => _c.q;
 
   void _open(Resource r) {
-    _learner.picked(r.id);
+    _c.picked(r);
     openUrl(r.url);
   }
 
   @override
   void dispose() {
-    _learner.dispose();
-    _search.dispose();
+    _c.dispose();
     super.dispose();
   }
 
   List<Widget> _found(String campus) {
     final p = AppPalette.of(context);
-    if (_links == null) return const [Note('Searching…')];
-    final found = _results();
+    if (_c.links == null) return const [Note('Searching…')];
+    final found = _c.results();
     if (found.isEmpty) return [Note('No links match “$_q”.')];
     return [
       AppCard(
@@ -102,6 +77,9 @@ class _ResourcesPageState extends State<ResourcesPage> {
   @override
   void initState() {
     super.initState();
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowContributePrompt(context);
     });
@@ -117,9 +95,8 @@ class _ResourcesPageState extends State<ResourcesPage> {
       canPop: _q.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        _search.clear();
         FocusManager.instance.primaryFocus?.unfocus();
-        setState(() {});
+        _c.clear();
       },
       child: Loaded<List<ResourceDegreeData>>(
       // A reopen shows the last links at once and refreshes behind them.
@@ -158,9 +135,9 @@ class _ResourcesPageState extends State<ResourcesPage> {
                 campusPrompt(context)
               else ...[
                 SearchBox(
-                  controller: _search,
+                  controller: _c.search,
                   hint: 'Search notes, papers, courses',
-                  onChanged: (_) => _typed(campus),
+                  onChanged: (_) => _c.typed(campus),
                 ),
                 const SizedBox(height: Space.sm),
                 if (_q.isNotEmpty)
