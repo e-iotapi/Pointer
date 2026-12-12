@@ -4,7 +4,7 @@
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, increment, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
-import { CUSTOM, OTHER, OWNER, PRES, STUDENT, as, customGrant, customRole, name, seed, useEmulator } from './helpers.mjs';
+import { ADMIN, CUSTOM, OTHER, OWNER, PRES, STUDENT, as, customGrant, customRole, name, seed, useEmulator } from './helpers.mjs';
 
 useEmulator();
 
@@ -43,6 +43,27 @@ describe('offering markers need a real campus (W0)', () => {
     await assertFails(bump(as(OWNER), 'all', 'x'));
     await assertFails(bump(as(OWNER), 'dubai', 'x'));
     await assertSucceeds(bump(as(OWNER), 'pilani', 'x'));
+  });
+});
+
+describe('junk marker keys (SEC-02)', () => {
+  const junk = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`junk${i}`, 1]));
+  const bumpV = (db, key) => setDoc(doc(db, 'heads', 'goa'), { v: { [key]: increment(1) } }, { merge: true });
+
+  test('a near-full map still takes bumps of existing keys but no new key', async () => {
+    await seed((db) => setDoc(doc(db, 'heads', 'goa'), { v: { ...junk(2999), resources: 4 } }));
+    await assertSucceeds(bumpV(as(STUDENT), 'resources'));
+    await assertSucceeds(bumpV(as(STUDENT), 'junk7'));
+    // a new key on a near-full map is refused (cap, and the 1000-expression budget)
+    await assertFails(bumpV(as(STUDENT), 'staff'));
+  });
+
+  test('only an owner removes keys', async () => {
+    await seed((db) => setDoc(doc(db, 'heads', 'goa'), { v: { resources: 1, junk1: 1 } }));
+    const drop = (db) => setDoc(doc(db, 'heads', 'goa'), { v: { resources: 1 } });
+    await assertFails(drop(as(STUDENT)));
+    await assertFails(drop(as(ADMIN)));
+    await assertSucceeds(drop(as(OWNER)));
   });
 });
 

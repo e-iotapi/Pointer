@@ -103,8 +103,14 @@
                 // may move it (that key only).
                 || (campus == 'goa' && dv.affectedKeys().hasOnly(['roles'])
                     && customMay('manageRoles', 'all', 'all')))
-        && nv.size() <= 3000
-        && dv.removedKeys().size() == 0
+        // SEC-02: junk keys can fill the map to the cap, so the cap stops only
+        // NEW keys; a write that moves existing keys always passes, and every
+        // real shared write moves one. Only an owner removes keys (the clean-up).
+        // ponytail: rules cannot iterate keys, so a key's shape (and reviews/<course>,
+        // an open family) is not checked; seeding every reviews/<course> key and
+        // then refusing all new keys would close it.
+        && (dv.addedKeys().size() == 0 || nv.size() <= 3000)
+        && (dv.removedKeys().size() == 0 || isOwner())
         && dv.affectedKeys().size() <= 4;
     }
 
