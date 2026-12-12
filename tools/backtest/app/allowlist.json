@@ -79,12 +79,6 @@
    "keyRegex": "^lib/core/prefs/prefs_store\\.dart$"
   },
   {
-   "id": "surface-script-save-course",
-   "kind": "surface",
-   "reason": "Courses are saved through saveCourse instead of box.put; same stored shape.",
-   "keyRegex": "^lib/script\\.dart$"
-  },
-  {
    "id": "surface-script-moved-w3e",
    "kind": "surface",
    "reason": "W3e moved script.dart's code verbatim: startup opens the same boxes in the same order, course_sort sorts a list in memory, degrees is a constant list, home_state holds display globals and a profile-name getter. No stored shape or key changed.",
