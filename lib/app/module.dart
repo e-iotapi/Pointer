@@ -26,16 +26,19 @@ class MoreEntry {
   final Listenable? rebuildOn;
 }
 
-/// A button or card on Home.
+/// A header button on Home, drawn at `size` and wrapped in the tour key
+/// [tourId] (when set) by the Home header.
 class HomeEntry {
   const HomeEntry({
     required this.id,
     required this.order,
     required this.builder,
+    this.tourId,
   });
   final String id;
   final int order;
-  final Widget Function(BuildContext) builder;
+  final String? tourId;
+  final Widget Function(BuildContext, double size) builder;
 }
 
 /// The sections of the Settings screen, in the order it draws them.

@@ -74,4 +74,12 @@ void main() {
     m.bare.forEach(registerBarePage);
     expect(barePage('/fake'), isA<Text>());
   });
+
+  test('the stats module owns /stats and the Home Stats button', () {
+    final home = homeEntries();
+    expect([for (final e in home) e.id], contains('stats'));
+    final stats = modules.firstWhere((m) => m.id == 'stats');
+    expect((stats.routes.single as GoRoute).path, 'stats');
+    expect(stats.bare.keys, contains(Routes.stats));
+  });
 }

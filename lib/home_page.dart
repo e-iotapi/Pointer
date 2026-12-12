@@ -19,7 +19,6 @@ import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/features/offshoot/minor_panel.dart';
 import 'package:cgpa_calculator/features/offshoot/offshoot_panel.dart';
-import 'package:cgpa_calculator/features/stats/stats_page.dart';
 import 'package:cgpa_calculator/features/setup/degree_setup_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cgpa_calculator/auth_util.dart';
@@ -452,12 +451,6 @@ class _MyHomePageState extends State<MyHomePage> {
         _persist(HomeChange.profile);
         _showPath();
       },
-      onOpenAnalytics:
-          () => openRoute(
-            context,
-            Routes.stats,
-            () => StatsPage(discipline: AppSettings.instance.discipline),
-          ),
       onOpenCalendar: () async {
         await openRoute(context, Routes.calendar, () => const CalendarPage());
         if (mounted) setState(() {});

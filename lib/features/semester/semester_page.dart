@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -32,7 +33,6 @@ class SemesterView extends StatefulWidget {
     required this.onGradePicked,
     required this.onClearRequested,
     required this.onSwipe,
-    required this.onOpenAnalytics,
     required this.onOpenCalendar,
     required this.onOpenSettings,
     required this.onToggleTheme,
@@ -75,7 +75,6 @@ class SemesterView extends StatefulWidget {
 
   /// +1 for the next tab, -1 for the previous.
   final ValueChanged<int> onSwipe;
-  final VoidCallback onOpenAnalytics;
   final VoidCallback onOpenCalendar;
   final VoidCallback onOpenSettings;
 
@@ -432,16 +431,10 @@ class _SemesterViewState extends State<SemesterView> {
             size: btn,
           ),
         ),
-        const SizedBox(width: Space.sm),
-        _t(
-          'statsbtn',
-          CircleIconButton(
-            icon: Icons.show_chart_rounded,
-            tooltip: 'Stats',
-            onPressed: widget.onOpenAnalytics,
-            size: btn,
-          ),
-        ),
+        for (final e in homeEntries()) ...[
+          const SizedBox(width: Space.sm),
+          _t(e.tourId ?? e.id, e.builder(context, btn)),
+        ],
         const SizedBox(width: Space.sm),
         ThemeReveal.warm(
           CircleIconButton(

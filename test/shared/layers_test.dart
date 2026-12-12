@@ -40,7 +40,7 @@ void main() {
       expect(bad, isEmpty);
     });
 
-    test('features import from app only routes.dart and module.dart', () {
+    test('features import from app only routes, module and module_registry', () {
       // tour.dart reads the router handle and role paths (debt: W4).
       final link = RegExp(
         r'''^\s*(?:import|export)\s+['"]package:cgpa_calculator/app/(\w+)\.dart''',
@@ -51,7 +51,9 @@ void main() {
         if (f is! File || !f.path.endsWith('.dart')) continue;
         if (f.path == 'lib/features/tour/tour.dart') continue;
         for (final m in link.allMatches(f.readAsStringSync())) {
-          if (m[1] != 'routes' && m[1] != 'module') bad.add(f.path);
+          if (!{'routes', 'module', 'module_registry'}.contains(m[1])) {
+            bad.add(f.path);
+          }
         }
       }
       expect(bad, isEmpty);

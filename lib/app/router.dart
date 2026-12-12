@@ -1,5 +1,4 @@
 import 'package:cgpa_calculator/core/settings/home_state.dart';
-import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:async';
 
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
@@ -34,7 +33,6 @@ import 'package:cgpa_calculator/features/reviews/professor_reviews.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
-import 'package:cgpa_calculator/features/stats/stats_page.dart';
 import 'package:cgpa_calculator/home_page.dart';
 import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
@@ -99,11 +97,6 @@ final List<RouteBase> appRoutes = [
     path: Routes.home,
     pageBuilder: (_, _) => _homePage(null),
     routes: [
-      GoRoute(
-        path: 'stats',
-        builder:
-            (_, _) => StatsPage(discipline: AppSettings.instance.discipline),
-      ),
       GoRoute(path: 'calendar', builder: (_, _) => const CalendarPage()),
       GoRoute(path: 'settings', builder: (_, _) => const SettingsPage()),
       // More and the pages it opens (owner, 2026-10-06).

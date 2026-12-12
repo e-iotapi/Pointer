@@ -16,17 +16,16 @@ List<T> _sorted<T>(
 }
 
 /// The More cards of [mods], lowest `order` first.
-List<MoreEntry> moreEntries([List<FeatureModule> mods = modules]) =>
-    _sorted(mods, (m) => m.moreEntries, (e) => e.order);
+List<MoreEntry> moreEntries([List<FeatureModule>? mods]) =>
+    _sorted(mods ?? modules, (m) => m.moreEntries, (e) => e.order);
 
 /// The Home entries of [mods], lowest `order` first.
-List<HomeEntry> homeEntries([List<FeatureModule> mods = modules]) =>
-    _sorted(mods, (m) => m.homeEntries, (e) => e.order);
+List<HomeEntry> homeEntries([List<FeatureModule>? mods]) =>
+    _sorted(mods ?? modules, (m) => m.homeEntries, (e) => e.order);
 
 /// The Settings rows of [mods]: by section, then `order`.
-List<SettingsEntry> settingsEntries([List<FeatureModule> mods = modules]) =>
-    _sorted(
-      mods,
-      (m) => m.settingsEntries,
-      (e) => e.section.index * 1000 + e.order,
-    );
+List<SettingsEntry> settingsEntries([List<FeatureModule>? mods]) => _sorted(
+  mods ?? modules,
+  (m) => m.settingsEntries,
+  (e) => e.section.index * 1000 + e.order,
+);

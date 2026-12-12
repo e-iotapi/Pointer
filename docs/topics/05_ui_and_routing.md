@@ -142,11 +142,11 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 
 ## Feature modules
 
-- `lib/app/module.dart` defines `FeatureModule` (`id`, `routes`, `moreEntries`, `homeEntries`, `settingsEntries`, `bare`, `prefetch`) and the three entry kinds: `MoreEntry` (a More card; `order`, `tourId`, `visible`, `rebuildOn`), `HomeEntry` and `SettingsEntry` (with a `SettingsSection`).
-- `lib/app/features.dart` holds `modules`, the list in today's order. It is empty until W4b, so the app behaves as before.
+- `lib/app/module.dart` defines `FeatureModule` (`id`, `routes`, `moreEntries`, `homeEntries`, `settingsEntries`, `bare`, `prefetch`) and the three entry kinds: `MoreEntry` (a More card; `order`, `tourId`, `visible`, `rebuildOn`), `HomeEntry` (a header button: `order`, `tourId`, a builder given the button size) and `SettingsEntry` (with a `SettingsSection`).
+- `lib/app/features.dart` holds `modules`, the list in today's order. W4b: `statsModule` (route `stats`, and the Stats button in the Home header, drawn by `semester_page.dart` from `homeEntries()` at `order` 20). The Calendar button is still written in the header (module after W3j); `more` keeps its route in `router.dart` until W4c, because moving its children early would add feature-to-feature imports.
 - `lib/app/module_registry.dart` returns the sorted entry lists (`moreEntries()`, `homeEntries()`, `settingsEntries()`); ties keep the module order.
 - `router.dart` mounts `modules.expand((m) => m.routes)` last under Home; `registerBarePages` registers each module's `bare` map.
-- Add a feature: a folder, its `<feature>_module.dart`, one line in `features.dart`. Features may import `app/routes.dart` and `app/module.dart` only (`test/shared/layers_test.dart`; `tour/tour.dart` is the one exception).
+- Add a feature: a folder, its `<feature>_module.dart`, one line in `features.dart`. Features may import `app/routes.dart`, `app/module.dart` and `app/module_registry.dart` only (`test/shared/layers_test.dart`; `tour/tour.dart` is the one exception).
 
 ## ui_check
 
