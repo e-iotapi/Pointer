@@ -14,9 +14,9 @@ where = "lib/"
 target = "no cycles"
 [[debts]]
 id = "hive-in-ui"
-what = "UI code calls Hive directly."
-where = "lib/features/"
-target = "UI goes through lib/core stores"
+what = "Legacy files still call Hive directly (main.dart, sync.dart, course.dart, home_page.dart); features and admin go through lib/core."
+where = "lib/main.dart, lib/sync.dart, lib/course.dart, lib/home_page.dart"
+target = "legacy files go through lib/core stores"
 [[debts]]
 id = "script-globals"
 what = "lib/script.dart holds legacy globals."

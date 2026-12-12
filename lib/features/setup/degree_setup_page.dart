@@ -24,7 +24,7 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/short_email.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:cgpa_calculator/core/storage/settings_prefs.dart';
 
 /// What a discipline seeds: core courses, the semesters they span, and
 /// their credits.
@@ -56,9 +56,7 @@ bool _hasNoChart(String code, int year) {
 Future<void> saveCampusAndBatch(Campus campus, int year) async {
   AppSettings.instance.campus = campus;
   AppSettings.instance.batch = year % 100;
-  final box = await Hive.openBox('settingsBox');
-  await box.put('campus', campus.name);
-  await box.put('batch', AppSettings.instance.batch);
+  await saveCampusBatchPrefs(campus.name, AppSettings.instance.batch);
 }
 
 /// The one-time setup: campus, batch and degree, then the starting courses.

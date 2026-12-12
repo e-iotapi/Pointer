@@ -7,6 +7,30 @@ import 'package:hive_ce/hive.dart';
 /// The Hive box holding the student's courses.
 const coursesBoxName = 'coursesBox';
 
+/// Every stored course by its key (a copy).
+Map<dynamic, Course> storedCourses() =>
+    Hive.box<Course>(coursesBoxName).toMap();
+
+/// Applies an ERP import: drops the [remove] keys, writes [put] under their
+/// keys and appends [add].
+Future<void> applyCourseImport({
+  required Iterable<dynamic> remove,
+  required Map<dynamic, Course> put,
+  required Iterable<Course> add,
+}) async {
+  final box = Hive.box<Course>(coursesBoxName);
+  await box.deleteAll(remove);
+  await box.putAll(put);
+  for (final c in add) {
+    await box.add(c);
+  }
+  await box.flush();
+}
+
+/// Deletes the stored course under key [id].
+Future<void> deleteStoredCourse(dynamic id) =>
+    Hive.box<Course>(coursesBoxName).delete(id);
+
 /// Writes [course] back over the stored course with the same id and semester,
 /// under whatever key that one has.
 ///

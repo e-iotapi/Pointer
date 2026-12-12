@@ -8,7 +8,6 @@ import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/stats.dart';
-import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/import/import_plan.dart';
 import 'package:cgpa_calculator/features/import/import_preview.dart';
 import 'package:cgpa_calculator/features/import/performance_sheet.dart';
@@ -21,7 +20,6 @@ import 'package:cgpa_calculator/shared/widgets/pointer_mark.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_ce/hive.dart';
 
 /// ERP → My Academics. A component link rather than a report, so a
 /// signed-out user goes through SSO and still lands in the right place.
@@ -173,10 +171,9 @@ class _ErpImportPageState extends State<ErpImportPage> {
     }
     if (!mounted) return false;
     importLog('parsed ${sheet.rows.length} rows; planning');
-    final box = Hive.box<Course>(coursesBoxName);
     final plan = planImport(
       sheet,
-      box.toMap(),
+      storedCourses(),
       discipline: AppSettings.instance.discipline,
     );
     importLog('previewing');
@@ -192,12 +189,7 @@ class _ErpImportPageState extends State<ErpImportPage> {
     }
     importLog('applying');
     if (newNeeds) await setDegreeNeeds(needs);
-    await box.deleteAll(plan.remove);
-    await box.putAll(plan.put);
-    for (final c in plan.add) {
-      await box.add(c);
-    }
-    await box.flush();
+    await applyCourseImport(remove: plan.remove, put: plan.put, add: plan.add);
     return true;
   }
 

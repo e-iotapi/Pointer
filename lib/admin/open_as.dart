@@ -15,7 +15,6 @@ import 'package:cgpa_calculator/core/roles/maintain_store.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
@@ -24,9 +23,8 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:cgpa_calculator/core/roles/recent_open_as.dart';
 
-const _recentKey = 'openAsRecent';
 const _campuses = ['goa', 'hyderabad', 'pilani'];
 
 /// [keys] with the ones in [recent] first, most recent first; the rest keep
@@ -37,19 +35,6 @@ List<String> recentFirst(List<String> keys, List<String> recent) => [
   for (final k in keys)
     if (!recent.contains(k)) k,
 ];
-
-/// What Open as opened last on this device, most recent first.
-List<String> openedRecently() {
-  if (!Hive.isBoxOpen(deviceBoxName)) return const [];
-  final raw = Hive.box(deviceBoxName).get(_recentKey);
-  return raw is List ? [for (final r in raw) '$r'] : const [];
-}
-
-Future<void> _remember(String key) async {
-  if (!Hive.isBoxOpen(deviceBoxName)) return;
-  final next = [key, ...openedRecently().where((k) => k != key)].take(8);
-  await Hive.box(deviceBoxName).put(_recentKey, next.toList());
-}
 
 /// Board `RolePick`: an owner opens Pointer as any role (§16.3 fix 1). It
 /// changes what they see, not what they can do: the database still sees the
@@ -388,7 +373,7 @@ class _ViewAsDeptPageState extends State<ViewAsDeptPage> {
       );
       return;
     }
-    await _remember('dept:$_campus:$dept');
+    await rememberOpenAs('dept:$_campus:$dept');
     viewAs.value = ViewAs(
       roleStore?.peekRoleDefs()?['president'] ??
           RoleDefs.defaults()['president']!,
@@ -541,7 +526,7 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
       await context.push(Routes.crCourse(_campus, id));
       return;
     }
-    await _remember('course:$_campus:$id');
+    await rememberOpenAs('course:$_campus:$id');
     viewAs.value = ViewAs(
       roleStore?.peekRoleDefs()?['cr'] ?? RoleDefs.defaults()['cr']!,
       at: Reach(

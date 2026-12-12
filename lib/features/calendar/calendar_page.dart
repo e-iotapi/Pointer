@@ -38,7 +38,7 @@ import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:cgpa_calculator/core/storage/settings_prefs.dart';
 
 const _months = [
   'January',
@@ -82,7 +82,7 @@ class CalendarPage extends StatefulWidget {
 
   /// Where the "we added your courses" notice remembers it was shown (the
   /// settings box); tests swap it.
-  final Box? prefs;
+  final PrefsBox? prefs;
 
   @override
   State<CalendarPage> createState() => _CalendarPageState();
@@ -147,7 +147,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final c = _cal!;
     final fresh = c.state.picks.isEmpty;
     await c.autoFill(autoPicks(t, allCourses(), AppSettings.instance.batch));
-    final prefs = widget.prefs ?? (Hive.isBoxOpen('settingsBox') ? Hive.box('settingsBox') : null);
+    final prefs = widget.prefs ?? settingsBoxIfOpen();
     if (!fresh || c.state.picks.isEmpty || prefs?.get(_seenKey) == true) return;
     _added = true;
     await prefs?.put(_seenKey, true);
