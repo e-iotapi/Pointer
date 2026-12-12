@@ -113,6 +113,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - Staging is the UI spec. Screens or parts that your task does not name must not change.
 - Controllers (W3g, W3i): the state and decisions of the resources and contribute screens sit in `resources_controller.dart`, `resource_course_controller.dart`, `add_controller.dart`, `edit_controller.dart`, `contribute_controller.dart` and `leaderboard_controller.dart` (plain `ChangeNotifier`s, no `BuildContext`); the pages draw them. `bookmarks_page.dart` has no logic and has none.
 - New or changed screens for backend work are drawn first. The plan lists every screen it changes, including screens that only change who can open them.
+- Screen logic lives in a `<screen>_controller.dart` beside the page (a `ChangeNotifier`, no `BuildContext`); the page lays out, shows dialogs and navigates. Done: `features/marks/marks_controller.dart` (what diverged from the official scheme, tags, course-average rule, versus-bar shares); also `semester_controller`, `stats_controller`, `calendar_controller`.
 
 ## One GPA function
 
