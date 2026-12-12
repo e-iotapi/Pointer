@@ -7,9 +7,9 @@ import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/activity_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/contacts.dart';
-import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/sheets/link_sheet.dart';
+import 'package:cgpa_calculator/features/resources/resource_course_controller.dart';
 import 'package:cgpa_calculator/features/resources/resources_common.dart';
 import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/shared/sheets/link_row.dart';
@@ -23,20 +23,6 @@ import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 
-typedef _Data = ({List<Resource> links, DirectoryEntry? cr, int? updated});
-
-DirectoryEntry? _crOf(List<DirectoryEntry> people, String courseId) {
-  final now = DateTime.now();
-  for (final e in people) {
-    if (e
-        .liveAt(now)
-        .any((r) => r.role == GrantRole.course && r.scope == courseId)) {
-      return e;
-    }
-  }
-  return null;
-}
-
 /// Board `ResourceCourse`: one course's links, its CR's contact pills and
 /// Add a link for staff.
 class ResourceCoursePage extends StatefulWidget {
@@ -48,32 +34,22 @@ class ResourceCoursePage extends StatefulWidget {
 }
 
 class _ResourceCoursePageState extends State<ResourceCoursePage> {
-  int _loads = 0;
+  late final _c = ResourceCourseController(widget.courseId);
 
-  String get _dept => deptOf(widget.courseId);
+  String get _dept => _c.dept;
 
-  Future<_Data> _load(String campus) async => (
-    links: await resourceStore!.department(campus, _dept),
-    cr: _crOf(await contactStore!.directory(campus), widget.courseId),
-    // Last updated is a courtesy: a failed read leaves the text out.
-    updated:
-        (await ActivityStore(roleStore!.db)
-                .of(campus)
-                .catchError((_) => const Activity()))
-            .ofCourse(widget.courseId),
-  );
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
-  _Data? _peek(String campus) {
-    final links = resourceStore?.peekDepartment(campus, _dept);
-    final people = contactStore?.peekDirectory(campus);
-    return links == null || people == null
-        ? null
-        : (
-          links: links,
-          cr: _crOf(people, widget.courseId),
-          updated:
-              ActivityStore(roleStore!.db).peekOf(campus)?.ofCourse(widget.courseId),
-        );
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
   }
 
   @override
@@ -101,11 +77,11 @@ class _ResourceCoursePageState extends State<ResourceCoursePage> {
       campus: campus,
       scope: id,
     );
-    return Loaded<_Data>(
-      key: ValueKey(_loads),
+    return Loaded<ResourceCourseData>(
+      key: ValueKey(_c.loads),
       cacheKey: 'rescourse|$campus|$id',
-      load: () => _load(campus),
-      peek: () => _peek(campus),
+      load: () => _c.load(campus),
+      peek: () => _c.peek(campus),
       gated: (context, data, _, saved) {
         final mine = courseList(data.links, id);
         return PageFrame(
@@ -130,7 +106,7 @@ class _ResourceCoursePageState extends State<ResourceCoursePage> {
                                       actingFor: id,
                                     ) &&
                                     mounted) {
-                                  setState(() => _loads++);
+                                  _c.reload();
                                 }
                               },
                     ),
@@ -174,12 +150,7 @@ class _CrContact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final pills = [
-      if (cr.shownEmail case final m?) ('Email', 'mailto:$m'),
-      if (cr.whatsapp case final w?)
-        ('WhatsApp', 'https://wa.me/${w.replaceAll(RegExp(r'[^0-9]'), '')}'),
-      if (cr.phone case final t?) ('Call', 'tel:${t.replaceAll(' ', '')}'),
-    ];
+    final pills = contactPills(cr);
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.sm),
       child: Column(
