@@ -50,7 +50,6 @@ class _RosterPageState extends State<RosterPage> {
     'Presidents' => g.role == GrantRole.dept && !g.secretary,
     'Secretaries' => g.role == GrantRole.dept && g.secretary,
     'CRs' => g.role == GrantRole.course,
-    'Contributors' => g.role == GrantRole.contributor,
     'Expiring' =>
       g.active && g.expiresAt.difference(DateTime.now()).inDays <= 14,
     'All' => true,
@@ -97,7 +96,11 @@ class _RosterPageState extends State<RosterPage> {
       },
       builder: (context, data, reload) {
         final (grants, phones, owners, offers) = data;
-        final all = grants;
+        // Contributors have their own page (Controls › Contributors).
+        final all = [
+          for (final g in grants)
+            if (g.role != GrantRole.contributor) g,
+        ];
         final live =
             all.where((g) => g.active).where(_shows).toList()..sort((a, b) {
               final c = a.campus.compareTo(b.campus);
@@ -157,7 +160,6 @@ class _RosterPageState extends State<RosterPage> {
                 'Presidents',
                 'Secretaries',
                 'CRs',
-                'Contributors',
                 for (final d in r.roleDefs.byId.values)
                   if (!d.builtin) d.name,
                 'Expiring',

@@ -20,8 +20,8 @@ ignore_comments = 2
 analyzer_baseline_total = 1
 # kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features and lib/admin; equal, not just no-higher
 kit_hard_colors = 23
-kit_hard_fonts = 753
-kit_hard_shapes = 230
+kit_hard_fonts = 749
+kit_hard_shapes = 227
 kit_duplicate_names = 3
 
 [analyzer]

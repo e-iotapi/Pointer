@@ -210,10 +210,35 @@ final List<RouteBase> appRoutes = [
           ),
           _admin('open-as', () => admin.OpenAsPage(), Capability.openAs),
           _admin('publish', () => admin.PublishPage(), Capability.publish),
+          // The old path stays for saved links and the stable app's.
           _admin(
             'approvals',
-            () => admin.Approvals(),
+            () => admin.ApplicationsPage(),
             Capability.approveContributors,
+          ),
+          _admin(
+            'contributors',
+            () => admin.ContributorsPage(),
+            Capability.approveContributors,
+            presidents: true,
+            routes: [
+              GoRoute(
+                path: 'applications',
+                builder: (_, _) => _deferred(() => admin.ApplicationsPage()),
+              ),
+              GoRoute(
+                path: 'links',
+                builder: (_, _) => _deferred(() => admin.ContribLinksPage()),
+              ),
+              GoRoute(
+                path: 'list',
+                builder: (_, _) => _deferred(() => admin.ContribListPage()),
+              ),
+              GoRoute(
+                path: 'log',
+                builder: (_, _) => _deferred(() => admin.ContribLogPage()),
+              ),
+            ],
           ),
           _admin(
             'course-tools',
@@ -276,7 +301,7 @@ final List<RouteBase> appRoutes = [
             path: 'approvals',
             builder:
                 (_, s) => _deferred(
-                  () => admin.Approvals(
+                  () => admin.ApplicationsPage(
                     campus: s.pathParameters['campus']!,
                     dept: s.pathParameters['dept']!,
                   ),

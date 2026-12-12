@@ -188,16 +188,24 @@ void main() {
   }
 
   testWidgets('Approvals: decline asks a reason; approve all', (t) async {
-    await open(t, As.president2, const Approvals(campus: 'goa', dept: 'CS'));
-    expect(find.text('Contributor approvals'), findsOneWidget);
+    await open(t, As.president2, const ApplicationsPage(campus: 'goa', dept: 'CS'));
+    expect(find.text('Applications'), findsWidgets);
     expect(find.text('Dev Patel'), findsOneWidget);
+    await t.tap(find.text('Approve all'));
+    await settle(t);
+    expect(
+      find.textContaining(RegExp(r'Approve all \d+ applications\?')),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Cancel'));
+    await settle(t);
     await t.tap(
       find.descendant(
         of: find.ancestor(
           of: find.text('Dev Patel'),
           matching: find.byType(AppCard),
         ),
-        matching: find.text('Decline'),
+        matching: find.text('Deny'),
       ),
     );
     await settle(t);
@@ -426,6 +434,45 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Links: the search matches usernames and titles, not types', (t) async {
+    await sharedDb.collection('pending').doc('goa|CS').set({
+      'batches': {
+        'b1': {
+          'email': studentEmail,
+          'username': 'quietfalcon42',
+          'at': DateTime.now(),
+          'links': {
+            'a': {'title': 'Lecture notes', 'url': 'https://drive.google.com/a'},
+          },
+        },
+        'b2': {
+          'email': cr2Email,
+          'username': 'bitsbyte',
+          'at': DateTime.now(),
+          'links': {
+            'd': {'title': 'Old slides', 'url': 'https://x.co/d'},
+          },
+        },
+      },
+    });
+    await open(t, As.president2, const ContribLinksPage(campus: 'goa', dept: 'CS'));
+    Future<void> q(String text) async {
+      await t.enterText(find.byType(TextField).first, text);
+      await settle(t);
+    }
+
+    expect(find.text('Lecture notes'), findsOneWidget);
+    await q('bitsbyte');
+    expect(find.text('Old slides'), findsOneWidget);
+    expect(find.text('Lecture notes'), findsNothing);
+    await q('x.co/d');
+    expect(find.text('Old slides'), findsOneWidget);
+    await q('google');
+    expect(find.text('Lecture notes'), findsOneWidget);
+    await q('YouTube');
+    expect(find.text('Lecture notes'), findsNothing);
+  });
+
   testWidgets('Approvals: a failed load says so, and Try again loads it', (
     t,
   ) async {
@@ -435,7 +482,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: AppPalette.light.materialTheme,
-        home: const Approvals(campus: 'goa', dept: 'ECE'),
+        home: const ApplicationsPage(campus: 'goa', dept: 'ECE'),
       ),
     );
     await settle(t);

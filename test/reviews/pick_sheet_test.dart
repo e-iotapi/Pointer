@@ -1,5 +1,5 @@
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/features/reviews/pick_sheet.dart';
+import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

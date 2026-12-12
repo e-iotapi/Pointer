@@ -203,8 +203,12 @@ bool expiresSoon(Grant g, [DateTime? now]) {
   return g.active && left >= 0 && left <= 7;
 }
 
-/// Every grant, ordered admin, president, secretary, CR, contributor, custom.
-List<Grant> _byRole(List<Grant> all) => [...all]..sort((a, b) {
+/// Maintainer grants, ordered admin, president, secretary, CR, custom.
+/// Contributors have their own page (Controls › Contributors).
+List<Grant> _byRole(List<Grant> all) => [
+  for (final g in all)
+    if (g.role != GrantRole.contributor) g,
+]..sort((a, b) {
   final r = a.role.index.compareTo(b.role.index);
   if (r != 0) return r;
   if (a.secretary != b.secretary) return a.secretary ? 1 : -1;

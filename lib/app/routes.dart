@@ -65,7 +65,11 @@ abstract final class Routes {
   static const adminPublish = '/admin/publish';
   static const adminAnalytics = '/admin/analytics';
   static const adminMerge = '/admin/professors/merge';
-  static const adminApprovals = '/admin/approvals';
+  static const adminContributors = '/admin/contributors';
+  static const adminContribApplications = '/admin/contributors/applications';
+  static const adminContribLinks = '/admin/contributors/links';
+  static const adminContribList = '/admin/contributors/list';
+  static const adminContribLog = '/admin/contributors/log';
   static const adminCourseTools = '/admin/course-tools';
   static const adminReviews = '/admin/reviews';
   static const adminTimetable = '/admin/timetable';
@@ -89,8 +93,6 @@ abstract final class Routes {
       '/maintain/$campus/$dept/professors/add';
   static String deptResources(String campus, String dept) =>
       '/maintain/$campus/$dept/resources';
-  static String deptApprovals(String campus, String dept) =>
-      '/maintain/$campus/$dept/approvals';
   static String deptReviews(String campus, String dept) =>
       '/maintain/$campus/$dept/reviews';
   static String deptSuccession(String campus, String dept) =>

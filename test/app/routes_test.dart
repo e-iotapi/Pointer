@@ -200,6 +200,9 @@ void main() {
       ]) {
         expect(await land(t, p), '/', reason: p);
       }
+      // C2: the new Contributors page is open to a president (scoped as the
+      // department Approvals screen is); the old /admin/approvals path is not.
+      expect(await land(t, '/admin/contributors'), '/admin/contributors');
       for (final p in ['/admin/grant', '/admin/roster', '/admin/audit']) {
         expect(await land(t, p), p, reason: p);
       }

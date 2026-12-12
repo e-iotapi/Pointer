@@ -220,7 +220,7 @@ class _AdminHomeState extends State<AdminHome> {
           ),
         ]),
         ],
-        if (can(courseToolsCaps) || can(reviewsCaps) || can(const [Capability.publishTimetable])) ...[
+        if (can(courseToolsCaps) || can(reviewsCaps) || can(const [Capability.publishTimetable]) || can(const [Capability.approveContributors])) ...[
         const SectionLabel('Tools'),
         _Rows([
           if (can(courseToolsCaps))
@@ -237,6 +237,14 @@ class _AdminHomeState extends State<AdminHome> {
             'Reviews',
             'Moderation and compulsory reviews',
             () => go(Routes.adminReviews),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+          ),
+          if (can(const [Capability.approveContributors]))
+          _Row(
+            Icons.volunteer_activism_outlined,
+            'Contributors',
+            'Requests, contributors, their links and activity',
+            () => go(Routes.adminContributors),
             titleBadge: const CountBadge('NEW', tone: CountTone.on),
           ),
           if (can(const [Capability.publishTimetable]))
@@ -344,7 +352,7 @@ class _AdminHomeState extends State<AdminHome> {
         ],
         const Note(
           'Grant terms moved into Roles: each role carries its own term. '
-          'Merge professors and Contributor approvals are inside Course tools; '
+          'Merge professors is inside Course tools; '
           'Compulsory reviews is inside Reviews.',
         ),
       ],

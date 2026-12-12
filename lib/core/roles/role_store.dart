@@ -15,6 +15,11 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Whether contributor writes go to `contributorLog/` (the rules accept both
+/// shapes; the owner deploys them first). Set with
+/// `--dart-define=POINTER_CONTRIB_LOG=true`; a variable so tests can flip it.
+bool contribLogOn = const bool.fromEnvironment('POINTER_CONTRIB_LOG');
+
 /// One line of `audit/`.
 class AuditEntry {
   const AuditEntry({
@@ -276,6 +281,51 @@ class RoleStore {
       'before': before,
       'after': after,
       if (uploadId != null) 'uploadId': uploadId,
+      'at': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  /// Like [logInto], for a contributor's submission or an approver's decision
+  /// about one: it goes to `contributorLog/` while [contribLogOn], so these
+  /// writes stay out of the main audit log. [dept] and [subject] (the
+  /// contributor's address) tie the entry to who reads it.
+  String logContrib(
+    WriteBatch b, {
+    required String path,
+    required String summary,
+    required String campus,
+    required String dept,
+    required String subject,
+    String? subjectName,
+    String? course,
+    Object? before,
+    Object? after,
+  }) {
+    if (!contribLogOn) {
+      return logInto(
+        b,
+        path: path,
+        summary: summary,
+        campus: campus,
+        course: course,
+        before: before,
+        after: after,
+      );
+    }
+    final ref = db.collection('contributorLog').doc();
+    final acting = actingAs?.call();
+    b.set(ref, {
+      'actor': {'email': me, 'name': myName, 'role': acting?.role ?? 'owner'},
+      if (acting?.viewingAs case final v?) 'viewingAs': v,
+      'action': summary,
+      'summary': summary,
+      'path': path,
+      'campus': campus,
+      'dept': dept,
+      'subject': subject,
+      if (subjectName != null && subjectName.isNotEmpty)
+        'subjectName': subjectName,
       'at': FieldValue.serverTimestamp(),
     });
     return ref.id;

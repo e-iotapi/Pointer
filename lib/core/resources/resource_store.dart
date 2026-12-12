@@ -376,11 +376,14 @@ class ResourceStore {
     final bid = batchId ?? _resources.doc().id;
     final name = username ?? await _usernameOf();
     final b = _db.batch();
-    final audit = roles.logInto(
+    final audit = roles.logContrib(
       b,
       path: 'resources/${ref.id}',
       summary: 'Submitted “${r.title}” to ${r.fromCourse ?? r.department}',
       campus: r.campus,
+      dept: r.department,
+      subject: roles.me,
+      subjectName: roles.myName,
       course: r.fromCourse,
       after: {'url': r.url},
     );
@@ -449,11 +452,14 @@ class ResourceStore {
   /// is refused by the rules and never re-queued.
   Future<void> updateOwn(Resource r) async {
     final b = _db.batch();
-    final audit = roles.logInto(
+    final audit = roles.logContrib(
       b,
       path: 'resources/${r.id}',
       summary: 'Edited “${r.title}”',
       campus: r.campus,
+      dept: r.department,
+      subject: roles.me,
+      subjectName: roles.myName,
       course: r.fromCourse,
       after: {'title': r.title, 'url': r.url},
     );
@@ -535,6 +541,26 @@ class ResourceStore {
     for (final m in o as List) PendingBatch.fromMap(m as Map),
   ];
 
+  /// The courses each pending link is filed under, by link id (approvers
+  /// only): one read of the link each, kept an hour.
+  Future<Map<String, List<String>>> pendingCourses(Iterable<String> ids) async => {
+    for (final id in ids.toSet())
+      id: await cacheFirst<List<String>>(
+        key: 'plc|$id',
+        maxAge: const Duration(hours: 1),
+        fetch: () async {
+          try {
+            final d = (await _resources.doc(id).get()).data();
+            return d == null ? <String>[] : Resource.fromMap(d, id).courseIds;
+          } on FirebaseException {
+            return <String>[];
+          }
+        },
+        encode: (v) => v,
+        decode: (o) => [for (final c in o as List) '$c'],
+      ),
+  };
+
   /// The saved [pending], read synchronously; null when none is saved.
   List<PendingBatch>? peekPending(String campus, String dept) =>
       peekCache('pend|$campus|$dept', _decodePending);
@@ -556,11 +582,14 @@ class ResourceStore {
       final points = ((c?['points'] as num?)?.toInt() ?? 0) + 4;
       final username = c?['username'] as String? ?? '';
       final wb = _db.batch();
-      final audit = roles.logInto(
+      final audit = roles.logContrib(
         wb,
         path: 'resources/${l.id}',
         summary: 'Approved “${l.title}”',
         campus: b.campus,
+        dept: b.dept,
+        subject: b.email,
+        subjectName: b.username,
         after: {'approved': true},
       );
       wb.update(_resources.doc(l.id), {'approved': true, 'auditId': audit});
@@ -612,11 +641,14 @@ class ResourceStore {
     var left = b.links.length;
     for (final l in b.links.where((l) => ids.contains(l.id))) {
       final wb = _db.batch();
-      final audit = roles.logInto(
+      final audit = roles.logContrib(
         wb,
         path: 'resources/${l.id}',
         summary: 'Rejected “${l.title}”: $reason',
         campus: b.campus,
+        dept: b.dept,
+        subject: b.email,
+        subjectName: b.username,
         after: {'removed': true},
       );
       wb.update(_resources.doc(l.id), {

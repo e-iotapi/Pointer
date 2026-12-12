@@ -1,10 +1,11 @@
-// Contributor approvals: applications, links, the reason sheet, the revoke
-// dialog.
+// Contributors page: requests, contributors, links, activity, the reason
+// sheet, the revoke dialog.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_approvals_test.dart
 import 'package:cgpa_calculator/admin/approvals.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +47,22 @@ void main() {
         },
       },
     });
+    for (final (i, (who, name, what)) in [
+      ('ramesh@goa.bits-pilani.ac.in', 'ramesh_menon', 'Submitted “Lecture notes” to CS'),
+      ('ramesh@goa.bits-pilani.ac.in', 'ramesh_menon', 'Approved “Past quizzes”'),
+      ('f20230002@goa.bits-pilani.ac.in', 'bitsbyte', 'Submitted “Old slides” to CS'),
+    ].indexed) {
+      await sharedDb.collection('contributorLog').add({
+        'actor': {'email': 'p@goa.bits-pilani.ac.in', 'name': 'Priya Nair', 'role': 'dept'},
+        'summary': what,
+        'path': 'resources/x$i',
+        'campus': 'goa',
+        'dept': 'CS',
+        'subject': who,
+        'subjectName': name,
+        'at': Timestamp.fromDate(now.subtract(Duration(days: 3 - i))),
+      });
+    }
     await sharedDb
         .collection('grants')
         .doc(grantId(GrantRole.contributor, 'goa', 'CS', 'ramesh@goa.bits-pilani.ac.in'))
@@ -70,11 +87,32 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
   }
 
+  testWidgets('b_approvals_hub', (t) async {
+    final errors = await renderScreen(
+      t,
+      'b_approvals_hub',
+      () => const ContributorsPage(),
+      who: As.president2,
+    );
+    expectRender('b_approvals_hub', errors, const {});
+  });
+
+  testWidgets('b_approvals_confirm', (t) async {
+    final errors = await renderScreen(
+      t,
+      'b_approvals_confirm',
+      () => const ApplicationsPage(campus: 'goa', dept: 'CS'),
+      who: As.president2,
+      open: (t) => tapText(t, 'Reject all'),
+    );
+    expectRender('b_approvals_confirm', errors, const {});
+  });
+
   testWidgets('b_approvals', (t) async {
     final errors = await renderScreen(
       t,
       'b_approvals',
-      () => const Approvals(campus: 'goa', dept: 'CS'),
+      () => const ApplicationsPage(campus: 'goa', dept: 'CS'),
       who: As.president2,
     );
     expectRender('b_approvals', errors, const {});
@@ -84,9 +122,8 @@ void main() {
     final errors = await renderScreen(
       t,
       'b_approvals_links',
-      () => const Approvals(campus: 'goa', dept: 'CS'),
+      () => const ContribLinksPage(campus: 'goa', dept: 'CS'),
       who: As.president2,
-      open: (t) => tapText(t, 'Links'),
     );
     expectRender('b_approvals_links', errors, const {});
   });
@@ -95,24 +132,53 @@ void main() {
     final errors = await renderScreen(
       t,
       'b_approvals_reason',
-      () => const Approvals(campus: 'goa', dept: 'CS'),
+      () => const ContribLinksPage(campus: 'goa', dept: 'CS'),
       who: As.president2,
-      open: (t) async {
-        await tapText(t, 'Links');
-        await tapText(t, 'Reject');
-      },
+      open: (t) => t.tap(find.text('Reject').first).then((_) => t.pump(const Duration(milliseconds: 400))),
     );
     expectRender('b_approvals_reason', errors, const {});
+  });
+
+  testWidgets('b_approvals_contributors', (t) async {
+    final errors = await renderScreen(
+      t,
+      'b_approvals_contributors',
+      () => const ContribListPage(campus: 'goa', dept: 'CS'),
+      who: As.president2,
+    );
+    expectRender('b_approvals_contributors', errors, const {});
   });
 
   testWidgets('b_approvals_revoke', (t) async {
     final errors = await renderScreen(
       t,
       'b_approvals_revoke',
-      () => const Approvals(campus: 'goa', dept: 'CS'),
+      () => const ContribListPage(campus: 'goa', dept: 'CS'),
       who: As.president2,
       open: (t) => tapText(t, 'Revoke'),
     );
     expectRender('b_approvals_revoke', errors, const {});
+  });
+
+  testWidgets('b_approvals_activity_off', (t) async {
+    final errors = await renderScreen(
+      t,
+      'b_approvals_activity_off',
+      () => const ContribLogPage(campus: 'goa', dept: 'CS'),
+      who: As.president2,
+    );
+    expectRender('b_approvals_activity_off', errors, const {});
+  });
+
+  testWidgets('b_approvals_activity', (t) async {
+    contribLogOn = true;
+    addTearDown(() => contribLogOn = false);
+    final errors = await renderScreen(
+      t,
+      'b_approvals_activity',
+      () => const ContribLogPage(campus: 'goa', dept: 'CS'),
+      who: As.president2,
+    );
+    expectRender('b_approvals_activity', errors, const {});
   });
 }

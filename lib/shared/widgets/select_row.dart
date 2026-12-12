@@ -13,7 +13,9 @@ class SelectRow extends StatelessWidget {
     this.fill,
   });
   final String text;
-  final VoidCallback onTap;
+
+  /// Null makes the row plain: no chevron, no ink (a single choice).
+  final VoidCallback? onTap;
   final bool placeholder;
 
   /// Overrides the box colour (default: the page background).
@@ -49,7 +51,8 @@ class SelectRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.expand_more_rounded, color: p.textMuted),
+                if (onTap != null)
+                  Icon(Icons.expand_more_rounded, color: p.textMuted),
               ],
             ),
           ),

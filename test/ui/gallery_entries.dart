@@ -602,6 +602,7 @@ final galleryEntries = <GalleryEntry>[
     classes: {'SelectRow'},
     variants: [
       SelectRow(text: 'Goa', onTap: () {}),
+      const SelectRow(text: 'Goa', onTap: null),
       SelectRow(text: 'Pick a campus', onTap: () {}, placeholder: true),
       SelectRow(text: _long, onTap: () {}),
     ],

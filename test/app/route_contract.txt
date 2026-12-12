@@ -4,6 +4,11 @@
 /admin/approvals
 /admin/audit
 /admin/contact
+/admin/contributors
+/admin/contributors/applications
+/admin/contributors/links
+/admin/contributors/list
+/admin/contributors/log
 /admin/course-tools
 /admin/grant
 /admin/open-as
