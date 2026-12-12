@@ -2,10 +2,14 @@
 
     // A shared write carries auditId, and the entry it names describes this
     // very document, written by this very person, in the same batch.
+    // A contributor's own submissions and decisions may name an entry in
+    // contributorLog instead (09_contributors.rules); the stable app still
+    // writes the audit shape, so both are accepted.
     function audited(path) {
       let a = getAfter(/databases/$(db)/documents/audit/$(request.resource.data.auditId)).data;
       // at == request.time: an audit entry from an earlier batch cannot be reused.
-      return a.path == path && a.actor.email == me() && a.at == request.time;
+      return (a.path == path && a.actor.email == me() && a.at == request.time)
+        || contribLogged(path);
     }
 
     function afterPath(p) { return path('/databases/' + db + '/documents/' + p); }

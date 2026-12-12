@@ -112,7 +112,8 @@
         && resourceOk(request.resource.data)
         && resource.data.removed == false
         && resource.data.addedBy.email == me()
-        && holds('contributor', resource.data.campus, resource.data.campus)
+        && (holds('contributor', resource.data.campus, resource.data.campus)
+            || customMay('contribute', resource.data.campus, 'all'))
         && request.resource.data.diff(resource.data).unchangedKeys()
              .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt', 'removed',
                       'approved', 'publishedAt', 'batchId'])

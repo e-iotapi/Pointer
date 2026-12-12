@@ -273,10 +273,14 @@ service cloud.firestore {
 
     // A shared write carries auditId, and the entry it names describes this
     // very document, written by this very person, in the same batch.
+    // A contributor's own submissions and decisions may name an entry in
+    // contributorLog instead (09_contributors.rules); the stable app still
+    // writes the audit shape, so both are accepted.
     function audited(path) {
       let a = getAfter(/databases/$(db)/documents/audit/$(request.resource.data.auditId)).data;
       // at == request.time: an audit entry from an earlier batch cannot be reused.
-      return a.path == path && a.actor.email == me() && a.at == request.time;
+      return (a.path == path && a.actor.email == me() && a.at == request.time)
+        || contribLogged(path);
     }
 
     function afterPath(p) { return path('/databases/' + db + '/documents/' + p); }
@@ -998,6 +1002,52 @@ service cloud.firestore {
     // Owner, admin, or the dept's president or secretary (holds() covers both).
     function approves(campus, dept) {
       return may('approveContributors', campus, dept, '');
+    }
+
+    // contributorLog/{id}: what contributors submitted and what approvers
+    // decided about them, kept apart from the main audit log so it does not
+    // flood it. A document names its entry in `auditId`, like an audit entry
+    // (audited() in 03 accepts either). Created in the batch of the write it
+    // describes and never changed. Read by who approves contributors there.
+    function contribLogged(path) {
+      let e = getAfter(/databases/$(db)/documents/contributorLog/$(request.resource.data.auditId)).data;
+      return e.path == path && e.actor.email == me() && e.at == request.time;
+    }
+
+    // The link a contributor queued is unapproved before or after this batch
+    // (submit, edit, reject; approve is unapproved before), or is their own.
+    function contribLink(ap, a) {
+      return a.get('approved', true) == false
+        || (exists(ap) && get(ap).data.get('approved', true) == false)
+        || (a.addedBy.email == me()
+            && (holds('contributor', a.campus, a.campus) || customMay('contribute', a.campus, 'all')));
+    }
+
+    function contribLogOk(id, d) {
+      let ap = afterPath(d.path);
+      let a = getAfter(ap).data;
+      return d.keys().hasOnly(['actor', 'action', 'summary', 'path', 'campus', 'dept',
+                               'subject', 'subjectName', 'viewingAs', 'at'])
+        && d.keys().hasAll(['actor', 'action', 'path', 'campus', 'dept', 'subject', 'at'])
+        && d.actor.email == me()
+        && d.actor.name == myName()
+        && d.at == request.time
+        && d.path is string && existsAfter(ap) && a.auditId == id
+        && d.campus == a.campus
+        && d.get('summary', '').size() <= 300
+        && d.get('subjectName', '').size() <= 100
+        && (((d.path.matches('contributorRequests/.*') || d.path.matches('grants/contributor[|].*'))
+              && d.dept == a.get('dept', '') && d.subject == a.email)
+            || (d.path.matches('resources/.*')
+              && d.dept == a.department && d.subject == a.addedBy.email
+              && contribLink(ap, a)));
+    }
+
+    match /contributorLog/{id} {
+      allow create: if mayUse() && contribLogOk(id, request.resource.data);
+      allow get, list: if mayUse()
+        && may('approveContributors', resource.data.campus, resource.data.dept, '');
+      allow update, delete: if false;
     }
 
     // volunteers pattern: id campus|dept|email.
@@ -2104,7 +2154,8 @@ service cloud.firestore {
         && resourceOk(request.resource.data)
         && resource.data.removed == false
         && resource.data.addedBy.email == me()
-        && holds('contributor', resource.data.campus, resource.data.campus)
+        && (holds('contributor', resource.data.campus, resource.data.campus)
+            || customMay('contribute', resource.data.campus, 'all'))
         && request.resource.data.diff(resource.data).unchangedKeys()
              .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt', 'removed',
                       'approved', 'publishedAt', 'batchId'])
@@ -2412,9 +2463,14 @@ service cloud.firestore {
                 && revokeEntryMine(id)));
     }
 
+    // The revoke's log entry, in audit or in contributorLog (09_contributors.rules).
     function revokeEntryMine(id) {
       let a = getAfter(/databases/$(db)/documents/audit/$(id)).data;
-      return a.actor.email == me() && a.at == request.time;
+      let c = getAfter(/databases/$(db)/documents/contributorLog/$(id)).data;
+      return (existsAfter(/databases/$(db)/documents/audit/$(id))
+                && a.actor.email == me() && a.at == request.time)
+        || (existsAfter(/databases/$(db)/documents/contributorLog/$(id))
+                && c.actor.email == me() && c.at == request.time);
     }
 
     function inboxOk(email, id, it) {
