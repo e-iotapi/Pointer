@@ -24,7 +24,6 @@ import 'package:cgpa_calculator/features/calendar/class_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/timings_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/week_view.dart';
 import 'package:cgpa_calculator/shared/format.dart';
-import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
@@ -173,7 +172,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> _openCourse(String id) async {
     final c = allCourses().where((c) => c.id == id).firstOrNull;
     if (c == null) return;
-    await openRoute(context, Routes.course(id), () => MarksPage(course: c));
+    await openRoute(context, Routes.course(id));
     if (mounted) setState(() {});
   }
 

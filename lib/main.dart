@@ -29,6 +29,7 @@ import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/firebase_options.dart';
 import 'package:cgpa_calculator/firebase_options_staging.dart';
+import 'package:cgpa_calculator/app/bare_pages.dart';
 import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
@@ -128,6 +129,7 @@ void main() async {
 
 /// Pulls the user's data down before basicStartup() reads settings into globals.
 Future<void> startApp(User user) async {
+  registerBarePages();
   // Boot from the cached or shipped catalogue; a newer published one is
   // fetched in the background and used from then on (docs/topics/02_data_sync_and_hive.md).
   // Before Sync: stored courses link to it by id.

@@ -416,7 +416,7 @@ class _MyHomePageState extends State<MyHomePage> {
           context,
           Routes.course(c.id),
           () => MarksPage(course: c, onEditCourse: edit),
-          extra: edit,
+          edit,
         );
         if (mounted) {
           setState(() {

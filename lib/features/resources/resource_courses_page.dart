@@ -3,7 +3,6 @@ import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/core/contrib/link_depts.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
@@ -107,7 +106,6 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
                       () => openRoute(
                         context,
                         Routes.contributeAddCourse,
-                        () => const AddPage(course: true),
                       ),
                 ),
               ),

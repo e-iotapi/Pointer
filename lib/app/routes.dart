@@ -107,17 +107,61 @@ abstract final class Routes {
       '/maintain/$campus/course/${Uri.encodeComponent(courseId)}';
 }
 
+/// A page built for a location when no router is above (widget tests pump
+/// screens bare). Temporary: W4's module routes replace this registry.
+typedef BarePage = Widget Function(Uri uri, Object? extra);
+
+final _bare = <String, BarePage>{};
+
+/// What an unregistered location shows; `registerBarePages` sets
+/// `NotFoundPage` (it imports this file, so this file cannot import it).
+Widget Function() bareNotFound = () => const SizedBox.shrink();
+
+/// Registers [b] for [pattern] (`/more/resources/:id`: a `:name` segment
+/// matches any one segment).
+void registerBarePage(String pattern, BarePage b) => _bare[pattern] = b;
+
+/// The page for [location] ([extra] as `openRoute` was given it): the
+/// registered pattern with the most fixed segments that matches, else
+/// [bareNotFound].
+Widget barePage(String location, [Object? extra]) {
+  final uri = Uri.parse(location);
+  final want = uri.pathSegments;
+  BarePage? best;
+  var bestFixed = -1;
+  for (final e in _bare.entries) {
+    final have = Uri.parse(e.key).pathSegments;
+    if (have.length != want.length) continue;
+    var fixed = 0, ok = true;
+    for (var i = 0; i < have.length && ok; i++) {
+      if (have[i].startsWith(':')) continue;
+      ok = have[i] == want[i];
+      fixed++;
+    }
+    if (ok && fixed > bestFixed) {
+      best = e.value;
+      bestFixed = fixed;
+    }
+  }
+  return best == null ? bareNotFound() : best(uri, extra);
+}
+
 /// Opens [location] above the current screen and completes when it closes.
-/// Without a router above (widget tests pump screens bare) it pushes [page].
+/// Without a router above (widget tests pump screens bare) it pushes [page]
+/// if given, else the page registered for [location] (`registerBarePages`).
 Future<void> openRoute(
   BuildContext context,
-  String location,
-  Widget Function() page, {
+  String location, [
+  Widget Function()? page,
   Object? extra,
-}) async {
+]) async {
   if (GoRouter.maybeOf(context) != null) {
     await context.push(location, extra: extra);
     return;
   }
-  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page()));
+  await Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => page == null ? barePage(location, extra) : page(),
+    ),
+  );
 }

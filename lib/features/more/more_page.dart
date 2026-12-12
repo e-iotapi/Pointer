@@ -4,12 +4,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_page.dart';
 import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
-import 'package:cgpa_calculator/features/more/representatives_page.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
@@ -90,12 +86,7 @@ class _MorePageState extends State<MorePage> {
             icon: Icons.groups_outlined,
             title: 'Representatives',
             subtitle: 'Your department president and the CR for each course',
-            onTap:
-                () => openRoute(
-                  context,
-                  Routes.representatives,
-                  () => const RepresentativesPage(),
-                ),
+            onTap: () => openRoute(context, Routes.representatives),
           ),
         ),
         const SizedBox(height: 9),
@@ -105,12 +96,7 @@ class _MorePageState extends State<MorePage> {
             icon: Icons.rate_review_outlined,
             title: 'Course reviews',
             subtitle: 'Search any course, filter by the professor teaching it',
-            onTap:
-                () => openRoute(
-                  context,
-                  Routes.reviews,
-                  () => const ReviewsHome(),
-                ),
+            onTap: () => openRoute(context, Routes.reviews),
           ),
         ),
         const SizedBox(height: 9),
@@ -120,12 +106,7 @@ class _MorePageState extends State<MorePage> {
             icon: Icons.link_rounded,
             title: 'Resources',
             subtitle: 'Drive links, notes and papers, by degree',
-            onTap:
-                () => openRoute(
-                  context,
-                  Routes.resources,
-                  () => const ResourcesPage(),
-                ),
+            onTap: () => openRoute(context, Routes.resources),
           ),
         ),
         ValueListenableBuilder<ContribState>(
@@ -143,12 +124,7 @@ class _MorePageState extends State<MorePage> {
                     st == ContribState.applied
                         ? 'Your application is with your president'
                         : 'Add links and see where they stand',
-                onTap:
-                    () => openRoute(
-                      context,
-                      Routes.contribute,
-                      () => const ContributePage(),
-                    ),
+                onTap: () => openRoute(context, Routes.contribute),
               ),
             );
           },

@@ -22,7 +22,6 @@ import 'package:cgpa_calculator/features/marks/scheme_editor_page.dart';
 import 'package:cgpa_calculator/features/marks/widgets/average_sources.dart';
 import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';
 import 'package:cgpa_calculator/features/marks/widgets/taken_by.dart';
-import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
 import 'package:cgpa_calculator/features/marks/widgets/evaluative_card.dart';
 import 'package:cgpa_calculator/core/catalog/add_course.dart' show semLabel;
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -246,11 +245,7 @@ class _MarksPageState extends State<MarksPage> {
               onReviews:
                   roleStore == null
                       ? null
-                      : () => openRoute(
-                        context,
-                        Routes.courseReviews(c.id),
-                        () => CourseReviewsPage(courseId: c.id),
-                      ),
+                      : () => openRoute(context, Routes.courseReviews(c.id)),
             ),
           ),
         KeyedSubtree(
