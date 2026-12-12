@@ -1,6 +1,6 @@
 // LD_PRELOAD shim: inside flutter_tester only, the wall clock reads
-// UI_CHECK_NOW (unix seconds) and ticks on from there, so renders do not drift with
-// the date. Monotonic clocks are untouched. Built by ui_check.py.
+// UI_CHECK_NOW (unix seconds) and stays there (frozen from the start), so renders do
+// not drift with the date or with the length of the run. Monotonic clocks are untouched. Built by ui_check.py.
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdlib.h>
@@ -10,11 +10,11 @@
 #include <unistd.h>
 
 static long fixed = -1, shift;
-static int frozen;
+static int frozen = 1;
 
-// A test calls this (dart:ffi, see test/helpers/freeze_clock.dart) to stop the
-// clock at UI_CHECK_NOW, so one card's relative times ("edited ... ago") cannot
-// drift on a slow run. Seeds stamped after UI_CHECK_NOW read as the future, which
+// A test calls this (dart:ffi, see test/helpers/freeze_clock.dart) to stop (1) or
+// release (0) the clock at UI_CHECK_NOW; it starts stopped, so no card's relative
+// times ("edited ... ago") or time-of-day marks drift on a slow run. Seeds stamped after UI_CHECK_NOW read as the future, which
 // "ago" shows as "just now".
 void ui_check_freeze(int on) { frozen = on; }
 
