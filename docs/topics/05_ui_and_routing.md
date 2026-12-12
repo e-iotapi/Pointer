@@ -73,7 +73,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 - `profileGate`: while `ownerSetupDue`, every location goes to `/setup/owner`. While `profileDue`, every location except `/welcome` goes to `/welcome`.
 - `movedPath`: `/` goes to the selected tab (`/home`, `/expected`, `/compare` or `/offshoot`). Old paths `/resources`, `/leaderboard`, `/contribute`, `/representatives`, `/reviews` are rewritten under `/more`.
-- `leaveRoleOutside`: outside `/admin`, `/maintain`, `/roles` and `/campus`, it clears `workingAs` and `viewAs`. "Switch role" and "Open as" last only while role pages are open.
+- `leaveRoleOutside`: outside `/admin`, `/maintain`, `/roles` and `/campus`, it clears `workingAs` and `viewAs`, so "Switch role" and "Open as" last only while role pages are open. Two stay on across every student page, because their home is Home: the Open as Student lens (`ViewAs.student`) and a working-as grant of role contributor or custom. They end with the `RoleStrip` button ("Back to Owner" or "Student", `role_switch_page.dart`).
 - `openRoute(context, location, [page, extra])`: a feature opens another feature's page by route name and imports nothing of it. With a router it pushes `location`; bare (widget tests) it builds `page` if given, else the page `registerModules()` (`lib/app/features.dart`, called from `startApp` and `test/flutter_test_config.dart`) registered for that location. The registry is temporary until W4. Not yet by name: settings opens `ErpImportPage` and the pickers that return a value (`push<String>`) directly (W4d).
 - Route guards are UI only. Firestore rules are the backend.
 
