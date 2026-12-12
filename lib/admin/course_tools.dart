@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/admin/bulk_upload.dart';
 import 'package:cgpa_calculator/admin/maintain.dart';
 import 'package:cgpa_calculator/admin/open_as.dart';
@@ -30,8 +31,8 @@ class CourseToolsPage extends StatefulWidget {
 class _CourseToolsPageState extends State<CourseToolsPage> {
   String _campus = viewCampus() ?? 'goa';
 
-  void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(String location, Widget page) =>
+      openRoute(context, location, () => page);
 
   @override
   Widget build(BuildContext context) => PageFrame(
@@ -60,7 +61,11 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
                   'resources',
               titleLines: 2,
               minHeight: 58,
-              onTap: () => _push(ViewAsDeptPage(tools: true, campus: _campus)),
+              onTap:
+                  () => _push(
+                    Routes.courseToolsDept(_campus),
+                    ViewAsDeptPage(tools: true, campus: _campus),
+                  ),
             ),
             const CardDivider(),
             CardRow(
@@ -69,7 +74,10 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
               subtitle: 'Structure, averages and resources for one course',
               minHeight: 58,
               onTap:
-                  () => _push(ViewAsCoursePage(tools: true, campus: _campus)),
+                  () => _push(
+                    Routes.courseToolsCourse(_campus),
+                    ViewAsCoursePage(tools: true, campus: _campus),
+                  ),
             ),
             const CardDivider(),
             CardRow(
@@ -77,7 +85,11 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
               title: 'Merge professors',
               subtitle: 'Two entries for one person',
               minHeight: 58,
-              onTap: () => _push(ProfessorMerge(campus: _campus)),
+              onTap:
+                  () => _push(
+                    Routes.courseToolsMerge(_campus),
+                    ProfessorMerge(campus: _campus),
+                  ),
             ),
             const CardDivider(),
             CardRow(
@@ -85,7 +97,11 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
               title: 'Bulk upload',
               subtitle: 'Eval schemes from a JSON file',
               minHeight: 58,
-              onTap: () => _push(_BulkUpload(campus: _campus)),
+              onTap:
+                  () => _push(
+                    Routes.courseToolsUpload(_campus),
+                    BulkUploadDropPage(campus: _campus),
+                  ),
             ),
           ],
         ),
@@ -104,8 +120,8 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
 }
 
 /// The file or paste drop zone for [campus], then the preview page.
-class _BulkUpload extends StatelessWidget {
-  const _BulkUpload({required this.campus});
+class BulkUploadDropPage extends StatelessWidget {
+  const BulkUploadDropPage({super.key, required this.campus});
   final String campus;
 
   @override

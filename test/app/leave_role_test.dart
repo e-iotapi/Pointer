@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/app/role_paths.dart';
+import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,5 +35,28 @@ void main() {
       leaveRoleOutside(at);
       expect(workingAs.value, isNull, reason: at);
     }
+  });
+
+  test('U-1: Home keeps Open as Student and a contributor or custom role', () {
+    addTearDown(() {
+      workingAs.value = null;
+      viewAs.value = null;
+    });
+    viewAs.value = ViewAs.student;
+    leaveRoleOutside('/');
+    expect(viewAs.value, ViewAs.student);
+    viewAs.value = null;
+    final c = Grant(
+      role: GrantRole.contributor,
+      email: studentEmail,
+      name: 'C',
+      campus: 'goa',
+      scope: 'all',
+      active: true,
+      expiresAt: DateTime.now().add(const Duration(days: 100)),
+    );
+    workingAs.value = c;
+    leaveRoleOutside('/');
+    expect(workingAs.value, c);
   });
 }

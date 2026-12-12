@@ -1,9 +1,11 @@
 import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/features/import/erp_import_page.dart';
 import 'package:cgpa_calculator/shared/settings_item.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 /// The Settings "Import grades from ERP" row, tapping [onTap].
 Widget erpImportRow(VoidCallback onTap) => KeyedSubtree(
@@ -20,6 +22,15 @@ Widget erpImportRow(VoidCallback onTap) => KeyedSubtree(
 /// The ERP import: its row under Settings › Your data (web only).
 final importModule = FeatureModule(
   id: 'import',
+  // The web-only import; anywhere else a link goes Home.
+  routes: [
+    GoRoute(
+      path: 'import',
+      redirect: (_, _) => kIsWeb ? null : Routes.home,
+      builder: (_, _) => const ErpImportPage(),
+    ),
+  ],
+  bare: {Routes.erpImport: (_, _) => const ErpImportPage()},
   settingsEntries: [
     SettingsEntry(
       id: 'erp_import',
@@ -28,9 +39,11 @@ final importModule = FeatureModule(
       visible: () => kIsWeb,
       builder:
           (context) => erpImportRow(
-            () => Navigator.of(
+            () => openRoute(
               context,
-            ).push(MaterialPageRoute(builder: (_) => const ErpImportPage())),
+              Routes.erpImport,
+              () => const ErpImportPage(),
+            ),
           ),
     ),
   ],

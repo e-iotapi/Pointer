@@ -9,6 +9,7 @@
 /calculator/offshoot /calculator/index.html 200
 /calculator/more/* /calculator/index.html 200
 /calculator/stats /calculator/index.html 200
+/calculator/import /calculator/index.html 200
 /calculator/calendar /calculator/index.html 200
 /calculator/settings /calculator/index.html 200
 /calculator/course/* /calculator/index.html 200

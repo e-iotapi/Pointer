@@ -143,10 +143,10 @@ _Data? _peekDept(String campus, String dept) {
 
 /// Opens `ProfessorMerge` for the department; the list reloads after.
 Future<void> _openMerge(BuildContext context, String campus, String dept) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfessorMerge(campus: campus, dept: dept),
-      ),
+    openRoute(
+      context,
+      Routes.deptProfessorsMerge(campus, dept),
+      () => ProfessorMerge(campus: campus, dept: dept),
     );
 
 /// Board `DeptProfessors`: one entry per person, reused every term. Add
