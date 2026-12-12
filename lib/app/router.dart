@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
 import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/app/router_ref.dart';
+import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
@@ -494,6 +495,7 @@ final List<RouteBase> appRoutes = [
           ),
         ],
       ),
+      ...modules.expand((m) => m.routes),
     ],
   ),
   for (final (path, profile) in Routes.tabs)

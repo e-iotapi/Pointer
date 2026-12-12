@@ -1,0 +1,83 @@
+import 'package:cgpa_calculator/app/routes.dart';
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+bool _always() => true;
+
+/// A card on the More hub. The hub wraps [builder]'s widget in the tour key
+/// [tourId] (when set) and shows it only while [visible] is true, redrawing
+/// when [rebuildOn] notifies.
+class MoreEntry {
+  const MoreEntry({
+    required this.id,
+    required this.order,
+    required this.builder,
+    this.tourId,
+    this.visible = _always,
+    this.rebuildOn,
+  });
+  final String id;
+
+  /// Lower first; ties keep the module order of `features.dart`.
+  final int order;
+  final String? tourId;
+  final Widget Function(BuildContext) builder;
+  final bool Function() visible;
+  final Listenable? rebuildOn;
+}
+
+/// A button or card on Home.
+class HomeEntry {
+  const HomeEntry({
+    required this.id,
+    required this.order,
+    required this.builder,
+  });
+  final String id;
+  final int order;
+  final Widget Function(BuildContext) builder;
+}
+
+/// The sections of the Settings screen, in the order it draws them.
+enum SettingsSection { roles, academics, appearance, profiles, app, data }
+
+/// A row a feature owns in Settings.
+class SettingsEntry {
+  const SettingsEntry({
+    required this.id,
+    required this.order,
+    required this.section,
+    required this.builder,
+  });
+  final String id;
+  final int order;
+  final SettingsSection section;
+  final Widget Function(BuildContext) builder;
+}
+
+/// What a feature adds to the app. Declared in `<feature>/<feature>_module.dart`
+/// and listed once in `features.dart`.
+class FeatureModule {
+  const FeatureModule({
+    required this.id,
+    this.routes = const [],
+    this.moreEntries = const [],
+    this.homeEntries = const [],
+    this.settingsEntries = const [],
+    this.bare = const {},
+    this.prefetch,
+  });
+  final String id;
+
+  /// Mounted under Home, after the routes `router.dart` still lists.
+  final List<RouteBase> routes;
+  final List<MoreEntry> moreEntries;
+  final List<HomeEntry> homeEntries;
+  final List<SettingsEntry> settingsEntries;
+
+  /// Route pattern to the page widget tests show when no router is above.
+  final Map<String, BarePage> bare;
+
+  /// Warms this feature's data (called from `prefetch_levels.dart`).
+  final Future<void> Function()? prefetch;
+}

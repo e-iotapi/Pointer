@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
@@ -21,6 +22,9 @@ import 'package:flutter/widgets.dart';
 /// Temporary: W4's modules register their own routes.
 void registerBarePages() {
   bareNotFound = () => const NotFoundPage();
+  for (final m in modules) {
+    m.bare.forEach(registerBarePage);
+  }
   registerBarePage(
     Routes.representatives,
     (_, _) => const RepresentativesPage(),

@@ -40,6 +40,23 @@ void main() {
       expect(bad, isEmpty);
     });
 
+    test('features import from app only routes.dart and module.dart', () {
+      // tour.dart reads the router handle and role paths (debt: W4).
+      final link = RegExp(
+        r'''^\s*(?:import|export)\s+['"]package:cgpa_calculator/app/(\w+)\.dart''',
+        multiLine: true,
+      );
+      final bad = <String>[];
+      for (final f in Directory('lib/features').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        if (f.path == 'lib/features/tour/tour.dart') continue;
+        for (final m in link.allMatches(f.readAsStringSync())) {
+          if (m[1] != 'routes' && m[1] != 'module') bad.add(f.path);
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
     test('the theme lives in shared/theme', () {
       expect(Directory('lib/app/theme').existsSync(), isFalse);
       for (final n in [

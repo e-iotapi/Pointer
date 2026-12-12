@@ -140,6 +140,14 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 - `Programme.gap` carries the reason a course list is incomplete.
 - The 'Counts as' menu (`categoryOptions`) offers DEL1 whenever the first half of the discipline code is a programme (a single M.Sc. or a dual) and DEL2 whenever the second is. It is one sheet (`pickCategory`), shared by the add sheet, the edit sheet and the Degree page. A choice is pinned (`setCourseCategory`) and never moved by the department rules.
 
+## Feature modules
+
+- `lib/app/module.dart` defines `FeatureModule` (`id`, `routes`, `moreEntries`, `homeEntries`, `settingsEntries`, `bare`, `prefetch`) and the three entry kinds: `MoreEntry` (a More card; `order`, `tourId`, `visible`, `rebuildOn`), `HomeEntry` and `SettingsEntry` (with a `SettingsSection`).
+- `lib/app/features.dart` holds `modules`, the list in today's order. It is empty until W4b, so the app behaves as before.
+- `lib/app/module_registry.dart` returns the sorted entry lists (`moreEntries()`, `homeEntries()`, `settingsEntries()`); ties keep the module order.
+- `router.dart` mounts `modules.expand((m) => m.routes)` last under Home; `registerBarePages` registers each module's `bare` map.
+- Add a feature: a folder, its `<feature>_module.dart`, one line in `features.dart`. Features may import `app/routes.dart` and `app/module.dart` only (`test/shared/layers_test.dart`; `tour/tour.dart` is the one exception).
+
 ## ui_check
 
 - `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1510 files).
