@@ -6,45 +6,14 @@ import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/contrib/leaderboard_store.dart';
+import 'package:cgpa_calculator/features/contribute/leaderboard_controller.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:flutter/material.dart';
-
-/// The campus board and my username on it (null when I have none).
-typedef LeaderData = ({List<LeaderEntry> board, String? mine});
-
-String leaderKey(String campus) => 'lb-ui|$campus';
-
-Future<LeaderData> loadLeader(String campus) async {
-  final board = await leaderboardStore!.of(campus);
-  final me = await contributorStore!.me(campus);
-  return (board: board, mine: me.username);
-}
-
-/// [loadLeader] from the saved copies; null when the board is not saved.
-LeaderData? peekLeader(String campus) {
-  final board = leaderboardStore?.peek(campus);
-  if (board == null) return null;
-  final s = contributorStore!;
-  return (board: board, mine: s.peekMe(s.roles.me)?.username);
-}
-
-/// My place on [d], 1-based, or null when I am not on the board.
-int? rankOf(LeaderData d) {
-  final i = d.board.indexWhere((e) => e.username == d.mine);
-  return d.mine == null || i < 0 ? null : i + 1;
-}
-
-/// 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st.
-String ordinal(int n) {
-  final teen = n % 100 >= 11 && n % 100 <= 13;
-  return '$n${teen ? 'th' : const ['th', 'st', 'nd', 'rd'][n % 10 < 4 ? n % 10 : 0]}';
-}
 
 String _pts(LeaderEntry e) => '${e.points} pts';
 
@@ -366,7 +335,7 @@ class LeaderboardPage extends StatelessWidget {
             ],
           );
         }
-        final top = d.board.take(5).toList();
+        final top = topPlaces(d.board);
         return PageFrame(
           header: header,
           children: [
@@ -382,16 +351,16 @@ class LeaderboardPage extends StatelessWidget {
                   MedalRow(place: i, entry: e, me: e.username == d.mine),
               ],
             ),
-            if (d.board.length > 5) ...[
+            if (d.board.length > medalPlaces) ...[
               const SizedBox(height: Space.md),
               SliverRowGroup(
-                count: d.board.length - 5,
+                count: d.board.length - medalPlaces,
                 radius: 20,
                 row:
                     (_, i) => LeaderRow(
-                      rank: i + 6,
-                      entry: d.board[i + 5],
-                      me: d.board[i + 5].username == d.mine,
+                      rank: i + medalPlaces + 1,
+                      entry: d.board[i + medalPlaces],
+                      me: d.board[i + medalPlaces].username == d.mine,
                     ),
               ),
             ],
@@ -690,7 +659,7 @@ class LeaderboardCard extends StatelessWidget {
                     Column(
                       spacing: 4,
                       children: [
-                        for (final (i, e) in d.board.take(5).indexed)
+                        for (final (i, e) in topPlaces(d.board).indexed)
                           _CardRow(
                             rank: i + 1,
                             entry: e,
