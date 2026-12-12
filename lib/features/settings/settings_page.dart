@@ -1,7 +1,8 @@
 import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/shared/theme/theme_state.dart';
+import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -229,8 +230,6 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       erase = change.erase;
       AppSettings.instance.discipline = change.discipline;
-      selectdual = AppSettings.instance.discipline.substring(0, 2);
-      selecengg = AppSettings.instance.discipline.substring(2, 4);
     });
   }
 
@@ -298,7 +297,7 @@ class _SettingsPageState extends State<SettingsPage> {
           AppSettings.instance.moreProfiles[i - 3] = n;
       }
     });
-    await setprof();
+    await AppSettings.instance.saveProfiles();
     // A spaces-only name is silently dropped to the default (BUG-28): say so.
     if (blank && context.mounted) {
       _toast(context, "A blank name isn't allowed — kept 'Profile $i'.");

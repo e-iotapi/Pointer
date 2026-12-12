@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
-import 'package:cgpa_calculator/script.dart' as s;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -65,9 +64,9 @@ void main() {
     AppSettings.instance.sem = '3 - 2';
     AppSettings.instance.comparePair = (1, 3);
     expect(box.get('batch'), isNull);
-    await s.setdis();
-    await s.setsem();
-    await s.setprof();
+    await AppSettings.instance.saveDiscipline();
+    await AppSettings.instance.saveSem();
+    await AppSettings.instance.saveProfiles();
     expect(box.get('batch'), 22);
     expect(box.get('currentsem'), '3 - 2');
     expect(box.get('comparePair'), [1, 3]);

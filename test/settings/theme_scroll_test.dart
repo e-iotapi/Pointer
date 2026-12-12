@@ -1,5 +1,5 @@
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/shared/theme/theme_state.dart';
 import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';

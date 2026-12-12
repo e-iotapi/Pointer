@@ -30,7 +30,8 @@ That is the intended direction. The real import graph has exceptions:
 - Nine files outside `lib/core` use Hive directly (debt: hive-in-ui).
 - W2e: `Stars` and `CategoryDropdown` (with `pickCategory`) moved into `lib/shared/widgets` with gallery entries; `LinkRow`/`BookmarkButton` stay in `lib/shared/sheets/` (no gallery entry).
 - `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
-- `lib/script.dart` (462 lines) is imported by 6 files and holds startup, the theme globals and the settings shims over `AppSettings` (debt: script-globals).
+- `lib/script.dart` is orphaned (W3e): nothing imports it, until the owner drops it from `pointer.toml` `legacy` and deletes it (debt: SCRIPT-ORPHAN). `basicStartup` is `lib/core/storage/startup.dart`, `thm`, `themeVersion`, `switchTheme` and `setnavcolor` are `lib/shared/theme/theme_state.dart`, the grades CSV is `lib/core/export/grades_csv.dart`, the semester image `lib/shared/export/semester_image.dart`, `sort` `lib/core/storage/course_sort.dart`, `degreelist` `lib/core/models/degrees.dart`. Screens read `AppSettings.instance` directly.
+- `onRolePath`, `leaveRoleOutside` and `anyOf` are in `lib/app/role_paths.dart`; the tour steers the router through `lib/app/router_ref.dart`, so only `main.dart`, `prefetch_levels.dart` and tests import `router.dart`.
 - Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).
 - Six `*_web.dart` files look unimported. They are chosen by conditional imports (`if (dart.library.js_interop)`) and are not dead.
 

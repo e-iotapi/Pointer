@@ -12,7 +12,6 @@ import 'package:cgpa_calculator/core/storage/seed.dart';
 import 'package:cgpa_calculator/features/import/erp_import_page.dart';
 import 'package:cgpa_calculator/features/setup/programme_pick_page.dart'
     hide CodeBadge;
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart'
     show PrimaryButton;
@@ -169,7 +168,7 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     AppSettings.instance.discipline = d;
     // A fresh profile has nothing to lose: seed from clean.
     erase = 1;
-    await app.setdis();
+    await AppSettings.instance.saveDiscipline();
     await initializeCourses();
     erase = 0;
     // Push now rather than trust the debounced watcher: Skip finishes in

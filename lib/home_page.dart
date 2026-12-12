@@ -4,9 +4,11 @@ import 'package:cgpa_calculator/core/grading/semester_figures.dart';
 import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/shared/theme/theme_state.dart';
+import 'package:cgpa_calculator/core/storage/course_sort.dart';
+import 'package:cgpa_calculator/shared/export/semester_image.dart';
 import 'dart:async';
-import 'package:cgpa_calculator/app/router.dart';
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/grading/minor_progress.dart';
 import 'package:cgpa_calculator/core/storage/minor.dart';
 import 'package:cgpa_calculator/core/storage/offshoot.dart';
@@ -193,11 +195,11 @@ class _MyHomePageState extends State<MyHomePage> {
     for (final w in writesFor(c)) {
       switch (w) {
         case HomeWrite.sem:
-          setsem();
+          AppSettings.instance.saveSem();
         case HomeWrite.sort:
-          setsort();
+          AppSettings.instance.saveSort();
         case HomeWrite.profile:
-          setprof();
+          AppSettings.instance.saveProfiles();
       }
     }
   }
@@ -311,7 +313,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ? (profile, b)
               : (a, profile);
     });
-    await setprof();
+    await AppSettings.instance.saveProfiles();
     if (!mounted || !profileIsEmpty(profile)) return;
     final names = profileNames;
     final from = await showDialog<int>(
@@ -512,7 +514,7 @@ class _MyHomePageState extends State<MyHomePage> {
       AppSettings.instance.sem = AppSettings.instance.sem;
       AppSettings.instance.batch = AppSettings.instance.batch;
       AppSettings.instance.discipline = AppSettings.instance.discipline;
-      await setdis();
+      await AppSettings.instance.saveDiscipline();
       await initializeCourses();
       setnavcolor();
       setState(() {

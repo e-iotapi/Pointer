@@ -1,4 +1,4 @@
-// The grading functions as they were in lib/script.dart before Phase 2, kept
+// The grading functions as they were in script.dart (since deleted) before Phase 2, kept
 // as an oracle. gradecalc and reversegradecalc are verbatim; the GPA loops are
 // verbatim except that the Hive box and the selecteddiscipline /
 // selectedprofile globals became parameters.

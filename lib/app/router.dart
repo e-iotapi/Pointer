@@ -3,6 +3,8 @@ import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:async';
 
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
+import 'package:cgpa_calculator/app/role_paths.dart';
+import 'package:cgpa_calculator/app/router_ref.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
@@ -44,31 +46,16 @@ export 'package:cgpa_calculator/app/routes.dart';
 
 /// Every screen is nested under Home, so a deep link still has Home beneath
 /// it and Back behaves exactly as the old pushed routes did.
-final GoRouter appRouter = GoRouter(
-  routes: appRoutes,
-  refreshListenable: Listenable.merge([profileDue, ownerSetupDue, myRoles]),
-  redirect: (_, s) {
-    leaveRoleOutside(s.matchedLocation);
-    return profileGate(s.matchedLocation) ?? movedPath(s.uri);
-  },
-  errorBuilder: (_, _) => const NotFoundPage(),
-);
-
-/// The pages a role works in; everything else is a student's.
-const _rolePaths = ['/admin', '/maintain', '/roles', '/campus'];
-
-/// Whether [location] is one of the role pages.
-bool onRolePath(String location) =>
-    _rolePaths.any((p) => location == p || location.startsWith('$p/'));
-
-/// On a student page, a president or CR is a student again and an owner is
-/// the owner again (not a role they opened as): Switch role and Open as hold
-/// only while their pages are open.
-void leaveRoleOutside(String location) {
-  if (onRolePath(location)) return;
-  if (workingAs.value != null) unawaited(setWorkingAs(null));
-  viewAs.value = null;
-}
+final GoRouter appRouter =
+    appRouterRef = GoRouter(
+      routes: appRoutes,
+      refreshListenable: Listenable.merge([profileDue, ownerSetupDue, myRoles]),
+      redirect: (_, s) {
+        leaveRoleOutside(s.matchedLocation);
+        return profileGate(s.matchedLocation) ?? movedPath(s.uri);
+      },
+      errorBuilder: (_, _) => const NotFoundPage(),
+    );
 
 /// Where an old or bare address now lives: `/` opens the last tab, and the
 /// pages More opens moved under `/more` (owner, 2026-10-06).
@@ -92,10 +79,8 @@ const _underMore = [
 ];
 
 /// Resources dropped `degree/` and `course/` from its paths.
-String _resourcesPath(String s) => s.replaceFirst(
-  RegExp(r'^/resources/(degree|course)/'),
-  '/resources/',
-);
+String _resourcesPath(String s) =>
+    s.replaceFirst(RegExp(r'^/resources/(degree|course)/'), '/resources/');
 
 /// RepProfile comes first after an appointment (§16.3 fix 8): while it is
 /// due, every location resolves to it.
@@ -115,7 +100,8 @@ final List<RouteBase> appRoutes = [
     routes: [
       GoRoute(
         path: 'stats',
-        builder: (_, _) => StatsPage(discipline: AppSettings.instance.discipline),
+        builder:
+            (_, _) => StatsPage(discipline: AppSettings.instance.discipline),
       ),
       GoRoute(path: 'calendar', builder: (_, _) => const CalendarPage()),
       GoRoute(path: 'settings', builder: (_, _) => const SettingsPage()),
@@ -153,22 +139,33 @@ final List<RouteBase> appRoutes = [
           ),
           GoRoute(
             path: 'semesters',
-            builder: (_, s) => PastSemestersPage(
-              campus: s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa',
-              liveSem: s.uri.queryParameters['live'],
-              onOpen: (c, campus, sem) => c.push(Routes.pastSemester(campus, sem)),
-            ),
+            builder:
+                (_, s) => PastSemestersPage(
+                  campus:
+                      s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa',
+                  liveSem: s.uri.queryParameters['live'],
+                  onOpen:
+                      (c, campus, sem) =>
+                          c.push(Routes.pastSemester(campus, sem)),
+                ),
             routes: [
               GoRoute(
                 path: 'view',
-                builder: (_, s) => TimetableView(
-                  campus: s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa',
-                  sem: s.uri.queryParameters['sem'] ?? '',
-                ),
+                builder:
+                    (_, s) => TimetableView(
+                      campus:
+                          s.uri.queryParameters['campus'] ??
+                          viewCampus() ??
+                          'goa',
+                      sem: s.uri.queryParameters['sem'] ?? '',
+                    ),
               ),
             ],
           ),
-          GoRoute(path: 'leaderboard', builder: (_, _) => const LeaderboardPage()),
+          GoRoute(
+            path: 'leaderboard',
+            builder: (_, _) => const LeaderboardPage(),
+          ),
           GoRoute(
             path: 'contribute',
             builder: (_, _) => const ContributePage(),
@@ -197,14 +194,16 @@ final List<RouteBase> appRoutes = [
               // Before :courseId: no course code is "professor".
               GoRoute(
                 path: 'compulsory',
-                redirect: (_, _) => viewCampus() == null ? Routes.reviews : null,
+                redirect:
+                    (_, _) => viewCampus() == null ? Routes.reviews : null,
                 builder: (_, _) => const CompulsoryPickPage(),
               ),
               GoRoute(
                 path: 'professor/:id',
                 builder:
-                    (_, s) =>
-                        ProfessorReviewsPage(professorId: s.pathParameters['id']!),
+                    (_, s) => ProfessorReviewsPage(
+                      professorId: s.pathParameters['id']!,
+                    ),
               ),
               GoRoute(
                 path: ':courseId',
@@ -362,13 +361,14 @@ final List<RouteBase> appRoutes = [
             routes: [
               GoRoute(
                 path: 'view',
-                builder: (_, s) => _deferred(
-                  () => admin.TimetableViewPage(
-                    campus: s.uri.queryParameters['campus'] ?? 'goa',
-                    sem: s.uri.queryParameters['sem'] ?? '',
-                    live: s.uri.queryParameters['live'] == '1',
-                  ),
-                ),
+                builder:
+                    (_, s) => _deferred(
+                      () => admin.TimetableViewPage(
+                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                        sem: s.uri.queryParameters['sem'] ?? '',
+                        live: s.uri.queryParameters['live'] == '1',
+                      ),
+                    ),
               ),
             ],
           ),
@@ -507,10 +507,6 @@ Page<void> _homePage(int? profile) => MaterialPage(
   child: MyHomePage(title: 'Pointer', profile: profile),
 );
 
-/// Whether the signed-in person holds at least one of [caps] somewhere.
-bool anyOf(Iterable<Capability> caps) =>
-    caps.any((c) => myRoles.value.reach(c).isNotEmpty);
-
 /// The department screen (presidents, custom holders) and the course screen
 /// (CRs, custom holders) open to anyone who may do one of their rows on that
 /// campus and scope.
@@ -578,13 +574,14 @@ bool _adminReady = false;
 Future<void> Function() adminLoader = () => admin.loadLibrary();
 
 @visibleForTesting
-Future<void> loadAdmin() => _adminLoad ??= adminLoader().then(
-  (_) => _adminReady = true,
-  onError: (Object e) {
-    _adminLoad = null;
-    throw e;
-  },
-);
+Future<void> loadAdmin() =>
+    _adminLoad ??= adminLoader().then(
+      (_) => _adminReady = true,
+      onError: (Object e) {
+        _adminLoad = null;
+        throw e;
+      },
+    );
 
 /// For a department president: loads the admin code and their board's data
 /// in the background, so the department pages open with data (TM-16). A

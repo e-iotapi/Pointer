@@ -1,3 +1,5 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+
 /// The current semester's GPA under the selected profile.
 double sgpa = 0.00;
 
@@ -17,3 +19,13 @@ double ccred2 = 0;
 
 /// Legacy counter of grade erasures.
 int erase = 0;
+
+/// Actual and Expected, plus three profiles that only Compare shows.
+const profileCount = 5;
+
+/// Every profile's name, profile 1 first.
+List<String> get profileNames => [
+  AppSettings.instance.profile1,
+  AppSettings.instance.profile2,
+  ...AppSettings.instance.moreProfiles,
+];

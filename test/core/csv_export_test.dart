@@ -1,5 +1,5 @@
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/storage/courses.dart';

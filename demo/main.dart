@@ -16,7 +16,8 @@ import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/main.dart' show MyApp;
-import 'package:cgpa_calculator/script.dart' as app;
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/storage/startup.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -33,7 +34,7 @@ void main() async {
   await Firebase.initializeApp();
   await Hive.initFlutter('pointer_demo');
   await fillDevice();
-  await app.setdis();
+  await AppSettings.instance.saveDiscipline();
   sharedDb = FakeFirebaseFirestore();
   await seedFirestore(sharedDb);
   runApp(const _SignIn());
@@ -94,7 +95,7 @@ class _SignInState extends State<_SignIn> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.byName(app.selectedTheme);
+    final p = AppPalette.byName(AppSettings.instance.theme);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: p.materialTheme,
@@ -113,7 +114,7 @@ Future<void> _startAsOwner() async {
   await loadCatalog();
   await openOfferings();
   offeringSource = publishedOfferings();
-  await app.basicStartup();
+  await basicStartup();
   await openDeviceBox();
   await openResources();
   await openReviews();

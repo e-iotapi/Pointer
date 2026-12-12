@@ -1,4 +1,3 @@
-import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
@@ -57,7 +56,7 @@ class _ErpImportPageState extends State<ErpImportPage> {
       AppSettings.instance.discipline = d;
       AppSettings.instance.batch = b;
       erase = 1;
-      await setdis();
+      await AppSettings.instance.saveDiscipline();
       await initializeCourses();
       erase = 0;
     },

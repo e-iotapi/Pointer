@@ -9,7 +9,7 @@ features_in_progress = []
 
 [[debts]]
 id = "import-cycle"
-what = "lib/ has 7 import cycles; the largest is 5 files, the router with home_page, calendar_page, settings_page and the tour (tools/state/inventory.mjs). W3e breaks it."
+what = "lib/ has 6 import cycles; the largest is 4 files: admin (bulk_resources, dept_resources, maintain, professors), stats (page and three views), roles (claim_store, role_store, roles), reviews (compulsory_pick, gate_ui), tour (controller, overlay), screen_cover (tools/state/inventory.mjs)."
 where = "lib/"
 target = "no cycles"
 [[debts]]
@@ -17,11 +17,6 @@ id = "hive-in-ui"
 what = "Legacy files still call Hive directly (main.dart, sync.dart, course.dart, home_page.dart); features and admin go through lib/core."
 where = "lib/main.dart, lib/sync.dart, lib/course.dart, lib/home_page.dart"
 target = "legacy files go through lib/core stores"
-[[debts]]
-id = "script-globals"
-what = "lib/script.dart holds legacy globals."
-where = "lib/script.dart"
-target = "globals moved into stores"
 [[debts]]
 id = "rules-not-in-graph"
 what = "firestore.rules is not covered by graphify."
@@ -279,3 +274,8 @@ id = "NOTIF-02"
 what = "No push yet: the notice fields push and prio are reserved and the rules require push to be false."
 where = "firestore/rules/17_notices.rules"
 target = "phone and browser push on top of the same documents"
+[[debts]]
+id = "SCRIPT-ORPHAN"
+what = "lib/script.dart stays as an unused file (no importers) until the owner drops it from pointer.toml [legacy]."
+where = "lib/script.dart, pointer.toml"
+target = "delete the file with the pointer.toml [legacy] edit"
