@@ -17,16 +17,17 @@ That is the intended direction. The real import graph has exceptions:
 | feature -> shared | 350 | intended (the theme now lives here) |
 | feature -> app | 18 | routes |
 | feature -> admin | 0 | `test/shared/layers_test.dart` enforces it |
-| admin -> feature | 14 | |
+| feature -> feature | 7 | only from `more`, `settings`, `tour` and three listed files; `layers_test.dart` allows just those |
+| admin -> feature | 0 | holds; `test/shared/layers_test.dart` fails on a new one |
 | core -> legacy | 16 | `cgpa.dart`, `forecast.dart`, `requirements.dart`, `minor_progress.dart`, `catalog.dart`, `publish.dart` import `course.dart` or `mastercourselist.dart` |
 | legacy -> feature | 32 | |
 | shared -> app | 2 | `layout/responsive.dart` and `sheets/campus_prompt.dart` read `app/routes.dart`; `test/shared/layers_test.dart` allows only that |
 | core -> features, admin, app | 0 | holds |
 
-- There are 9 import cycles; the largest has 11 files (contribute and resources pages). The router is in a cycle with `home_page`, `calendar_page`, `settings_page` and the tour (debt: import-cycle).
+- There are 7 import cycles; the largest has 5 files: the router with `home_page`, `calendar_page`, `settings_page` and the tour (debt: import-cycle); W3e breaks it, since `home_page` and `settings_page` are `script.dart` importers. The other six are 2 to 4 files each (theme screen cover, reviews gate, tour controller, role store, admin resources, stats views).
 - The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. The error screen for it is not drawn yet.
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
-- Twelve files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- Nine files outside `lib/core` use Hive directly (debt: hive-in-ui).
 - W2e: `Stars` and `CategoryDropdown` (with `pickCategory`) moved into `lib/shared/widgets` with gallery entries; `LinkRow`/`BookmarkButton` stay in `lib/shared/sheets/` (no gallery entry).
 - `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
 - `lib/script.dart` (462 lines) is imported by 6 files and holds startup, the theme globals and the settings shims over `AppSettings` (debt: script-globals).

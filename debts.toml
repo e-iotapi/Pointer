@@ -9,7 +9,7 @@ features_in_progress = []
 
 [[debts]]
 id = "import-cycle"
-what = "lib/ has 9 import cycles; the largest is 11 files (tools/state/inventory.mjs)."
+what = "lib/ has 7 import cycles; the largest is 5 files, the router with home_page, calendar_page, settings_page and the tour (tools/state/inventory.mjs). W3e breaks it."
 where = "lib/"
 target = "no cycles"
 [[debts]]
