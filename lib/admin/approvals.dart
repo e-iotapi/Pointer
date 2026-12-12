@@ -259,19 +259,24 @@ String nameWithUsername(String name, String username) =>
         ? name
         : '$name ($username)';
 
-/// What the Activity log shows for a contributor: their username, else the
-/// name on the entry (never the address).
-String activityWho(ContribLogEntry e, String username) =>
-    username.isNotEmpty ? username : e.subjectName;
+/// What approvers call a contributor who has no username (never a real name
+/// or an address).
+const noUsername = 'a contributor';
 
-/// What happened, with the contributor named by username: the stored text
-/// carries their name, so the name is swapped for [username] (built from the
-/// entry's subject, not the text). Without a username or a name the stored
-/// text stands (a known gap).
+/// What the Activity log shows for a contributor: their username, else
+/// [noUsername].
+String activityWho(ContribLogEntry e, String username) =>
+    username.isNotEmpty ? username : noUsername;
+
+/// What happened, with the contributor named by username (or [noUsername]):
+/// the stored text carries their name, so the name is swapped out.
 String activityText(ContribLogEntry e, String username) =>
-    username.isEmpty || e.subjectName.isEmpty
+    e.subjectName.isEmpty
         ? e.summary
-        : e.summary.replaceAll(e.subjectName, username);
+        : e.summary.replaceAll(
+          e.subjectName,
+          username.isEmpty ? noUsername : username,
+        );
 
 /// The "All departments" choice of the Department dropdown.
 const _allDepts = '*';
@@ -473,7 +478,12 @@ mixin _Busy<T extends StatefulWidget> on State<T> {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(text)));
 
-  Future<void> run(int n, Future<void> Function() f, String doneText) async {
+  Future<void> run(
+    int n,
+    Future<void> Function() f,
+    String doneText, {
+    int skipped = 0,
+  }) async {
     setState(() {
       busy = true;
       total = n;
@@ -483,12 +493,18 @@ mixin _Busy<T extends StatefulWidget> on State<T> {
     });
     try {
       await f();
+      final skip = skipped > 0 ? ' $skipped skipped (no username).' : '';
       if (failed.isNotEmpty) {
         if (mounted) {
-          setState(() => error = 'Not approved: ${failed.join('; ')}.');
+          setState(
+            () =>
+                error =
+                    '${n - failed.length} of $n done, ${failed.length} failed: '
+                    '${failed.join('; ')}.$skip',
+          );
         }
       } else if (mounted) {
-        say(doneText);
+        say('$doneText.$skip'.trim());
       }
     } catch (e) {
       if (mounted) setState(() => error = problem(e));
@@ -589,17 +605,37 @@ class _AppsBodyState extends State<_AppsBody> with _Busy {
     await run(1, () => _contrib.decline(r, reason: why), 'Declined');
   }
 
-  Future<void> _approveAll(List<ContributorRequest> rs) async {
-    if (!await confirm('Approve all', rs.length, 'applications')) return;
-    await run(rs.length, () async {
-      for (final r in rs) {
-        await _contrib.approve(r);
-        if (mounted) setState(() => done++);
-      }
-    }, 'Approved');
+  Future<void> _approveAll(_Apps d) async {
+    final rs = [
+      for (final r in d.reqs)
+        if ((d.names[r.email] ?? '').isNotEmpty) r,
+    ];
+    if (rs.isEmpty ||
+        !await confirm('Approve all', rs.length, 'applications')) {
+      return;
+    }
+    await run(
+      rs.length,
+      () async {
+        for (final r in rs) {
+          try {
+            await _contrib.approve(r);
+          } catch (e) {
+            debugPrint('$e');
+            failed.add(d.names[r.email]!);
+          }
+          if (mounted) setState(() => done++);
+        }
+      },
+      'Approved',
+      skipped: d.reqs.length - rs.length,
+    );
   }
 
-  Future<void> _rejectAll(List<ContributorRequest> rs) async {
+  Future<void> _rejectAll(
+    List<ContributorRequest> rs,
+    Map<String, String> names,
+  ) async {
     if (!await confirm('Reject all', rs.length, 'applications')) return;
     if (!mounted) return;
     final why = await askReason(
@@ -611,7 +647,14 @@ class _AppsBodyState extends State<_AppsBody> with _Busy {
     if (why == null || !mounted) return;
     await run(rs.length, () async {
       for (final r in rs) {
-        await _contrib.decline(r, reason: why);
+        try {
+          await _contrib.decline(r, reason: why);
+        } catch (e) {
+          debugPrint('$e');
+          failed.add(
+            (names[r.email] ?? '').isEmpty ? noUsername : names[r.email]!,
+          );
+        }
         if (mounted) setState(() => done++);
       }
     }, 'Rejected');
@@ -633,9 +676,10 @@ class _AppsBodyState extends State<_AppsBody> with _Busy {
             _Duo(
               yes: 'Approve all',
               no: 'Reject all',
-              onYes: () => _approveAll(d.reqs),
-              onNo: () => _rejectAll(d.reqs),
+              onYes: () => _approveAll(d),
+              onNo: () => _rejectAll(d.reqs, d.names),
               off: off,
+              yesOff: !d.reqs.any((r) => (d.names[r.email] ?? '').isNotEmpty),
             ),
             const SizedBox(height: Space.sm),
           ],
@@ -678,11 +722,7 @@ class ContribLinksPage extends StatelessWidget {
 typedef _LinkRow =
     ({PendingBatch b, ({String id, String title, String url}) l});
 typedef _Links =
-    ({
-      List<PendingBatch> batches,
-      Map<String, String> names,
-      Map<String, List<String>> courses,
-    });
+    ({List<PendingBatch> batches, Map<String, List<String>> courses});
 
 const _allChoice = '*';
 
@@ -710,10 +750,8 @@ class _LinksBodyState extends State<_LinksBody> with _Busy {
       for (final d in widget.depts)
         ...await resourceStore!.pending(widget.campus, d),
     ]..sort((a, b) => a.at - b.at);
-    final roster = await roleStore!.roster(campus: widget.campus);
     return (
       batches: batches,
-      names: {for (final g in roster) g.email: g.name},
       courses: await resourceStore!.pendingCourses([
         for (final b in batches)
           for (final l in b.links) l.id,
@@ -728,14 +766,7 @@ class _LinksBodyState extends State<_LinksBody> with _Busy {
       if (b == null) return null;
       all.addAll(b);
     }
-    final g = roleStore?.peekRoster(campus: widget.campus);
-    return g == null
-        ? null
-        : (
-          batches: all,
-          names: {for (final x in g) x.email: x.name},
-          courses: const {},
-        );
+    return (batches: all, courses: const {});
   }
 
   /// The link's type: the kind its address says (YouTube, Drive, ...).
@@ -752,11 +783,7 @@ class _LinksBodyState extends State<_LinksBody> with _Busy {
           if ((_course == _allChoice ||
                   (d.courses[l.id] ?? const []).contains(_course)) &&
               (_type == _allChoice || _kind(l.url) == _type) &&
-              (q.isEmpty ||
-                  has(b.username) ||
-                  has(d.names[b.email] ?? '') ||
-                  has(l.title) ||
-                  has(l.url)))
+              (q.isEmpty || has(b.username) || has(l.title) || has(l.url)))
             (b: b, l: l),
     ];
   }
@@ -800,15 +827,20 @@ class _LinksBodyState extends State<_LinksBody> with _Busy {
   Future<void> _reject(PendingBatch b, Set<String> ids, String reason) async {
     var rest = b.links;
     for (final l in b.links.where((l) => ids.contains(l.id))) {
-      await resourceStore!.reject(
-        _with(b, rest),
-        linkIds: {l.id},
-        reason: reason,
-      );
-      rest = [
-        for (final q in rest)
-          if (q.id != l.id) q,
-      ];
+      try {
+        await resourceStore!.reject(
+          _with(b, rest),
+          linkIds: {l.id},
+          reason: reason,
+        );
+        rest = [
+          for (final q in rest)
+            if (q.id != l.id) q,
+        ];
+      } catch (e) {
+        debugPrint('$e');
+        failed.add(l.title);
+      }
       if (mounted) setState(() => done++);
     }
   }
@@ -905,7 +937,7 @@ class _LinksBodyState extends State<_LinksBody> with _Busy {
           const SizedBox(height: Space.sm),
           SearchBox(
             controller: _search,
-            hint: 'Search username, name, title or link',
+            hint: 'Search username, title or link',
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: Space.sm),
@@ -925,16 +957,15 @@ class _LinksBodyState extends State<_LinksBody> with _Busy {
             _BatchCard(
               rs.first.b,
               shown: [for (final r in rs) r.l],
-              name: d.names[rs.first.b.email] ?? '',
               off: off,
               onApprove: () => _approveRows2(rs),
               onReject:
                   () => _rejectRows(
                     rs,
-                    who: nameWithUsername(
-                      d.names[rs.first.b.email] ?? '',
-                      rs.first.b.username,
-                    ),
+                    who:
+                        rs.first.b.username.isEmpty
+                            ? noUsername
+                            : rs.first.b.username,
                   ),
             ),
         ],
@@ -1027,7 +1058,14 @@ class _ListBodyState extends State<_ListBody> with _Busy {
   }
 
   @override
-  Widget build(BuildContext context) => Loaded<_Who>(
+  Widget build(BuildContext context) =>
+      // The list is the roster, which a role without readAuditAndRoster is
+      // refused.
+      !myRoles.value.may(Capability.readAuditAndRoster, campus: widget.campus)
+          ? const Note('Your role cannot see the list of contributors.')
+          : _list();
+
+  Widget _list() => Loaded<_Who>(
     key: ValueKey('${widget.campus}|${widget.depts.join(',')}|$loads'),
     cacheKey: 'clist|${widget.campus}|${widget.depts.join(',')}',
     load: _load,
@@ -1268,43 +1306,48 @@ class _Duo extends StatelessWidget {
     required this.onYes,
     required this.onNo,
     required this.off,
+    this.yesOff = false,
   });
   final String yes, no;
   final VoidCallback onYes, onNo;
-  final bool off;
+  final bool off, yesOff;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final a = off ? .5 : 1.0;
-    Widget pill(String label, VoidCallback tap, bool ink) => Expanded(
-      child: Material(
-        color: (ink ? p.inverse : p.surface).withValues(alpha: a),
-        shape: StadiumBorder(
-          side:
-              ink
-                  ? BorderSide.none
-                  : BorderSide(color: p.outline.withValues(alpha: a)),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: off ? null : tap,
-          child: SizedBox(
-            height: 42,
-            child: Center(
-              child: Text(
-                label,
-                style: TypeScale.body.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: (ink ? p.onInverse : p.text).withValues(alpha: a),
+    Widget pill(String label, VoidCallback tap, bool ink) {
+      final dim = off || (ink && yesOff);
+      final a = dim ? .5 : 1.0;
+      return Expanded(
+        child: Material(
+          color: (ink ? p.inverse : p.surface).withValues(alpha: a),
+          shape: StadiumBorder(
+            side:
+                ink
+                    ? BorderSide.none
+                    : BorderSide(color: p.outline.withValues(alpha: a)),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: dim ? null : tap,
+            child: SizedBox(
+              height: 42,
+              child: Center(
+                child: Text(
+                  label,
+                  style: TypeScale.body.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: (ink ? p.onInverse : p.text).withValues(alpha: a),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
     return Row(
       spacing: 8,
       children: [pill(yes, onYes, true), pill(no, onNo, false)],
@@ -1340,7 +1383,15 @@ class _RequestCard extends StatelessWidget {
         onYes: onApprove,
         onNo: onDecline,
         off: off,
+        yesOff: username.isEmpty,
       ),
+      if (username.isEmpty)
+        Text(
+          'No username yet: they need to apply again.',
+          style: TypeScale.caption.copyWith(
+            color: AppPalette.of(context).textMuted,
+          ),
+        ),
     ],
   );
 }
@@ -1349,14 +1400,12 @@ class _BatchCard extends StatelessWidget {
   const _BatchCard(
     this.b, {
     required this.shown,
-    required this.name,
     required this.off,
     required this.onApprove,
     required this.onReject,
   });
   final PendingBatch b;
   final List<({String id, String title, String url})> shown;
-  final String name;
   final bool off;
   final VoidCallback onApprove, onReject;
 
@@ -1374,7 +1423,7 @@ class _BatchCard extends StatelessWidget {
     return _Card(
       children: [
         _Head(
-          '${nameWithUsername(name, b.username).isEmpty ? b.email : nameWithUsername(name, b.username)} · $n ${n == 1 ? 'link' : 'links'}',
+          '${b.username.isEmpty ? noUsername : b.username} · $n ${n == 1 ? 'link' : 'links'}',
           '${b.dept} Department · $left ${left == 1 ? 'day' : 'days'} left',
           tag: urgent ? 'URGENT' : 'WAITING',
           tone: urgent ? p.rejectedTone : p.waitingTone,

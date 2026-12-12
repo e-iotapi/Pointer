@@ -243,21 +243,26 @@ class ContributorStore {
   /// not readable): one read of `contributors/{email}` each, kept a day.
   Future<Map<String, String>> usernames(Iterable<String> emails) async => {
     for (final e in emails.toSet())
-      e: await cacheFirst<String>(
+      e: await _username1(e),
+  };
+
+  /// One [usernames] entry. A refused read gives '' and is not cached.
+  Future<String> _username1(String e) async {
+    try {
+      return await cacheFirst<String>(
         key: 'uname|$e',
         maxAge: const Duration(hours: 24),
         fetch: () async {
-          try {
-            final d = await _db.collection('contributors').doc(e).get();
-            return d.data()?['username'] as String? ?? '';
-          } on FirebaseException {
-            return '';
-          }
+          final d = await _db.collection('contributors').doc(e).get();
+          return d.data()?['username'] as String? ?? '';
         },
         encode: (v) => v,
         decode: (o) => o as String? ?? '',
-      ),
-  };
+      );
+    } on FirebaseException {
+      return '';
+    }
+  }
 
   /// The saved [usernames], read synchronously (empty where not saved).
   Map<String, String> peekUsernames(Iterable<String> emails) => {

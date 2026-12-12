@@ -34,6 +34,15 @@ void main() {
     await ContributorStore(
       RoleStore(sharedDb, me: cr2Email, myName: 'Dev Patel'),
     ).apply('goa', 'CS');
+    await sharedDb.collection('contributors').doc(cr2Email).set({
+      'username': 'dev_patel',
+      'campus': 'goa',
+      'points': 0,
+    });
+    // An applicant with no username: cannot be approved.
+    await ContributorStore(
+      RoleStore(sharedDb, me: 'f20230777@goa.bits-pilani.ac.in', myName: 'No Name'),
+    ).apply('goa', 'CS');
   });
 
   Resource link({
@@ -73,6 +82,8 @@ void main() {
       ContribState.approved,
     );
     expect(contribStateOf(v(RequestStatus.declined)), ContribState.declined);
+    // A revoked contributor (request withdrawn) is offered the prompt again.
+    expect(contribStateOf(v(RequestStatus.withdrawn)), ContribState.none);
     myRoles.value = const MyRoles(email: 'a@b.c', contributor: true);
     expect(contribStateOf(null), ContribState.approved);
     // Staff hold no contributor grant, and contribute all the same.
@@ -190,19 +201,21 @@ void main() {
   testWidgets('Approvals: decline asks a reason; approve all', (t) async {
     await open(t, As.president2, const ApplicationsPage(campus: 'goa', dept: 'CS'));
     expect(find.text('Applications'), findsWidgets);
-    expect(find.text('Dev Patel'), findsOneWidget);
-    await t.tap(find.text('Approve all'));
-    await settle(t);
+    expect(find.text('Dev Patel (dev_patel)'), findsOneWidget);
     expect(
-      find.textContaining(RegExp(r'Approve all \d+ applications\?')),
+      find.text('No username yet: they need to apply again.'),
       findsOneWidget,
     );
+    await t.tap(find.text('Approve all'));
+    await settle(t);
+    // Approve all counts only the one with a username.
+    expect(find.text('Approve all 1 applications?'), findsOneWidget);
     await t.tap(find.text('Cancel'));
     await settle(t);
     await t.tap(
       find.descendant(
         of: find.ancestor(
-          of: find.text('Dev Patel'),
+          of: find.text('Dev Patel (dev_patel)'),
           matching: find.byType(AppCard),
         ),
         matching: find.text('Deny'),
@@ -215,7 +228,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Send'));
     await settle(t);
-    expect(find.text('Dev Patel'), findsNothing);
+    expect(find.text('Dev Patel (dev_patel)'), findsNothing);
     final r = await t.runAsync(
       () => ContributorStore(
         RoleStore(sharedDb, me: cr2Email, myName: 'P'),

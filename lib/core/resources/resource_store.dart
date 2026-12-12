@@ -545,21 +545,26 @@ class ResourceStore {
   /// only): one read of the link each, kept an hour.
   Future<Map<String, List<String>>> pendingCourses(Iterable<String> ids) async => {
     for (final id in ids.toSet())
-      id: await cacheFirst<List<String>>(
+      id: await _courses1(id),
+  };
+
+  /// One [pendingCourses] entry. A refused read gives [] and is not cached.
+  Future<List<String>> _courses1(String id) async {
+    try {
+      return await cacheFirst<List<String>>(
         key: 'plc|$id',
         maxAge: const Duration(hours: 1),
         fetch: () async {
-          try {
-            final d = (await _resources.doc(id).get()).data();
-            return d == null ? <String>[] : Resource.fromMap(d, id).courseIds;
-          } on FirebaseException {
-            return <String>[];
-          }
+          final d = (await _resources.doc(id).get()).data();
+          return d == null ? <String>[] : Resource.fromMap(d, id).courseIds;
         },
         encode: (v) => v,
         decode: (o) => [for (final c in o as List) '$c'],
-      ),
-  };
+      );
+    } on FirebaseException {
+      return <String>[];
+    }
+  }
 
   /// The saved [pending], read synchronously; null when none is saved.
   List<PendingBatch>? peekPending(String campus, String dept) =>
