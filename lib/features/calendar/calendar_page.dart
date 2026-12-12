@@ -9,7 +9,6 @@ import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
-import 'package:cgpa_calculator/core/timetable/auto_fill.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
@@ -18,6 +17,7 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/calendar/add_course_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/cal_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
+import 'package:cgpa_calculator/features/calendar/calendar_page_controller.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_data.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
 import 'package:cgpa_calculator/features/calendar/class_sheet.dart';
@@ -25,9 +25,6 @@ import 'package:cgpa_calculator/features/calendar/timings_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/week_view.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
-import 'package:cgpa_calculator/core/storage/view_campus.dart';
-import 'package:cgpa_calculator/core/settings/app_settings.dart';
-import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
@@ -89,82 +86,34 @@ class CalendarPage extends StatefulWidget {
 }
 
 class _CalendarPageState extends State<CalendarPage> {
-  late final DateTime _today = widget.today ?? DateTime.now();
-  late DateTime _month = DateTime(_today.year, _today.month);
-  DateTime? _selected;
+  late final _c = CalendarPageController(
+    today: widget.today,
+    timetables: widget.timetables,
+    campus: widget.campus,
+    calendar: widget.calendar,
+    prefs: widget.prefs,
+  );
 
   _View _view = _View.month;
   _Show _show = _Show.all;
 
-  /// Campus rows tapped open to their whole title.
-  final _open = <String>{};
-
-  /// The date Week and Day show (a Week shows the one that holds it).
-  late String _focus = dayStr(_today);
-  Timetable? _tt;
-  CalendarStore? _cal;
-  Object? _error;
-  bool _loaded = false;
-
-  /// The courses were just put in for the student and the note is still up.
-  bool _added = false;
-
-  TimetableStore? get _store => widget.timetables ?? timetableStore;
-  String? get _campus => widget.campus ?? viewCampus();
-  String get _todayStr => dayStr(_today);
-
   @override
   void initState() {
     super.initState();
-    final campus = _campus;
-    _cal = widget.calendar ?? peekCalendarStore(selectedprofile);
-    _tt = campus == null ? null : _store?.peekCurrent(campus);
+    _c.init();
     _load();
   }
 
   Future<void> _load() async {
-    final campus = _campus, store = _store;
-    _error = null;
-    try {
-      _cal ??= await openCalendarStore(selectedprofile);
-      if (campus != null && store != null) {
-        _tt = await store.current(campus) ?? _tt;
-        final t = _tt;
-        if (t != null && _cal!.state.sem != t.sem) await _cal!.adopt(campus, t.sem);
-        if (t != null) await _autoFill(t);
-      }
-    } on Object catch (e) {
-      _error = e;
-    }
-    if (mounted) setState(() => _loaded = true);
+    await _c.load();
+    if (mounted) setState(() {});
   }
-
-  static const _seenKey = 'calendar_autofill_seen';
-
-  /// Every load: the student's courses not yet put in go in (a course added
-  /// since the last visit too); the note says so the first time only.
-  Future<void> _autoFill(Timetable t) async {
-    final c = _cal!;
-    final fresh = c.state.picks.isEmpty;
-    await c.autoFill(autoPicks(t, allCourses(), AppSettings.instance.batch));
-    final prefs = widget.prefs ?? settingsBoxIfOpen();
-    if (!fresh || c.state.picks.isEmpty || prefs?.get(_seenKey) == true) return;
-    _added = true;
-    await prefs?.put(_seenKey, true);
-  }
-
-  CalendarState get _state => _cal?.state ?? const CalendarState();
 
   /// Runs a write on the overrides and redraws; a failure is said, not thrown.
   Future<void> _write(Future<void> Function(CalendarStore c) f) async {
-    final c = _cal;
-    if (c == null) return;
-    try {
-      await f(c);
-    } on Object catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem(e))));
-      }
+    final e = await _c.write(f);
+    if (e != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(problem(e))));
     }
     if (mounted) setState(() {});
   }
@@ -182,16 +131,16 @@ class _CalendarPageState extends State<CalendarPage> {
     final all = calendarEntries(allEvaluatives());
     final titles = <String, Course>{for (final c in allCourses()) c.id: c};
     final evals =
-        _show == _Show.events ? <CalendarEntry>[] : evalEntries(_tt, _state, all, examDates(all));
+        _show == _Show.events ? <CalendarEntry>[] : evalEntries(_c.tt, _c.state, all, examDates(all));
     final events =
-        _show == _Show.evals ? const <AcademicEvent>[] : _tt?.events ?? const <AcademicEvent>[];
+        _show == _Show.evals ? const <AcademicEvent>[] : _c.tt?.events ?? const <AcademicEvent>[];
     final shown =
-        _selected == null
-            ? upcoming(evals, _today)
-            : evals.where((e) => e.date == _selected).toList();
+        _c.selected == null
+            ? upcoming(evals, _c.today)
+            : evals.where((e) => e.date == _c.selected).toList();
     // Campus dates (the timetable's academic calendar) in the same list.
-    final today = dayStr(_today);
-    final sel = _selected == null ? null : dayStr(_selected!);
+    final today = dayStr(_c.today);
+    final sel = _c.selected == null ? null : dayStr(_c.selected!);
     final campusDays = [
       for (final ev in events)
         if (sel == null
@@ -270,26 +219,26 @@ class _CalendarPageState extends State<CalendarPage> {
                                 onChanged: (v) => setState(() => _show = v),
                               ),
                               const SizedBox(height: 13),
-                              _grid(p, dotted, upcoming(evals, _today).firstOrNull?.date),
+                              _grid(p, dotted, upcoming(evals, _c.today).firstOrNull?.date),
                               const SizedBox(height: 13),
                               Row(
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      _selected == null
+                                      _c.selected == null
                                           ? 'Next up'
-                                          : 'On ${_selected!.day} '
-                                              '${_months[_selected!.month - 1]}',
+                                          : 'On ${_c.selected!.day} '
+                                              '${_months[_c.selected!.month - 1]}',
                                       style: TypeScale.section.copyWith(
                                         color: p.text,
                                       ),
                                     ),
                                   ),
-                                  if (_selected != null)
+                                  if (_c.selected != null)
                                     TextButton(
                                       onPressed:
                                           () =>
-                                              setState(() => _selected = null),
+                                              setState(() => _c.selected = null),
                                       child: Text(
                                         'Show all',
                                         style: TypeScale.button.copyWith(
@@ -366,7 +315,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   /// Add (the boards leave it out; it keeps its place under the tabs).
-  Widget _actions(AppPalette p) => _tt != null && _cal != null
+  Widget _actions(AppPalette p) => _c.tt != null && _c.cal != null
       ? Padding(
           padding: const EdgeInsets.only(top: Space.sm),
           child: Wrap(
@@ -381,8 +330,8 @@ class _CalendarPageState extends State<CalendarPage> {
                   label: 'Past semesters',
                   onPressed: () => openRoute(
                     context,
-                    '${Routes.pastSemesters}?live=${_tt!.sem}&campus=${_tt!.campus}',
-                    () => PastSemestersPage(campus: _tt!.campus, liveSem: _tt!.sem),
+                    '${Routes.pastSemesters}?live=${_c.tt!.sem}&campus=${_c.tt!.campus}',
+                    () => PastSemestersPage(campus: _c.tt!.campus, liveSem: _c.tt!.sem),
                   ),
                 ),
               ),
@@ -393,9 +342,9 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// Week / Day: what is in view, a Today pill and the two chevrons.
   Widget _navRow(AppPalette p) {
-    final onToday = _focus == _todayStr;
+    final onToday = _c.focus == _c.todayStr;
     final week = _view == _View.week;
-    final a = parseDay(mondayOf(_focus)), b = a.add(const Duration(days: 6));
+    final a = parseDay(mondayOf(_c.focus)), b = a.add(const Duration(days: 6));
     final m = monthNames[b.month - 1].substring(0, 3);
     final range = a.month == b.month
         ? '${a.day} – ${b.day} $m'
@@ -422,7 +371,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    week ? range : dateLabel(_focus),
+                    week ? range : dateLabel(_c.focus),
                     maxLines: 1,
                     style: TypeScale.title.copyWith(
                       fontSize: 18,
@@ -444,7 +393,7 @@ class _CalendarPageState extends State<CalendarPage> {
               shape: StadiumBorder(side: BorderSide(color: p.outline)),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: onToday ? null : () => setState(() => _focus = _todayStr),
+                onTap: onToday ? null : () => setState(() => _c.focus = _c.todayStr),
                 child: Container(
                   height: 34,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -471,9 +420,9 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   List<Widget> _notices(AppPalette p) {
-    final published = _tt != null;
+    final published = _c.tt != null;
     return [
-      if (_added) ...[
+      if (_c.added) ...[
         const SizedBox(height: Space.sm),
         const Notice(
           text: TextSpan(
@@ -487,25 +436,25 @@ class _CalendarPageState extends State<CalendarPage> {
           alignment: Alignment.centerLeft,
           child: OutlinedPill(
             label: 'Got it',
-            onPressed: () => setState(() => _added = false),
+            onPressed: () => setState(() => _c.added = false),
           ),
         ),
       ],
-      if (!published && _error != null) ...[
+      if (!published && _c.error != null) ...[
         const SizedBox(height: Space.sm),
-        Notice(text: TextSpan(text: problem(_error!)), warning: true),
+        Notice(text: TextSpan(text: problem(_c.error!)), warning: true),
         const SizedBox(height: Space.sm),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedPill(
             label: 'Try again',
             onPressed: () {
-              setState(() => _loaded = false);
+              setState(() => _c.loaded = false);
               _load();
             },
           ),
         ),
-      ] else if (!published && _loaded && _store != null && _campus != null)
+      ] else if (!published && _c.loaded && _c.store != null && _c.campus != null)
         const Note('Timetable not published yet.'),
     ];
   }
@@ -513,14 +462,11 @@ class _CalendarPageState extends State<CalendarPage> {
   void _step(int dir) => setState(() {
     switch (_view) {
       case _View.month:
-        _month = DateTime(_month.year, _month.month + dir);
-        // The day label below would otherwise keep naming a date that's no
-        // longer on screen (BUG-24).
-        _selected = null;
+        _c.stepMonth(dir);
       case _View.week:
-        _focus = addDays(_focus, 7 * dir);
+        _c.stepFocus(7 * dir);
       case _View.day:
-        _focus = addDays(_focus, dir);
+        _c.stepFocus(dir);
     }
   });
 
@@ -529,21 +475,21 @@ class _CalendarPageState extends State<CalendarPage> {
   /// Week (Mon-Sun: some evals are on a Sunday) or Day.
   Widget _timeView(List<CalendarEntry> all) {
     final week = _view == _View.week;
-    final from = week ? mondayOf(_focus) : _focus;
-    final to = week ? addDays(from, 6) : _focus;
+    final from = week ? mondayOf(_c.focus) : _c.focus;
+    final to = week ? addDays(from, 6) : _c.focus;
     final own = examDates(all);
-    final occs = expandOccurrences(_tt, _state, from: from, to: to, examDates: own);
-    final academic = _cal == null || showAcademic(_cal!);
+    final occs = expandOccurrences(_c.tt, _c.state, from: from, to: to, examDates: own);
+    final academic = _c.cal == null || showAcademic(_c.cal!);
     final allDay = <String, List<AllDayItem>>{};
     void put(String d, AllDayItem i) => (allDay[d] ??= []).add(i);
     for (var d = from; d.compareTo(to) <= 0; d = addDays(d, 1)) {
       if (academic) {
-        for (final e in eventsOn(_tt, d)) {
+        for (final e in eventsOn(_c.tt, d)) {
           if (e.kind == 'holiday') put(d, AllDayItem(e.title, 'holiday'));
         }
       }
     }
-    final marks = marksInSpan(_tt, _state, all, occs, from: from, to: to);
+    final marks = marksInSpan(_c.tt, _c.state, all, occs, from: from, to: to);
     for (final e in marks.allDay) {
       put(
         dayStr(e.date),
@@ -572,7 +518,7 @@ class _CalendarPageState extends State<CalendarPage> {
         dates: dates,
         occs: timed,
         allDay: allDay,
-        today: _todayStr,
+        today: _c.todayStr,
         now: () => widget.today ?? DateTime.now(),
         onBlock: _blockTap,
         onAllDay: (d) => _allDaySheet(d, allDay[d] ?? const [], [
@@ -646,11 +592,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> _entryTap(CalendarEntry e) async {
     final d = dayStr(e.date);
     if (e.time == null) return _markTime(e.courseId, e.label, d);
-    final kind = examKindOf(e.label) ?? OccKind.midsem;
-    final own = examDates(calendarEntries(allEvaluatives()));
-    final o = expandOccurrences(_tt, _state, from: d, to: d, examDates: own)
-        .where((o) => o.courseId == e.courseId && o.kind == kind)
-        .firstOrNull;
+    final o = _c.occurrenceFor(e);
     return o == null ? _openCourse(e.courseId) : _blockTap(o);
   }
 
@@ -663,7 +605,7 @@ class _CalendarPageState extends State<CalendarPage> {
         courseId: course,
         label: label,
         date: date,
-        current: _state.markTimes[key],
+        current: _c.state.markTimes[key],
         canOpenCourse: allCourses().any((c) => c.id == course),
       ),
     );
@@ -675,7 +617,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Future<void> _add() async {
-    final t = _tt;
+    final t = _c.tt;
     if (t == null) return;
     final r = await showModalBottomSheet<Object>(
       context: context,
@@ -683,10 +625,10 @@ class _CalendarPageState extends State<CalendarPage> {
       builder:
           (_) => AddSheet(
             timetable: t,
-            state: _state,
+            state: _c.state,
             suggested: takingNow(),
             catalogue: [for (final m in catalog.master) (id: m.id, title: m.title)],
-            today: _focus,
+            today: _c.focus,
           ),
     );
     if (r is CoursePick) {
@@ -707,7 +649,7 @@ class _CalendarPageState extends State<CalendarPage> {
       context,
       (_) => TimingsSheet.own(
         course: course.id,
-        existing: [for (final c in _state.custom) if (c.course == course.id) c],
+        existing: [for (final c in _c.state.custom) if (c.course == course.id) c],
       ),
     );
     if (r == null) return;
@@ -717,7 +659,7 @@ class _CalendarPageState extends State<CalendarPage> {
         course.title,
         r,
         from: t.semStart(),
-        until: _state.repeatUntil[course.id] ?? t.lastClassworkDay(),
+        until: _c.state.repeatUntil[course.id] ?? t.lastClassworkDay(),
       ),
     );
   }
@@ -728,8 +670,8 @@ class _CalendarPageState extends State<CalendarPage> {
       context,
       (_) => ClassSheet(
         occ: o,
-        timetable: _tt,
-        state: _state,
+        timetable: _c.tt,
+        state: _c.state,
         canOpenCourse: allCourses().any((c) => c.id == o.courseId),
       ),
     );
@@ -743,14 +685,14 @@ class _CalendarPageState extends State<CalendarPage> {
       case ClassAct.open:
         await _openCourse(o.courseId);
       case ClassAct.changeTime:
-        if (o.kind == OccKind.custom && _tt != null) {
-          return _ownTimes(_tt!, TtCourse(id: o.courseId, title: o.title));
+        if (o.kind == OccKind.custom && _c.tt != null) {
+          return _ownTimes(_c.tt!, TtCourse(id: o.courseId, title: o.title));
         }
-        final sec = sectionOf(_tt, o);
+        final sec = sectionOf(_c.tt, o);
         if (sec == null || sk == null) return;
         final r = await showCalSheet<TimingsResult>(
           context,
-          (_) => TimingsSheet(sectionKey: sk, section: sec, state: _state),
+          (_) => TimingsSheet(sectionKey: sk, section: sec, state: _c.state),
         );
         if (r == null) return;
         await _write((c) async {
@@ -761,13 +703,13 @@ class _CalendarPageState extends State<CalendarPage> {
         });
       case ClassAct.reset:
         await _write((c) async {
-          for (final k in _state.slotOverrides.keys.toList()) {
+          for (final k in _c.state.slotOverrides.keys.toList()) {
             if (k.startsWith('$sk|')) await c.resetSlot(k);
           }
         });
       case ClassAct.repeat:
-        final t = _tt;
-        final cur = _state.repeatUntil[o.courseId] ?? t?.lastClassworkDay() ?? o.date;
+        final t = _c.tt;
+        final cur = _c.state.repeatUntil[o.courseId] ?? t?.lastClassworkDay() ?? o.date;
         final d = await showDatePicker(
           context: context,
           initialDate: parseDate(cur),
@@ -807,9 +749,9 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// The month chevrons only on Month; Week and Day have their own row.
   Widget _header(AppPalette p) {
-    final f = parseDay(_focus);
+    final f = parseDay(_c.focus);
     final title = _view == _View.month
-        ? '${_months[_month.month - 1]} ${_month.year}'
+        ? '${_months[_c.month.month - 1]} ${_c.month.year}'
         : '${_months[f.month - 1]} ${f.year}';
     return Row(
       children: [
@@ -863,17 +805,17 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// [dated]: the days that get a dot; [next]: the soonest eval, ringed.
   Widget _grid(AppPalette p, Set<DateTime> dated, DateTime? next) {
-    final first = _month;
+    final first = _c.month;
     final days = DateTime(first.year, first.month + 1, 0).day;
     final lead = first.weekday - 1; // Monday first
-    final today = DateTime(_today.year, _today.month, _today.day);
+    final today = DateTime(_c.today.year, _c.today.month, _c.today.day);
     final label = TypeScale.label.copyWith(fontSize: 9.5, color: p.textMuted);
 
     Widget cell(int day) {
       final d = DateTime(first.year, first.month, day);
       final past = d.isBefore(today);
       final isToday = d == today;
-      final marked = _selected == d || (_selected == null && next == d);
+      final marked = _c.selected == d || (_c.selected == null && next == d);
       final has = dated.contains(d);
       final fg =
           isToday
@@ -886,14 +828,14 @@ class _CalendarPageState extends State<CalendarPage> {
               : p.icon;
       return Semantics(
         button: true,
-        selected: _selected == d,
+        selected: _c.selected == d,
         label:
             '$day ${_months[first.month - 1]}'
             '${has ? ', has dated work' : ''}${isToday ? ', today' : ''}',
         excludeSemantics: true,
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: () => setState(() => _selected = _selected == d ? null : d),
+          onTap: () => setState(() => _c.selected = _c.selected == d ? null : d),
           child: SizedBox(
             height: 38,
             child: Center(
@@ -980,11 +922,11 @@ class _CalendarPageState extends State<CalendarPage> {
   /// Board FlS_Calendar: an academic-calendar date in Next up.
   Widget _campusRow(AppPalette p, AcademicEvent ev) {
     final d = DateTime.parse(ev.from);
-    final campus = _campus ?? '';
+    final campus = _c.campus ?? '';
     final key = '${ev.from}|${ev.title}';
-    final open = _open.contains(key);
+    final open = _c.open.contains(key);
     return AppCard(
-      onTap: () => setState(() => open ? _open.remove(key) : _open.add(key)),
+      onTap: () => setState(() => open ? _c.open.remove(key) : _c.open.add(key)),
       radius: 20,
       padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
       child: Row(
@@ -1076,7 +1018,7 @@ class _CalendarPageState extends State<CalendarPage> {
     Course? course, {
     required bool first,
   }) {
-    final soon = soonLabel(e.date, _today);
+    final soon = soonLabel(e.date, _c.today);
     final tone = p.gradeTone('C');
     final sub =
         course == null
