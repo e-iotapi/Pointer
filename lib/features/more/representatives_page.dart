@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/widgets/section_label.dart';
@@ -12,7 +13,6 @@ import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/resources/resources_common.dart';
 import 'package:cgpa_calculator/core/catalog/course_labels.dart';
 import 'package:cgpa_calculator/features/roles/rep_profile.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
@@ -95,8 +95,8 @@ class _RepresentativesPageState extends State<RepresentativesPage> {
           [
             campus == null ? 'Representatives' : campusName(campus),
             [
-              app.selecteddiscipline.substring(0, 2),
-              app.selecteddiscipline.substring(2),
+              AppSettings.instance.discipline.substring(0, 2),
+              AppSettings.instance.discipline.substring(2),
             ].where((h) => h != '--' && h != 'B-').join(' '),
           ].where((s) => s.isNotEmpty).join(' · ').toUpperCase(),
       title: 'Representatives',
@@ -116,8 +116,8 @@ class _RepresentativesPageState extends State<RepresentativesPage> {
     }
     final courses = takingNow().toList()..sort();
     final degrees = [
-      app.selecteddiscipline.substring(0, 2),
-      app.selecteddiscipline.substring(2),
+      AppSettings.instance.discipline.substring(0, 2),
+      AppSettings.instance.discipline.substring(2),
     ];
     final depts = myDepartments(courses, degrees);
     final crFor = [

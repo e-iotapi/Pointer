@@ -5,6 +5,7 @@
 // text. Fails on any layout error.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/student_screens_test.dart
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -31,7 +32,6 @@ import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
 import 'package:cgpa_calculator/features/setup/degree_setup_page.dart';
 import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
 import 'package:cgpa_calculator/features/stats/stats_page.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,9 +137,9 @@ void main() {
   testWidgets(
     'from the 2026 batch, Stats is only the coming-soon Degree; no Progression',
     (t) async {
-      final was = app.batch;
-      addTearDown(() => app.batch = was);
-      app.batch = 26;
+      final was = AppSettings.instance.batch;
+      addTearDown(() => AppSettings.instance.batch = was);
+      AppSettings.instance.batch = 26;
       await renderScreen(
         t,
         's_stats_degree_26',
@@ -151,7 +151,7 @@ void main() {
           expect(find.text('Where you land'), findsNothing);
         },
       );
-      app.batch = 25;
+      AppSettings.instance.batch = 25;
       await renderScreen(
         t,
         's_stats_degree_25',

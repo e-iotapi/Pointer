@@ -1,5 +1,7 @@
 // The guided tour, wired to the app: the router, Home, prefs and who the
 // person is. The behaviour itself is in tour_controller.dart.
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'dart:async';
 
 import 'package:cgpa_calculator/app/router.dart';
@@ -10,7 +12,6 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_row.dart';
 import 'package:cgpa_calculator/features/tour/tour_controller.dart';
 import 'package:cgpa_calculator/features/tour/tour_steps.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/material.dart';
 
@@ -77,7 +78,10 @@ bool tourAllowedAt(String location) =>
 @visibleForTesting
 bool firstTourDue() {
   final s = prefsStore;
-  return s != null && !s.tourSeen && degree_selected && !tour.active;
+  return s != null &&
+      !s.tourSeen &&
+      AppSettings.instance.degreeSelected &&
+      !tour.active;
 }
 
 bool _waiting = false;

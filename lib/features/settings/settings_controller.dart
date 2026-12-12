@@ -1,8 +1,8 @@
 /// Rules the old Settings screen applied, kept as functions of their inputs.
 library;
 
+import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
-import 'package:cgpa_calculator/script.dart' show degreelist, notOfferedHere;
 
 /// What initializeCourses does with the course box on the way back home:
 /// 0 keeps grades, 1 clears everything, 2 drops the A-discipline courses

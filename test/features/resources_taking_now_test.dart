@@ -7,7 +7,7 @@ import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/core/catalog/course_labels.dart';
-import 'package:cgpa_calculator/script.dart' as app;
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -36,8 +36,8 @@ void main() {
     Hive.init(dir.path);
     if (!Hive.isAdapterRegistered(0)) Hive.registerAdapter(CourseAdapter());
     await Hive.openBox<Course>(coursesBoxName);
-    app.campus = Campus.goa;
-    app.batch = 24;
+    AppSettings.instance.campus = Campus.goa;
+    AppSettings.instance.batch = 24;
   });
 
   tearDown(() async {

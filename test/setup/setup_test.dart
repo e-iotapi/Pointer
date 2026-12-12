@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -6,7 +7,6 @@ import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/import/erp_import_page.dart';
 import 'package:cgpa_calculator/features/setup/degree_setup_page.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:flutter/material.dart';
@@ -93,7 +93,7 @@ void main() {
     tearDown(() async {
       await Hive.deleteFromDisk();
       await dir.delete(recursive: true);
-      app.campus = null;
+      AppSettings.instance.campus = null;
     });
 
     testWidgets('prefills from the address; every code has its name', (
@@ -144,8 +144,8 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 500));
       });
       await t.pumpAndSettle();
-      expect(app.selecteddiscipline, 'B3A7');
-      expect(app.batch, 23);
+      expect(AppSettings.instance.discipline, 'B3A7');
+      expect(AppSettings.instance.batch, 23);
       expect(Hive.box('settingsBox').get('campus'), 'goa');
       expect(Hive.box<Course>('coursesBox').isNotEmpty, isTrue);
 

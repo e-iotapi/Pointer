@@ -1,3 +1,5 @@
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:async';
 
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
@@ -32,7 +34,6 @@ import 'package:cgpa_calculator/features/settings/settings_page.dart';
 import 'package:cgpa_calculator/features/stats/stats_page.dart';
 import 'package:cgpa_calculator/home_page.dart';
 import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
@@ -114,7 +115,7 @@ final List<RouteBase> appRoutes = [
     routes: [
       GoRoute(
         path: 'stats',
-        builder: (_, _) => StatsPage(discipline: selecteddiscipline),
+        builder: (_, _) => StatsPage(discipline: AppSettings.instance.discipline),
       ),
       GoRoute(path: 'calendar', builder: (_, _) => const CalendarPage()),
       GoRoute(path: 'settings', builder: (_, _) => const SettingsPage()),

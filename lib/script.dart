@@ -6,19 +6,17 @@ import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
-import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/core/storage/course_order.dart';
-import 'package:cgpa_calculator/core/storage/courses.dart';
-import 'package:cgpa_calculator/core/storage/seed.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce/hive.dart';
 
-export 'package:cgpa_calculator/core/grading/grade_scale.dart';
 
 /// Downloads [bytes] as the PNG [filename].
 void saveImageWeb(Uint8List bytes, String filename) =>
@@ -84,34 +82,7 @@ String exportGradesCsv() {
 }
 
 /// Reads the saved settings into the globals.
-void _loadSettings(Box settingsBox) {
-  selecteddiscipline = settingsBox.get(
-    'selecteddiscipline',
-    defaultValue: selecteddiscipline,
-  );
-  batch = settingsBox.get('batch', defaultValue: 24);
-  campus = Campus.named(settingsBox.get('campus') as String?);
-  loadPinnedCategories(settingsBox);
-  // Saved names from the removed colour themes fall back to White or Black.
-  selected_theme = AppPalette.resolveName(
-    settingsBox.get('selected_theme', defaultValue: selected_theme),
-  );
-  degree_selected = settingsBox.get('degree_selected', defaultValue: false);
-  currentsort = settingsBox.get('currentsort', defaultValue: currentsort);
-  currentsem = settingsBox.get('currentsem', defaultValue: currentsem);
-  profile1n = settingsBox.get('profile1n', defaultValue: profile1n);
-  profile2n = settingsBox.get('profile2n', defaultValue: profile2n);
-  for (var id = 3; id <= profileCount; id++) {
-    moreProfileNames[id - 3] = settingsBox.get(
-      'profile${id}n',
-      defaultValue: 'Profile $id',
-    );
-  }
-  final pair = settingsBox.get('comparePair');
-  if (pair is List && pair.length == 2) {
-    comparePair = (pair[0] as int, pair[1] as int);
-  }
-}
+void _loadSettings(Box settingsBox) => AppSettings.attach(settingsBox);
 
 /// Opens the settings and course boxes and loads the saved settings.
 Future<void> basicStartup() async {
@@ -121,44 +92,8 @@ Future<void> basicStartup() async {
   await Hive.openBox<Course>('offshootBox');
 }
 
-/// Copies every Actual grade onto the Expected profile, across all semesters.
-Future<void> copyGrades() => copyProfile(1, 2);
-
-/// Fills the course box for the chosen discipline, replacing the old plan.
-Future<void> initializeCourses() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  final coursesBox = await Hive.openBox<Course>('coursesBox');
-  _loadSettings(settingsBox);
-  final rows = chartRows(batch);
-  if (erase == 1) {
-    await coursesBox.clear();
-    await coursesBox.putAll({
-      for (final c in seedCourses(selecteddiscipline, rows)) c.id: c,
-    });
-    setsort();
-  } else if (erase == 0) {
-    if (degree_selected && needsSeed(selecteddiscipline, coursesBox.values)) {
-      await coursesBox.putAll({
-        for (final c in seedCourses(selecteddiscipline, rows)) c.id: c,
-      });
-      setsort();
-    }
-  } else if (erase == 2) {
-    final plan = reseedSecondHalf(selecteddiscipline, coursesBox.toMap(), rows);
-    await coursesBox.deleteAll(plan.drop);
-    await coursesBox.putAll({for (final c in plan.add) c.id: c});
-  }
-  await placeDualPracticeSchool(coursesBox, selecteddiscipline);
-}
-
 /// Saves the batch, discipline and campus.
-Future<void> setdis() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('batch', batch);
-  await settingsBox.put('selecteddiscipline', selecteddiscipline);
-  if (campus != null) await settingsBox.put('campus', campus!.name);
-  await settingsBox.put('degree_selected', true);
-}
+Future<void> setdis() => AppSettings.instance.saveDiscipline();
 
 /// Sorts [sitems] in place by sort order [cs].
 void sort(List<Course> sitems, String cs) {
@@ -191,57 +126,16 @@ void sort(List<Course> sitems, String cs) {
 }
 
 /// Saves [currentsort].
-Future<void> setsort() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('currentsort', currentsort);
-}
+Future<void> setsort() => AppSettings.instance.saveSort();
 
-
-/// Saves [selected_theme].
-Future<void> settheme() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('selected_theme', selected_theme);
-}
+/// Saves [selectedTheme].
+Future<void> settheme() => AppSettings.instance.saveTheme();
 
 /// Saves [currentsem].
-Future<void> setsem() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('currentsem', currentsem);
-}
+Future<void> setsem() => AppSettings.instance.saveSem();
 
 /// Saves the profile names and the compared pair.
-Future<void> setprof() async {
-  var settingsBox = await Hive.openBox('settingsBox');
-  await settingsBox.put('profile1n', profile1n);
-  await settingsBox.put('profile2n', profile2n);
-  for (var id = 3; id <= profileCount; id++) {
-    await settingsBox.put('profile${id}n', moreProfileNames[id - 3]);
-  }
-  await settingsBox.put('comparePair', [comparePair.$1, comparePair.$2]);
-}
-
-
-/// Writes [course] to the course box under its id.
-Future<void> addOrUpdateCourse(Course course) async {
-  try {
-    var box = Hive.box<Course>('coursesBox');
-    await saveCourse(course);
-    await box.flush();
-  } catch (e) {}
-}
-
-/// Clears the grades of [sem]'s courses under profile id [profile].
-Future<void> clearSemesterGrades(String sem, int profile) async {
-  try {
-    var box = Hive.box<Course>('coursesBox');
-    List<Course> courses = box.values.where((c) => c.sem == sem).toList();
-    for (var course in courses) {
-      Course updatedCourse = course.withGrade(profile, -2);
-      await saveCourse(updatedCourse);
-    }
-    await box.flush();
-  } catch (e) {}
-}
+Future<void> setprof() => AppSettings.instance.saveProfiles();
 
 /// The system bars follow the palette (docs/topics/05_ui_and_routing.md): the nav bar takes the
 /// page background, and its icons and the status bar's contrast with it.
@@ -256,59 +150,19 @@ void setnavcolor() {
   );
 }
 
-
-
 // GPA maths lives in core/grading/cgpa.dart. These keep the old names and the
 // globals for screens that have not been rebuilt yet.
 
-GpaTally _semTally(String sem, Profile p) => semesterTally(
-  Hive.box<Course>('coursesBox').values,
-  sem: sem,
-  discipline: selecteddiscipline,
-  profile: p,
-);
-
-GpaTally _cumTally(Profile p) => cumulativeTally(
-  Hive.box<Course>('coursesBox').values,
-  discipline: selecteddiscipline,
-  profile: p,
-);
-
-/// SGPA of [s] for the selected profile, rounded; -3.0 if no profile.
-double sgcalc(String s) {
-  final p = Profile.fromId(selectedprofile);
-  return p == null ? -3.0 : _semTally(s, p).rounded;
-}
-
-/// CGPA for the selected profile, rounded; -3.0 if no profile.
-double cgcalc() {
-  final p = Profile.fromId(selectedprofile);
-  return p == null ? -3.0 : _cumTally(p).rounded;
-}
-
-/// Credits shown beside the SGPA/CGPA, per profile, into the scred/ccred
-/// globals.
-void creditTotals() {
-  scred1 = _semTally(currentsem, Profile.actual).shownCredits;
-  scred2 = _semTally(currentsem, Profile.expected).shownCredits;
-  ccred1 = _cumTally(Profile.actual).shownCredits;
-  ccred2 = _cumTally(Profile.expected).shownCredits;
-}
-
-/// The palette of [selected_theme].
-var thm = AppPalette.byName(selected_theme);
-
-/// The current semester's GPA under the selected profile.
-double sgpa = 0.00;
-
-/// The cumulative GPA under the selected profile.
-double cgpa = 0.00;
+/// The palette of [selectedTheme].
+var thm = AppPalette.byName(selectedTheme);
 
 /// The two-digit batch year.
-int batch = 24;
+int get batch => AppSettings.instance.batch;
+set batch(int v) => AppSettings.instance.batch = v;
 
 /// The discipline code, two two-letter halves ("B3A7"); "----" until chosen.
-String selecteddiscipline = "----"; //store
+String get selecteddiscipline => AppSettings.instance.discipline;
+set selecteddiscipline(String v) => AppSettings.instance.discipline = v;
 
 /// Halves of [selecteddiscipline] as the first-run discipline dialog edits
 /// them.
@@ -317,49 +171,43 @@ String selectdual = selecteddiscipline.substring(0, 2);
 /// The second half of the discipline code.
 String selecengg = selecteddiscipline.substring(2, 4);
 
-/// The id of the profile whose grades the screens show.
-int selectedprofile = 1;
-
 /// The semester label the home screen shows.
-String currentsem = "1 - 1"; // store
-
-/// Credits shown for the current semester under profiles 1 and 2.
-double scred1 = 0;
-double scred2 = 0;
-
-/// Credits shown cumulatively under profiles 1 and 2.
-double ccred1 = 0;
-double ccred2 = 0;
+String get currentsem => AppSettings.instance.sem;
+set currentsem(String v) => AppSettings.instance.sem = v;
 
 /// The names of profiles 1 and 2.
-String profile1n = "Actual";
-String profile2n = "Expected";
+String get profile1n => AppSettings.instance.profile1;
+set profile1n(String v) => AppSettings.instance.profile1 = v;
+String get profile2n => AppSettings.instance.profile2;
+set profile2n(String v) => AppSettings.instance.profile2 = v;
 
 /// Actual and Expected, plus three profiles that only Compare shows.
 const profileCount = 5;
 /// The names of profiles 3 to 5.
-final moreProfileNames = ['Profile 3', 'Profile 4', 'Profile 5'];
+List<String> get moreProfileNames => AppSettings.instance.moreProfiles;
 
 /// The two profiles Compare shows side by side, by id.
-(int, int) comparePair = (1, 2);
+(int, int) get comparePair => AppSettings.instance.comparePair;
+set comparePair((int, int) v) => AppSettings.instance.comparePair = v;
 
 /// Every profile's name, profile 1 first.
 List<String> get profileNames => [profile1n, profile2n, ...moreProfileNames];
 
 /// The chosen course sort order.
-String currentsort = "Sort by Credits(Asc)"; //store
+String get currentsort => AppSettings.instance.sort;
+set currentsort(String v) => AppSettings.instance.sort = v;
 
 /// The chosen theme's name.
-String selected_theme = "White";
+String get selectedTheme => AppSettings.instance.theme;
+set selectedTheme(String v) => AppSettings.instance.theme = v;
 
 /// Whether a discipline has been chosen.
-bool degree_selected = false;
+bool get degreeSelected => AppSettings.instance.degreeSelected;
+set degreeSelected(bool v) => AppSettings.instance.degreeSelected = v;
 
 /// Read from the sign-in address at setup, or chosen; null until known.
-Campus? campus;
-
-/// Legacy counter of grade erasures.
-int erase = 0;
+Campus? get campus => AppSettings.instance.campus;
+set campus(Campus? v) => AppSettings.instance.campus = v;
 
 /// The grades a grade picker offers.
 final List<String> grades = pickerGrades;
@@ -370,10 +218,10 @@ final List<String> sems = baseSemesters;
 /// runs with the change, while the old screen still covers it.
 Future<void> switchTheme(bool dark, {VoidCallback? then}) async {
   final name = dark ? 'Black' : 'White';
-  if (name == selected_theme) return;
+  if (name == selectedTheme) return;
   await ThemeReveal.run(() {
-    selected_theme = name;
-    thm = AppPalette.byName(selected_theme);
+    selectedTheme = name;
+    thm = AppPalette.byName(selectedTheme);
     themeVersion.value++;
     then?.call();
   }, from: thm.background);
@@ -521,8 +369,6 @@ Future<String> saveDataAsImage(
     yOffset=width*0.82-40*scale;
     drawInfoText("Credits: $totalCredits", xOffset,yOffset);
   }
-
-
 
   // Draw header gradient bar below info section
   final headerGradient = Paint()

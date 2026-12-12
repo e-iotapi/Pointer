@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/app/router.dart';
@@ -5,7 +6,6 @@ import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/features/setup/degree_setup_page.dart';
 import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -16,14 +16,14 @@ void main() {
     addTearDown(() async {
       await Hive.deleteFromDisk();
       await dir.delete(recursive: true);
-      app.campus = null;
+      AppSettings.instance.campus = null;
     });
     await saveCampusAndBatch(Campus.pilani, 2022);
     final box = Hive.box('settingsBox');
     expect(box.get('campus'), 'pilani');
     expect(box.get('batch'), 22);
-    expect(app.campus, Campus.pilani);
-    expect(app.batch, 22);
+    expect(AppSettings.instance.campus, Campus.pilani);
+    expect(AppSettings.instance.batch, 22);
   });
 
   test('a non-BITS owner lands on owner setup', () {

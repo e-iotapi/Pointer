@@ -44,7 +44,7 @@ const allowed = (kind, key, oldV, newV) => {
 
 // 1. Surface that must be byte-identical (users/{uid} sync, models, storage).
 const SURFACE = ['lib/sync.dart', 'lib/course.dart', 'lib/course.g.dart', 'lib/core/models', 'lib/core/storage',
-  'lib/core/grading', 'lib/core/cache', 'lib/core/prefs', 'lib/core/timings.dart', 'lib/main.dart', 'lib/script.dart'];
+  'lib/core/grading', 'lib/core/cache', 'lib/core/prefs', 'lib/core/settings', 'lib/core/timings.dart', 'lib/main.dart', 'lib/script.dart'];
 // Comment-only edits (doc citations) can't change what the app stores, so they don't count.
 // ponytail: line-based stripping; a `//` or `/*` inside a string literal counts as code, which only over-reports.
 const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')

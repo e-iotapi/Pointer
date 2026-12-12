@@ -2,13 +2,13 @@
 // unlocked dialog and the staff switch, drawn like their boards.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_gate_test.dart
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/admin/gate_switch.dart';
 import 'package:cgpa_calculator/core/reviews/gate_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
-import 'package:cgpa_calculator/script.dart' as script;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,7 +19,7 @@ void main() {
   setUpAll(() async {
     await loadAppFonts();
     await seedAll();
-    script.currentsem = '3 - 1';
+    AppSettings.instance.sem = '3 - 1';
     roleStore = RoleStore(sharedDb, me: studentEmail, myName: 'Owl');
     myUid = 'u-owl';
     await sharedDb.collection('reviewGate').doc('goa').set({'on': true});

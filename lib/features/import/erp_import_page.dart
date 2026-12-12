@@ -1,3 +1,7 @@
+import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
@@ -9,7 +13,6 @@ import 'package:cgpa_calculator/features/import/import_plan.dart';
 import 'package:cgpa_calculator/features/import/import_preview.dart';
 import 'package:cgpa_calculator/features/import/performance_sheet.dart';
 import 'package:cgpa_calculator/features/settings/install_guide.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
@@ -145,31 +148,39 @@ class _ErpImportPageState extends State<ErpImportPage> {
     var sheet = parsePerformanceSheet(
       items,
       pageWidth: width,
-      batch: batch,
-      discipline: selecteddiscipline,
+      batch: AppSettings.instance.batch,
+      discipline: AppSettings.instance.discipline,
     );
     if (sheet.rows.isEmpty) {
       _toast('No courses found. Use the Performance Sheet from ERP.');
       return false;
     }
     final d = sheet.discipline, b = sheet.batch;
-    if ((d != null && d != selecteddiscipline) || (b != null && b != batch)) {
-      if (!await _adoptSheetDegree(d ?? selecteddiscipline, b ?? batch)) {
+    if ((d != null && d != AppSettings.instance.discipline) ||
+        (b != null && b != AppSettings.instance.batch)) {
+      if (!await _adoptSheetDegree(
+        d ?? AppSettings.instance.discipline,
+        b ?? AppSettings.instance.batch,
+      )) {
         return false;
       }
       sheet = parsePerformanceSheet(
         items,
         pageWidth: width,
-        batch: batch,
-        discipline: selecteddiscipline,
+        batch: AppSettings.instance.batch,
+        discipline: AppSettings.instance.discipline,
       );
     }
     if (!mounted) return false;
     importLog('parsed ${sheet.rows.length} rows; planning');
     final box = Hive.box<Course>(coursesBoxName);
-    final plan = planImport(sheet, box.toMap(), discipline: selecteddiscipline);
+    final plan = planImport(
+      sheet,
+      box.toMap(),
+      discipline: AppSettings.instance.discipline,
+    );
     importLog('previewing');
-    final needs = sheet.degreeNeeds(selecteddiscipline);
+    final needs = sheet.degreeNeeds(AppSettings.instance.discipline);
     final newNeeds = needs != null && needs != degreeNeeds;
     if (!await showImportPreview(
       context,
@@ -226,8 +237,8 @@ class _ErpImportPageState extends State<ErpImportPage> {
           ),
     );
     if (ok != true) return false;
-    selecteddiscipline = d;
-    batch = b;
+    AppSettings.instance.discipline = d;
+    AppSettings.instance.batch = b;
     erase = 1;
     await setdis();
     await initializeCourses();

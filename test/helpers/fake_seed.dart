@@ -27,7 +27,7 @@ import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
-import 'package:cgpa_calculator/script.dart' as app;
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -658,9 +658,9 @@ Future<void> fillDevice() async {
   for (final b in cacheBoxes) {
     if (!Hive.isBoxOpen(b)) await Hive.openBox(b);
   }
-  app.campus = Campus.goa;
-  app.batch = 23;
-  app.selecteddiscipline = 'B3A7';
+  AppSettings.instance.campus = Campus.goa;
+  AppSettings.instance.batch = 23;
+  AppSettings.instance.discipline = 'B3A7';
   final box = Hive.box<Course>('coursesBox');
   await box.clear();
   await box.addAll(studentCourses());

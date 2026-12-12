@@ -1,3 +1,6 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -51,11 +54,11 @@ bool _hasNoChart(String code, int year) {
 /// the one question the address cannot answer: what the student reads.
 /// Campus and batch are final once set: shared by owner setup.
 Future<void> saveCampusAndBatch(Campus campus, int year) async {
-  app.campus = campus;
-  app.batch = year % 100;
+  AppSettings.instance.campus = campus;
+  AppSettings.instance.batch = year % 100;
   final box = await Hive.openBox('settingsBox');
   await box.put('campus', campus.name);
-  await box.put('batch', app.batch);
+  await box.put('batch', AppSettings.instance.batch);
 }
 
 /// The one-time setup: campus, batch and degree, then the starting courses.
@@ -131,7 +134,7 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
       for (final p in programmes)
         if (!all.contains(p) && (p.campuses?.isNotEmpty ?? false)) p,
     ];
-    final year = _yearValue ?? 2000 + app.batch;
+    final year = _yearValue ?? 2000 + AppSettings.instance.batch;
     final code = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder:
@@ -165,12 +168,12 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     if (d == null || y == null || _campus == null) return;
     setState(() => _busy = true);
     await saveCampusAndBatch(_campus!, y);
-    app.selecteddiscipline = d;
+    AppSettings.instance.discipline = d;
     // A fresh profile has nothing to lose: seed from clean.
-    app.erase = 1;
+    erase = 1;
     await app.setdis();
-    await app.initializeCourses();
-    app.erase = 0;
+    await initializeCourses();
+    erase = 0;
     // Push now rather than trust the debounced watcher: Skip finishes in
     // one tap, and a reload straight after can tear the page down before an
     // unload-time push completes, losing the whole setup (BUG-43).

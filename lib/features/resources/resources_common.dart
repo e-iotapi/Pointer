@@ -7,7 +7,7 @@ import 'package:cgpa_calculator/core/resources/resource_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
@@ -467,7 +467,7 @@ Future<List<ResourceDegreeData>> loadDegrees() async {
   final campus = viewCampus();
   if (store == null || campus == null) return const [];
   return [
-    for (final code in programmesOf(selecteddiscipline))
+    for (final code in programmesOf(AppSettings.instance.discipline))
       if (departmentOfProgramme(code) case final dept?)
         (code: code, dept: dept, links: await store.department(campus, dept)),
   ];
@@ -478,7 +478,7 @@ List<ResourceDegreeData>? peekDegrees() {
   final store = resourceStore, campus = viewCampus();
   if (store == null || campus == null) return null;
   final out = <ResourceDegreeData>[];
-  for (final code in programmesOf(selecteddiscipline)) {
+  for (final code in programmesOf(AppSettings.instance.discipline)) {
     final dept = departmentOfProgramme(code);
     if (dept == null) continue;
     final links = store.peekDepartment(campus, dept);
@@ -489,7 +489,7 @@ List<ResourceDegreeData>? peekDegrees() {
 }
 
 String degreesKey(String? campus) =>
-    'resources|$campus|${programmesOf(selecteddiscipline).join(',')}';
+    'resources|$campus|${programmesOf(AppSettings.instance.discipline).join(',')}';
 
 /// "GOA · DUAL DEGREE" from the parts that are known: never a stray
 /// separator when the campus is not (§8.11 fix 1).
@@ -499,4 +499,4 @@ String resourcesEyebrow(String? campus, {required bool dual}) => [
 ].join(' · ');
 
 /// Whether the signed-in student is on a dual degree.
-bool isDualDegree() => programmesOf(selecteddiscipline).length > 1;
+bool isDualDegree() => programmesOf(AppSettings.instance.discipline).length > 1;

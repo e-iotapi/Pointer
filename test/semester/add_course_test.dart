@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
@@ -12,7 +13,6 @@ import 'package:cgpa_calculator/features/semester/widgets/grade_scrubber.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -488,9 +488,9 @@ void main() {
   });
 
   testWidgets('the U group has no 25-credit cap', (t) async {
-    final was = app.batch;
-    app.batch = firstUBatch;
-    addTearDown(() => app.batch = was);
+    final was = AppSettings.instance.batch;
+    AppSettings.instance.batch = firstUBatch;
+    addTearDown(() => AppSettings.instance.batch = was);
     // 24 credits already in 4 - 1.
     final full = [for (var i = 0; i < 8; i++) _c('CS F30$i', 9, '4 - 1')];
     expect(semesterCredits(full, '4 - 1'), 24);

@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/admin/maintain.dart' show courseTitle;
 import 'package:cgpa_calculator/admin/widgets.dart';
@@ -18,7 +19,6 @@ import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/semester/add_course_controller.dart';
-import 'package:cgpa_calculator/script.dart' show selecteddiscipline;
 import 'package:cgpa_calculator/shared/debounce.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
@@ -892,7 +892,7 @@ class _AuditLogPageState extends State<AuditLogPage> {
           _hits = searchCourses(
             t,
             held: const [],
-            discipline: selecteddiscipline,
+            discipline: AppSettings.instance.discipline,
             limit: 6,
           ),
     ),
@@ -976,7 +976,7 @@ class _AuditLogPageState extends State<AuditLogPage> {
     final hits = searchCourses(
       typed,
       held: const [],
-      discipline: selecteddiscipline,
+      discipline: AppSettings.instance.discipline,
       limit: 1,
     );
     setState(() {

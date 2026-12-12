@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -15,7 +16,6 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -186,7 +186,7 @@ class StatsScreen extends StatelessWidget {
     final pr = minor;
     // The U group has no Progression yet: Degree, saying it is coming, is
     // all they see. Without a minor, its tab falls back to the degree.
-    final u = app.batch >= firstUBatch;
+    final u = AppSettings.instance.batch >= firstUBatch;
     final shown =
         u || (view == StatsView.minor && pr == null) ? StatsView.degree : view;
     final degree = shown == StatsView.degree;

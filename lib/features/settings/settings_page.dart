@@ -1,3 +1,7 @@
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -15,7 +19,6 @@ import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/features/tour/tour.dart';
 import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -58,7 +61,7 @@ Future<String?> pickDisciplineHalf(
 }) {
   final choices = disciplineOptions(dual: dual, current: half);
   final options = [
-    for (final p in programmesAt(campus))
+    for (final p in programmesAt(AppSettings.instance.campus))
       if (dual ? p.isMsc : !p.isMsc && p.code != 'A5') p,
   ];
   if (programmeFor(half) case final cur? when !options.contains(cur)) {
@@ -115,13 +118,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? user!.displayName!.trim()
                       : firstNameOf(user),
               email: user?.email ?? 'Not signed in',
-              discipline: selecteddiscipline,
-              batch: batch,
+              discipline: AppSettings.instance.discipline,
+              batch: AppSettings.instance.batch,
               isDark: thm.isDark,
               profiles: profileNames,
               onClose: () => Navigator.of(context).maybePop(),
               onPickDiscipline: (dual) => _pickDiscipline(context, dual),
-              campus: campus?.label,
+              campus: AppSettings.instance.campus?.label,
               onTheme: _setTheme,
               showOffshoot: !offshootHiddenNow.value,
               onShowOffshoot: prefsStore == null ? null : _setShowOffshoot,
@@ -214,12 +217,12 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _pickDiscipline(BuildContext context, bool dual) async {
     final half =
         dual
-            ? selecteddiscipline.substring(0, 2)
-            : selecteddiscipline.substring(2, 4);
+            ? AppSettings.instance.discipline.substring(0, 2)
+            : AppSettings.instance.discipline.substring(2, 4);
     final v = await pickDisciplineHalf(context, dual: dual, half: half);
     if (v == null || v == half || !context.mounted) return;
     final change = changeDiscipline(
-      selecteddiscipline,
+      AppSettings.instance.discipline,
       dual: dual,
       value: v,
       erase: erase,
@@ -232,9 +235,9 @@ class _SettingsPageState extends State<SettingsPage> {
     }
     setState(() {
       erase = change.erase;
-      selecteddiscipline = change.discipline;
-      selectdual = selecteddiscipline.substring(0, 2);
-      selecengg = selecteddiscipline.substring(2, 4);
+      AppSettings.instance.discipline = change.discipline;
+      selectdual = AppSettings.instance.discipline.substring(0, 2);
+      selecengg = AppSettings.instance.discipline.substring(2, 4);
     });
   }
 
@@ -295,11 +298,11 @@ class _SettingsPageState extends State<SettingsPage> {
       final n = profileName(name, 'Profile $i');
       switch (i) {
         case 1:
-          profile1n = n;
+          AppSettings.instance.profile1 = n;
         case 2:
-          profile2n = n;
+          AppSettings.instance.profile2 = n;
         default:
-          moreProfileNames[i - 3] = n;
+          AppSettings.instance.moreProfiles[i - 3] = n;
       }
     });
     await setprof();
@@ -472,8 +475,8 @@ class _SettingsPageState extends State<SettingsPage> {
         'email': user.email ?? '',
         'type': type,
         'message': message,
-        'discipline': selecteddiscipline,
-        'batch': batch,
+        'discipline': AppSettings.instance.discipline,
+        'batch': AppSettings.instance.batch,
         'appVersion': '2.3.1+131',
         'userAgent': userAgent(),
         'createdAt': FieldValue.serverTimestamp(),

@@ -28,7 +28,7 @@ That is the intended direction. The real import graph has exceptions:
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
 - Twelve files outside `lib/core` use Hive directly (debt: hive-in-ui).
 - `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
-- `lib/script.dart` (617 lines) is imported by 21 files and holds legacy globals (debt: script-globals).
+- `lib/script.dart` (462 lines) is imported by 6 files and holds startup, the theme globals and the settings shims over `AppSettings` (debt: script-globals).
 - Ten files exceed 900 lines; five are in `lib/admin` (debt: HEALTH-07).
 - Six `*_web.dart` files look unimported. They are chosen by conditional imports (`if (dart.library.js_interop)`) and are not dead.
 
@@ -117,7 +117,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - `tally` in `lib/core/grading/cgpa.dart` turns grades into points and credits. `semesterTally` and `cumulativeTally` wrap it; `progression` uses `semesterTally` for each SGPA.
 - Repeats: the same course id in two semesters is a repeat, and its credits count once. `latestAttempts` keeps the attempt in the latest semester with a letter grade (a later NC, W, RC or Ongoing leaves the old letter counting, even when the new letter is lower), or with no letter the latest whose grade earns credits without points; empty ids are never grouped. `semesterTally`, `cumulativeTally` and `progression` all tally through it, so an older semester's SGPA and every CGPA-history point leave out an attempt a later repeat replaced (pass them every course). The replaced attempt still shows in its old semester with no mark (debt: UI-11).
 - Descriptive grades and symbols (Excellent, S, U, GA...) have codes -9 and down in `grade_scale.dart` and carry no points. Which of them count is set in `config/grades.toml` (run `python3 tools/gen_grades.py` after an edit). "Counts" means `creditsWithoutPoints`: the credits count toward the degree everywhere GD counts (`tally` credits shown, degree audit, minor progress, forecast), never in the CGPA. All the descriptive grades, GA, TGA and I count; AU and RRA count nowhere. Letters, NC, CLR, GD, RC, W and Ongoing keep their rules in code. RC is Registration cancelled.
-- Callers: `script.dart` (`sgcalc`, `cgcalc`, `creditTotals`), `requirements.dart`, `stats_controller.dart`, `semester_controller.dart`, `add_course_controller.dart`, `import_plan.dart`. `home_page.dart` calls `sgcalc` and `cgcalc`.
+- Callers: `core/grading/semester_figures.dart` (`sgcalc`, `cgcalc`, `creditTotals`), `requirements.dart`, `stats_controller.dart`, `semester_controller.dart`, `add_course_controller.dart`, `import_plan.dart`. `home_page.dart` calls `sgcalc` and `cgcalc`.
 - Not through `tally`: `core/grading/minor_progress.dart` sums `grade1 * credits` in its own loop (ignores GD and NC rules and the profile), and `forecast.dart` `withPlanned` builds a `GpaTally` from a prior tally plus planned credits (debt: UI-03).
 - Lists and GPA share one `inDiscipline` filter.
 

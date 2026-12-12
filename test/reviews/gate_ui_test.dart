@@ -1,4 +1,5 @@
 // U10: the compulsory-reviews gate on the student's screens and the staff row.
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -19,7 +20,6 @@ import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
 import 'package:cgpa_calculator/features/reviews/reviews_home.dart';
-import 'package:cgpa_calculator/script.dart' as script;
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -72,8 +72,8 @@ void main() {
     roleStore = RoleStore(db, me: _me, myName: 'Student');
     myUid = 'u-me';
     offeringSource = _Offerings();
-    script.currentsem = '2 - 2';
-    script.selecteddiscipline = '----';
+    AppSettings.instance.sem = '2 - 2';
+    AppSettings.instance.discipline = '----';
     await Hive.box<Course>(coursesBoxName).clear();
     await sharedCacheBox!.clear();
     await Hive.box('settingsBox').clear();
@@ -149,7 +149,7 @@ void main() {
     // On, but first year; and on with the gate off.
     await locked(t);
     expect(myGate('goa'), GateState.locked);
-    script.currentsem = '1 - 2';
+    AppSettings.instance.sem = '1 - 2';
     expect(myGate('goa'), GateState.exempt);
   });
 
