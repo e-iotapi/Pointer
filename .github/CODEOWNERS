@@ -16,3 +16,4 @@
 /tools/qa/ @e-iotapi
 /.githooks/ @e-iotapi
 /.claude/settings.json @e-iotapi
+/.agents/hooks.json @e-iotapi

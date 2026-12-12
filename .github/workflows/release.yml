@@ -29,7 +29,7 @@ env:
     test test_env tools tools/prod_mirror agent_toolchains demo
     server/test server/vitest.config.ts CLAUDE.md
     .github/workflows/check.yml .github/workflows/e2e.yml .github/workflows/qa.yml
-    AGENTS.md debts.toml ratchet.toml docs/annotations.toml docs contracts pointer.toml .githooks .claude .graphifyignore
+    AGENTS.md debts.toml ratchet.toml docs/annotations.toml docs contracts pointer.toml .githooks .claude .agents .graphifyignore
 
 jobs:
   # ---- to pointer-beta: check + qa on pointer-dev, both must succeed (skipped or cancelled is a failure).

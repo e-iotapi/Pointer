@@ -1,0 +1,11 @@
+{
+  "agent-bridge-continuity": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ../tools/agent-bridge/session_start.py",
+        "timeout": 15
+      }
+    ]
+  }
+}
