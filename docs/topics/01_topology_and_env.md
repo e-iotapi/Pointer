@@ -66,6 +66,7 @@ What is deployed, where, and how a build picks its backend.
 | `POINTER_LIVE_URL` | String, empty | Worker WebSocket base; empty = no live push |
 | `POINTER_FRAMES` | bool, false | frame timing stats |
 | `POINTER_PERF` | bool, false | perf counters (with `isTestEnv`) |
+| `POINTER_CONTRIB_LOG` | bool, false | contributor writes go to contributorLog, not audit; rules must be deployed first (topic 03) |
 <!-- /gen:defines -->
 
 Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo variables `PROD_POINTER_HEADS_URL` and `PROD_POINTER_LIVE_URL`). Unset variables build empty.

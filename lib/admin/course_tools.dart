@@ -57,7 +57,7 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
               title: 'By department',
               subtitle:
                   'Courses & schemes, degree requirements, professors, '
-                  'resources, contributor approvals',
+                  'resources',
               titleLines: 2,
               minHeight: 58,
               onTap: () => _push(ViewAsDeptPage(tools: true, campus: _campus)),

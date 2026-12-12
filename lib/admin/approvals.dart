@@ -1,8 +1,8 @@
-import 'package:cgpa_calculator/admin/volunteers.dart' show defaultDept;
+import 'package:cgpa_calculator/admin/volunteers.dart' show deptsReached;
+import 'package:cgpa_calculator/admin/widgets.dart' show CampusPills;
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/dates.dart';
-import 'package:cgpa_calculator/shared/widgets/section_label.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -10,6 +10,8 @@ import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
+import 'package:cgpa_calculator/core/roles/capabilities.dart';
+import 'package:cgpa_calculator/core/roles/role_store.dart' show contribLogOn;
 import 'package:cgpa_calculator/core/resources/resource_store.dart'
     show LinkExpired;
 import 'package:cgpa_calculator/core/roles/roles.dart';
@@ -21,7 +23,6 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
-import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:flutter/material.dart';
 
 typedef _Data =
@@ -233,26 +234,63 @@ class _Cap extends StatelessWidget {
   );
 }
 
-/// Board `Approvals`: contributor applications and link requests for one
-/// department. Presidents and secretaries open it for their own; an admin
-/// picks a department.
-class Approvals extends StatefulWidget {
-  const Approvals({super.key, this.campus, this.dept});
+/// The sections of the Contributors page, in the order shown (the owner may
+/// reorder them here) with their labels.
+enum ContribSection {
+  requests('Requests'),
+  contributors('Contributors'),
+  links('Links'),
+  activity('Activity');
+
+  const ContribSection(this.label);
+  final String label;
+}
+
+/// What the Activity section says while contributors still write to the main
+/// audit log (the `POINTER_CONTRIB_LOG` define is off).
+const activityOffNote = 'Activity starts once the contributor log is live.';
+
+/// How many of a contributor's latest entries Activity shows under their name.
+const activityPerPerson = 3;
+
+/// The name Activity shows for a contributor: the name on their request or
+/// username, else their address.
+String activityWho(ContribLogEntry e) =>
+    e.subjectName.isNotEmpty ? e.subjectName : e.subject;
+
+/// Controls › Tools › Contributors: every contributor tool in one place.
+/// Applications, the contributors and Revoke, the links they submitted, and
+/// their activity, for one department. Presidents and secretaries open their
+/// own; an owner or admin picks a campus and department. [campus] and [dept]
+/// pin the scope.
+class ContributorsPage extends StatefulWidget {
+  const ContributorsPage({super.key, this.campus, this.dept});
   final String? campus, dept;
 
   @override
-  State<Approvals> createState() => _ApprovalsState();
+  State<ContributorsPage> createState() => _ContributorsPageState();
 }
 
-class _ApprovalsState extends State<Approvals> {
-  late String? _dept = widget.dept ?? defaultDept(_campus ?? '');
-  bool _links = false;
+class _ContributorsPageState extends State<ContributorsPage> {
+  late String _campusPick = widget.campus ?? viewCampus() ?? 'goa';
+  String? _deptPick;
+  ContribSection _section = ContribSection.requests;
   int _loads = 0, _done = 0, _total = 0;
   bool _busy = false;
   String? _error;
   final _failed = <String>[];
 
-  String? get _campus => widget.campus ?? viewCampus();
+  String get _campus => _campusPick;
+
+  /// Where I approve on [_campus]: the departments of my reach.
+  List<String> get _depts => [
+    for (final d in deptsReached(Capability.approveContributors, _campus))
+      if (departmentsAt(_campus).contains(d)) d,
+  ];
+
+  String? get _dept =>
+      widget.dept ??
+      (_depts.contains(_deptPick) ? _deptPick : _depts.firstOrNull);
 
   ContributorStore get _contrib => ContributorStore(roleStore!);
 
@@ -407,110 +445,142 @@ class _ApprovalsState extends State<Approvals> {
     await _run(1, () => _contrib.revoke(g), 'Revoked');
   }
 
+  /// The section's tab label, with the count of what waits when it has one.
+  String _label(ContribSection s, _Data d) => switch (s) {
+    ContribSection.requests => '${s.label} · ${d.requests.length}',
+    ContribSection.links => '${s.label} · ${d.batches.length}',
+    _ => s.label,
+  };
+
   @override
   Widget build(BuildContext context) {
     final campus = _campus;
     final dept = _dept;
     final header = PageHeader(
       eyebrow:
-          campus == null
-              ? 'Admin'
-              : '${campusName(campus).toUpperCase()} · ${dept ?? ''}',
-      title: 'Contributor approvals',
+          dept == null
+              ? 'CONTROLS · TOOLS'
+              : '${campusName(campus).toUpperCase()} · $dept',
+      title: 'Contributors',
     );
-    if (campus == null || dept == null) {
+    if (dept == null) {
       return PageFrame(
         header: header,
         children: const [Note('Pick a campus and department first.')],
       );
     }
+    final wide = myRoles.value
+        .reach(Capability.approveContributors)
+        .any((x) => x.campus == 'all');
     return Loaded<_Data>(
-      key: ValueKey('$dept|$_loads'),
+      key: ValueKey('$campus|$dept|$_loads'),
       cacheKey: 'approvals|$campus|$dept',
       load: () => _load(campus, dept),
       peek: () => _peek(campus, dept),
       gated: (context, d, reload, saved) {
         final off = saved || _busy;
-        final n = _links ? d.batches.length : d.requests.length;
         return PageFrame(
           header: header,
           children: [
-            if (widget.dept == null)
-              _DeptPicker(
+            if (wide && widget.campus == null) ...[
+              CampusPills(
                 campus: campus,
-                dept: dept,
-                onChanged: (v) => setState(() => _dept = v),
+                onSelected:
+                    (c) => setState(() {
+                      _campusPick = c;
+                      _deptPick = null;
+                    }),
               ),
-            SegmentedTrack<bool>(
-              height: 44,
-              tabs: [
-                (false, 'Applications · ${d.requests.length}'),
-                (true, 'Links · ${d.batches.length}'),
-              ],
-              value: _links,
-              onChanged: (v) => setState(() => _links = v),
+              const SizedBox(height: Space.sm),
+            ],
+            if (widget.dept == null && _depts.length > 1)
+              _DeptPicker(
+                depts: _depts,
+                dept: dept,
+                onChanged: (v) => setState(() => _deptPick = v),
+              ),
+            ChoicePills<ContribSection>(
+              values: ContribSection.values,
+              selected: _section,
+              label: (s) => _label(s, d),
+              onSelected: (s) => setState(() => _section = s),
             ),
             const SizedBox(height: Space.sm),
             if (_busy)
               Notice(text: TextSpan(text: 'Working on $_done of $_total…')),
             if (_error != null)
               Notice(warning: true, text: TextSpan(text: _error)),
-            if (n > 0)
-              _ApproveAll(
-                off: off,
-                onTap:
-                    () =>
-                        _links
-                            ? _run(
-                              d.batches.fold(0, (a, b) => a + b.links.length),
-                              () async {
-                                for (final b in d.batches) {
-                                  await _approveBatch(b);
-                                }
-                              },
-                              'Approved',
-                            )
-                            : _run(d.requests.length, () async {
-                              for (final r in d.requests) {
-                                await _contrib.approve(r);
-                                if (mounted) setState(() => _done++);
-                              }
-                            }, 'Approved'),
-              ),
-            if (_links) ...[
-              if (d.batches.isEmpty) const Note('No links are waiting.'),
-              for (final b in d.batches)
-                _BatchCard(
-                  b,
-                  off: off,
-                  onApprove:
-                      () => _run(
-                        b.links.length,
-                        () => _approveBatch(b),
-                        'Approved',
-                      ),
-                  onReject: () => _reject(b),
-                ),
-            ] else ...[
-              if (d.requests.isEmpty)
-                const Note('No applications are waiting.'),
-              for (final r in d.requests)
-                _RequestCard(
-                  r,
-                  off: off,
-                  onApprove:
-                      () => _run(1, () => _contrib.approve(r), 'Approved'),
-                  onDecline: () => _decline(r),
-                ),
-              if (d.contributors.isNotEmpty) ...[
-                const SectionLabel('Contributors'),
+            ...switch (_section) {
+              ContribSection.requests => [
+                // Reject all with one reason (spec F3) joins Approve all here.
+                if (d.requests.isNotEmpty)
+                  _ApproveAll(
+                    off: off,
+                    onTap:
+                        () => _run(d.requests.length, () async {
+                          for (final r in d.requests) {
+                            await _contrib.approve(r);
+                            if (mounted) setState(() => _done++);
+                          }
+                        }, 'Approved'),
+                  ),
+                if (d.requests.isEmpty)
+                  const Note('No applications are waiting.'),
+                for (final r in d.requests)
+                  _RequestCard(
+                    r,
+                    off: off,
+                    onApprove:
+                        () => _run(1, () => _contrib.approve(r), 'Approved'),
+                    onDecline: () => _decline(r),
+                  ),
+              ],
+              ContribSection.contributors => [
+                if (d.contributors.isEmpty)
+                  const Note('No contributors in this department yet.'),
                 for (final g in d.contributors)
                   _ContributorRow(g, off: off, onRevoke: () => _revoke(g)),
-                const Note(
-                  'Approvers are not named; everyone else sees usernames only.',
-                ),
+                if (d.contributors.isNotEmpty)
+                  const Note(
+                    'Approvers are not named; everyone else sees usernames only.',
+                  ),
               ],
-            ],
+              ContribSection.links => [
+                if (d.batches.isNotEmpty)
+                  _ApproveAll(
+                    off: off,
+                    onTap:
+                        () => _run(
+                          d.batches.fold(0, (a, b) => a + b.links.length),
+                          () async {
+                            for (final b in d.batches) {
+                              await _approveBatch(b);
+                            }
+                          },
+                          'Approved',
+                        ),
+                  ),
+                if (d.batches.isEmpty) const Note('No links are waiting.'),
+                for (final b in d.batches)
+                  _BatchCard(
+                    b,
+                    off: off,
+                    onApprove:
+                        () => _run(
+                          b.links.length,
+                          () => _approveBatch(b),
+                          'Approved',
+                        ),
+                    onReject: () => _reject(b),
+                  ),
+              ],
+              ContribSection.activity => [
+                if (!contribLogOn)
+                  const Note(activityOffNote)
+                else
+                  _Activity(campus: campus, dept: dept),
+              ],
+            },
           ],
         );
       },
@@ -518,13 +588,74 @@ class _ApprovalsState extends State<Approvals> {
   }
 }
 
+/// The Activity section: the contributor log of one department, by person.
+class _Activity extends StatelessWidget {
+  const _Activity({required this.campus, required this.dept});
+  final String campus, dept;
+
+  @override
+  Widget build(BuildContext context) => Loaded<List<ContribLogEntry>>(
+    key: ValueKey('activity|$campus|$dept'),
+    cacheKey: 'clog|$campus|$dept',
+    load: () => ContributorStore(roleStore!).activity(campus, dept),
+    peek: () => ContributorStore(roleStore!).peekActivity(campus, dept),
+    builder: (context, log, reload) {
+      final by = <String, List<ContribLogEntry>>{};
+      for (final e in log) {
+        (by[e.subject] ??= []).add(e);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (log.isEmpty) const Note('No contributor activity yet.'),
+          for (final es in by.values)
+            _Card(
+              children: [
+                _Head(
+                  activityWho(es.first),
+                  '${es.length} ${es.length == 1 ? 'entry' : 'entries'} · '
+                  '${ago(DateTime.fromMillisecondsSinceEpoch(es.first.at))}',
+                ),
+                for (final e in es.take(activityPerPerson))
+                  _Line(
+                    e.summary,
+                    ago(DateTime.fromMillisecondsSinceEpoch(e.at)),
+                  ),
+              ],
+            ),
+          if (log.length >= activityCap)
+            const Note('Showing the latest $activityCap entries.'),
+        ],
+      );
+    },
+  );
+}
+
+/// One muted line of an activity card: what happened and when.
+class _Line extends StatelessWidget {
+  const _Line(this.what, this.when);
+  final String what, when;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    '$what · $when',
+    maxLines: 2,
+    overflow: TextOverflow.ellipsis,
+    style: TypeScale.caption.copyWith(
+      height: 1.45,
+      color: AppPalette.of(context).textMuted,
+    ),
+  );
+}
+
 class _DeptPicker extends StatelessWidget {
   const _DeptPicker({
-    required this.campus,
+    required this.depts,
     required this.dept,
     required this.onChanged,
   });
-  final String campus, dept;
+  final List<String> depts;
+  final String dept;
   final ValueChanged<String?> onChanged;
 
   @override
@@ -535,7 +666,7 @@ class _DeptPicker extends StatelessWidget {
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Department'),
       items: [
-        for (final d in departmentsAt(campus))
+        for (final d in depts)
           DropdownMenuItem(value: d, child: Text(departmentName(d))),
       ],
       onChanged: onChanged,

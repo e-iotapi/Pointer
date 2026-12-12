@@ -1,5 +1,6 @@
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
+import 'package:cgpa_calculator/admin/approvals.dart' show activityWho;
 import 'package:cgpa_calculator/core/contrib/leaderboard_store.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/resources/resource_store.dart';
@@ -384,6 +385,61 @@ void main() {
       });
       final got = await contributor.department('goa', 'ELEC');
       expect(got.map((r) => r.id), ['fresh']);
+    });
+  });
+
+  group('contributor log', () {
+    late FakeFirebaseFirestore db;
+    late ContributorStore student, president;
+
+    setUp(() {
+      db = FakeFirebaseFirestore();
+      student = ContributorStore(RoleStore(db, me: _stu, myName: 'Stu'));
+      president = ContributorStore(RoleStore(db, me: _pres, myName: 'Pres'));
+    });
+    tearDown(() => contribLogOn = false);
+
+    Future<void> approveOne() async {
+      await db.doc('people/$_stu').set({'name': 'Stu'});
+      await student.apply('goa', 'ELEC');
+      await president.approve((await president.requests('goa', 'ELEC')).single);
+    }
+
+    test('off: decisions go to audit, nothing to contributorLog', () async {
+      await approveOne();
+      expect((await db.collection('audit').get()).docs, hasLength(2));
+      expect((await db.collection('contributorLog').get()).docs, isEmpty);
+    });
+
+    test('on: entries go to contributorLog, tied to the documents', () async {
+      contribLogOn = true;
+      await approveOne();
+      expect((await db.collection('audit').get()).docs, isEmpty);
+      final log = (await db.collection('contributorLog').get()).docs;
+      expect(log, hasLength(2));
+      final req =
+          (await db.doc('contributorRequests/goa|ELEC|$_stu').get()).data()!;
+      final entry = log.firstWhere((d) => d.id == req['auditId']).data();
+      expect(entry['path'], 'contributorRequests/goa|ELEC|$_stu');
+      expect(entry['campus'], 'goa');
+      expect(entry['dept'], 'ELEC');
+      expect(entry['subject'], _stu);
+      expect((entry['actor'] as Map)['email'], _pres);
+    });
+
+    test('activity: newest first, capped, saved until a marker moves', () async {
+      Hive.init('.dart_tool/test_hive_contrib_log');
+      await openSharedCache();
+      addTearDown(Hive.close);
+      contribLogOn = true;
+      await approveOne();
+      final got = await president.activity('goa', 'ELEC');
+      expect(got, hasLength(2));
+      expect(got.first.at, greaterThanOrEqualTo(got.last.at));
+      expect(got.every((e) => e.subject == _stu), isTrue);
+      expect(activityWho(got.first), isNotEmpty);
+      expect(president.peekActivity('goa', 'ELEC'), hasLength(2));
+      expect(await president.activity('goa', 'CS'), isEmpty);
     });
   });
 }

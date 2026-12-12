@@ -335,13 +335,6 @@ class DeptHome extends StatelessWidget {
             onTap: () => context.push(Routes.deptProfessors(campus, dept)),
           ),
           CardRow(
-            leading: IconTile(Icons.check_rounded),
-            title: 'Contributor approvals',
-            subtitle: 'Applications and link requests',
-            minHeight: 58,
-            onTap: () => context.push(Routes.deptApprovals(campus, dept)),
-          ),
-          CardRow(
             leading: IconTile(Icons.badge_outlined),
             title: 'People',
             subtitle: 'Presidents and CRs on your campus',
