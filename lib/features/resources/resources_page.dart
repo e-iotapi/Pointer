@@ -10,7 +10,6 @@ import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/contribute/contribute_widgets.dart';
-import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/core/contrib/link_depts.dart';
 import 'package:cgpa_calculator/core/storage/bookmarks.dart';
 import 'package:cgpa_calculator/features/resources/bookmarks_page.dart';
@@ -122,7 +121,6 @@ class _ResourcesPageState extends State<ResourcesPage> {
                           await openRoute(
                             context,
                             Routes.contributeAdd,
-                            () => const AddPage(),
                           );
                           reload();
                         },

@@ -14,7 +14,6 @@ import 'package:cgpa_calculator/core/reviews/review_stats.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
-import 'package:cgpa_calculator/features/resources/resource_course_page.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/features/reviews/pick_sheet.dart';
@@ -216,12 +215,7 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
   Widget _resourcesButton() => CircleIconButton(
     icon: Icons.folder_open_rounded,
     tooltip: 'Course resources',
-    onPressed:
-        () => openRoute(
-          context,
-          Routes.resourceCourse(widget.courseId),
-          () => ResourceCoursePage(courseId: widget.courseId),
-        ),
+    onPressed: () => openRoute(context, Routes.resourceCourse(widget.courseId)),
   );
 
   @override

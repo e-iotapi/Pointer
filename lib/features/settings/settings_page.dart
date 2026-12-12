@@ -10,9 +10,7 @@ import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/features/import/erp_import_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
@@ -23,7 +21,6 @@ import 'package:cgpa_calculator/sync.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
-import 'package:cgpa_calculator/features/contribute/apply_page.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
@@ -152,7 +149,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       await openRoute(
                         context,
                         myRoles.value.owner ? Routes.openAs : Routes.roles,
-                        () => const RoleSwitchPage(),
                       );
                       if (mounted) setState(() {});
                     }
@@ -168,7 +164,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       : () => openRoute(
                         context,
                         Routes.contributeApply,
-                        () => const ApplyPage(),
                       ),
               contactSummary: myContactSummary.value ?? 'Not set',
               onContact: myRoles.value.privileged
@@ -176,7 +171,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       await openRoute(
                         context,
                         Routes.welcome,
-                        () => const RepProfilePage(),
                       );
                       if (mounted) setState(() {});
                     }
@@ -195,7 +189,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       await openRoute(
                         context,
                         Routes.previewCampus,
-                        () => const CampusPickPage(),
                       );
                       if (mounted) setState(() {});
                     }
