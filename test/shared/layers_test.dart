@@ -58,4 +58,49 @@ void main() {
       }
     });
   });
+
+  group('feature layers (interim, W2g; deleted when modules land in W4)', () {
+    final link = RegExp(
+      r'''^\s*(?:import|export)\s+['"]package:cgpa_calculator/(features|admin)/(\w+)/''',
+      multiLine: true,
+    );
+
+    test('admin imports no feature', () {
+      final bad = <String>[];
+      for (final f in Directory('lib/admin').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        for (final m in link.allMatches(f.readAsStringSync())) {
+          if (m[1] == 'features') bad.add('${f.path}: ${m[0]!.trim()}');
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
+    test('a feature imports another feature only from the listed files', () {
+      // The aggregator screens (more, settings, tour) plus the measured
+      // exceptions that wait for modules: resources and reviews open the
+      // contributor prompt, setup opens the ERP import.
+      const allowed = {
+        'more',
+        'settings',
+        'tour',
+        'resources/resources_page.dart',
+        'reviews/reviews_home.dart',
+        'setup/degree_setup_page.dart',
+      };
+      final bad = <String>[];
+      for (final f in Directory('lib/features').listSync(recursive: true)) {
+        if (f is! File || !f.path.endsWith('.dart')) continue;
+        final rel = f.path.substring('lib/features/'.length);
+        final own = rel.split('/').first;
+        if (allowed.contains(own) || allowed.contains(rel)) continue;
+        for (final m in link.allMatches(f.readAsStringSync())) {
+          if (m[1] == 'features' && m[2] != own) {
+            bad.add('${f.path}: ${m[0]!.trim()}');
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
+  });
 }
