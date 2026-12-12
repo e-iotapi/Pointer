@@ -18,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_data.dart';
 import '../helpers/fonts.dart';
 import '../helpers/fake_timetable.dart';
-import '../helpers/freeze_clock.dart';
 
 /// Screens that still fail, and why (docs/topics/07_testing_and_tooling.md). A fix makes its test fail
 /// until it is taken off this list.
@@ -177,11 +176,6 @@ void main() {
 
   for (final (name, screen, who, tall) in screens) {
     testWidgets(name, (t) async {
-      // Its "edited ... ago" must not move with the length of the run.
-      if (name == 'm_cr_home') {
-        freezeClock();
-        addTearDown(unfreezeClock);
-      }
       final errors = await renderScreen(t, name, screen, who: who, tall: tall);
       expectRender(name, errors, known);
     });

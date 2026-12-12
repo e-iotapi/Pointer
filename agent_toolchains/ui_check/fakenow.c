@@ -23,8 +23,11 @@ __attribute__((constructor)) static void init(void) {
   ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
   const char *e = getenv("UI_CHECK_NOW");
   if (n > 0 && e && strstr(exe, "flutter_tester")) {
+    // The real time first: once fixed is set, time() returns it and the shift
+    // would be 0.
+    long real_now = time(NULL);
     fixed = atol(e);
-    shift = fixed - time(NULL);
+    shift = fixed - real_now;
   }
 }
 
