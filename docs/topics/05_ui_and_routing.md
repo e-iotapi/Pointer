@@ -42,7 +42,6 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 <!-- gen:legacy -->
 - `lib/main.dart`
 - `lib/home_page.dart`
-- `lib/script.dart`
 - `lib/course.dart`
 - `lib/mastercourselist.dart`
 - `lib/sync.dart`

@@ -36,7 +36,7 @@ dev_only = [
 ]
 # agent_toolchains/code/rules.py LEGACY
 legacy = [
-  "lib/main.dart", "lib/home_page.dart", "lib/script.dart", "lib/course.dart",
+  "lib/main.dart", "lib/home_page.dart", "lib/course.dart",
   "lib/mastercourselist.dart", "lib/sync.dart", "lib/features/settings/settings_page.dart",
   "test/settings/settings_test.dart",
 ]

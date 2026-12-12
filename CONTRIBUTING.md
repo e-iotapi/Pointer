@@ -93,7 +93,6 @@ tools/qa/run.sh --tier all                            # about 30 minutes
 <!-- gen:legacy -->
 - `lib/main.dart`
 - `lib/home_page.dart`
-- `lib/script.dart`
 - `lib/course.dart`
 - `lib/mastercourselist.dart`
 - `lib/sync.dart`
