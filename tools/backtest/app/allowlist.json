@@ -85,6 +85,12 @@
    "keyRegex": "^lib/script\\.dart$"
   },
   {
+   "id": "surface-moved-storage-helpers",
+   "kind": "surface",
+   "reason": "viewCampus and the bookmarks list moved out of feature files into core/storage (modular W2a, W2c); same device-box keys (previewCampus, pref.bookmarks) and value types.",
+   "keyRegex": "^lib/core/storage/(view_campus|bookmarks)\\.dart$"
+  },
+  {
    "id": "surface-migrations-local-normalizers",
    "kind": "surface",
    "reason": "Local normalizers at startup and after a pull. M1 merges identical duplicate courses; M2 resets a stored dubai campus. Neither changes the stored shape.",

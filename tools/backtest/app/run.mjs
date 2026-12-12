@@ -62,6 +62,11 @@ const arc = sh('sh', ['-c', `git archive ${base} lib pubspec.yaml pubspec.lock a
 if (arc.status) throw new Error(arc.stderr);
 const cp = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.cpSync(from, to, { recursive: true }); };
 cp('test/backtest/common', path.join(oldDir, 'test/backtest/common'));
+// viewCampus lives in core/storage/view_campus.dart now; a base from before W2a still has it in campus_pick_page.dart.
+if (!fs.existsSync(path.join(oldDir, 'lib/core/storage/view_campus.dart'))) {
+  const pf = path.join(oldDir, 'test/backtest/common/probes.dart');
+  fs.writeFileSync(pf, fs.readFileSync(pf, 'utf8').replace("core/storage/view_campus.dart';", "features/setup/campus_pick_page.dart' show viewCampus;"));
+}
 for (const f of ['probes_test.dart', 'sync_probe_test.dart', 'export_probe_test.dart']) cp(`test/backtest/${f}`, path.join(oldDir, 'test/backtest', f));
 for (const f of fs.readdirSync('test/backtest/old_side')) {
   const dest = f.replace('.dart.old', '_test.dart');
