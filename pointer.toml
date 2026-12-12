@@ -73,9 +73,7 @@ locked_paths = [
 ]
 
 [test_ratchet]
-allow_removed = []
-# Pending TermsPage shots, needs owner approval:
-# allow_removed = ["m_terms", "m_terms_admin"]   # test/ui/manager_screens_test.dart
+allow_removed = ["m_terms", "m_terms_admin"]   # TermsPage removed (W6)
 
 [docs]
 # Line caps checked by tools/fresh/check.mjs (glob = max lines).
