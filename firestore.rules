@@ -2312,7 +2312,7 @@ service cloud.firestore {
 
     // C5b: the screen-use scores (`use`, C5a) ride on the push. Rules cannot loop
     // over map keys, so the ids are a fixed list that must equal the keys of
-    // lib/app/tier_map.g.dart `tierOf` (test/rules/parity.test.mjs checks it).
+    // `useKeys` in lib/core/usage/screen_score.dart (test/rules/parity.test.mjs checks it).
     // Values are ints 1..100000 (export clamps to that) (what ScreenScore.restore accepts); `at` is an
     // epoch day. Absent `use` is valid: the stable app never sends it.
     function useVal(u, k) {

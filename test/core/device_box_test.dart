@@ -46,11 +46,11 @@ void main() {
     final s = ScreenScore(
       load:
           () => {
-            'use.a': {'s': 5000.0, 't': 0},
+            'use.marks': {'s': 5000.0, 't': 0},
           },
       save: (_, _) {},
       nowMs: () => 0,
     );
-    expect(s.export(['a']), {'a': 100000, 'at': 0});
+    expect(s.export(['marks']), {'marks': 100000, 'at': 0});
   });
 }

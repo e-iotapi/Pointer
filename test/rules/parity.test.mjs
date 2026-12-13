@@ -165,14 +165,14 @@ describe('capability defaults (ROLE-19)', () => {
   });
 });
 
-// C5b: the `use` id list in the users rules equals the keys of Dart's tierOf, so a
-// new module cannot make every sync push fail until the rules deploy unnoticed.
+// C5b: the `use` id list in the users rules equals Dart's useKeys (a module not in useKeys is just not synced, so a new
+// module can never make a push fail).
 describe('users.use ids', () => {
-  test('rules list equals tierOf keys', () => {
-    const dart = read('lib/app/tier_map.g.dart');
-    const ids = [...dart.slice(dart.indexOf('tierOf')).split('};')[0].matchAll(/^\s*'([a-z_]+)':\s*\d+,/gm)].map((m) => m[1]);
+  test('rules list equals useKeys', () => {
+    const dart = read('lib/core/usage/screen_score.dart');
+    const ids = quoted(dart.slice(dart.indexOf('const useKeys'), dart.indexOf('};', dart.indexOf('const useKeys'))));
     const m = rules.match(/function useOk[\s\S]*?hasOnly\(\[([^\]]*)\]/);
     assert.ok(m && ids.length, 'use id list or tierOf not found');
-    same('use ids', 'rules', quoted(m[1]).filter((k) => k !== 'at'), 'tierOf', ids);
+    same('use ids', 'rules', quoted(m[1]).filter((k) => k !== 'at'), 'useKeys', ids);
   });
 });

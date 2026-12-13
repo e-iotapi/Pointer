@@ -3,6 +3,26 @@ import 'dart:math' as math;
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:hive_ce/hive.dart';
 
+/// The ids whose scores sync in `users/{uid}.use`. Fixed: the users rules list
+/// the same ids (test/rules/parity.test.mjs). A new module is not synced until
+/// it is added here and in `firestore/rules/16_user_data.rules`.
+const useKeys = <String>{
+  'calendar',
+  'marks',
+  'more',
+  'settings',
+  'stats',
+  'admin',
+  'contribute',
+  'import',
+  'offshoot',
+  'resources',
+  'reviews',
+  'roles',
+  'setup',
+  'tour',
+};
+
 /// How much each screen (a module id) is used on this device: `{s, t}` per
 /// screen, kept in `deviceBox` under `use.<id>`. A visit adds 1 to a score
 /// that halves every 7 days. Device only; nothing is sent (0 Firestore).
@@ -98,7 +118,8 @@ class ScreenScore {
   Map<String, int>? export(Iterable<String> ids) {
     final m = <String, int>{
       for (final id in ids)
-        if (score(id) >= 0.01) id: (score(id) * 100).round().clamp(1, 100000),
+        if (useKeys.contains(id) && score(id) >= 0.01)
+          id: (score(id) * 100).round().clamp(1, 100000),
     };
     return m.isEmpty ? null : {...m, 'at': math.max(0, _today)};
   }
@@ -110,6 +131,7 @@ class ScreenScore {
     final at = use['at'];
     if (at is! int) return;
     for (final id in ids) {
+      if (!useKeys.contains(id)) continue;
       final v = use[id];
       if (v is! int || v <= 0 || v > 100000) continue;
       _scores[id] = (s: v / 100, t: at);

@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/app/router.dart' show appRoutes;
 import 'package:cgpa_calculator/app/screen_observer.dart';
+import 'package:cgpa_calculator/app/tier_map.g.dart' show tierOf;
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -166,13 +167,13 @@ void main() {
 
   test('export: fixed ids only, x100 ints, at; null when empty', () {
     final s = make();
-    expect(s.export(['a', 'b']), isNull);
+    expect(s.export(['marks', 'stats']), isNull);
     s
-      ..add('a')
-      ..add('a')
+      ..add('marks')
+      ..add('marks')
       ..add('zzz');
     now += 7 * _day;
-    expect(s.export(['a', 'b']), {'a': 100, 'at': 107});
+    expect(s.export(['marks', 'stats']), {'marks': 100, 'at': 107});
   });
 
   test(
@@ -180,27 +181,50 @@ void main() {
     () {
       final src =
           make()
-            ..add('a')
-            ..add('a')
-            ..add('b');
-      final use = src.export(['a', 'b'])!;
+            ..add('marks')
+            ..add('marks')
+            ..add('stats');
+      final use = src.export(['marks', 'stats'])!;
       disk = {};
-      final fresh = make()..restore({...use, 'c': 5, 'b': 'x'}, ['a', 'b']);
-      expect(fresh.score('a'), 2);
-      expect(fresh.score('b'), 0);
-      expect(fresh.score('c'), 0);
-      expect(disk['use.a'], {'s': 2.0, 't': 100});
-      fresh.restore({'a': 900, 'at': 100}, ['a']);
-      expect(fresh.score('a'), 2);
-      make().restore('junk', ['a']);
+      final fresh =
+          make()
+            ..restore({...use, 'tour': 5, 'stats': 'x'}, ['marks', 'stats']);
+      expect(fresh.score('marks'), 2);
+      expect(fresh.score('stats'), 0);
+      expect(fresh.score('tour'), 0);
+      expect(disk['use.marks'], {'s': 2.0, 't': 100});
+      fresh.restore({'marks': 900, 'at': 100}, ['marks']);
+      expect(fresh.score('marks'), 2);
+      make().restore('junk', ['marks']);
     },
   );
 
   test('resetAll after restore: a new account does not inherit scores', () {
-    final s = make()..restore({'a': 300, 'at': 100}, ['a']);
-    expect(s.score('a'), 3);
+    final s = make()..restore({'marks': 300, 'at': 100}, ['marks']);
+    expect(s.score('marks'), 3);
     s.reset();
     disk.clear();
     expect(s.seen, isFalse);
+  });
+
+  test('a tierOf id missing from useKeys is left out of export, no throw', () {
+    final s = make()..add('newmodule');
+    expect(s.export(['newmodule']), isNull);
+    s.add('marks');
+    expect(s.export(['newmodule', 'marks']), {'marks': 100, 'at': 100});
+    expect(
+      () => make().restore({'newmodule': 5, 'at': 1}, ['newmodule']),
+      returnsNormally,
+    );
+  });
+
+  test('soft check: tierOf ids not yet in useKeys (not a failure)', () {
+    final missing = tierOf.keys.toSet().difference(useKeys);
+    if (missing.isNotEmpty) {
+      // ignore: avoid_print
+      print(
+        'NOTE: add to useKeys and firestore/rules/16_user_data.rules: $missing',
+      );
+    }
   });
 }
