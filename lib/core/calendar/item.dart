@@ -55,7 +55,7 @@ class CalItem {
   /// The source's own object, for its tap action.
   final Object? payload;
 
-  bool get allDay => start == null;
+  bool get allDay => start == null || end == null;
 }
 
 /// A day-cell dot: a colour [token] (a theme token name, not a colour) and a

@@ -7,7 +7,11 @@
 /// `DateTime.now()`: callers pass `today` in.
 library;
 
-import 'package:cgpa_calculator/core/timetable/timetable.dart';
+/// `YYYY-MM-DD` -> UTC midnight (floating dates; no DST involved).
+DateTime parseDate(String d) => DateTime.parse('${d}T00:00:00Z');
+
+/// UTC midnight -> `YYYY-MM-DD`.
+String fmtDate(DateTime d) => d.toIso8601String().substring(0, 10);
 
 const dayNames = [
   'Monday',

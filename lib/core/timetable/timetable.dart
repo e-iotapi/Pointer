@@ -2,6 +2,10 @@
 /// campus and semester. Numbers are read as `num` (JS has no int/double).
 library;
 
+import 'package:cgpa_calculator/core/calendar/days.dart';
+
+export 'package:cgpa_calculator/core/calendar/days.dart' show fmtDate, parseDate;
+
 /// The newest schema this app understands.
 const timetableSchema = 1;
 
@@ -136,12 +140,6 @@ class AcademicEvent {
     'kind': kind,
   };
 }
-
-/// `YYYY-MM-DD` -> UTC midnight (floating dates; no DST involved).
-DateTime parseDate(String d) => DateTime.parse('${d}T00:00:00Z');
-
-/// UTC midnight -> `YYYY-MM-DD`.
-String fmtDate(DateTime d) => d.toIso8601String().substring(0, 10);
 
 /// Courses of [all] whose id or title has every word of [q] as a word prefix;
 /// ids that start with the query first, at most 50.

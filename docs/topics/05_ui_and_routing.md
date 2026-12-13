@@ -1,5 +1,5 @@
 ---
-covers: [lib/app/**, lib/features/**, lib/admin/**, lib/shared/**, lib/home_page.dart, lib/core/grading/**, agent_toolchains/ui_check/**, test/ui/**]
+covers: [lib/core/calendar/**, lib/app/**, lib/features/**, lib/admin/**, lib/shared/**, lib/home_page.dart, lib/core/grading/**, agent_toolchains/ui_check/**, test/ui/**]
 ---
 # UI and routing
 

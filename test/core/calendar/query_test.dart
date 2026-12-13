@@ -117,4 +117,69 @@ void main() {
       (480, 540),
     ]);
   });
+
+  group('edge cases', () {
+    const d = '2026-12-07';
+    CalItem c(String id, int s, int e, [CalKind k = CalKind.cls]) =>
+        _i(id, k, d, s: s, e: e);
+
+    test('clampDay: start is clamped first, so end never precedes it', () {
+      final r = clampDay(c('a', 1500, 1560));
+      expect((r.start, r.end), (1440, 1440));
+      expect(clampDay(c('b', -30, 60)).start, 0);
+    });
+
+    test('a half-null item is all-day and does not crash', () {
+      final half = CalItem(
+        id: 'h',
+        kind: CalKind.eval,
+        title: 'h',
+        date: d,
+        start: 600,
+      );
+      expect(half.allDay, isTrue);
+      expect(clampDay(half), same(half));
+      expect(freeSlots([half], d, const CalGrid()), [(480, 1080)]);
+    });
+
+    test('zero-length item: no clash, no split', () {
+      final z = c('z', 600, 600);
+      expect(clashes(c('k', 590, 650), [z]), isEmpty);
+      expect(clashes(z, [c('k', 590, 650)]), isEmpty);
+      expect(freeSlots([z], d, const CalGrid()), [(480, 1080)]);
+    });
+
+    test('an empty or inverted grid has no free slot', () {
+      expect(freeSlots([], d, const CalGrid(open: 600, close: 600)), isEmpty);
+      expect(freeSlots([], d, const CalGrid(open: 700, close: 600)), isEmpty);
+    });
+
+    test('overlapping busy items merge; edges straddling the grid are cut', () {
+      final items = [
+        c('a', 540, 660),
+        c('b', 600, 720),
+        c('m', 420, 500),
+        c('q', 1050, 1200),
+      ];
+      expect(freeSlots(items, d, const CalGrid()), [(500, 540), (720, 1050)]);
+    });
+
+    test('an evening quiz after close and a full-day busy', () {
+      expect(
+        freeSlots([c('q', 1140, 1200, CalKind.eval)], d, const CalGrid()),
+        [(480, 1080)],
+      );
+      expect(freeSlots([c('all', 0, 1440)], d, const CalGrid()), isEmpty);
+    });
+
+    test('clashes: not the candidate itself, not events, not the next day', () {
+      final k = c('k', 600, 660);
+      expect(clashes(k, [k, c('e', 600, 660, CalKind.event)]), isEmpty);
+      expect(
+        clashes(k, [_i('n', CalKind.cls, '2026-12-08', s: 600, e: 660)]),
+        isEmpty,
+      );
+      expect(clashes(k, [c('o', 630, 700)]).map((i) => i.id), ['o']);
+    });
+  });
 }

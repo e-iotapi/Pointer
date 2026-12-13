@@ -2,11 +2,13 @@ import 'package:cgpa_calculator/core/calendar/filter.dart';
 import 'package:cgpa_calculator/core/calendar/item.dart';
 import 'package:cgpa_calculator/core/calendar/source.dart';
 
-/// A timed item never crosses midnight: an end before the start, or past
-/// 24:00, is clamped to 24:00.
+/// A timed item never crosses midnight: the start is clamped into 0..24:00,
+/// and an end before it, or past 24:00, to 24:00.
 CalItem clampDay(CalItem i) {
-  final s = i.start, e = i.end;
-  if (s == null || e == null || (e >= s && e <= 1440)) return i;
+  final s0 = i.start, e = i.end;
+  if (s0 == null || e == null) return i;
+  final s = s0.clamp(0, 1440);
+  if (s == s0 && e >= s && e <= 1440) return i;
   return CalItem(
     id: i.id,
     kind: i.kind,
@@ -85,10 +87,12 @@ class CalGrid {
   final int open, close;
 }
 
+/// A timed class or eval that takes time (a zero-length one does not).
 bool _busy(CalItem i) =>
     (i.kind == CalKind.cls || i.kind == CalKind.eval) &&
     i.start != null &&
-    i.end != null;
+    i.end != null &&
+    clampDay(i).end! > clampDay(i).start!;
 
 /// The gaps in [grid] on [day] that no timed class or eval covers.
 List<(int start, int end)> freeSlots(
@@ -96,6 +100,7 @@ List<(int start, int end)> freeSlots(
   String day,
   CalGrid grid,
 ) {
+  if (grid.open >= grid.close) return [];
   final busy = [
     for (final i in onDay(items, day))
       if (_busy(i)) clampDay(i),
