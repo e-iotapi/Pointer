@@ -3,7 +3,6 @@ import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/app/routes.dart' show Routes, openRoute;
-import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -202,7 +201,6 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
       ),
       if (_view != _View.month) _navRow(p),
-      _actions(p),
       ..._notices(p),
     ];
 
@@ -339,32 +337,6 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
     );
   }
-
-  /// Add (the boards leave it out; it keeps its place under the tabs).
-  Widget _actions(AppPalette p) => _c.tt != null && _c.cal != null
-      ? Padding(
-          padding: const EdgeInsets.only(top: Space.sm),
-          child: Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              IntrinsicWidth(child: OutlinedPill(label: 'Add', onPressed: _add)),
-              // Month only: Week and Day have no room above their grid at large text.
-              if (_view == _View.month)
-              IntrinsicWidth(
-                child: OutlinedPill(
-                  label: 'Past semesters',
-                  onPressed: () => openRoute(
-                    context,
-                    '${Routes.pastSemesters}?live=${_c.tt!.sem}&campus=${_c.tt!.campus}',
-                    () => PastSemestersPage(campus: _c.tt!.campus, liveSem: _c.tt!.sem),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        )
-      : const SizedBox.shrink();
 
   /// Week / Day: what is in view, a Today pill and the two chevrons.
   Widget _navRow(AppPalette p) {
@@ -739,6 +711,16 @@ class _CalendarPageState extends State<CalendarPage> {
             ],
           ),
         ),
+        if (_c.tt != null && _c.cal != null) ...[
+          CircleIconButton(
+            icon: Icons.add_rounded,
+            tooltip: 'Add',
+            onPressed: _add,
+            size: 40,
+            filled: true,
+          ),
+          const SizedBox(width: 7),
+        ],
         if (_view == _View.month) ...[
           CircleIconButton(
             icon: Icons.chevron_left_rounded,

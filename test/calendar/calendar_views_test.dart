@@ -370,7 +370,7 @@ void main() {
     testWidgets('Add a course: search, pick, save, and it shows', (t) async {
       await pump(t);
       await tab(t, 'Week');
-      await t.tap(find.text('Add'));
+      await t.tap(find.byTooltip('Add'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'gadget');
       await t.pumpAndSettle();
@@ -426,7 +426,7 @@ void main() {
     testWidgets('a course with no timetable: pick it, type day and time, it shows', (t) async {
       await pump(t);
       await tab(t, 'Week');
-      await t.tap(find.text('Add'));
+      await t.tap(find.byTooltip('Add'));
       await t.pumpAndSettle();
       // CS F211 is in the real catalogue; the fake timetable has no such course.
       await t.enterText(find.byType(TextField), 'CS F211');
@@ -449,7 +449,7 @@ void main() {
     testWidgets('Add an event of my own with no course', (t) async {
       await pump(t);
       await tab(t, 'Day');
-      await t.tap(find.text('Add'));
+      await t.tap(find.byTooltip('Add'));
       await t.pumpAndSettle();
       await t.tap(find.text('My event'));
       await t.pumpAndSettle();
@@ -524,7 +524,7 @@ void main() {
       await pump(t);
       expect(find.text('Timetable not published yet.'), findsOneWidget);
       expect(find.text('Next up'), findsOneWidget);
-      expect(find.text('Add'), findsNothing);
+      expect(find.byTooltip('Add'), findsNothing);
       await tab(t, 'Week');
       expect(find.text('Mon'), findsOneWidget);
     });
@@ -540,7 +540,7 @@ void main() {
       await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
       expect(find.text('No connection. Nothing was changed.'), findsNothing);
-      expect(find.text('Add'), findsOneWidget);
+      expect(find.byTooltip('Add'), findsOneWidget);
     });
 
     testWidgets(

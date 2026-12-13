@@ -137,7 +137,7 @@ void main() {
   );
   testWidgets(
     'cal_add',
-    (t) => run(t, 'cal_add', open: (t) => t.tap(find.text('Add'))),
+    (t) => run(t, 'cal_add', open: (t) => t.tap(find.byTooltip('Add'))),
   );
 
   // Exam week (Mon 12 Oct is AAA F111's published midsem). These run last:

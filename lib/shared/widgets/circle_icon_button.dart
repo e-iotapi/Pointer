@@ -11,7 +11,11 @@ class CircleIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.size = Sizes.iconButton,
+    this.filled = false,
   });
+
+  /// Accent fill with a background-coloured icon (readable in light and dark), for the one primary action.
+  final bool filled;
 
   final double size;
 
@@ -35,14 +39,18 @@ class CircleIconButton extends StatelessWidget {
         message: tooltip,
         excludeFromSemantics: true,
         child: Material(
-          color: p.surface,
+          color: filled ? p.accent : p.surface,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
             child: SizedBox.square(
               dimension: size,
-              child: Icon(icon, size: 20, color: p.text),
+              child: Icon(
+                icon,
+                size: 20,
+                color: filled ? p.background : p.text,
+              ),
             ),
           ),
         ),
