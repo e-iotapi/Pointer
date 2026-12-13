@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:cgpa_calculator/app/tier_map.g.dart' show tierOf;
 import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
@@ -230,6 +231,7 @@ class Sync {
       // server wins; stash anything local that was never pushed
       if (last != null && cur != last) await _meta.put('backup', cur);
       await apply(s.data()!['data'] as String);
+      ScreenScore.instance.restore(s.data()!['use'], tierOf.keys);
       await _meta.putAll({'rev': rev, 'last': snapshot()});
       _dirty = false;
       // Local migrations (M1) on what the server sent; a change is a local
@@ -295,6 +297,8 @@ class Sync {
         _dirty = false;
         return;
       }
+      // Screen scores ride on this write: never a write of their own.
+      final use = ScreenScore.instance.export(tierOf.keys);
       int base = _meta.get('rev', defaultValue: 0);
       var fast = base > 0 && _meta.get('v1ok') == true;
       // After one transaction push on this device (which keeps the one-time
@@ -314,6 +318,7 @@ class Sync {
                 'rev': base + 1,
                 'uid': _doc.id,
                 'data': cur,
+                if (use != null) 'use': use,
                 'updatedAt': FieldValue.serverTimestamp(),
               });
             },
@@ -362,6 +367,7 @@ class Sync {
           'rev': base + 1,
           'uid': _doc.id,
           'data': cur,
+          if (use != null) 'use': use,
           if (v1 != null) 'v1': v1,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true)); // keeps `prefs` (B1)

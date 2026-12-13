@@ -41,6 +41,16 @@ describe('users', () => {
       where('rev', '>', 0),
     )));
   });
+  // C5a: screen scores ride on the normal push as a `use` map; no rules key list.
+  test('a normal push may carry a use map (create and update); the rev rule still holds', async () => {
+    const ref = doc(me(), 'users/uid-student');
+    const use = { marks: 120, calendar: 40, at: 20800 };
+    await assertSucceeds(setDoc(ref, { rev: 1, data: '{}', uid: 'uid-student', use }));
+    await assertSucceeds(updateDoc(ref, { rev: 2, data: '{"a":1}', use: { ...use, marks: 130 } }));
+    await assertFails(updateDoc(ref, { rev: 2, data: '{"a":2}', use }));
+    await assertFails(updateDoc(ref, { use })); // no rev/data: C5b's rules branch, not yet
+  });
+
   // B1: prefs ride on the sync doc; owner-only, two bool flags, no rev needed.
   describe('prefs', () => {
     const seedDoc = (extra = {}) => assertSucceeds(

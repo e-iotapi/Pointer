@@ -92,6 +92,31 @@ class ScreenScore {
     }
   }
 
+  /// Scores for the users/{uid} push: the decayed score x100 as an int for
+  /// each of [ids] (the fixed screen list), plus `at` (epoch day). Null when
+  /// nothing is scored. Device scores are not changed.
+  Map<String, int>? export(Iterable<String> ids) {
+    final m = <String, int>{
+      for (final id in ids)
+        if (score(id) >= 0.01) id: (score(id) * 100).round(),
+    };
+    return m.isEmpty ? null : {...m, 'at': _today};
+  }
+
+  /// Restore scores read from the server on a device that has none. Unknown
+  /// ids and bad values are skipped; a no-op once this device has scores.
+  void restore(Object? use, Iterable<String> ids) {
+    if (use is! Map || seen) return;
+    final at = use['at'];
+    if (at is! int) return;
+    for (final id in ids) {
+      final v = use[id];
+      if (v is! int || v <= 0 || v > 100000) continue;
+      _scores[id] = (s: v / 100, t: at);
+      _save('$_prefix$id', {'s': v / 100, 't': at});
+    }
+  }
+
   /// Ids with a decayed score above [min], highest first, at most [n].
   List<String> top(int n, {double min = 0}) {
     final r = [

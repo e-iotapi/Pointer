@@ -163,4 +163,44 @@ void main() {
       isEmpty,
     );
   });
+
+  test('export: fixed ids only, x100 ints, at; null when empty', () {
+    final s = make();
+    expect(s.export(['a', 'b']), isNull);
+    s
+      ..add('a')
+      ..add('a')
+      ..add('zzz');
+    now += 7 * _day;
+    expect(s.export(['a', 'b']), {'a': 100, 'at': 107});
+  });
+
+  test(
+    'restore on a fresh device; no-op once it has scores; bad input skipped',
+    () {
+      final src =
+          make()
+            ..add('a')
+            ..add('a')
+            ..add('b');
+      final use = src.export(['a', 'b'])!;
+      disk = {};
+      final fresh = make()..restore({...use, 'c': 5, 'b': 'x'}, ['a', 'b']);
+      expect(fresh.score('a'), 2);
+      expect(fresh.score('b'), 0);
+      expect(fresh.score('c'), 0);
+      expect(disk['use.a'], {'s': 2.0, 't': 100});
+      fresh.restore({'a': 900, 'at': 100}, ['a']);
+      expect(fresh.score('a'), 2);
+      make().restore('junk', ['a']);
+    },
+  );
+
+  test('resetAll after restore: a new account does not inherit scores', () {
+    final s = make()..restore({'a': 300, 'at': 100}, ['a']);
+    expect(s.score('a'), 3);
+    s.reset();
+    disk.clear();
+    expect(s.seen, isFalse);
+  });
 }
