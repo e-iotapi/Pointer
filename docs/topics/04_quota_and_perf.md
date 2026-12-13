@@ -100,5 +100,5 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 
 - Web startup: `web/index.html` starts the Firebase app and Auth during page load, by hostname.
 - iOS: Firestore uses long polling (`configureEnv()`).
-- App files are revalidated: `firebase.json` and `landing/_headers` set no-cache on `index.html`, `main.dart.js`, `flutter*.js`, `version.json` and the manifest.
+- App files are revalidated: `firebase.json` and `landing/_headers` set no-cache on `index.html`, `main.dart.js`, its deferred `main.dart.js_N.part.js` files, `flutter*.js`, `version.json` and the manifest.
 - A repeat open shows saved data in the first frame because screens read the Hive-backed cache first.

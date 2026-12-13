@@ -91,6 +91,7 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 
 - `landing/_redirects`: one 200-rewrite line per top-level route under `/calculator/`. Never `/calculator/*`. `deploy.yml` derives the `/beta/` lines with `sed`.
 - `landing/_headers`: COOP `same-origin-allow-popups`, nosniff, referrer policy, `frame-ancestors 'none'`, and no CSP on `/__/auth/*`.
+- `firebase.json` hosting headers: no-cache and must-revalidate on `index.html`, `main.dart.js`, `main.dart.js_*.part.js` (deferred parts), `flutter*.js`, `version.json` and the manifest.
 - `functions/api/signin-log.js`: POST only, trims the body to 2000 chars, parses JSON (400 on failure), logs `{signin, country, colo, asn}` to Cloudflare logs, returns 204. It stores nothing. The app calls it with `sendBeacon` from `lib/core/diag/sign_in_log.dart`. It is unauthenticated, has no rate limit and has no test (debt: TOPO-06).
 
 ## Worker
