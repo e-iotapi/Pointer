@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { gen } from '../../sw/gen.mjs';
 import { assertNoErrors, installLocalCanvasKit, settled } from './helpers.mjs';
 
@@ -29,6 +30,7 @@ function copyBuild(base = '/') {
 
 // Static server with an SPA fallback; no-cache like the real hosts. [roots]
 // maps a URL prefix to a build directory ({'/': dir}, or '/a/' and '/b/').
+const served = { bytes: 0 }; // body bytes sent, to measure a first visit
 function serve(roots) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, BASE);
@@ -41,8 +43,13 @@ function serve(roots) {
       file = path.join(root, 'index.html');
     }
     try {
-      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
-      res.end(await readFile(file));
+      const body = await readFile(file);
+      // An ETag like the real hosts', so a no-cache fetch revalidates with a 304.
+      const etag = `"${createHash('sha1').update(body).digest('hex')}"`;
+      if (req.headers['if-none-match'] === etag) return void res.writeHead(304, { ETag: etag }).end();
+      served.bytes += body.length;
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: etag });
+      res.end(body);
     } catch {
       res.writeHead(404).end();
     }
@@ -100,6 +107,7 @@ test.describe('offline from closed', () => {
       const first = await open(context, '/', errors);
       await home(first);
       await cached(first);
+      console.log(`first visit, bytes served: ${served.bytes}`);
       const gstatic = await first.evaluate(async () => {
         const [name] = (await caches.keys()).filter((k) => k.startsWith('pointer-'));
         return (await (await caches.open(name)).keys()).map((r) => r.url).filter((u) => u.includes('gstatic.com/firebasejs/12.'));

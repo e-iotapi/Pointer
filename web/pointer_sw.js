@@ -33,11 +33,12 @@ async function install() {
   await caches.delete(NAME);
   const cache = await caches.open(NAME);
   // One engine variant, the one Flutter's loader will pick in this browser,
-  // inside the same atomic set. (No variant listed: nothing extra.)
+  // inside the same atomic set. Flutter also wants ImageDecoder on Blink, but ImageDecoder
+  // is not exposed in a service worker (adding it picks 'full' on Chrome and breaks offline). (No variant listed: nothing extra.)
   const variant = self.Intl?.v8BreakIterator && self.Intl?.Segmenter ? 'chromium' : 'full';
   const jobs = [
-    ...[...m.files, ...(m.engine?.[variant] || [])].map((f) => [new Request(f.u, { cache: 'reload' }), f.u]),
-    ...(m.ext || []).map((u) => [new Request(u, { mode: 'cors', cache: 'reload' }), u]),
+    ...[...m.files, ...(m.engine?.[variant] || [])].map((f) => [new Request(f.u, { cache: 'no-cache' }), f.u]),
+    ...(m.ext || []).map((u) => [new Request(u, { mode: 'cors', cache: 'default' }), u]),
   ];
   try {
     let i = 0;
