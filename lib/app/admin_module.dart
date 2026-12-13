@@ -2,7 +2,14 @@ import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
+import 'package:cgpa_calculator/core/heads/paths.dart';
+import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
+import 'package:cgpa_calculator/core/roles/maintain_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
@@ -15,7 +22,7 @@ import 'package:go_router/go_router.dart';
 final adminModule = FeatureModule(
   id: 'admin',
   lib: _adminLib,
-  prefetch: prefetchPresidentPages,
+  dataJobs: _jobs,
   // Open as (the Controls entry; roles' page is Working as).
   bare: {Routes.openAs: (_, _) => _deferred(() => admin.OpenAsPage())},
   routes: [
@@ -416,4 +423,68 @@ Future<void> prefetchPresidentPages() async {
   if (presidencies.isEmpty) return;
   await loadAdmin();
   admin.prefetchDeptScreens(presidencies);
+}
+
+/// Level 4: what each place the person reaches will open. Every job is
+/// empty unless a grant gives reach (the president job returns at once for
+/// anyone with no department grant, and loads the admin code only for one).
+List<DataJob> _jobs(DataCtx c) {
+  final me = c.me, campus = c.campus, roles = c.roles;
+  final store = resourceStore;
+  return [
+    DataJob('admin:president', 4, prefetchPresidentPages),
+    // Warm what each place I reach will open (a reach entry per place).
+    for (final x in {
+      for (final r in me.reach(Capability.reviewGateSwitch))
+        if (r.campus != 'all') r.campus,
+    })
+      DataJob(
+        'admin:gate:$x',
+        4,
+        () => gateInfo(x),
+        markerPath: Paths.reviewGate,
+      ),
+    if (me.reach(Capability.reviewGateSwitch).any((x) => x.campus == 'all'))
+      DataJob(
+        'admin:gate:$campus',
+        4,
+        () => gateInfo(campus),
+        markerPath: Paths.reviewGate,
+      ),
+    // The approvals queue of each department I approve for.
+    if (contributorStore case final cs?)
+      for (final x in me.reach(Capability.approveContributors))
+        if (x.campus != 'all' && x.dept != null && x.dept != 'all') ...[
+          if (store case final rs?)
+            DataJob(
+              'admin:pending:${x.campus}:${x.dept}',
+              4,
+              () => rs.pending(x.campus, x.dept!),
+              markerPath: Paths.pending(x.dept!),
+            ),
+          DataJob(
+            'admin:requests:${x.campus}:${x.dept}',
+            4,
+            () => cs.requests(x.campus, x.dept!),
+            markerPath: Paths.contribRequests(x.dept!),
+          ),
+        ],
+    for (final x in me.reach(Capability.averages))
+      if (x.course case final course?)
+        DataJob(
+          'admin:offering:$course',
+          4,
+          () => MaintainStore(roles).offering(course, campus, c.term),
+        ),
+    if (me.reach(Capability.readAuditAndRoster).any((x) => x.campus == 'all'))
+      DataJob('admin:roster', 4, roles.roster, markerPath: Paths.staff),
+    if (me.reach(Capability.addRemoveOwners).isNotEmpty)
+      DataJob('admin:owners', 4, roles.owners, markerPath: Paths.owners),
+    if (me.reach(Capability.grantTermsCrPresident).isNotEmpty)
+      DataJob('admin:terms', 4, roles.terms, markerPath: Paths.terms),
+    if (me.reach(Capability.publish).isNotEmpty) ...[
+      DataJob('admin:analytics:counts', 4, AnalyticsStore(roles.db).counts),
+      DataJob('admin:analytics:days', 4, () => AnalyticsStore(roles.db).days(30)),
+    ],
+  ];
 }

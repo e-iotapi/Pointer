@@ -1,6 +1,9 @@
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/core/heads/paths.dart';
+import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/features/calendar/calendar_data.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart'
     deferred as pages;
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
@@ -14,6 +17,18 @@ Widget _page() => _lib.page(() => pages.CalendarPage());
 /// The Calendar page and its button in the Home header.
 final calendarModule = FeatureModule(
   id: 'calendar',
+  // The broadcast timetable (Worker-served): the Calendar opens with it.
+  dataJobs:
+      (c) => [
+        if (timetableStore case final tt?)
+          DataJob(
+            'calendar:timetable',
+            2,
+            () => tt.current(c.campus),
+            markerPath: Paths.timetable,
+            cheap: true,
+          ),
+      ],
   lib: _lib,
   routes: [GoRoute(path: 'calendar', builder: (_, _) => _page())],
   homeEntries: [

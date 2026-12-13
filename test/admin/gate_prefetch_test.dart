@@ -33,7 +33,7 @@ void main() {
     });
     await db.collection('reviewGate').doc('goa').set({'on': true});
     expect(gateStore!.peekOf('goa'), isNull);
-    await prefetchLevels().first.first(); // the gate job leads level 2
+    await dataJobs().firstWhere((j) => j.id == 'reviews:gate').run();
     expect(gateStore!.peekOf('goa'), isTrue);
   });
 }

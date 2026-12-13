@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/app/deferred.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/calendar/source.dart';
+import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -77,7 +78,7 @@ class FeatureModule {
     this.homeEntries = const [],
     this.settingsEntries = const [],
     this.bare = const {},
-    this.prefetch,
+    this.dataJobs,
     this.calendarSources = const [],
     this.lib,
   });
@@ -95,8 +96,9 @@ class FeatureModule {
   /// Route pattern to the page widget tests show when no router is above.
   final Map<String, BarePage> bare;
 
-  /// Warms this feature's data (called from `prefetch_levels.dart`).
-  final Future<void> Function()? prefetch;
+  /// The shared data this feature warms after the first frame, built when the
+  /// run starts (`prefetch_levels.dart` gathers every module's).
+  final List<DataJob> Function(DataCtx)? dataJobs;
 
   /// Feeds the calendar (see `lib/core/calendar/source.dart`).
   final List<CalendarSource Function()> calendarSources;

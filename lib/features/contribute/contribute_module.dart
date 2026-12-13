@@ -4,6 +4,8 @@ import 'package:cgpa_calculator/features/contribute/contribute_pages.dart'
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
+import 'package:cgpa_calculator/core/heads/paths.dart';
+import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 import 'package:cgpa_calculator/shared/sheets/more_card.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +16,18 @@ final _lib = DeferredLib(() => pages.loadLibrary());
 final contributeModule = FeatureModule(
   id: 'contribute',
   lib: _lib,
+  // More shows the board and my contributor state on open.
+  dataJobs:
+      (c) => [
+        if (leaderboardStore case final lb?)
+          DataJob(
+            'contribute:leaderboard',
+            2,
+            () => lb.of(c.campus),
+            markerPath: Paths.leaderboard,
+          ),
+        DataJob('contribute:mine', 2, loadMyContrib),
+      ],
   moreRoutes: [
     GoRoute(path: 'leaderboard', builder: (_, _) => const LeaderboardPage()),
     GoRoute(

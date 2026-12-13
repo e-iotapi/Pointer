@@ -1,6 +1,10 @@
 import 'package:cgpa_calculator/features/resources/resources_pages.dart'
     deferred as pages;
+import 'package:cgpa_calculator/core/heads/paths.dart';
+import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/sheets/more_card.dart';
@@ -13,6 +17,18 @@ final _lib = DeferredLib(() => pages.loadLibrary());
 final resourcesModule = FeatureModule(
   id: 'resources',
   lib: _lib,
+  dataJobs:
+      (c) => [
+        if (resourceStore case final store?)
+          for (final code in programmesOf(AppSettings.instance.discipline))
+            if (departmentOfProgramme(code) case final dept?)
+              DataJob(
+                'resources:dept:$dept',
+                2,
+                () => store.department(c.campus, dept),
+                markerPath: Paths.resources,
+              ),
+      ],
   moreRoutes: [
     GoRoute(
       path: 'resources',

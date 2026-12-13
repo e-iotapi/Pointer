@@ -50,7 +50,8 @@ Every sync and cache timing lives in that file, with its cost in a comment.
 2. With a `version` (a heads marker), an entry is fresh only if the saved version equals the current marker, it is younger than `fullReadEvery`, and either the live socket is up or it is younger than its max age.
 3. A moved marker blocks on a refetch. A stale copy under an unchanged marker refreshes in the background.
 4. `versionsLive` is true only while the live socket is connected and its hello carried a non-empty head. At prefetch time the socket is usually not up yet, so versioned entries are judged by max age. A relaunch after 3 h re-reads the 3 h entries.
-5. Writers bump the marker in the same batch (`docs/topics/02_data_sync_and_hive.md`).
+5. Prefetch jobs are owned by modules: `FeatureModule.dataJobs` returns `DataJob`s (`id`, `tier` 2-4, optional `markerPath`, `cheap`) built when the run starts from a `DataCtx` (campus, roles, courses taking, term). `lib/app/prefetch_levels.dart` gathers them and `lib/core/prefetch/tier_runner.dart` (`levelsOf`, `runDataJobs`) turns them into the three levels `runPrefetch` runs. The job set per role equals the old hand-written list (`test/app/data_jobs_neutral_test.dart`). `levelsOf(unmoved:)` can drop a job whose marker has not moved; nothing passes it yet, because each store already judges its own saved version (`cacheFirst` `version`), so the reads are unchanged (learned selection is C3).
+6. Writers bump the marker in the same batch (`docs/topics/02_data_sync_and_hive.md`).
 
 ## Reads per app open
 
