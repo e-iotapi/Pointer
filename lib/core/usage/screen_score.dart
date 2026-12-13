@@ -1,0 +1,86 @@
+import 'dart:math' as math;
+
+import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:hive_ce/hive.dart';
+
+/// How much each screen (a module id) is used on this device: `{s, t}` per
+/// screen, kept in `deviceBox` under `use.<id>`. A visit adds 1 to a score
+/// that halves every 7 days. Device only; nothing is sent (0 Firestore).
+class ScreenScore {
+  ScreenScore({
+    required Map Function() load,
+    required void Function(String key, Map value) save,
+    int Function()? nowMs,
+  }) : _load = load,
+       _save = save,
+       _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
+
+  /// Scores in `deviceBox`. The box is cleared on sign-out.
+  factory ScreenScore.onDevice() => ScreenScore(
+    load:
+        () =>
+            Hive.isBoxOpen(deviceBoxName)
+                ? Hive.box(deviceBoxName).toMap()
+                : const {},
+    save: (k, v) {
+      if (Hive.isBoxOpen(deviceBoxName)) Hive.box(deviceBoxName).put(k, v);
+    },
+  );
+
+  static final ScreenScore instance = ScreenScore.onDevice();
+
+  /// Count a visit to [id] (a module id, never a URL or course id).
+  static void visit(String id) => instance.add(id);
+
+  static const _prefix = 'use.';
+  static const _writeEvery =
+      60000; // ms; at most one Hive write a minute per id
+
+  final Map Function() _load;
+  final void Function(String, Map) _save;
+  final int Function() _now;
+  Map<String, ({double s, int t})>? _mem;
+  final _wrote = <String, int>{};
+
+  int get _today => _now() ~/ 86400000;
+
+  Map<String, ({double s, int t})> get _scores =>
+      _mem ??= {
+        for (final e in _load().entries)
+          if (e.key is String &&
+              (e.key as String).startsWith(_prefix) &&
+              e.value is Map)
+            (e.key as String).substring(_prefix.length): (
+              s: ((e.value as Map)['s'] as num?)?.toDouble() ?? 0,
+              t: ((e.value as Map)['t'] as num?)?.toInt() ?? 0,
+            ),
+      };
+
+  double _decayed(({double s, int t}) e) =>
+      e.s * math.pow(0.5, (_today - e.t) / 7);
+
+  /// The decayed score of [id] today (0 when never visited).
+  double score(String id) {
+    final e = _scores[id];
+    return e == null ? 0 : _decayed(e);
+  }
+
+  void add(String id) {
+    final e = (s: score(id) + 1, t: _today);
+    _scores[id] = e;
+    final now = _now();
+    if (now - (_wrote[id] ?? -_writeEvery) >= _writeEvery) {
+      _wrote[id] = now;
+      _save('$_prefix$id', {'s': e.s, 't': e.t});
+    }
+  }
+
+  /// Ids with a decayed score above [min], highest first, at most [n].
+  List<String> top(int n, {double min = 0}) {
+    final r = [
+      for (final id in _scores.keys)
+        if (score(id) > min) id,
+    ]..sort((a, b) => score(b).compareTo(score(a)));
+    return r.take(n).toList();
+  }
+}

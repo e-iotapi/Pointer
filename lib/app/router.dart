@@ -4,6 +4,7 @@ import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/app/router_ref.dart';
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/app/screen_observer.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
@@ -20,16 +21,23 @@ export 'package:cgpa_calculator/app/deferred.dart';
 
 /// Every screen is nested under Home, so a deep link still has Home beneath
 /// it and Back behaves exactly as the old pushed routes did.
-final GoRouter appRouter =
-    appRouterRef = GoRouter(
-      routes: appRoutes,
-      refreshListenable: Listenable.merge([profileDue, ownerSetupDue, myRoles]),
-      redirect: (_, s) {
-        leaveRoleOutside(s.matchedLocation);
-        return profileGate(s.matchedLocation) ?? movedPath(s.uri);
-      },
-      errorBuilder: (_, _) => const NotFoundPage(),
-    );
+final GoRouter appRouter = _scored(
+  appRouterRef = GoRouter(
+    routes: appRoutes,
+    refreshListenable: Listenable.merge([profileDue, ownerSetupDue, myRoles]),
+    redirect: (_, s) {
+      leaveRoleOutside(s.matchedLocation);
+      return profileGate(s.matchedLocation) ?? movedPath(s.uri);
+    },
+    errorBuilder: (_, _) => const NotFoundPage(),
+  ),
+);
+
+/// Counts each screen the person opens (device only, see `screen_score.dart`).
+GoRouter _scored(GoRouter r) {
+  scoreScreens(r, screenIds(modules, appRoutes));
+  return r;
+}
 
 /// Where an old or bare address now lives: `/` opens the last tab, and the
 /// pages More opens moved under `/more` (owner, 2026-10-06).

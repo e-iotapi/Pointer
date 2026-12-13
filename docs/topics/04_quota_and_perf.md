@@ -1,11 +1,13 @@
 ---
-covers: [lib/core/timings.dart, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefetch/**, lib/app/prefetch_levels.dart, lib/sync.dart, lib/core/prefs/**, server/src/**, tools/e2e/specs/quota.spec.mjs, tools/e2e/perf_run.mjs]
+covers: [lib/core/timings.dart, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefetch/**, lib/app/prefetch_levels.dart, lib/sync.dart, lib/core/prefs/**, lib/core/usage/**, server/src/**, tools/e2e/specs/quota.spec.mjs, tools/e2e/perf_run.mjs]
 ---
 # Quota and performance
 
 Pointer runs on Firebase's free Spark plan. The quota decides how every read and write is designed.
 
 ## The budget
+
+Screen-use scores (`lib/core/usage/`) cost 0 Firestore reads and writes: they stay in `deviceBox`.
 
 | Limit (whole project, per day) | Value |
 |---|---|

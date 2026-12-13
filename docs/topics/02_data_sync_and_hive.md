@@ -1,5 +1,5 @@
 ---
-covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/timetable/calendar_box.dart, lib/core/roles/recent_open_as.dart, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/settings/**, lib/core/grading/semester_figures.dart, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart]
+covers: [lib/main.dart, lib/sync.dart, lib/course.dart, lib/course.g.dart, build.yaml, lib/core/storage/**, lib/core/timetable/calendar_box.dart, lib/core/roles/recent_open_as.dart, lib/core/cache/**, lib/core/heads/**, lib/core/live/**, lib/core/prefs/**, lib/core/settings/**, lib/core/grading/semester_figures.dart, lib/core/models/marks.dart, lib/core/prefetch/**, lib/features/settings/settings_page.dart, lib/core/usage/**]
 ---
 # Data, sync and Hive
 
@@ -46,6 +46,7 @@ Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per u
 - `cacheBoxes` (`lib/core/storage/cache_boxes.dart`) lists the boxes that are not synced and are cleared on sign-out. `test/core/cache_boxes_test.dart` asserts none is synced and all but `catalogBox` clear.
 - A new box must be opened at startup, added to sync if personal, and cleared on sign-out.
 - `deviceBox` and `calendar` hold personal data that is neither synced nor refetchable: starred courses, resource bookmarks, calendar overrides. Another device does not get them (debt: SYNC-04).
+- Screen-use scores (`lib/core/usage/screen_score.dart`) sit in `deviceBox` under `use.<module id>` as `{s, t}` (score, epoch day; half-life 7 days; at most one write a minute per screen). Cleared on sign-out with the other cache boxes; nothing is sent yet.
 - Sign-out (`signOut()` in `lib/features/settings/settings_page.dart`) = `Sync.flush()`, `Sync.stop()`, Firebase `signOut()`, `Sync.clearLocal()`, `clearAccountCaches()`, `reloadPage()`. Refusal sign-outs and `?as=` account switches do not wipe. A different uid wipes in `Sync.init`.
 - Sign-out first calls `Sync.flush()`, which cancels the 30 s debounce and awaits one push (5 s timeout, errors logged). `Sync.stop()` itself only cancels. Signing out offline still loses unpushed edits, with no warning (debt: SYNC-02).
 
