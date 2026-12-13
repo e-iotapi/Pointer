@@ -102,6 +102,8 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 | `/maintain/:campus/course/:courseId` | `CrHome` | any of courseStructures, averages, courseResources |
 <!-- /gen:routes -->
 
+Screen use: `lib/app/screen_observer.dart` listens to the router and counts one visit per screen change in `ScreenScore` (device only). The screen id is the owning module's id (`m.routes` and `m.moreRoutes`, first module wins), or `home` for Home and its tabs; `welcome` is unscored.
+
 ## Tokens and skins
 
 - Two independent layers in `lib/shared/theme/`. `scheme.dart`: `AppScheme` holds the accent family (`accent`, `hero`, `onHero`, `onHeroMuted`) per light and dark; `AppPalette.withScheme(s)` returns a palette with those four swapped (Mint returns the same instance). `style.dart`: `AppStyle` (a `ThemeExtension`, registered in `AppPalette`'s Material theme) holds corner radii (`shape`), text styles (`text`, not `type`, because `ThemeExtension.type` is the lookup key), and `density`.
