@@ -78,6 +78,7 @@ class _ResourceCoursePageState extends State<ResourceCoursePage> {
       scope: id,
     );
     return Loaded<ResourceCourseData>(
+      serverOnly: true,
       key: ValueKey(_c.loads),
       cacheKey: 'rescourse|$campus|$id',
       load: () => _c.load(campus),

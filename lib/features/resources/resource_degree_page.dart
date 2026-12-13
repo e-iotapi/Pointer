@@ -39,6 +39,7 @@ class ResourceDegreePage extends StatelessWidget {
     final dual = programmesOf(AppSettings.instance.discipline).length > 1;
     final now = takingNow();
     return Loaded<List<ResourceDegreeData>>(
+      serverOnly: true,
       cacheKey: degreesKey(campus),
       load: loadDegrees,
       peek: peekDegrees,

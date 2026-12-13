@@ -113,6 +113,7 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
       );
     }
     return Loaded<CourseMeta>(
+      serverOnly: true,
       key: ValueKey(_c.loads),
       peek: _c.peek,
       load: _c.load,

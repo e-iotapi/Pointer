@@ -22,6 +22,7 @@ import 'package:cgpa_calculator/shared/widgets/ink_card.dart';
 import 'package:cgpa_calculator/shared/widgets/label_row.dart';
 import 'package:cgpa_calculator/shared/widgets/mini_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
+import 'package:cgpa_calculator/shared/widgets/no_connection.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
@@ -418,6 +419,11 @@ final galleryEntries = <GalleryEntry>[
         ),
       ),
     ],
+  ),
+  (
+    name: 'no_connection',
+    classes: {'NoConnection'},
+    variants: [NoConnection(onRetry: _tap)],
   ),
   (
     name: 'not_found_page',

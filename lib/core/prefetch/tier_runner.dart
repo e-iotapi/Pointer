@@ -51,18 +51,59 @@ class DataCtx {
 }
 
 /// [jobs] as levels 2..4 (always three, as before), the jobs of a level in
-/// the order given. [unmoved] drops a job whose marker has not moved.
+/// the order given. [unmoved] drops a job; [onDone] hears each job that
+/// finished. [first] (job ids) go in a leading level of their own, so the
+/// open screen's data is ahead of the tiers.
 List<PrefetchLevel> levelsOf(
   List<DataJob> jobs, {
   bool Function(DataJob)? unmoved,
-}) => [
-  for (final t in const [2, 3, 4])
-    [
-      for (final j in jobs)
-        if (j.tier == t && !(unmoved?.call(j) ?? false))
-          () => j.run().then((_) {}),
-    ],
-];
+  Set<String> first = const {},
+  void Function(DataJob)? onDone,
+}) {
+  final keep = [
+    for (final j in jobs)
+      if (!(unmoved?.call(j) ?? false)) j,
+  ];
+  PrefetchLevel of(Iterable<DataJob> js) => [
+    for (final j in js) () => j.run().then((_) => onDone?.call(j)),
+  ];
+  return [
+    if (keep.any((j) => first.contains(j.id)))
+      of(keep.where((j) => first.contains(j.id))),
+    for (final t in const [2, 3, 4])
+      of(keep.where((j) => j.tier == t && !first.contains(j.id))),
+  ];
+}
+
+/// Holds the ids the open screen wants first, then runs the jobs.
+class TierRunner {
+  final _first = <String>{};
+
+  /// The open screen's jobs go ahead of the tiers (call before the run
+  /// builds its levels).
+  void prioritise(Iterable<String> jobIds) => _first.addAll(jobIds);
+
+  Future<void> run(
+    List<DataJob> jobs, {
+    bool Function(DataJob)? unmoved,
+    void Function(DataJob)? onDone,
+    Duration delay = const Duration(seconds: 2),
+    Duration gap = const Duration(milliseconds: 400),
+    bool Function()? online,
+    Stream<bool>? onlineChanges,
+  }) => runPrefetch(
+    jobs.isEmpty
+        ? const []
+        : levelsOf(jobs, unmoved: unmoved, first: _first, onDone: onDone),
+    delay: delay,
+    gap: gap,
+    online: online,
+    onlineChanges: onlineChanges,
+  );
+}
+
+/// The session's runner.
+final dataRunner = TierRunner();
 
 /// Runs [jobs] with `runPrefetch`'s mechanics (delay, wait offline, a gap
 /// between jobs of the last level, failures dropped).
@@ -73,8 +114,9 @@ Future<void> runDataJobs(
   Duration gap = const Duration(milliseconds: 400),
   bool Function()? online,
   Stream<bool>? onlineChanges,
-}) => runPrefetch(
-  jobs.isEmpty ? const [] : levelsOf(jobs, unmoved: unmoved),
+}) => TierRunner().run(
+  jobs,
+  unmoved: unmoved,
   delay: delay,
   gap: gap,
   online: online,

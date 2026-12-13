@@ -271,6 +271,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
       })
     >(
       key: ValueKey('courses${_c.loads}'),
+      serverOnly: true,
       // A reopen shows the last numbers at once and refreshes behind them.
       cacheKey: 'reviews-courses|$campus|${now.join(',')}',
       load:

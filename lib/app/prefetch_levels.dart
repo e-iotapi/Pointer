@@ -1,5 +1,10 @@
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/app/screen_observer.dart';
+import 'package:cgpa_calculator/app/tier_map.g.dart';
+import 'package:cgpa_calculator/core/cache/cache_first.dart';
+import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/prefetch/learned.dart';
 import 'package:cgpa_calculator/core/prefetch/prefetch.dart';
 import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 
@@ -20,4 +25,36 @@ List<DataJob> dataJobs([List<FeatureModule>? mods]) {
 List<PrefetchLevel> prefetchLevels([List<FeatureModule>? mods]) {
   final jobs = dataJobs(mods);
   return jobs.isEmpty ? const [] : levelsOf(jobs);
+}
+
+/// How long the run waits for the live socket's hello (it carries the head)
+/// before it judges markers by the saved head.
+const helloWait = Duration(seconds: 3);
+
+/// The session's prefetch, learned (C3): first run everything, after that the
+/// likely screens' jobs whose marker moved, the open screen's first. Waits up
+/// to [helloWait] for the live head when the socket is configured.
+Future<void> runLearnedPrefetch({
+  List<FeatureModule>? mods,
+  LearnedSelect? select,
+  Duration delay = const Duration(seconds: 2),
+}) async {
+  final jobs = dataJobs(mods);
+  if (jobs.isEmpty) return;
+  final sel =
+      select ??
+      LearnedSelect.onDevice(tierOf, DataCtx.now()!.campus, open: openScreen);
+  if (!sel.firstRun) {
+    dataRunner.prioritise([
+      for (final j in jobs)
+        if (screenOfJob(j.id) == sel.open) j.id,
+    ]);
+    if (liveUrl.isNotEmpty) {
+      for (var i = 0; i < 30 && !versionsLive; i++) {
+        await Future<void>.delayed(helloWait ~/ 30);
+      }
+    }
+  }
+  await dataRunner.run(jobs, unmoved: sel.leftOut, onDone: sel.ran, delay: delay);
+  if (sel.firstRun) sel.markSeeded();
 }

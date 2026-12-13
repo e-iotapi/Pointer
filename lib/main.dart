@@ -34,7 +34,6 @@ import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
-import 'package:cgpa_calculator/core/prefetch/prefetch.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/core/storage/startup.dart';
 import 'package:cgpa_calculator/shared/theme/theme_state.dart';
@@ -195,7 +194,7 @@ Future<void> startApp(User user) async {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(rolesDone.then((_) {}, onError: (Object _) {}).whenComplete(() {
         try {
-          return runPrefetch(prefetchLevels());
+          return runLearnedPrefetch();
         } catch (e) {
           debugPrint('prefetch: $e');
           return null;

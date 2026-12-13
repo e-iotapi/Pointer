@@ -73,6 +73,9 @@ class ScreenScore {
     return d <= 0 ? e.s : e.s * math.pow(0.5, d / 7);
   }
 
+  /// True once any screen has been scored on this device.
+  bool get seen => _scores.isNotEmpty;
+
   /// The decayed score of [id] today (0 when never visited).
   double score(String id) {
     final e = _scores[id];

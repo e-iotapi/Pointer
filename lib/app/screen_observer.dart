@@ -33,6 +33,9 @@ Map<RouteBase, String> screenIds(
   return out;
 }
 
+/// The screen id open now (null before the first route).
+String? openScreen;
+
 /// Counts a visit each time the open screen changes to another route.
 void scoreScreens(GoRouter router, Map<RouteBase, String> ids) {
   RouteBase? last;
@@ -43,6 +46,7 @@ void scoreScreens(GoRouter router, Map<RouteBase, String> ids) {
     if (r == last) return;
     last = r;
     final id = ids[r];
+    openScreen = id;
     if (id != null) ScreenScore.visit(id);
   });
 }

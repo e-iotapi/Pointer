@@ -99,6 +99,7 @@ class ProfessorReviewsPage extends StatelessWidget {
       );
     }
     return Loaded<(Professor?, List<_Taught>)>(
+      serverOnly: true,
       load: _load,
       peek: _peek,
       builder: (context, data, _) {

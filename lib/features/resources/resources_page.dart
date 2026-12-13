@@ -98,6 +98,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
         _c.clear();
       },
       child: Loaded<List<ResourceDegreeData>>(
+      serverOnly: true,
       // A reopen shows the last links at once and refreshes behind them.
       cacheKey: degreesKey(campus),
       load: loadDegrees,
