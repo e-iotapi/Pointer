@@ -33,16 +33,21 @@ Future<void> loadTiers({
       for (final m in withLib)
         if (tierOf[m.id] == t) m,
     ];
-    if (here.any((m) => grantGated.contains(m.id))) {
+    // Only grant-gated modules wait for the roles: the rest start at once.
+    Future<void> gated(FeatureModule m) async {
       try {
         await rolesReady;
       } catch (_) {}
+      if ((hasGrant ?? () => myRoles.value.privileged)()) {
+        await m.lib!.load().then((_) {}, onError: (Object _) {});
+      }
     }
-    final may = hasGrant ?? () => myRoles.value.privileged;
+
     await Future.wait([
       for (final m in here)
-        if (!grantGated.contains(m.id) || may())
-          m.lib!.load().then((_) {}, onError: (Object _) {}),
+        grantGated.contains(m.id)
+            ? gated(m)
+            : m.lib!.load().then((_) {}, onError: (Object _) {}),
     ]);
   }
 }

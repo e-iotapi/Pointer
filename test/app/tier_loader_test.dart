@@ -113,6 +113,26 @@ void main() {
     }
   });
 
+  test('a student tier-2 module does not wait for the roles', () async {
+    final log = <String>[];
+    final res = _Lib('resources', log), admin = _Lib('admin', log);
+    final roles = Completer<void>();
+    final run = loadTiers(
+      mods: [res.module, admin.module],
+      rolesReady: roles.future,
+      hasGrant: () => false,
+      delay: Duration.zero,
+      online: () => true,
+    );
+    await settle();
+    await settle();
+    expect(log, contains('start resources')); // roles not settled yet
+    res.gate.complete();
+    roles.complete();
+    await run;
+    expect(log, isNot(contains('start admin')));
+  });
+
   test('offline loads nothing', () async {
     final log = <String>[];
     final cal = _Lib('calendar', log);

@@ -12,8 +12,8 @@ import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   useCatalog(Catalog.fromJson(File(catalogAsset).readAsStringSync()));
   registerModules();
-  // Deferred screens are already here, so a test's first frame draws them
-  // (admin loads in its own tests: admin_loader_test counts its loads).
+  // Deferred screens, admin included, are already here, so a test's first
+  // frame draws them.
   await Future.wait([
     for (final m in modules)
       if (m.lib != null) m.lib!.load(),
