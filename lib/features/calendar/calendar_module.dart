@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/storage/exam_facts.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
@@ -24,7 +25,11 @@ final calendarModule = FeatureModule(
           DataJob(
             'calendar:timetable',
             2,
-            () => tt.current(c.campus),
+            () async {
+              final t = await tt.current(c.campus);
+              if (t != null) await applyExamFacts(t);
+              return t;
+            },
             markerPath: Paths.timetable,
             cheap: true,
           ),

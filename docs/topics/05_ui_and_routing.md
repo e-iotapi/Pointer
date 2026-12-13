@@ -182,3 +182,4 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 - Needs Flutter, `pillow` and `numpy`. Tier T0 runs it locally and skips it when `$CI` is set.
 - Widget tests: give them in-memory data (`test/helpers/fake_seed.dart`). See `docs/topics/02_data_sync_and_hive.md` for the Hive limit.
 - Files no test imports directly: 42 of 257, including `progression_view.dart`, `evaluative_card.dart`, `timings_sheet.dart`, `cal_sheet.dart`, `class_sheet.dart` (debt: HEALTH-02). Most are reached through their parent screen's test.
+- A6: Marks and the course page show a dated Midsem and Compre part for a course the timetable lists (see topic 02, "Exam dates in the course structure"). The Month list builds `ExamsSource.entries()` once per build and passes it to `nextUp(entries:)`.

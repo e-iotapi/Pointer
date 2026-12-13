@@ -2,7 +2,10 @@
 /// the student's marks (docs/topics/02_data_sync_and_hive.md).
 library;
 
+import 'package:cgpa_calculator/core/grading/exam_facts.dart'
+    show examKindExact;
 import 'package:cgpa_calculator/core/grading/official_scheme.dart';
+import 'package:cgpa_calculator/core/storage/exam_facts.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
@@ -106,7 +109,14 @@ Future<void> applyOfficial(String courseId, Offering off) async {
     off: off,
     detached: detachedFor(courseId),
     seen: seenOfficial(courseId),
+    applied: examMarkerFor(courseId),
   );
+  // Untouched Midsem/Compre placeholders the scheme replaces: their dates return.
+  final gone = {
+    for (final (k, e) in evaluativesFor(courseId))
+      if (u.delete.contains(k) && examKindExact(e.name) != null)
+        examKindExact(e.name)!,
+  };
   for (final k in u.delete) {
     await deleteEvaluative(k);
   }
@@ -120,4 +130,6 @@ Future<void> applyOfficial(String courseId, Offering off) async {
   if (u.config case final c?) await saveConfig(c);
   await detach(courseId, u.detach);
   if (!seenOfficial(courseId)) await markSeen(courseId, off.updatedAt);
+  // After the scheme, so a refresh cannot wipe the exam dates.
+  await reapplyExamFacts(courseId, restore: gone);
 }

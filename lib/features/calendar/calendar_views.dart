@@ -23,6 +23,7 @@ class NextUpRow {
 
 /// Month's list: the evals and campus dates of [sel], or from [today] on.
 /// `evals` and `events` say which of the two the Show chips let through.
+/// [entries] is `exams.entries()` when the caller already has it.
 List<NextUpRow> nextUp({
   required ExamsSource exams,
   required CampusSource campus,
@@ -30,18 +31,19 @@ List<NextUpRow> nextUp({
   String? sel,
   bool evals = true,
   bool events = true,
+  List<CalendarEntry>? entries,
 }) {
   final q = CalQuery(from: sel ?? today, to: sel ?? '9999-12-31', today: today);
   final out = <NextUpRow>[];
   if (evals) {
-    final all = exams.entries();
+    final all = entries ?? exams.entries();
     final shown = [
       for (final e in all)
         if (dayStr(e.date).compareTo(q.from) >= 0 &&
             dayStr(e.date).compareTo(q.to) <= 0)
           e,
     ];
-    final rows = exams.rows(q);
+    final rows = exams.rowsFor(all, q);
     for (final (i, e) in shown.indexed) {
       out.add(NextUpRow(dayStr(e.date), rows[i].sort, entry: e));
     }

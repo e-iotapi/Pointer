@@ -96,6 +96,14 @@ Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 2
 - Max ages for each cache are in `lib/core/timings.dart`.
 - Live socket (`POINTER_LIVE_URL`, `lib/core/live/live_heads.dart`): merges `head` frames into the saved head entry, bumps `liveMoved` (open screens listen), and calls `Sync.pullLive` on a `me` frame. It gives up after 3 connects with no hello. Without the URL it never starts and heads come from the Worker or Firestore.
 
+## Exam dates in the course structure (A6)
+
+- A course the student takes in the published timetable's term gets that timetable's midsem and compre dates into its own Midsem and Compre component (`lib/core/grading/exam_facts.dart`, written by `lib/core/storage/exam_facts.dart`). Run when `TimetableStore.current` returns (the app-tier prefetch) and after every `applyOfficial`, so a scheme refresh cannot wipe them.
+- No such component: one is added with weight 0, one unnamed part carrying the date, and `sourceId == null` (never a `tt:` id: the stable app's `official_scheme` deletes a zero-marks component whose id left the scheme). An empty part is filled; a component with two or more parts is left alone.
+- No sourceId to tell a student's edit from ours, so `settingsBox['examApplied']` = `{courseId: {mid|compre: date}}` holds the date last written (synced with settingsBox, additive). A part holding that date follows the timetable; any other date (the student's, or a CR's copied by `applyOffering`) is left; a cleared date or a deleted component with a marker stays that way. `applyOffering(applied:)` lets a CR scheme adopt an auto-dated part without detaching it. `applyOfficial` restores an untouched placeholder it removed.
+- Precedence per fact, `lib/core/course/facts.dart`: the student's own, then the offering, then the timetable.
+- 0 reads; local writes, and one `users/{uid}` push after the first applying open.
+
 ## Rules of thumb
 
 - Hive writes started from widget tests stall under fake time. Unit-test storage; give widget tests in-memory data. `test/helpers/fake_seed.dart` is the fake data for widget tests and the `demo/` build.

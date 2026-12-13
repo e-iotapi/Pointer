@@ -86,8 +86,11 @@ class ExamsSource extends PageSource {
           : null;
 
   @override
-  List<CalRowData> rows(CalQuery q) => [
-    for (final (i, e) in entries().indexed)
+  List<CalRowData> rows(CalQuery q) => rowsFor(entries(), q);
+
+  /// [rows] over [all], an [entries] the caller already has.
+  List<CalRowData> rowsFor(List<CalendarEntry> all, CalQuery q) => [
+    for (final (i, e) in all.indexed)
       if (dayStr(e.date).compareTo(q.from) >= 0 &&
           dayStr(e.date).compareTo(q.to) <= 0)
         CalRowData(label: e.label, sort: i, itemId: itemIdOf(e)),

@@ -154,6 +154,7 @@ class _CalendarPageState extends State<CalendarPage> {
       campus: _campus,
       today: today,
       sel: sel,
+      entries: evals,
       evals: _show != _Show.events,
       events: _show != _Show.evals,
     );
