@@ -12,31 +12,10 @@ import 'package:cgpa_calculator/core/reviews/gate.dart' as gate show required;
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
 import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
+import 'package:cgpa_calculator/features/reviews/review_tick.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
-
-/// The board's 22-square tick: ink with a check when [on], a ring when not.
-class ReviewTick extends StatelessWidget {
-  const ReviewTick({super.key, required this.on});
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return Container(
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        color: on ? p.inverse : p.surface,
-        borderRadius: BorderRadius.circular(7),
-        border: on ? null : Border.all(color: p.outline, width: 1.5),
-      ),
-      child:
-          on ? Icon(Icons.check_rounded, size: 16, color: p.onInverse) : null,
-    );
-  }
-}
 
 /// Board `PfForcedLocked`: the mint banner with the progress bar (no count)
 /// and the way out, then the reviews that count so far. Drawn in place of

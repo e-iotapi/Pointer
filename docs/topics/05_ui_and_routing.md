@@ -24,7 +24,7 @@ That is the intended direction. The real import graph has exceptions:
 | shared -> app | 2 | `layout/responsive.dart` and `sheets/campus_prompt.dart` read `app/routes.dart`; `test/shared/layers_test.dart` allows only that |
 | core -> features, admin, app | 0 | holds |
 
-- There are 6 import cycles; the largest has 4 files (admin: bulk_resources, dept_resources, maintain, professors; stats page and its views; roles; reviews; tour; screen_cover). W3e broke the router, home, settings and tour cycle (debt: import-cycle).
+- There are no import cycles (ratchet `cycles = 0`). Do not add one: move a shared type down a layer, pass a callback, or use a `part` file.
 - The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. The error screen for it is not drawn yet.
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
 - Nine files outside `lib/core` use Hive directly (debt: hive-in-ui).

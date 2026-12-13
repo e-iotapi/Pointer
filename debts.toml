@@ -8,11 +8,6 @@ features_in_progress = []
 # Read by tools/state/config.py (`get debts`), tools/fresh/check.mjs and tools/state/state.mjs.
 
 [[debts]]
-id = "import-cycle"
-what = "lib/ has 6 import cycles; the largest is 4 files: admin (bulk_resources, dept_resources, maintain, professors), stats (page and three views), roles (claim_store, role_store, roles), reviews (compulsory_pick, gate_ui), tour (controller, overlay), screen_cover (tools/state/inventory.mjs)."
-where = "lib/"
-target = "no cycles"
-[[debts]]
 id = "hive-in-ui"
 what = "Legacy files still call Hive directly (main.dart, sync.dart, course.dart, home_page.dart); features and admin go through lib/core."
 where = "lib/main.dart, lib/sync.dart, lib/course.dart, lib/home_page.dart"

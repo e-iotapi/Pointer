@@ -1,4 +1,14 @@
-part of 'maintain.dart';
+import 'package:cgpa_calculator/core/grading/eval_import.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/app_card.dart';
+import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
+import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
+import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
+import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
+import 'package:cgpa_calculator/shared/widgets/text_link.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// The dashed mint drop zone: upload many courses' schemes as JSON.
 /// The Paste JSON dialog: the text, or null on Cancel.

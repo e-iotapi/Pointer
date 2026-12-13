@@ -1,6 +1,6 @@
 import 'package:cgpa_calculator/admin/grant_form.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/admin/maintain.dart';
+import 'package:cgpa_calculator/admin/maintain_basics.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
