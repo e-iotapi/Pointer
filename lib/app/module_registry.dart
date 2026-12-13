@@ -1,5 +1,6 @@
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/core/calendar/source.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
@@ -22,6 +23,13 @@ List<T> _sorted<T>(
 /// The More cards of [mods], lowest `order` first.
 List<MoreEntry> moreEntries([List<FeatureModule>? mods]) =>
     _sorted(mods ?? modules, (m) => m.moreEntries, (e) => e.order);
+
+/// The calendar sources of [mods], one registry for the Calendar page.
+CalendarRegistry calendarSourcesOf([List<FeatureModule>? mods]) =>
+    CalendarRegistry([
+      for (final m in mods ?? modules)
+        for (final f in m.calendarSources) f(),
+    ]);
 
 /// The Home entries of [mods], lowest `order` first.
 List<HomeEntry> homeEntries([List<FeatureModule>? mods]) =>

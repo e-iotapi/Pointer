@@ -11,7 +11,7 @@ import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_store.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
+import 'package:cgpa_calculator/core/calendar/days.dart';
 
 /// The calendar page's state and loads: what month, day and week it shows,
 /// the timetable and the student's overrides, and the writes to them. The

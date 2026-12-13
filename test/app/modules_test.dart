@@ -26,6 +26,11 @@ void main() {
     expect([for (final e in moreEntries(mods)) e.id], ['a2', 'b1', 'a1', 'b2']);
   });
 
+  test('a module with no calendar sources adds none; ids must be unique', () {
+    expect(calendarSourcesOf([const FeatureModule(id: 'a')]).all, isEmpty);
+    expect(calendarSourcesOf().all, isEmpty);
+  });
+
   test('settingsEntries sort by section, then order', () {
     final mods = [
       FeatureModule(

@@ -1,5 +1,10 @@
-/// Date and clock helpers for the calendar views. Dates are `YYYY-MM-DD`
-/// strings (the broadcast's own form), times are minutes since midnight.
+/// Date and clock helpers for the calendar. Dates are `YYYY-MM-DD` strings
+/// (the broadcast's own form), times are minutes since midnight.
+///
+/// Zone: every date is the device's local calendar day. The campus calendar is
+/// one zone (IST), so no conversion happens in the core; an external-sync
+/// adapter converts with `Asia/Kolkata` at its own edge. The core never calls
+/// `DateTime.now()`: callers pass `today` in.
 library;
 
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
@@ -35,7 +40,8 @@ String dayShort(int d) => dayNames[d - 1].substring(0, 3);
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// A local date-time's day as `YYYY-MM-DD`.
-String dayStr(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
+String dayStr(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${_two(d.month)}-${_two(d.day)}';
 
 String addDays(String date, int n) =>
     fmtDate(parseDate(date).add(Duration(days: n)));
@@ -65,14 +71,17 @@ String clockShort(int m) {
 String span(int s, int e) => '${clock(s)} – ${clock(e)}';
 
 /// "8 AM", "12 PM" for the time axis.
-String hourLabel(int h) => '${h % 12 == 0 ? 12 : h % 12} ${h % 24 < 12 ? 'AM' : 'PM'}';
+String hourLabel(int h) =>
+    '${h % 12 == 0 ? 12 : h % 12} ${h % 24 < 12 ? 'AM' : 'PM'}';
 
 /// Minutes since midnight from what a student types: "9", "9:30", "9:30 pm",
 /// "14:00". Without am/pm an hour below 8 is read as afternoon (classes run
 /// from 8). Null when it is not a time.
 int? parseClock(String raw) {
-  final m = RegExp(r'^(\d{1,2})(?::(\d{2}))?\s*([ap])?m?$', caseSensitive: false)
-      .firstMatch(raw.trim());
+  final m = RegExp(
+    r'^(\d{1,2})(?::(\d{2}))?\s*([ap])?m?$',
+    caseSensitive: false,
+  ).firstMatch(raw.trim());
   if (m == null) return null;
   var h = int.parse(m[1]!);
   final min = int.tryParse(m[2] ?? '0')!;

@@ -4,7 +4,7 @@ import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/features/calendar/cal_sheet.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
+import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';

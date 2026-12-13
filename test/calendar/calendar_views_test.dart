@@ -6,7 +6,7 @@ import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/features/calendar/add_course_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
+import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/features/calendar/week_view.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';

@@ -18,7 +18,7 @@ import 'package:cgpa_calculator/features/calendar/cal_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page_controller.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_data.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
+import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/features/calendar/class_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/timings_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/week_view.dart';

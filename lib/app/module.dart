@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/core/calendar/source.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
@@ -74,6 +75,7 @@ class FeatureModule {
     this.settingsEntries = const [],
     this.bare = const {},
     this.prefetch,
+    this.calendarSources = const [],
   });
   final String id;
 
@@ -91,4 +93,7 @@ class FeatureModule {
 
   /// Warms this feature's data (called from `prefetch_levels.dart`).
   final Future<void> Function()? prefetch;
+
+  /// Feeds the calendar (see `lib/core/calendar/source.dart`).
+  final List<CalendarSource Function()> calendarSources;
 }
