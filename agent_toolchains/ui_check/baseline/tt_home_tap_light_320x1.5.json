@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Goa\" 1.04:1, needs 3.0 (18.8 px)",
+  "tap: \"Back\" 42x42",
+  "truncated: \"+ Upload a new semester\""
+ ]
+}

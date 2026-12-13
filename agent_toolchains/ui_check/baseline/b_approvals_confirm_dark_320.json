@@ -1,0 +1,9 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Approve all\" 1.00:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 1.00:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 1.08:1, needs 4.5 (12.5 px)",
+  "contrast: \"Dev Shah\" 1.00:1, needs 4.5 (13.0 px)"
+ ]
+}

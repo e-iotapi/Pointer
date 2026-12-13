@@ -1,0 +1,15 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Approve all\" 1.02:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 1.02:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 1.04:1, needs 4.5 (12.5 px)",
+  "contrast: \"CAMPUS\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"CONTRIBUTORS\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"Computer Science\" 3.58:1, needs 4.5 (13.0 px)",
+  "contrast: \"DEPARTMENT\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"Dev Shah\" 1.00:1, needs 4.5 (13.0 px)",
+  "contrast: \"Goa\" 3.58:1, needs 4.5 (13.0 px)",
+  "contrast: \"No username yet: they need to apply agai…\" 1.42:1, needs 4.5 (11.0 px)"
+ ]
+}

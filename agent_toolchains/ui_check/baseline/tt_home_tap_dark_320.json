@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Goa\" 1.00:1, needs 4.5 (12.5 px)",
+  "contrast: \"LIVE\" 1.02:1, needs 4.5 (10.5 px)",
+  "tap: \"Back\" 42x42"
+ ]
+}

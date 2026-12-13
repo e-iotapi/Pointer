@@ -1,0 +1,10 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"Back\" 42x42",
+  "tap: \"Goa\" 91x36",
+  "tap: \"Hyd\" 91x36",
+  "tap: \"Pilani\" 91x36",
+  "truncated: \"+ Upload a new semester\""
+ ]
+}
