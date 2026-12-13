@@ -98,9 +98,9 @@ class ScreenScore {
   Map<String, int>? export(Iterable<String> ids) {
     final m = <String, int>{
       for (final id in ids)
-        if (score(id) >= 0.01) id: (score(id) * 100).round(),
+        if (score(id) >= 0.01) id: (score(id) * 100).round().clamp(1, 100000),
     };
-    return m.isEmpty ? null : {...m, 'at': _today};
+    return m.isEmpty ? null : {...m, 'at': math.max(0, _today)};
   }
 
   /// Restore scores read from the server on a device that has none. Unknown

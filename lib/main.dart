@@ -142,7 +142,11 @@ Future<void> startApp(User user) async {
   final catalogDone = Perf.time('startup.loadCatalog', loadCatalog);
   final offeringsDone = openOfferings();
   final sharedCacheDone = openSharedCache();
+  // deviceBox before Sync.init: pull restores scores into it, and a uid
+  // switch clears it.
+  final deviceDone = openDeviceBox();
   await catalogDone;
+  await deviceDone;
   await runMigrations(); // M1; Sync.init sees the change and pushes it
   await Perf.time('startup.syncInit', () => Sync.init(user.uid));
   await offeringsDone;
@@ -159,7 +163,7 @@ Future<void> startApp(User user) async {
   // one follows.
   await Perf.time(
     'startup.openLocalBoxes',
-    () => Future.wait([openDeviceBox(), openResources(), openReviews()]),
+    () => Future.wait([openResources(), openReviews()]),
   );
   myUid = user.uid;
   // Prefs (B1): the device copy is read at once; the server's follows after

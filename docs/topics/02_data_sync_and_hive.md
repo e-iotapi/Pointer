@@ -11,8 +11,8 @@ Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per u
 2. `Hive.initFlutter`; register `CourseAdapter` and `registerMarksAdapters()`; `Sync.openBoxes`.
 3. Handle a sign-in redirect result. If `isTestEnv`, try `testSignIn`.
 4. User = test user, or the first `authStateChanges()` value. `mayUseApp(user)`. No user, or not allowed: sign out and `runApp(SignInApp)`. Otherwise `startApp(user)`.
-5. `startApp`: start `loadCatalog`, `openOfferings` and `openSharedCache` together. Await the catalogue, then `Sync.init(uid)`. Await offerings and the shared cache. Refresh the catalogue in the background. `basicStartup`. `refreshCurrentOfferings`.
-6. Only then open `deviceBox`, `resourcesBox` and `reviewsBox`, in parallel.
+5. `startApp`: start `loadCatalog`, `openOfferings`, `openSharedCache` and `openDeviceBox` together. Await the catalogue and `deviceBox` (Sync.pull restores screen scores into it; sign-out clears it), then `Sync.init(uid)`. Await offerings and the shared cache. Refresh the catalogue in the background. `basicStartup`. `refreshCurrentOfferings`.
+6. Only then open `resourcesBox` and `reviewsBox`, in parallel.
 7. Build `PrefsStore`; its `pull()` runs after the first frame. `restoreMyRoles`. `startRoles`, `refreshMyRolesIfDue`, and `runLearnedPrefetch` after the first frame (2 s delay, `lib/core/prefetch/prefetch.dart`; its levels come from the modules' `dataJobs`, `lib/core/prefetch/tier_runner.dart`).
 8. The live socket starts after the first frame. Owners may connect to any campus hub; the fallback campus is `goa`. Deep links to `/maintain`, `/admin`, `/roles` and `/campus` wait for roles unless the user is already privileged.
 9. Lock orientation, `runApp(MyApp())`.
