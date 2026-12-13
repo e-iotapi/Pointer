@@ -36,12 +36,24 @@ describe('the request carries the username', () => {
     await assertFails(applyWith(as(STUDENT), STUDENT, { username: 'cee', claim: null }));
     await assertFails(applyWith(as(STUDENT), STUDENT, { username: 'cee', claimDoc: false }));
   });
-  test('no username key fails (required since 2026-12-13)', async () => {
-    await assertFails(applyWith(as(STUDENT), STUDENT, { claim: null }));
-    await assertFails(applyWith(as(STUDENT), STUDENT));
+  test('no username key: passes when the doc already holds one, or the batch sets it', async () => {
+    await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { username: 'cee', campus: 'goa', points: 0 }));
+    await assertSucceeds(applyWith(as(STUDENT), STUDENT, { claim: null }));
   });
-  test('username null fails, even beside a legacy doc with no username', async () => {
+  test('no username key passes when the same batch sets the username', async () => {
+    await assertSucceeds(applyWith(as(STUDENT), STUDENT));
+  });
+  test('no username key fails when the doc has no username or does not exist', async () => {
+    await assertFails(applyWith(as(STUDENT), STUDENT, { claim: null }));
     await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { campus: 'goa', points: 0 }));
+    await assertFails(applyWith(as(STUDENT), STUDENT, { claim: null }));
+  });
+  test('a username field that differs from the doc fails', async () => {
+    await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { username: 'cee', campus: 'goa', points: 0 }));
+    await assertFails(applyWith(as(STUDENT), STUDENT, { username: 'dee', claim: null }));
+  });
+  test('username null fails, even beside a doc with a username', async () => {
+    await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { username: 'cee', campus: 'goa', points: 0 }));
     await assertFails(applyWith(as(STUDENT), STUDENT, { username: null, claim: null }));
   });
   test('a 21-character username fails the whole batch', async () => {

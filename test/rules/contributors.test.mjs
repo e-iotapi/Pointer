@@ -32,7 +32,7 @@ function audit(b, db, actor, path) {
 }
 
 // Applies with the username seeded on the applicant's contributors doc (required
-// since 2026-12-13); extra {username: undefined} sends none.
+// since 2026-12-13); extra {username: undefined} sends no field.
 const apply = async (db, e, extra = {}, dept = 'ELEC') => {
   await seedName(e);
   const b = writeBatch(db);
@@ -224,10 +224,9 @@ describe('requests', () => {
     });
   }
 
-  test('a request needs the claimed username (since 2026-12-13)', async () => {
-    await assertFails(apply(as(STUDENT), STUDENT, { username: undefined }));
+  test('a request needs the applicant to hold a username (since 2026-12-13); the field is optional', async () => {
     await assertFails(apply(as(STUDENT), STUDENT, { username: 'someoneelse' }));
-    await assertSucceeds(apply(as(STUDENT), STUDENT));
+    await assertSucceeds(apply(as(STUDENT), STUDENT, { username: undefined }));
   });
 
   test('a contributor grant needs the applicant to hold a username; other roles do not', async () => {

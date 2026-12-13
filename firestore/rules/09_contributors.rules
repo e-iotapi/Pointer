@@ -76,12 +76,18 @@
         && id == request.resource.data.campus + '|' + request.resource.data.dept + '|' + me()
         && request.resource.data.keys().hasOnly(
              ['name', 'email', 'campus', 'dept', 'status', 'createdAt', 'username'])
-        // The request carries the applicant's username, the one on their
-        // contributors doc (claimed in this batch or before); required since 2026-12-13.
-        && request.resource.data.username is string
-        && request.resource.data.username.size() >= 1
-        && request.resource.data.username
-             == getAfter(contribDoc('contributors/' + me())).data.get('username', null)
+        // QA-11: the request may carry the applicant's username, which must be
+        // the one on their contributors doc. Absent is allowed so the stable app
+        // keeps working.
+        && (!('username' in request.resource.data)
+            || (request.resource.data.username is string
+                && request.resource.data.username.size() >= 1
+                && request.resource.data.username
+                     == getAfter(contribDoc('contributors/' + me())).data.get('username', null)))
+        // Owner, 2026-12-13: no applicant without a claimed username, on the
+        // contributors doc after this write (claimed in this batch or before).
+        && getAfter(contribDoc('contributors/' + me())).data.get('username', '') is string
+        && getAfter(contribDoc('contributors/' + me())).data.get('username', '').size() >= 1
         && request.resource.data.email == me()
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.dept is string
