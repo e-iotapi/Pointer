@@ -57,12 +57,12 @@ jobs:
           }
           build prod calculator
           # Each tree uses its own gen.mjs; master has none until the first release.
-          if [ -f prod/tools/sw/gen.mjs ]; then node prod/tools/sw/gen.mjs prod/build/web; fi
+          if [ -f prod/.github/scripts/sw_gen.mjs ]; then node prod/.github/scripts/sw_gen.mjs prod/build/web; fi
           if [ -d beta ]; then
             build beta beta
             sed -i 's#/calculator/#/beta/#g' beta/build/web/manifest.json
             # After the sed: the manifest hashes manifest.json as shipped.
-            if [ -f beta/tools/sw/gen.mjs ]; then node beta/tools/sw/gen.mjs beta/build/web; fi
+            if [ -f beta/.github/scripts/sw_gen.mjs ]; then node beta/.github/scripts/sw_gen.mjs beta/build/web; fi
           fi
       # The landing page at /, the app under /calculator/ (docs/topics/06_release_and_deploy.md).
       # Installs from before the move registered a service worker at the

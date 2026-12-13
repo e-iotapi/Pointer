@@ -137,7 +137,7 @@ jobs:
           # Staging serves the app at /, not /calculator/ (prod's path).
           sed -i 's#"/calculator/"#"/"#g' build/web/manifest.json
           # After the sed: the manifest hashes manifest.json as shipped.
-          node tools/sw/gen.mjs build/web
+          node .github/scripts/sw_gen.mjs build/web
 
       - name: Deploy hosting
         if: steps.secrets.outputs.ok == 'true'

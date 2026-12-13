@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { gen } from './gen.mjs';
+import { gen } from '../../.github/scripts/sw_gen.mjs';
 
 const swSrc = new URL('../../web/pointer_sw.js', import.meta.url).pathname;
 function site(main = 'm1') {

@@ -1,4 +1,4 @@
-// Post-build step: node tools/sw/gen.mjs build/web
+// Post-build step: node .github/scripts/sw_gen.mjs build/web
 // Writes build/web/pointer_manifest.json (every file with its hash, plus the
 // Firebase SDK URLs from index.html) and stamps the build id into
 // build/web/pointer_sw.js, so the worker changes byte for byte on every
@@ -44,7 +44,7 @@ export function gen(dir) {
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const dir = process.argv[2];
-  if (!dir) throw new Error('usage: node tools/sw/gen.mjs build/web');
+  if (!dir) throw new Error('usage: node .github/scripts/sw_gen.mjs build/web');
   const r = gen(dir);
   console.log(`pointer_manifest.json: build ${r.build}, ${r.count} files, ${(r.bytes / 1e6).toFixed(1)} MB (+ engine ${(r.chromium / 1e6).toFixed(1)} chromium or ${(r.full / 1e6).toFixed(1)} full)`);
 }

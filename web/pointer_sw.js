@@ -1,5 +1,5 @@
 // Pointer's service worker: opens the app offline from a fully closed state.
-// tools/sw/gen.mjs stamps BUILD below and writes pointer_manifest.json after
+// .github/scripts/sw_gen.mjs stamps BUILD below and writes pointer_manifest.json after
 // `flutter build web`; without a manifest this worker never installs (dormant).
 //
 // One cache per build, filled atomically on install. No eager activation (no

@@ -1,4 +1,4 @@
-// Offline from a fully closed state (web/pointer_sw.js, tools/sw/gen.mjs).
+// Offline from a fully closed state (web/pointer_sw.js, .github/scripts/sw_gen.mjs).
 // The spec serves its own copy of build/web (an emulator build) on a port it
 // can stop: stopping it is "the host is gone". The Auth emulator stays up,
 // because an emulator build signs in again on every load (?as=).
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { gen } from '../../sw/gen.mjs';
+import { gen } from '../../../.github/scripts/sw_gen.mjs';
 import { assertNoErrors, installLocalCanvasKit, settled } from './helpers.mjs';
 
 const BUILD_WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'build', 'web');
