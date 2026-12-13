@@ -10,6 +10,7 @@ import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/prefetch/live_runner.dart';
 import 'package:cgpa_calculator/core/prefetch/learned.dart';
 import 'package:cgpa_calculator/core/prefetch/prefetch.dart';
+import 'package:cgpa_calculator/core/platform/online.dart' show isOnline;
 import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 
 /// Every module's data jobs for the signed-in user (empty before sign-in),
@@ -42,6 +43,7 @@ Future<void> runLearnedPrefetch({
   List<FeatureModule>? mods,
   LearnedSelect? select,
   Duration delay = const Duration(seconds: 2),
+  bool Function()? online,
 }) async {
   final jobs = dataJobs(mods);
   if (jobs.isEmpty) return;
@@ -68,14 +70,21 @@ Future<void> runLearnedPrefetch({
     open: () => openScreen,
     recheck: () => headFor(DataCtx.now()!.campus, awaitStale: true),
   )..start();
+  var ok = 0;
   try {
     await dataRunner.run(
       jobs,
       unmoved: sel.leftOut,
-      onDone: live.ran,
+      onDone: (j) {
+        ok++;
+        live.ran(j);
+      },
       delay: delay,
     );
-    if (sel.firstRun) sel.markSeeded();
+    // Only a run that was online and got something counts as the first.
+    if (sel.firstRun && ok > 0 && (online ?? () => isOnline)()) {
+      sel.markSeeded();
+    }
   } finally {
     done.complete();
   }
