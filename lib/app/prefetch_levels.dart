@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/screen_observer.dart';
 import 'package:cgpa_calculator/app/tier_map.g.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
+import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/prefetch/live_runner.dart';
 import 'package:cgpa_calculator/core/prefetch/learned.dart';
 import 'package:cgpa_calculator/core/prefetch/prefetch.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' show isOnline;
@@ -57,16 +61,33 @@ Future<void> runLearnedPrefetch({
       }
     }
   }
+  final done = Completer<void>();
+  _live?.stop();
+  final live = _live = LiveRunner(
+    jobs: dataJobs,
+    sel: sel,
+    ready: done.future,
+    open: () => openScreen,
+    recheck: () => headFor(DataCtx.now()!.campus, awaitStale: true),
+  )..start();
   var ok = 0;
-  await dataRunner.run(
-    jobs,
-    unmoved: sel.leftOut,
-    onDone: (j) {
-      ok++;
-      sel.ran(j);
-    },
-    delay: delay,
-  );
-  // Only a run that was online and got something counts as the first.
-  if (sel.firstRun && ok > 0 && (online ?? () => isOnline)()) sel.markSeeded();
+  try {
+    await dataRunner.run(
+      jobs,
+      unmoved: sel.leftOut,
+      onDone: (j) {
+        ok++;
+        live.ran(j);
+      },
+      delay: delay,
+    );
+    // Only a run that was online and got something counts as the first.
+    if (sel.firstRun && ok > 0 && (online ?? () => isOnline)()) {
+      sel.markSeeded();
+    }
+  } finally {
+    done.complete();
+  }
 }
+
+LiveRunner? _live; // the session's, after the first run (C4)

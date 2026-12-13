@@ -6,6 +6,7 @@ import 'package:cgpa_calculator/app/tier_map.g.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' as net;
 import 'package:cgpa_calculator/core/platform/tiers_done.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
+import 'package:flutter/foundation.dart' show Listenable;
 
 /// After the first frame and [delay], loads each module's deferred code a
 /// tier at a time (tier 1, then 2, ...; the libraries of one tier together),
@@ -19,6 +20,7 @@ Future<void> loadTiers({
   List<FeatureModule>? mods,
   Future<void>? rolesReady,
   bool Function()? hasGrant,
+  Listenable? rolesChanged,
   Duration delay = const Duration(seconds: 2),
   bool Function()? online,
 }) async {
@@ -50,6 +52,21 @@ Future<void> loadTiers({
             ? gated(m)
             : m.lib!.load().then((_) {}, onError: (Object _) {}),
     ]);
+  }
+  // A grant that arrives later (a live roles frame) starts the gated loads
+  // too, so the Admin screens are here without a restart (C4).
+  final has = hasGrant ?? () => myRoles.value.privileged;
+  final changed = rolesChanged ?? myRoles;
+  for (final m in withLib) {
+    if (!grantGated.contains(m.id)) continue;
+    void again() {
+      if (!has()) return;
+      changed.removeListener(again);
+      m.lib!.load().then((_) {}, onError: (Object _) {});
+    }
+
+    changed.addListener(again);
+    again();
   }
   tiersDone(); // the perf script's "fully loaded" mark
 }
