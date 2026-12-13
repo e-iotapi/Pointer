@@ -68,7 +68,9 @@ Future<void> runLearnedPrefetch({
     sel: sel,
     ready: done.future,
     open: () => openScreen,
-    recheck: () => headFor(DataCtx.now()!.campus, awaitStale: true),
+    recheck: () async {
+      if (DataCtx.now() case final c?) await headFor(c.campus, awaitStale: true);
+    },
   )..start();
   var ok = 0;
   try {
