@@ -11,7 +11,7 @@ import 'dart:convert';
 
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
-import 'package:cgpa_calculator/core/storage/marks.dart' show defaultComponents;
+import 'package:cgpa_calculator/core/storage/marks.dart' show isSeed;
 
 /// Granules (§5). Each can be made the student's on its own.
 String componentGranule(String id) => 'components.$id';
@@ -33,15 +33,6 @@ bool ofComponent(String granule, String id) =>
     granule == componentGranule(id) ||
     granule == componentAverageGranule(id) ||
     granule.startsWith('average.part.$id.');
-
-/// A seeded placeholder nobody has edited: no scheme at all (§5). Older data
-/// has no flag, so a Quiz 1 / Quiz 2 / Midsem / Compre at weight 0 with no
-/// marks is one too.
-bool isSeed(Evaluative e) =>
-    e.sourceId == null &&
-    e.weight == 0 &&
-    defaultComponents.contains(e.name) &&
-    e.parts.every((p) => p.marks == null);
 
 bool _hasMarks(Evaluative e) => e.parts.any((p) => p.marks != null);
 

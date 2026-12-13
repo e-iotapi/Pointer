@@ -23,7 +23,6 @@ import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_ce/hive.dart';
 
 /// Opens the add sheet. Resolves to the course to store, or null.
 Future<Course?> showAddCourseSheet(
@@ -573,8 +572,8 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
         for (final c in others) '${semLabel(c.sem)}${_gradeNote(c)}',
       ].join(' and ');
       final marks =
-          Hive.isBoxOpen(marksBoxName) && evaluativesFor(course.id).isNotEmpty
-              ? ' Its marks stay with the course.'
+          hasMarksFor([course.id, for (final c in others) c.id])
+              ? ' Its marks will be cleared too.'
               : '';
       final go = await confirmDialog(
         context,
@@ -583,7 +582,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
             '${course.id} ${others.first.title} is already in $where. '
             'Adding it to ${semLabel(widget.sem)} removes that entry, and '
             'this one is the one that counts.$marks',
-        action: 'Remove it and add here',
+        action: 'Add here',
         cancel: 'Cancel',
       );
       if (!go || !context.mounted) return;

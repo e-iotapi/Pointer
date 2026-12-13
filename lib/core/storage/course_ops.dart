@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
+import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/storage/seed.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:hive_ce/hive.dart';
@@ -57,23 +58,31 @@ Future<void> addOrUpdateCourse(Course course) async {
 
 /// Saves [course], then deletes every other-semester copy of the same course
 /// (the repeat replaces it). Save first: a failure leaves the old copy, never
-/// neither. Marks are keyed by course id and stay.
+/// neither. Then the course's marks are cleared (keyed by course id, they
+/// must not carry over to the new attempt).
 Future<void> addCourseReplacingRepeats(Course course) async {
   final box = Hive.box<Course>(coursesBoxName);
   bool repeat(Course c) =>
       c.sem != course.sem &&
       (sameCourseId(c.id, course.id) || courseGraph.same(c.id, course.id));
-  final old = [
+  final old = {
     for (final e in box.toMap().entries)
-      if (repeat(e.value)) e.key,
-  ];
+      if (repeat(e.value)) e.key: e.value.id,
+  };
   await saveCourse(course);
   // The old copy may have sat under the id key the new one just took.
-  await box.deleteAll([
-    for (final k in old)
+  final gone = [
+    for (final k in old.keys)
       if (box.get(k) case final c? when repeat(c)) k,
-  ]);
+  ];
+  if (old.isEmpty) return;
+  if (gone.isNotEmpty) await box.deleteAll(gone);
   await box.flush();
+  if (Hive.isBoxOpen(marksBoxName)) {
+    for (final id in {course.id, ...old.values}) {
+      await clearMarks(id);
+    }
+  }
 }
 
 /// Clears the grades of [sem]'s courses under profile id [profile].
