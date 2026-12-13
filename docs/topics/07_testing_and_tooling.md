@@ -61,7 +61,7 @@ Tests that try to break Pointer for every kind of user: a persona matrix (`test/
 | Dart unit and widget | `test/**` (153 `*_test.dart` files) | `flutter test [file] [--plain-name "..."]` |
 | Firestore rules | `test/rules/*.test.mjs` (22 files), helpers in `helpers.mjs` | `cd test/rules && npm install && npm test`; `npm run test:warm` against a running emulator. `RULES_JOBS` = parallel files, default 4 |
 | Worker | `server/test` (6 vitest files) | `cd server && npm test` |
-| e2e | `tools/e2e/specs` (14 specs, 5 live specs; the live specs include a real-UI resource journey, QA-21, with no faked writer) | `cd tools/e2e && npm test`; `npm run live -- local` |
+| e2e | `tools/e2e/specs` (14 specs, 5 live specs; the live specs include a real-UI resource journey, QA-21, with no faked writer, and a grant that adds Controls to an open Settings and opens the admin screen with no reload, C4) | `cd tools/e2e && npm test`; `npm run live -- local` |
 | offline worker | `tools/sw/gen.test.mjs` (manifest and build id); `tools/e2e/specs/offline.spec.mjs` (serves its own copy of `build/web` on port 5071, stops it, reopens: Home and `/calendar` draw; a changed build is the one served on the second open; the Auth emulator stays up because emulator builds sign in on every load; a second test keeps the saved sign-in, blocks both emulators and opens `/` with no `?as=`: Home and `/stats` draw offline) | `node --test tools/sw/gen.test.mjs`; `cd tools/e2e && npx playwright test specs/offline.spec.mjs` |
 | Tool tests | `tools/**/*.test.mjs` | `node --test <file>` |
 | Backtest | `test/backtest`, `tools/backtest` | T2 |

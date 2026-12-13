@@ -74,6 +74,25 @@ test('appointing B shows Controls on B\'s open Settings, revoking removes it, no
   await b.context.close();
 });
 
+test('a grant while Settings is open adds Controls, and opening it draws the admin screen (C4, no reload)', async ({ browser }) => {
+  const b = await openAs(browser, 'student_full', '/settings', (p) => p.getByText('Discipline').first());
+  await expect(b.page.locator('body')).not.toContainText('Controls Admin');
+  const owner = await ownerSocket();
+  const ALL = ['goa', 'hyderabad', 'pilani'];
+  await putDoc(`grants/admin|all|all|${email('student_full')}`, grant('admin', 'all', 'all', 'student_full', 'Test Student'));
+  await bumpHeads(ALL, 'grants');
+  owner.send({ t: 'pokeUser', email: email('student_full') });
+  owner.send({ t: 'poke', path: 'grants', campuses: ALL });
+  const row = b.page.getByRole('button', { name: /Controls\s*Admin/ });
+  await expect(row.first(), 'Controls row appears without a reload').toBeVisible({ timeout: 15_000 });
+  await row.first().click();
+  // The Admin home, loaded by the new reach's tier jobs (lib/app/tier_loader.dart), not an error or a blank page.
+  await expect(b.page.getByText('Admins appoint presidents and CRs'), 'admin screen draws').toBeVisible({ timeout: 15_000 });
+  await expect(b.page.locator('body')).not.toContainText('That did not work');
+  owner.close();
+  await b.context.close();
+});
+
 test('an owner on Goa view appoints a Hyderabad student as admin; the every-campus bump reaches Hyderabad', async ({ browser }) => {
   const b = await openAs(browser, 'student_hyd', '/settings', (p) => p.getByText('Discipline').first());
   await expect(b.page.locator('body')).not.toContainText('Controls Admin');
