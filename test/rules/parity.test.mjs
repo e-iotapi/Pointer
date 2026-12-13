@@ -164,3 +164,15 @@ describe('capability defaults (ROLE-19)', () => {
     assert.deepEqual(named.filter((x) => !ids.includes(x)), []);
   });
 });
+
+// C5b: the `use` id list in the users rules equals the keys of Dart's tierOf, so a
+// new module cannot make every sync push fail until the rules deploy unnoticed.
+describe('users.use ids', () => {
+  test('rules list equals tierOf keys', () => {
+    const dart = read('lib/app/tier_map.g.dart');
+    const ids = [...dart.slice(dart.indexOf('tierOf')).split('};')[0].matchAll(/^\s*'([a-z_]+)':\s*\d+,/gm)].map((m) => m[1]);
+    const m = rules.match(/function useOk[\s\S]*?hasOnly\(\[([^\]]*)\]/);
+    assert.ok(m && ids.length, 'use id list or tierOf not found');
+    same('use ids', 'rules', quoted(m[1]).filter((k) => k !== 'at'), 'tierOf', ids);
+  });
+});

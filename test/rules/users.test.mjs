@@ -48,7 +48,42 @@ describe('users', () => {
     await assertSucceeds(setDoc(ref, { rev: 1, data: '{}', uid: 'uid-student', use }));
     await assertSucceeds(updateDoc(ref, { rev: 2, data: '{"a":1}', use: { ...use, marks: 130 } }));
     await assertFails(updateDoc(ref, { rev: 2, data: '{"a":2}', use }));
-    await assertFails(updateDoc(ref, { use })); // no rev/data: C5b's rules branch, not yet
+    await assertFails(updateDoc(ref, { use })); // use alone, no rev/data: not allowed
+  });
+
+  // C5b: `use` is checked when present; absent stays valid (the stable app).
+  describe('use', () => {
+    const ref = () => doc(me(), 'users/uid-student');
+    const base = { data: '{}', uid: 'uid-student' };
+    const seed = () => assertSucceeds(setDoc(ref(), { rev: 1, ...base }));
+
+    test('a stable-shaped push (no use) still works, create and update', async () => {
+      await seed();
+      await assertSucceeds(updateDoc(ref(), { rev: 2, data: '{"gpa":8}' }));
+    });
+    test('a valid use passes, including an empty-ish one with only at', async () => {
+      await seed();
+      await assertSucceeds(updateDoc(ref(), { rev: 2, data: '{}', use: { marks: 0, tour: 100000, at: 20800 } }));
+      await assertSucceeds(updateDoc(ref(), { rev: 3, data: '{}', use: { at: 20800 } }));
+    });
+    test('an unknown key, a negative or too-big value, a wrong type or a non-map is refused', async () => {
+      await seed();
+      const bad = [
+        { marks: 1, hacked: 1, at: 1 },
+        { marks: -1, at: 1 },
+        { marks: 100001, at: 1 },
+        { marks: 1.5, at: 1 },
+        { marks: '5', at: 1 },
+        { marks: 5, at: '1' },
+        { marks: 5, at: -1 },
+        'marks',
+        [1, 2],
+      ];
+      for (const use of bad) {
+        await assertFails(updateDoc(ref(), { rev: 2, data: '{}', use }));
+      }
+      await assertFails(setDoc(doc(me(), 'users/uid-student'), { rev: 1, ...base, use: { x: 1 } }));
+    });
   });
 
   // B1: prefs ride on the sync doc; owner-only, two bool flags, no rev needed.
