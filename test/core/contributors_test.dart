@@ -427,6 +427,18 @@ void main() {
       expect((entry['actor'] as Map)['email'], _pres);
     });
 
+    test('an empty username is not cached, so a later claim shows up', () async {
+      Hive.init('.dart_tool/test_hive_contrib_uname');
+      await openSharedCache();
+      addTearDown(Hive.close);
+      await sharedCacheBox!.clear();
+      expect(await president.usernames([_stu]), {_stu: ''});
+      await db.doc('contributors/$_stu').set({'username': 'cee_9', 'campus': 'goa'});
+      expect(await president.usernames([_stu]), {_stu: 'cee_9'});
+      await db.doc('contributors/$_stu').set({'username': 'cee_9', 'campus': 'goa', 'x': 1});
+      expect(president.peekUsernames([_stu]), {_stu: 'cee_9'});
+    });
+
     test('activity: newest first, capped, saved until a marker moves', () async {
       Hive.init('.dart_tool/test_hive_contrib_log');
       await openSharedCache();

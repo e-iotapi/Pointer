@@ -531,7 +531,8 @@ mixin _Busy<T extends StatefulWidget> on State<T> {
         builder:
             (_) => IconDialog(
               icon: Icons.fact_check_outlined,
-              title: '$verb $n $what?',
+              title:
+                  '$verb $n ${n == 1 ? what.substring(0, what.length - 1) : what}?',
               body: 'This acts on the $n shown now, one by one.',
               primary: verb,
               secondary: 'Cancel',

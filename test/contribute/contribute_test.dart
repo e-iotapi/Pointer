@@ -209,7 +209,7 @@ void main() {
     await t.tap(find.text('Approve all'));
     await settle(t);
     // Approve all counts only the one with a username.
-    expect(find.text('Approve all 1 applications?'), findsOneWidget);
+    expect(find.text('Approve all 1 application?'), findsOneWidget);
     await t.tap(find.text('Cancel'));
     await settle(t);
     await t.tap(
