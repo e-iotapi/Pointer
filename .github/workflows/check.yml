@@ -107,6 +107,10 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: node tools/fresh/ratchet.mjs --base "origin/$BASE_REF"
 
+      # lib/app/tier_map.g.dart must equal what the module scan computes.
+      - name: Tier map is current
+        run: node tools/tiers/gen.mjs --check
+
       # STATE.md is generated, not tracked: publish it to the run summary.
       - name: STATE.md to the run summary
         if: github.event_name == 'push' && github.ref == 'refs/heads/pointer-dev'
