@@ -177,6 +177,22 @@ void main() {
       return router.routerDelegate.currentConfiguration.uri.path;
     }
 
+    testWidgets('the tools-hub pages open for an owner; a stale campus goes Home',
+        (t) async {
+      myRoles.value = const MyRoles(email: 'owner@example.com', owner: true);
+      for (final p in [
+        Routes.courseToolsDept('goa'),
+        Routes.courseToolsCourse('goa'),
+        Routes.courseToolsMerge('goa'),
+        Routes.courseToolsUpload('goa'),
+        Routes.reviewsDept('goa'),
+        Routes.reviewsGate('goa'),
+      ]) {
+        expect((await land(t, p)), p.split('?').first, reason: p);
+        expect(await land(t, p.replaceAll('goa', 'nowhere')), '/', reason: p);
+      }
+    });
+
     testWidgets('a student is sent Home from every admin and maintain top route',
         (t) async {
       myRoles.value = MyRoles.none;
@@ -188,6 +204,11 @@ void main() {
         '/maintain/goa/ELEC',
         '/maintain/goa/ELEC/approvals',
         '/maintain/goa/course/EEE%20F111',
+        Routes.courseToolsDept('goa'),
+        Routes.courseToolsUpload('goa'),
+        Routes.reviewsGate('goa'),
+        Routes.deptProfessorsMerge('goa', 'ELEC'),
+        Routes.deptResourcesBulk('goa', 'ELEC'),
       ]) {
         expect(await land(t, p), '/', reason: p);
       }

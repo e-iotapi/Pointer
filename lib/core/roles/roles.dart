@@ -5,7 +5,7 @@ library;
 
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
-import 'package:cgpa_calculator/core/roles/claim_store.dart' show CourseClaim;
+import 'package:cgpa_calculator/core/roles/course_claim.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 
 final _student = RegExp(

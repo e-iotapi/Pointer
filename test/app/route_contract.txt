@@ -10,6 +10,10 @@
 /admin/contributors/list
 /admin/contributors/log
 /admin/course-tools
+/admin/course-tools/course
+/admin/course-tools/department
+/admin/course-tools/merge
+/admin/course-tools/upload
 /admin/grant
 /admin/open-as
 /admin/open-as/course
@@ -20,6 +24,8 @@
 /admin/professors/merge
 /admin/publish
 /admin/reviews
+/admin/reviews/department
+/admin/reviews/gate
 /admin/roles
 /admin/roles/:id
 /admin/roster
@@ -33,12 +39,15 @@
 /course/:id
 /expected
 /home
+/import
 /maintain/:campus/:dept
 /maintain/:campus/:dept/approvals
 /maintain/:campus/:dept/courses
 /maintain/:campus/:dept/professors
 /maintain/:campus/:dept/professors/add
+/maintain/:campus/:dept/professors/merge
 /maintain/:campus/:dept/resources
+/maintain/:campus/:dept/resources/bulk
 /maintain/:campus/:dept/reviews
 /maintain/:campus/:dept/succession
 /maintain/:campus/:dept/succession/confirm

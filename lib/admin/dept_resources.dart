@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/admin/bulk_resources.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
@@ -459,13 +460,12 @@ class _DeptResourcesState extends State<DeptResources> {
                   tooltip: 'Bulk add links',
                   size: 44,
                   onPressed: _w(() async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder:
-                            (_) => BulkResourcesPage(
-                              campus: widget.campus,
-                              dept: widget.dept,
-                            ),
+                    await openRoute(
+                      context,
+                      Routes.deptResourcesBulk(widget.campus, widget.dept),
+                      () => BulkResourcesPage(
+                        campus: widget.campus,
+                        dept: widget.dept,
                       ),
                     );
                     _reload();

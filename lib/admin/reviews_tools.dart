@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/admin/gate_switch.dart';
 import 'package:cgpa_calculator/admin/open_as.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
@@ -29,10 +30,8 @@ class ReviewsToolsPage extends StatefulWidget {
 class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
   String _campus = viewCampus() ?? 'goa';
 
-  Future<void> _push(Widget page) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+  Future<void> _push(String location, Widget page) async {
+    await openRoute(context, location, () => page);
     // The switch page may have turned the gate on or off.
     if (mounted) setState(() {});
   }
@@ -62,6 +61,7 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
                 minHeight: 58,
                 onTap:
                     () => _push(
+                      Routes.reviewsDept(_campus),
                       ViewAsDeptPage(
                         tools: true,
                         reviews: true,
@@ -93,7 +93,11 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
                     Icon(Icons.chevron_right_rounded, color: p.textMuted),
                   ],
                 ),
-                onTap: () => _push(GateSwitchPage(campus: _campus)),
+                onTap:
+                    () => _push(
+                      Routes.reviewsGate(_campus),
+                      GateSwitchPage(campus: _campus),
+                    ),
               ),
             ],
           ),

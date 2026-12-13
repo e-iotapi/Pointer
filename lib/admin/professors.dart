@@ -1,6 +1,6 @@
 import 'package:cgpa_calculator/admin/grant_form.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/admin/maintain.dart';
+import 'package:cgpa_calculator/admin/maintain_basics.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
@@ -143,10 +143,10 @@ _Data? _peekDept(String campus, String dept) {
 
 /// Opens `ProfessorMerge` for the department; the list reloads after.
 Future<void> _openMerge(BuildContext context, String campus, String dept) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfessorMerge(campus: campus, dept: dept),
-      ),
+    openRoute(
+      context,
+      Routes.deptProfessorsMerge(campus, dept),
+      () => ProfessorMerge(campus: campus, dept: dept),
     );
 
 /// Board `DeptProfessors`: one entry per person, reused every term. Add

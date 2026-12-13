@@ -19,6 +19,7 @@ abstract final class Routes {
       tabs.firstWhere((t) => t.$2 == profile, orElse: () => tabs.first).$1;
 
   static const stats = '/stats';
+  static const erpImport = '/import';
   static const calendar = '/calendar';
   static const settings = '/settings';
   static const more = '/more';
@@ -72,6 +73,19 @@ abstract final class Routes {
   static const adminContribLog = '/admin/contributors/log';
   static const adminCourseTools = '/admin/course-tools';
   static const adminReviews = '/admin/reviews';
+  // Pages the two tools hubs open, for one campus (query `campus`).
+  static String courseToolsDept(String campus) =>
+      '/admin/course-tools/department?campus=$campus';
+  static String courseToolsCourse(String campus) =>
+      '/admin/course-tools/course?campus=$campus';
+  static String courseToolsMerge(String campus) =>
+      '/admin/course-tools/merge?campus=$campus';
+  static String courseToolsUpload(String campus) =>
+      '/admin/course-tools/upload?campus=$campus';
+  static String reviewsDept(String campus) =>
+      '/admin/reviews/department?campus=$campus';
+  static String reviewsGate(String campus) =>
+      '/admin/reviews/gate?campus=$campus';
   static const adminTimetable = '/admin/timetable';
   static String adminTimetableView(String campus, String sem, {bool live = false}) =>
       '/admin/timetable/view?campus=$campus&sem=$sem${live ? '&live=1' : ''}';
@@ -91,6 +105,10 @@ abstract final class Routes {
       '/maintain/$campus/$dept/professors';
   static String deptProfessorsAdd(String campus, String dept) =>
       '/maintain/$campus/$dept/professors/add';
+  static String deptProfessorsMerge(String campus, String dept) =>
+      '/maintain/$campus/$dept/professors/merge';
+  static String deptResourcesBulk(String campus, String dept) =>
+      '/maintain/$campus/$dept/resources/bulk';
   static String deptResources(String campus, String dept) =>
       '/maintain/$campus/$dept/resources';
   static String deptReviews(String campus, String dept) =>

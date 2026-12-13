@@ -25,7 +25,8 @@ FeatureModule moreModule(List<RouteBase> children) => FeatureModule(
                     s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa',
                 liveSem: s.uri.queryParameters['live'],
                 onOpen:
-                    (c, campus, sem) => c.push(Routes.pastSemester(campus, sem)),
+                    (c, campus, sem) =>
+                        c.push(Routes.pastSemester(campus, sem)),
               ),
           routes: [
             GoRoute(

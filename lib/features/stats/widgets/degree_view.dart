@@ -8,7 +8,7 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/shared/widgets/category_dropdown.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/stats/stats_controller.dart';
-import 'package:cgpa_calculator/features/stats/stats_page.dart';
+import 'package:cgpa_calculator/features/stats/widgets/stats_frame.dart';
 import 'package:cgpa_calculator/shared/widgets/retired_tag.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';

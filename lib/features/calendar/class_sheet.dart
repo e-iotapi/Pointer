@@ -109,7 +109,7 @@ class ClassSheet extends StatelessWidget {
       title: o.title,
       subtitle: sub.isEmpty ? null : sub,
       footer: canOpenCourse && o.courseId.isNotEmpty
-          ? SheetButton('Open course', onPressed: () => Navigator.pop(context, ClassAct.open))
+          ? CalSheetButton('Open course', onPressed: () => Navigator.pop(context, ClassAct.open))
           : null,
       children: [
         AppCard(

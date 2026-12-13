@@ -1,10 +1,15 @@
 import 'dart:async';
 
-import 'package:cgpa_calculator/features/tour/tour_overlay.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
+import 'package:flutter/services.dart';
 import 'package:cgpa_calculator/features/tour/tour_steps.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+
+part 'tour_overlay.dart';
 
 /// What the tour needs from the app, so the controller itself knows nothing
 /// of the router, Home or Hive (and tests can stand in for all three).

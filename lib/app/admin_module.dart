@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
+import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:flutter/material.dart';
@@ -135,8 +136,33 @@ final adminModule = FeatureModule(
             'course-tools',
             () => admin.CourseToolsPage(),
             courseToolsCaps,
+            // The pages the hub opens; the parent's gate guards them.
+            routes: [
+              _toolPage(
+                'department',
+                (c) => admin.ViewAsDeptPage(tools: true, campus: c),
+              ),
+              _toolPage(
+                'course',
+                (c) => admin.ViewAsCoursePage(tools: true, campus: c),
+              ),
+              _toolPage('merge', (c) => admin.ProfessorMerge(campus: c)),
+              _toolPage('upload', (c) => admin.BulkUploadDropPage(campus: c)),
+            ],
           ),
-          _admin('reviews', () => admin.ReviewsToolsPage(), reviewsCaps),
+          _admin(
+            'reviews',
+            () => admin.ReviewsToolsPage(),
+            reviewsCaps,
+            routes: [
+              _toolPage(
+                'department',
+                (c) =>
+                    admin.ViewAsDeptPage(tools: true, reviews: true, campus: c),
+              ),
+              _toolPage('gate', (c) => admin.GateSwitchPage(campus: c)),
+            ],
+          ),
           _admin(
             'timetable',
             () => admin.TimetableHome(campus: viewCampus() ?? 'goa'),
@@ -209,6 +235,16 @@ final adminModule = FeatureModule(
                 ),
             routes: [
               GoRoute(
+                path: 'merge',
+                builder:
+                    (_, s) => _deferred(
+                      () => admin.ProfessorMerge(
+                        campus: s.pathParameters['campus']!,
+                        dept: s.pathParameters['dept']!,
+                      ),
+                    ),
+              ),
+              GoRoute(
                 path: 'add',
                 builder:
                     (_, s) => _deferred(
@@ -264,6 +300,18 @@ final adminModule = FeatureModule(
                     dept: s.pathParameters['dept']!,
                   ),
                 ),
+            routes: [
+              GoRoute(
+                path: 'bulk',
+                builder:
+                    (_, s) => _deferred(
+                      () => admin.BulkResourcesPage(
+                        campus: s.pathParameters['campus']!,
+                        dept: s.pathParameters['dept']!,
+                      ),
+                    ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'courses',
@@ -333,6 +381,20 @@ GoRoute _admin(
               ? null
               : Routes.home,
   builder: (_, _) => _deferred(page),
+);
+
+/// A page a tools hub opens for one campus (`?campus=`). A campus that is
+/// not one of ours (a stale link) goes Home; no `campus` means the viewed one.
+GoRoute _toolPage(String path, Widget Function(String campus) page) => GoRoute(
+  path: path,
+  redirect: (_, s) {
+    final c = s.uri.queryParameters['campus'];
+    return c != null && !campusNames.containsKey(c) ? Routes.home : null;
+  },
+  builder:
+      (_, s) => _deferred(
+        () => page(s.uri.queryParameters['campus'] ?? viewCampus() ?? 'goa'),
+      ),
 );
 
 /// Admin screens live in a deferred library (§13): loaded on first visit.

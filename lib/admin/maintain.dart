@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:cgpa_calculator/admin/bulk_upload.dart';
+import 'package:cgpa_calculator/admin/maintain_basics.dart';
+import 'package:cgpa_calculator/admin/maintain_upload.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
 import 'package:cgpa_calculator/admin/dept_resources.dart';
 import 'package:cgpa_calculator/admin/leaderboard_name.dart';
@@ -24,7 +26,6 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/core/grading/eval_import.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/roles/claim_store.dart';
@@ -32,7 +33,6 @@ import 'package:cgpa_calculator/core/roles/maintain_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
@@ -43,26 +43,22 @@ import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
-import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/debounce.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
-import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+
+export 'package:cgpa_calculator/admin/maintain_basics.dart';
+export 'package:cgpa_calculator/admin/maintain_upload.dart';
 
 part 'maintain_dept_home.dart';
 part 'maintain_courses.dart';
-part 'maintain_upload.dart';
 part 'maintain_cr_home.dart';
 
 MaintainStore get _store => MaintainStore(roleStore!);
-
-/// The term maintainers edit: the one running now.
-String get maintainedTerm => currentTerm(DateTime.now());
 
 /// [courseId]'s scheme as Firestore holds it now, for an editor that saves
 /// the whole document: a cached copy could overwrite a newer save. The
@@ -74,28 +70,6 @@ Future<Offering?> freshOffering(
 ) => _store
     .offering(courseId, campus, maintainedTerm, fresh: true)
     .catchError((Object _) => cached);
-
-/// [dept]'s courses on offer, by code (§4: electronics is one department).
-List<Mastercourselist> deptCourses(String dept) =>
-    catalog.master
-        .where((m) => deptOf(m.id) == dept && !catalog.retired.contains(m.id))
-        .toList()
-      ..sort((a, b) => a.id.compareTo(b.id));
-
-/// [deptCourses] after claims (B2): [dept] also manages the GEN courses it
-/// claimed, and GEN loses them.
-List<Mastercourselist> managedCourses(
-  String dept,
-  Map<String, CourseClaim> claims,
-) =>
-    catalog.master
-        .where(
-          (m) =>
-              managingDept(m.id, claims) == dept &&
-              !catalog.retired.contains(m.id),
-        )
-        .toList()
-      ..sort((a, b) => a.id.compareTo(b.id));
 
 /// GEN-prefix core courses of [dept]'s programmes nobody has claimed yet.
 List<Mastercourselist> claimableCourses(

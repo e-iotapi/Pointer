@@ -10,9 +10,9 @@ import 'package:cgpa_calculator/core/roles/contacts.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
-import 'package:cgpa_calculator/features/resources/resources_common.dart';
+import 'package:cgpa_calculator/shared/sheets/public_contact.dart';
 import 'package:cgpa_calculator/core/catalog/course_labels.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
+import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
@@ -22,11 +22,12 @@ import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 
-typedef _Data = ({
-  List<DirectoryEntry> people,
-  Map<String, Volunteer?> offers,
-  Activity activity,
-});
+typedef _Data =
+    ({
+      List<DirectoryEntry> people,
+      Map<String, Volunteer?> offers,
+      Activity activity,
+    });
 
 /// Board `Representatives` (§13.5): the department president and the CR of
 /// each course the student is taking, with only what each chose to show.
