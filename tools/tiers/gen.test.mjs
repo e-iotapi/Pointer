@@ -35,3 +35,32 @@ test('tiers follow taps from Home; c is two taps beyond a', () => {
 test('a module nothing links to is reported unreached', () => {
   assert.deepEqual(compute(tree('x')).unreached, ['x']);
 });
+
+test('only top-level paths count: a nested child path does not claim a prefix', () => {
+  const r = tree();
+  fs.writeFileSync(path.join(r, 'lib/features/b/b_module.dart'),
+    `final m = FeatureModule(id: 'b', routes: [GoRoute(path: 'b', builder: (_, _) => P(), routes: [GoRoute(path: 'x', builder: (_, _) => P())])]);`);
+  // Routes.x is '/x': were the nested 'x' child counted, b would own it (one tap from Home never).
+  fs.appendFileSync(path.join(r, 'lib/features/c/c_module.dart'), '');
+  fs.writeFileSync(path.join(r, 'lib/features/b/b_page.dart'), 'openRoute(context, Routes.c); openRoute(context, Routes.x);');
+  fs.writeFileSync(path.join(r, 'lib/app/features.dart'),
+    ['a', 'b', 'c', 'x'].map((m) => `import 'package:cgpa_calculator/features/${m}/${m}_module.dart';`).join('\n'));
+  const { tiers } = compute(r);
+  assert.equal(tiers.x, 3); // owned by x (b is level 2, so x is reached at 3), not stolen by b's child
+});
+
+test('a bare route claims its full static path, not the first segment', () => {
+  const r = tree();
+  fs.writeFileSync(path.join(r, 'lib/app/routes.dart'), `abstract final class Routes {
+  static const a = '/a';
+  static const b = '/more/b';
+  static const c = '/more/c';
+}`);
+  fs.writeFileSync(path.join(r, 'lib/features/b/b_module.dart'),
+    `final m = FeatureModule(id: 'b', moreRoutes: [GoRoute(path: 'b', builder: (_, _) => P())], bare: {Routes.b: (_, _) => P()});`);
+  fs.writeFileSync(path.join(r, 'lib/features/c/c_module.dart'),
+    `final m = FeatureModule(id: 'c', moreRoutes: [GoRoute(path: 'c', builder: (_, _) => P())], bare: {Routes.c: (_, _) => P()});`);
+  const { tiers } = compute(r);
+  // a opens b (Routes.b -> b, not c); b opens c. With a shared '/more' prefix both would tie.
+  assert.deepEqual(tiers, { a: 1, b: 2, c: 3 });
+});

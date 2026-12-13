@@ -26,6 +26,23 @@ function list(src, key) {
   return '';
 }
 
+// First segment of each `path:` that belongs to a top-level route of the list
+// text (bracket depth 2: list, then the GoRoute call), not to nested children.
+function topPaths(text) {
+  const out = [];
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if ('[({'.includes(c)) depth++;
+    else if ('])}'.includes(c)) depth--;
+    else if (depth === 2 && text.startsWith('path:', i) && /\W/.test(text[i - 1] ?? ' ')) {
+      const m = /^path:\s*'([^'\/:]+)/.exec(text.slice(i, i + 200));
+      if (m) out.push(m[1]);
+    }
+  }
+  return out;
+}
+
 export function compute(root) {
   const routesSrc = read(path.join(root, 'lib/app/routes.dart'));
   const value = {}; // Routes.<name> -> leading path literal
@@ -44,10 +61,10 @@ export function compute(root) {
     const id = /FeatureModule\(\s*id:\s*'(\w+)'/.exec(src)?.[1];
     const prefixes = new Set();
     for (const [key, base] of [['routes', ''], ['moreRoutes', '/more']])
-      for (const p of list(src, key).matchAll(/path:\s*'([^'\/:]+)/g)) prefixes.add(`${base}/${p[1]}`);
+      for (const p of topPaths(list(src, key))) prefixes.add(`${base}/${p}`);
     for (const b of src.matchAll(/(?:Routes\.(\w+)|'(\/[^'\/:$]+))[^\n]*?:\s*\(/g)) {
       const v = b[1] ? value[b[1]] : b[2];
-      if (v) prefixes.add('/' + v.split('/').filter(Boolean)[0]);
+      if (v) prefixes.add(v.replace(/\/+$/, ''));
     }
     const refs = new Set();
     for (const f of new Set([file, ...walk(scan)]))

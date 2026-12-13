@@ -11,15 +11,15 @@ class DeferredLib {
   Future<void> load() =>
       _load ??= _open().then(
         (_) => _ready = true,
-        onError: (Object e) {
+        onError: (Object e, StackTrace st) {
           _load = null;
-          throw e;
+          Error.throwWithStackTrace(e, st);
         },
       );
 
   /// [page] once this library has loaded (a loader screen until then).
   Widget page(Widget Function() page) =>
-      DeferredPage(load: load, loaded: _ready, page: page);
+      DeferredPage(key: ValueKey(this), load: load, loaded: _ready, page: page);
 }
 
 /// Shows [page] once the deferred library behind [load] has loaded. While it
@@ -57,6 +57,16 @@ class _DeferredPageState extends State<DeferredPage> {
   }
 
   @override
+  void didUpdateWidget(DeferredPage old) {
+    super.didUpdateWidget(old);
+    // A different library under the same element: start over, never call
+    // the page of a library that has not loaded.
+    if (old.load != widget.load) {
+      _future = widget.loaded ? null : widget.load();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final f = _future;
     if (f == null) return widget.page();
@@ -70,8 +80,12 @@ class _DeferredPageState extends State<DeferredPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Could not load this screen. Check your connection.',
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'Could not load this screen. Check your connection.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                   TextButton(
                     onPressed:
