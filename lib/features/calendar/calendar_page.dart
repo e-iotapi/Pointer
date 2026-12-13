@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/live/live_heads.dart' show liveMoved;
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -119,6 +120,19 @@ class _CalendarPageState extends State<CalendarPage> {
     super.initState();
     _c.init();
     _load();
+    liveMoved.addListener(_onLive);
+  }
+
+  @override
+  void dispose() {
+    liveMoved.removeListener(_onLive);
+    super.dispose();
+  }
+
+  // A live frame moved the timetable: load again (the store reads only what
+  // moved).
+  void _onLive() {
+    if (mounted && _c.timetableMoved) _load();
   }
 
   Future<void> _load() async {
