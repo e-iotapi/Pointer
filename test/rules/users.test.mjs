@@ -63,7 +63,7 @@ describe('users', () => {
     });
     test('a valid use passes, including an empty-ish one with only at', async () => {
       await seed();
-      await assertSucceeds(updateDoc(ref(), { rev: 2, data: '{}', use: { marks: 0, tour: 100000, at: 20800 } }));
+      await assertSucceeds(updateDoc(ref(), { rev: 2, data: '{}', use: { marks: 1, tour: 100000, at: 20800 } }));
       await assertSucceeds(updateDoc(ref(), { rev: 3, data: '{}', use: { at: 20800 } }));
     });
     test('an unknown key, a negative or too-big value, a wrong type or a non-map is refused', async () => {
@@ -71,6 +71,7 @@ describe('users', () => {
       const bad = [
         { marks: 1, hacked: 1, at: 1 },
         { marks: -1, at: 1 },
+        { marks: 0, at: 1 },
         { marks: 100001, at: 1 },
         { marks: 1.5, at: 1 },
         { marks: '5', at: 1 },
