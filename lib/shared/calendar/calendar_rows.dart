@@ -1,7 +1,6 @@
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
-import 'package:cgpa_calculator/shared/calendar/month_grid.dart'
-    show calendarMonths;
+import 'package:cgpa_calculator/core/calendar/days.dart' show monthNames;
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 
@@ -47,7 +46,7 @@ class CampusRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  calendarMonths[d.month - 1].substring(0, 3).toUpperCase(),
+                  monthNames[d.month - 1].substring(0, 3).toUpperCase(),
                   style: TypeScale.label.copyWith(
                     fontSize: 8,
                     color: p.textMuted,
@@ -163,7 +162,7 @@ class EntryRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  calendarMonths[date.month - 1].substring(0, 3).toUpperCase(),
+                  monthNames[date.month - 1].substring(0, 3).toUpperCase(),
                   style: TypeScale.label.copyWith(
                     fontSize: 9,
                     color: p.textMuted,

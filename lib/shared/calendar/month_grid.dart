@@ -1,22 +1,8 @@
+import 'package:cgpa_calculator/core/calendar/days.dart' show monthNames;
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:flutter/material.dart';
-
-const calendarMonths = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 /// The month grid: [dated] days get a dot, [next] (the soonest eval) is ringed
 /// while nothing is [selected]. Taps go to [onSelect].
@@ -67,7 +53,7 @@ class MonthGrid extends StatelessWidget {
         button: true,
         selected: selected == d,
         label:
-            '$day ${calendarMonths[first.month - 1]}'
+            '$day ${monthNames[first.month - 1]}'
             '${has ? ', has dated work' : ''}${isToday ? ', today' : ''}',
         excludeSemantics: true,
         child: InkWell(

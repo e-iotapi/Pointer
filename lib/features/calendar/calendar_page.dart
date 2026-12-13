@@ -7,7 +7,6 @@ import 'package:cgpa_calculator/shared/widgets/timetable_view.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
-import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
@@ -19,6 +18,14 @@ import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page_controller.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_data.dart';
 import 'package:cgpa_calculator/core/calendar/days.dart';
+import 'package:cgpa_calculator/core/calendar/item.dart';
+import 'package:cgpa_calculator/core/calendar/source.dart';
+import 'package:cgpa_calculator/features/calendar/calendar_views.dart';
+import 'package:cgpa_calculator/features/calendar/sources/campus_source.dart';
+import 'package:cgpa_calculator/features/calendar/sources/exams_source.dart';
+import 'package:cgpa_calculator/features/calendar/sources/mine_source.dart';
+import 'package:cgpa_calculator/features/calendar/sources/notice_source.dart';
+import 'package:cgpa_calculator/features/calendar/sources/timetable_source.dart';
 import 'package:cgpa_calculator/features/calendar/class_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/timings_sheet.dart';
 import 'package:cgpa_calculator/shared/calendar/calendar_rows.dart';
@@ -84,6 +91,29 @@ class _CalendarPageState extends State<CalendarPage> {
   _View _view = _View.month;
   _Show _show = _Show.all;
 
+  // The page's own sources over the controller's loaded data. (Registering
+  // them through FeatureModule.calendarSources is for later.)
+  late final _timetable = TimetableSource(() => _c.tt, () => _c.state);
+  late final _mine = MineSource(() => _c.tt, () => _c.state);
+  late final _exams = ExamsSource(() => _c.tt, () => _c.state);
+  late final _campus = CampusSource(() => _c.tt, () => _c.state);
+  late final _notice = NoticeSource(
+    () => _c.tt,
+    () => _c.state,
+    () => (
+      added: _c.added,
+      error: _c.error,
+      published: _c.tt != null,
+      loaded: _c.loaded,
+      canLoad: _c.store != null && _c.campus != null,
+    ),
+    onGotIt: () async => setState(() => _c.added = false),
+    onTryAgain: () async {
+      setState(() => _c.loaded = false);
+      await _load();
+    },
+  );
+
   @override
   void initState() {
     super.initState();
@@ -115,55 +145,45 @@ class _CalendarPageState extends State<CalendarPage> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final all = calendarEntries(allEvaluatives());
     final titles = <String, Course>{for (final c in allCourses()) c.id: c};
-    final evals =
-        _show == _Show.events ? <CalendarEntry>[] : evalEntries(_c.tt, _c.state, all, examDates(all));
-    final events =
-        _show == _Show.evals ? const <AcademicEvent>[] : _c.tt?.events ?? const <AcademicEvent>[];
-    final shown =
-        _c.selected == null
-            ? upcoming(evals, _c.today)
-            : evals.where((e) => e.date == _c.selected).toList();
-    // Campus dates (the timetable's academic calendar) in the same list.
     final today = dayStr(_c.today);
     final sel = _c.selected == null ? null : dayStr(_c.selected!);
-    final campusDays = [
-      for (final ev in events)
-        if (sel == null
-            ? ev.last.compareTo(today) >= 0
-            : ev.from.compareTo(sel) <= 0 && ev.last.compareTo(sel) >= 0)
-          ev,
-    ];
+    final evals = _show == _Show.events ? const <CalendarEntry>[] : _exams.entries();
+    final rows = nextUp(
+      exams: _exams,
+      campus: _campus,
+      today: today,
+      sel: sel,
+      evals: _show != _Show.events,
+      events: _show != _Show.evals,
+    );
     // The grid's dots: each day an eval or a campus date covers.
     final dotted = {
       for (final e in evals) e.date,
-      for (final ev in events)
-        for (var d = ev.from; d.compareTo(ev.last) <= 0; d = addDays(d, 1))
-          DateTime.parse(d),
+      if (_show != _Show.evals)
+        for (var d = 1; d <= DateTime(_c.month.year, _c.month.month + 1, 0).day; d++)
+          if (_campus.mark(dayStr(DateTime(_c.month.year, _c.month.month, d))) != null)
+            DateTime(_c.month.year, _c.month.month, d),
     };
-    final rows = <(String, int, Widget)>[
-      for (final (i, e) in shown.indexed)
-        (dayStr(e.date), i, _entry(p, e, titles[e.courseId], first: i == 0)),
-      for (final (i, ev) in campusDays.indexed)
-        (
-          sel ?? (ev.from.compareTo(today) < 0 ? today : ev.from),
-          i - 100000,
-          CampusRow(
-            from: ev.from,
-            title: ev.title,
-            campus: _c.campus ?? '',
-            open: _c.open.contains('${ev.from}|${ev.title}'),
-            onTap: () => setState(() {
-              final key = '${ev.from}|${ev.title}';
-              _c.open.contains(key) ? _c.open.remove(key) : _c.open.add(key);
-            }),
-          ),
-        ),
-    ]..sort((a, b) {
-      final d = a.$1.compareTo(b.$1);
-      return d != 0 ? d : a.$2.compareTo(b.$2);
-    });
+    var evalAt = 0;
+    final rowWidgets = <Widget>[];
+    for (final r in rows) {
+      final e = r.entry, ev = r.event;
+      rowWidgets.add(
+        e != null
+            ? _entry(p, e, titles[e.courseId], first: evalAt++ == 0)
+            : CampusRow(
+                from: ev!.from,
+                title: ev.title,
+                campus: _c.campus ?? '',
+                open: _c.open.contains('${ev.from}|${ev.title}'),
+                onTap: () => setState(() {
+                  final key = '${ev.from}|${ev.title}';
+                  _c.open.contains(key) ? _c.open.remove(key) : _c.open.add(key);
+                }),
+              ),
+      );
+    }
 
     final top = <Widget>[
       _header(p),
@@ -233,7 +253,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                       _c.selected == null
                                           ? 'Next up'
                                           : 'On ${_c.selected!.day} '
-                                              '${calendarMonths[_c.selected!.month - 1]}',
+                                              '${monthNames[_c.selected!.month - 1]}',
                                       style: TypeScale.section.copyWith(
                                         color: p.text,
                                       ),
@@ -273,8 +293,8 @@ class _CalendarPageState extends State<CalendarPage> {
                                     color: p.textMuted,
                                   ),
                                 ),
-                              for (final r in rows) ...[
-                                r.$3,
+                              for (final r in rowWidgets) ...[
+                                r,
                                 const SizedBox(height: Space.sm),
                               ],
                             ],
@@ -301,7 +321,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                   ),
-                                  child: _timeView(all),
+                                  child: _timeView(),
                                 ),
                               ),
                             ],
@@ -425,42 +445,27 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   List<Widget> _notices(AppPalette p) {
-    final published = _c.tt != null;
+    final q = CalQuery(from: _c.todayStr, to: _c.todayStr, today: _c.todayStr);
+    Widget pill(CalRowData r) => Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedPill(
+        label: _notice.actionFor(r.actionId!)!.label,
+        onPressed: () => _notice.actionFor(r.actionId!)!.run?.call(),
+      ),
+    );
     return [
-      if (_c.added) ...[
-        const SizedBox(height: Space.sm),
-        const Notice(
-          text: TextSpan(
-            text:
-                'We added your courses from the timetable. You can add or '
-                'remove courses, or switch sections.',
+      for (final r in _notice.rows(q))
+        if (r.itemId == 'notice:unpublished')
+          Note(r.label)
+        else ...[
+          const SizedBox(height: Space.sm),
+          Notice(
+            text: TextSpan(text: r.label),
+            warning: r.itemId == 'notice:error',
           ),
-        ),
-        const SizedBox(height: Space.sm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedPill(
-            label: 'Got it',
-            onPressed: () => setState(() => _c.added = false),
-          ),
-        ),
-      ],
-      if (!published && _c.error != null) ...[
-        const SizedBox(height: Space.sm),
-        Notice(text: TextSpan(text: problem(_c.error!)), warning: true),
-        const SizedBox(height: Space.sm),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedPill(
-            label: 'Try again',
-            onPressed: () {
-              setState(() => _c.loaded = false);
-              _load();
-            },
-          ),
-        ),
-      ] else if (!published && _c.loaded && _c.store != null && _c.campus != null)
-        const Note('Timetable not published yet.'),
+          const SizedBox(height: Space.sm),
+          pill(r),
+        ],
     ];
   }
 
@@ -488,37 +493,22 @@ class _CalendarPageState extends State<CalendarPage> {
   String get _unit => switch (_view) { _View.month => 'month', _View.week => 'week', _View.day => 'day' };
 
   /// Week (Mon-Sun: some evals are on a Sunday) or Day.
-  Widget _timeView(List<CalendarEntry> all) {
+  Widget _timeView() {
     final week = _view == _View.week;
     final from = week ? mondayOf(_c.focus) : _c.focus;
     final to = week ? addDays(from, 6) : _c.focus;
-    final own = examDates(all);
-    final occs = expandOccurrences(_c.tt, _c.state, from: from, to: to, examDates: own);
-    final academic = _c.cal == null || showAcademic(_c.cal!);
-    final allDay = <String, List<AllDayItem>>{};
-    void put(String d, AllDayItem i) => (allDay[d] ??= []).add(i);
-    for (var d = from; d.compareTo(to) <= 0; d = addDays(d, 1)) {
-      if (academic) {
-        for (final e in eventsOn(_c.tt, d)) {
-          if (e.kind == 'holiday') put(d, AllDayItem(e.title, 'holiday'));
-        }
-      }
-    }
-    final marks = marksInSpan(_c.tt, _c.state, all, occs, from: from, to: to);
-    for (final e in marks.allDay) {
-      put(
-        dayStr(e.date),
-        AllDayItem('${e.courseId} · ${e.label}', 'eval', courseId: e.courseId, part: e.label),
-      );
-    }
-    final timed = <Occurrence>[...marks.timed];
-    for (final o in occs) {
-      if (o.kind != OccKind.event) {
-        timed.add(o);
-      } else if (academic) {
-        put(o.date, AllDayItem(o.title, 'event'));
-      }
-    }
+    final t = _c.tt;
+    final data = weekData(
+      timed: [_timetable, _mine],
+      exams: _exams,
+      campus: _campus,
+      from: from,
+      to: to,
+      today: _c.todayStr,
+      academic: _c.cal == null || showAcademic(_c.cal!),
+      live: t != null && (_c.state.sem.isEmpty || _c.state.sem == t.sem),
+    );
+    final timed = data.timed, allDay = data.allDay;
     final dates = [
       if (week) for (var i = 0; i < 7; i++) addDays(from, i) else from,
     ];
@@ -722,8 +712,8 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _header(AppPalette p) {
     final f = parseDay(_c.focus);
     final title = _view == _View.month
-        ? '${calendarMonths[_c.month.month - 1]} ${_c.month.year}'
-        : '${calendarMonths[f.month - 1]} ${f.year}';
+        ? '${monthNames[_c.month.month - 1]} ${_c.month.year}'
+        : '${monthNames[f.month - 1]} ${f.year}';
     return Row(
       children: [
         Expanded(
