@@ -104,9 +104,9 @@ where = "lib/core/grading/minor_progress.dart:190"
 target = "every GPA and credit figure goes through tally"
 [[debts]]
 id = "UI-07"
-what = "Kit names SheetButton and CodeBadge are re-declared in features, and SchemeEditorPage is declared in features and admin; hard-coded colours, fonts and shapes in features are ratcheted at the kit_* baselines in ratchet.toml, not removed."
-where = "lib/features/calendar/cal_sheet.dart, lib/features/setup/programme_pick_page.dart"
-target = "the duplicates renamed or merged, and kit_* at 0"
+what = "Hard-coded colours, fonts and shapes in features and admin are ratcheted at the kit_hard_* baselines in ratchet.toml, not removed. (The duplicate widget names are done.)"
+where = "lib/features, lib/admin"
+target = "kit_hard_* at 0"
 [[debts]]
 id = "REL-01"
 what = "release.yml runs check and qa tiers 3 and 4 only; tier 2 runs only on path-filtered pushes or by hand."

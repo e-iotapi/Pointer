@@ -22,7 +22,7 @@ analyzer_baseline_total = 1
 kit_hard_colors = 23
 kit_hard_fonts = 720
 kit_hard_shapes = 217
-kit_duplicate_names = 3
+kit_duplicate_names = 0
 
 [analyzer]
 # `flutter analyze --no-fatal-infos --no-fatal-warnings` on 2026-12-09 (5 issues). Matches

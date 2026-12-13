@@ -260,9 +260,29 @@ Future<void> seedFirestore(FakeFirebaseFirestore db) async {
 
   final roles = RoleStore(db, me: ownerEmail, myName: 'Owner One');
 
+  // A store stamps its audit row with the server clock, and a frozen clock
+  // (ui_check) gives every row the same time, so the order of the log would
+  // be left to the fake's document ids. Called after each store write, this
+  // gives the new row its own second, in write order, still "just now".
+  final stamped = <String>{
+    for (final d in (await db.collection('audit').get()).docs) d.id,
+  };
+  var stampN = 0;
+  Future<void> stamp() async {
+    for (final d in (await db.collection('audit').get()).docs) {
+      if (!stamped.add(d.id)) continue;
+      await d.reference.update({
+        'at': Timestamp.fromDate(
+          DateTime.now().subtract(Duration(seconds: 50 - ++stampN)),
+        ),
+      });
+    }
+  }
+
   // The published scheme for the course the student takes, and an ELEC one.
   final maintain = MaintainStore(roles);
   await maintain.save(takingOffering(), 'Scheme for $takingId');
+  await stamp();
   await maintain.save(
     Offering(
       courseId: 'EEE F211',
@@ -287,6 +307,7 @@ Future<void> seedFirestore(FakeFirebaseFirestore db) async {
     ),
     'Scheme for EEE F211',
   );
+  await stamp();
 
   // Reviews: several authors, one reported twice, one hidden.
   final texts = [
@@ -369,12 +390,14 @@ Future<void> seedFirestore(FakeFirebaseFirestore db) async {
     ),
   ]) {
     ids.add(await res.add(r));
+    await stamp();
   }
   final reported = (await res.department('goa', 'ELEC')).first;
   await ResourceStore(
     roles,
     uid: 'u-reporter',
   ).report(reported, ReportReason.broken, note: 'The folder is empty');
+  await stamp();
 
   // Two students offer to be CR for a course with none.
   for (final (e, n) in [
@@ -400,10 +423,12 @@ Future<void> seedFirestore(FakeFirebaseFirestore db) async {
     const CourseEdit(id: 'CS F211', credits: 3),
     campus: 'goa',
   );
+  await stamp();
   await catalog.saveDraft(
     const CourseEdit(id: 'CS F213', title: 'Object-Oriented Programming'),
     campus: 'goa',
   );
+  await stamp();
 
   // Audit entries of every kind, oldest last.
   for (final (i, (who, name, role, what, course))

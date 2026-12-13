@@ -98,7 +98,6 @@ void main() {
       for (final k in _patterns.keys) {
         expect(scan[k], isNotEmpty, reason: k);
       }
-      expect(_duplicates(), isNotEmpty);
     });
   });
 }

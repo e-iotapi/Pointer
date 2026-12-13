@@ -241,7 +241,7 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
           child: Row(
             children: [
-              CodeBadge(programme.code, strong: selected),
+              _CodeBadge(programme.code, strong: selected),
               const SizedBox(width: 11),
               Expanded(
                 child: Column(
@@ -290,16 +290,13 @@ class _Row extends StatelessWidget {
 }
 
 /// A programme code in a small rounded badge.
-class CodeBadge extends StatelessWidget {
-  const CodeBadge(this.code, {super.key, this.strong = false, this.tint});
+class _CodeBadge extends StatelessWidget {
+  const _CodeBadge(this.code, {this.strong = false});
 
   final String code;
 
   /// Ink with mint text, for the chosen one.
   final bool strong;
-
-  /// Mint, for a first degree on the setup card.
-  final bool? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -308,12 +305,7 @@ class CodeBadge extends StatelessWidget {
       width: 38,
       height: 28,
       decoration: BoxDecoration(
-        color:
-            strong
-                ? p.inverse
-                : tint == true
-                ? p.hero
-                : p.divider,
+        color: strong ? p.inverse : p.divider,
         borderRadius: BorderRadius.circular(9),
       ),
       alignment: Alignment.center,
@@ -322,12 +314,7 @@ class CodeBadge extends StatelessWidget {
         style: TypeScale.caption.copyWith(
           fontSize: 12,
           fontWeight: FontWeight.w800,
-          color:
-              strong
-                  ? p.hero
-                  : tint == true
-                  ? p.onHero
-                  : p.text,
+          color: strong ? p.hero : p.text,
         ),
       ),
     );
