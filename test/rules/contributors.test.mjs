@@ -237,6 +237,33 @@ describe('requests', () => {
     await assertSucceeds(decide(as(PRES), PRES, STUDENT, 'approved'));
   });
 
+  test('re-activating a revoked contributor grant needs a username and an approved request', async () => {
+    const revoked = (e) => seed(async (db) => {
+      await setDoc(doc(db, 'grants', gid(e)), {
+        role: 'contributor', campus: 'goa', scope: 'goa', email: e, name: name(e), dept: 'ELEC',
+        active: false, expiresAt: SENTINEL,
+      });
+    });
+    await revoked(STUDENT);
+    await apply(as(STUDENT), STUDENT);
+    await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { campus: 'goa', points: 0 }));
+    await assertFails(decide(as(PRES), PRES, STUDENT, 'approved'));
+    await seed((db) => setDoc(doc(db, 'contributors', STUDENT), { username: nameFor(STUDENT), campus: 'goa', points: 0 }));
+    await assertSucceeds(decide(as(PRES), PRES, STUDENT, 'approved'));
+  });
+
+  test('a revoke needs no username (renews of CR and president grants: roles, compat_old_apps)', async () => {
+    await seedContributor(STUDENT);
+    const db = as(PRES);
+    const b = writeBatch(db);
+    const auditId = audit(b, db, PRES, `grants/${gid(STUDENT)}`);
+    b.update(doc(db, 'grants', gid(STUDENT)), {
+      active: false, auditId, grantedBy: { email: PRES, name: name(PRES) }, grantedAt: serverTimestamp(), name: name(STUDENT),
+    });
+    bumps(b, db, ['grants']);
+    await assertSucceeds(b.commit());
+  });
+
   test('approve without the grant, or by a student, is denied', async () => {
     await apply(as(STUDENT), STUDENT);
     await assertFails(decide(as(PRES), PRES, STUDENT, 'approved', { grant: false }));

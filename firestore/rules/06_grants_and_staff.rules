@@ -298,6 +298,10 @@
                        'auditId', 'programme'])
         && grantOk(request.resource.data, true)
         && staffAgrees(id, request.resource.data)
+        // Re-activating a contributor needs a username and an approved request
+        // (as at create); a revoke or another role costs no lookup.
+        && (request.resource.data.role != 'contributor' || request.resource.data.active == false
+            || contributorApproved(request.resource.data))
         && audited('grants/' + id)
         && pathBumped(markerCampus(request.resource.data.campus), 'grants');
       // A president's own grant during succession: shortened to at most
