@@ -98,6 +98,15 @@ void main() {
       for (final k in _patterns.keys) {
         expect(scan[k], isNotEmpty, reason: k);
       }
+      // Duplicates are 0 now, so check the declaration scan itself still
+      // finds classes: a broken _decl would otherwise pass as "0 duplicates".
+      expect(
+        _files(
+          'lib',
+          skipGenerated: true,
+        ).expand((f) => _decl.allMatches(f.readAsStringSync())).length,
+        greaterThan(100),
+      );
     });
   });
 }
