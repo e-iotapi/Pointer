@@ -7,7 +7,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where,
 } from 'firebase/firestore';
-import { STUDENT, OTHER, env, useEmulator } from './helpers.mjs';
+import { STUDENT, OTHER, env, seed as seedAdmin, useEmulator } from './helpers.mjs';
 
 useEmulator();
 
@@ -65,6 +65,18 @@ describe('users', () => {
       await seed();
       await assertSucceeds(updateDoc(ref(), { rev: 2, data: '{}', use: { marks: 1, tour: 100000, at: 20800 } }));
       await assertSucceeds(updateDoc(ref(), { rev: 3, data: '{}', use: { at: 20800 } }));
+    });
+    test('a stored use is not re-checked by a stable-shaped update that leaves it alone', async () => {
+      await assertSucceeds(setDoc(ref(), { rev: 1, ...base, use: { marks: 5, at: 1 } }));
+      await assertSucceeds(updateDoc(ref(), { rev: 2, data: '{}', updatedAt: 5 }));
+      await seedAdmin((db) => setDoc(doc(db, 'users/uid-student'), { rev: 10, ...base, use: { gone: 5, at: 'x' } }));
+      await assertSucceeds(updateDoc(ref(), { rev: 11, data: '{"a":1}', updatedAt: 6 }));
+    });
+    test('writing an invalid use is still denied, on update and create', async () => {
+      await seedAdmin((db) => setDoc(doc(db, 'users/uid-student'), { rev: 10, ...base, use: { gone: 5, at: 'x' } }));
+      await assertFails(updateDoc(ref(), { rev: 11, data: '{}', use: { gone: 6, at: 'x' } }));
+      await assertSucceeds(updateDoc(ref(), { rev: 11, data: '{}', use: { marks: 6, at: 1 } }));
+      await assertFails(setDoc(doc(other(), 'users/uid-other'), { rev: 1, ...base, uid: 'uid-other', use: { x: 1 } }));
     });
     test('an unknown key, a negative or too-big value, a wrong type or a non-map is refused', async () => {
       await seed();

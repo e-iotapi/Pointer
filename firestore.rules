@@ -2364,7 +2364,12 @@ service cloud.firestore {
         && (!('v1' in request.resource.data)
             || (request.resource.data.v1 is string
                 && request.resource.data.v1.size() < 500000))
-        && (!('use' in request.resource.data) || useOk(request.resource.data.use));
+        // An untouched stored `use` is not re-checked, so a client that never
+        // sends it (stable) cannot be locked out by an old value.
+        && ((resource != null
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['use']))
+            || !('use' in request.resource.data)
+            || useOk(request.resource.data.use));
     }
 
     // Bug reports / course requests. Write-only from the app: a signed-in user
