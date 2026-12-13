@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
+import 'package:cgpa_calculator/core/platform/online.dart' as net;
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:hive_ce/hive.dart';
@@ -35,8 +36,12 @@ class LearnedSelect {
     Object? Function(String)? get,
     void Function(String, Object)? put,
     int Function()? nowMs,
+    bool Function()? live,
+    bool Function()? online,
     this.open,
-  }) : _get = get ?? _deviceGet,
+  }) : _live = live ?? (() => versionsLive),
+       _online = online ?? (() => net.isOnline),
+       _get = get ?? _deviceGet,
        _put = put ?? _devicePut,
        _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
 
@@ -68,13 +73,19 @@ class LearnedSelect {
   final void Function(String, Object) _put;
   final int Function() _now;
 
+  /// Whether the saved head is known current (the live socket is up): when
+  /// not, a saved marker proves nothing and each store's own max age decides.
+  final bool Function() _live;
+  final bool Function() _online;
+
   static Object? _deviceGet(String k) =>
       Hive.isBoxOpen(deviceBoxName) ? Hive.box(deviceBoxName).get(k) : null;
   static void _devicePut(String k, Object v) {
     if (Hive.isBoxOpen(deviceBoxName)) Hive.box(deviceBoxName).put(k, v);
   }
 
-  late final bool firstRun = _get(seededKey) != true && !scores.seen;
+  // The flag alone: a visit to Home is scored before this is built.
+  late final bool firstRun = _get(seededKey) != true;
 
   /// Call when the first-run pass is done.
   void markSeeded() => _put(seededKey, true);
@@ -102,7 +113,7 @@ class LearnedSelect {
   /// the job last ran, and that was less than [markerTrust] ago.
   bool unmoved(DataJob j) {
     final path = j.markerPath;
-    if (path == null) return false;
+    if (path == null || !_live()) return false;
     final cur = head()?.version(path), saved = _get(_mk(j));
     if (cur == null || saved is! Map) return false;
     final at = (saved['t'] as num?)?.toInt() ?? 0;
@@ -111,6 +122,7 @@ class LearnedSelect {
 
   /// Remember the marker [j] ran against.
   void ran(DataJob j) {
+    if (!_online() || !_live()) return; // stale or empty data proves nothing
     final cur = j.markerPath == null ? null : head()?.version(j.markerPath!);
     if (cur != null) _put(_mk(j), {'m': cur, 't': _now()});
   }

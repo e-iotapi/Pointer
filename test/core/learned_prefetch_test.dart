@@ -12,10 +12,12 @@ void main() {
   late Map<String, Object> disk;
   late Head head;
   late ScreenScore scores;
+  var live = true, net = true;
   setUp(() {
+    live = net = true;
     resetPrefetch();
     now = 100 * _day;
-    disk = {};
+    disk = {seededKey: true};
     head = const Head(v: {'reviews': 3, 'resources': 5});
     scores = ScreenScore(
       load: () => disk.map((k, v) => MapEntry(k, v)),
@@ -30,6 +32,8 @@ void main() {
     get: (k) => disk[k],
     put: (k, v) => disk[k] = v,
     nowMs: () => now,
+    live: () => live,
+    online: () => net,
     open: open,
   );
   final reviews = DataJob(
@@ -53,6 +57,7 @@ void main() {
   );
 
   test('first run runs everything, then the flag ends it', () {
+    disk.remove(seededKey);
     final s = sel();
     expect(s.firstRun, isTrue);
     expect([reviews, resources, cheap].where(s.leftOut), isEmpty);
@@ -60,9 +65,31 @@ void main() {
     expect(sel().firstRun, isFalse);
   });
 
-  test('a visit ends the first run without the flag', () {
+  test('a visit does not end the first run: only the flag does', () {
+    disk.remove(seededKey);
+    scores.add('home'); // scored before the selector is built at startup
+    expect(sel().firstRun, isTrue);
+  });
+
+  test('socket not live: a saved marker proves nothing, the job runs', () {
     scores.add('reviews');
-    expect(sel().firstRun, isFalse);
+    final s = sel();
+    s.ran(reviews);
+    expect(s.leftOut(reviews), isTrue);
+    live = false;
+    expect(s.leftOut(reviews), isFalse);
+  });
+
+  test('offline or not live: ran() stamps no marker', () {
+    scores.add('reviews');
+    net = false;
+    sel().ran(reviews);
+    net = true;
+    expect(sel().leftOut(reviews), isFalse);
+    live = false;
+    sel().ran(reviews);
+    live = true;
+    expect(sel().leftOut(reviews), isFalse);
   });
 
   test('only likely screens run; cheap always; open screen too', () {

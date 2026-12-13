@@ -137,7 +137,7 @@ class _LoadedState<T> extends State<Loaded<T>> {
         _last = s.data as T;
         return _draw(context, s.data as T, false);
       }
-      if ((_cached || _peeked != null) &&
+      if ((_cached || _peeked != null || _last != null) &&
           (s.hasError || s.connectionState != ConnectionState.done)) {
         if (s.hasError) {
           debugPrint('[Pointer] refresh failed: ${s.error}');
