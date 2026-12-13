@@ -119,6 +119,12 @@
    "kind": "surface",
    "reason": "QA-17 (#50) works out a course's class average from its components and shows typed, published and derived averages on the course's scale. It only changes what is displayed: no stored field changes shape or meaning, and the published course average stays stored in course units.",
    "keyRegex": "^lib/core/grading/average_sources\\.dart$"
+  },
+  {
+   "id": "surface-repeat-course-107",
+   "kind": "surface",
+   "reason": "#107 (repeat course) moves isSeed from official_scheme.dart into marks.dart unchanged and adds hasMarksFor and clearMarks there. No stored field changes shape or meaning: clearMarks only deletes keys (a course's components through the existing deleteEvaluative, and its config:<courseId>), and configFor already reads a missing config as null, as for a never-configured course.",
+   "keyRegex": "^lib/core/(grading/official_scheme|storage/marks)\\.dart$"
   }
  ]
 }
