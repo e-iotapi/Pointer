@@ -8,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_data.dart';
 import '../helpers/fake_timetable.dart';
+import '../helpers/fonts.dart';
 
 void main() {
   setUpAll(() async {
+    await loadAppFonts();
     await seedAll();
     await seedTimetableDocs(sharedDb);
   });
