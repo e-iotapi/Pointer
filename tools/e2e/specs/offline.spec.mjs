@@ -1,0 +1,157 @@
+// Offline from a fully closed state (web/pointer_sw.js, tools/sw/gen.mjs).
+// The spec serves its own copy of build/web (an emulator build) on a port it
+// can stop: stopping it is "the host is gone". The Auth emulator stays up,
+// because an emulator build signs in again on every load (?as=).
+import { createServer } from 'node:http';
+import { cpSync, mkdtempSync, appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { gen } from '../../sw/gen.mjs';
+import { assertNoErrors, installLocalCanvasKit, settled } from './helpers.mjs';
+
+const BUILD_WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'build', 'web');
+const PORT = 5071;
+const BASE = `http://127.0.0.1:${PORT}`;
+const mime = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf' };
+
+function copyBuild() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pointer-sw-'));
+  cpSync(BUILD_WEB, dir, { recursive: true });
+  return dir;
+}
+
+// Static server with an SPA fallback; no-cache like the real hosts.
+function serve(root) {
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, BASE);
+    let file = path.join(root, decodeURIComponent(url.pathname));
+    try {
+      if ((await stat(file)).isDirectory()) file = path.join(file, 'index.html');
+    } catch {
+      file = path.join(root, 'index.html');
+    }
+    try {
+      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      res.end(await readFile(file));
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  return new Promise((ok) =>
+    server.listen(PORT, '127.0.0.1', () =>
+      ok(() => new Promise((done) => { server.close(done); server.closeAllConnections(); })),
+    ),
+  );
+}
+
+async function open(context, route, errors) {
+  const page = await context.newPage();
+  await installLocalCanvasKit(page);
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${BASE}${route}${route.includes('?') ? '&' : '?'}as=student_full`);
+  await settled(page);
+  return page;
+}
+
+async function home(page) {
+  await expect(page.getByText('More', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await assertNoErrors(page);
+}
+
+// The worker has finished installing: its cache holds the whole build.
+// (expect.poll, not waitForFunction: that one does not await an async predicate.)
+const cached = (page) =>
+  expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const reg = await navigator.serviceWorker.getRegistration();
+          const names = (await caches.keys()).filter((k) => k.startsWith('pointer-'));
+          if (!reg?.active || names.length !== 1) return false;
+          const m = await (await fetch('pointer_manifest.json', { cache: 'no-store' })).json();
+          return (await (await caches.open(names[0])).keys()).length === m.files.length + m.ext.length;
+        }),
+      { timeout: 120_000, intervals: [500] },
+    )
+    .toBe(true);
+
+test.describe('offline from closed', () => {
+  test.describe.configure({ timeout: 240_000 });
+
+  test('Home and a second-tier screen open with the host gone', async ({ context }) => {
+    const dir = copyBuild();
+    gen(dir);
+    const stop = await serve(dir);
+    const errors = [];
+    try {
+      const first = await open(context, '/', errors);
+      await home(first);
+      await cached(first);
+      const gstatic = await first.evaluate(async () => {
+        const [name] = (await caches.keys()).filter((k) => k.startsWith('pointer-'));
+        return (await (await caches.open(name)).keys()).map((r) => r.url).filter((u) => u.includes('gstatic.com/firebasejs/12.'));
+      });
+      expect(gstatic).toHaveLength(3);
+      await first.close();
+    } finally {
+      await stop();
+    }
+    // The host is gone. Closed pages, a fresh open: the worker answers.
+    const page = await open(context, '/', errors);
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await home(page);
+    await page.goto(`${BASE}/calendar?as=student_full`);
+    await settled(page);
+    await page.waitForTimeout(500);
+    expect((await page.locator('body').innerText()).trim().length).toBeGreaterThan(0);
+    await expect(page.getByText('Continue with Google')).toHaveCount(0);
+    await assertNoErrors(page);
+    expect(errors.filter((e) => !/Failed to load resource|googletagmanager|net::ERR/.test(e)), 'console errors').toEqual([]);
+  });
+
+  test('a new build is picked up on the second open, with no console errors', async ({ context }) => {
+    const a = copyBuild();
+    gen(a);
+    const b = copyBuild();
+    appendFileSync(path.join(b, 'main.dart.js'), '\n//pointer-build-2\n');
+    writeFileSync(path.join(b, 'version.json'), readFileSync(path.join(b, 'version.json'), 'utf8').replace('"version":"', '"version":"9.9.9+'));
+    gen(b);
+    const errors = [];
+    const mainHas = (page) => page.evaluate(async () => (await (await fetch('main.dart.js')).text()).includes('//pointer-build-2'));
+    const caches_ = (page) => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('pointer-')));
+    let stop = await serve(a);
+    try {
+      const p1 = await open(context, '/', errors);
+      await home(p1);
+      await cached(p1);
+      const [old] = await caches_(p1);
+      await p1.close();
+      await stop();
+      stop = await serve(b); // deploy build 2
+      // Open 1 after the deploy: still the old build; the new worker installs and waits.
+      const p2 = await open(context, '/', errors);
+      await home(p2);
+      expect(await mainHas(p2)).toBe(false);
+      await expect
+        .poll(() => p2.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting), { timeout: 120_000, intervals: [500] })
+        .toBe(true);
+      await p2.close();
+      await new Promise((r) => setTimeout(r, 1500)); // the waiting worker activates once no page uses the old one
+      // Open 2: the new build, the old cache gone.
+      const p3 = await open(context, '/', errors);
+      await home(p3);
+      expect(await mainHas(p3)).toBe(true);
+      const names = await caches_(p3);
+      expect(names).toHaveLength(1);
+      expect(names[0]).not.toBe(old);
+      await p3.close();
+    } finally {
+      await stop();
+    }
+    expect(errors.filter((e) => !/googletagmanager/.test(e)), 'console errors').toEqual([]);
+  });
+});

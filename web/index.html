@@ -165,6 +165,39 @@
     }
   </script>
 
+  <!-- Offline from closed (web/pointer_sw.js, tools/sw/gen.mjs). After the
+       first frame, on idle, so the download never competes with the app.
+       The manifest decides: absent (no gen step ran) or {"off": true} (the
+       kill switch) removes every worker and cache instead of registering
+       one. Flutter's old stub registration is replaced, not raced. -->
+  <script>
+    addEventListener('flutter-first-frame', function() {
+      (self.requestIdleCallback || setTimeout)(async function() {
+        if (!('serviceWorker' in navigator)) return;
+        try {
+          var r = await fetch('pointer_manifest.json', { cache: 'no-store' });
+          var m = r.ok ? await r.json().catch(function() { return null; }) : null;
+          var regs = await navigator.serviceWorker.getRegistrations();
+          if (!m || m.off || !Array.isArray(m.files)) {
+            // Offline or a server error leaves everything as it is.
+            if (r.ok || r.status === 404) {
+              await Promise.all(regs.map(function(g) { return g.unregister(); }));
+              (await caches.keys()).forEach(function(k) { if (k.indexOf('pointer-') === 0) caches.delete(k); });
+            }
+            return;
+          }
+          for (var g of regs) {
+            var u = (g.active || g.waiting || g.installing || {}).scriptURL || '';
+            if (/flutter_service_worker\.js/.test(u)) await g.unregister();
+          }
+          await navigator.serviceWorker.register('pointer_sw.js');
+        } catch (e) {
+          console.debug('Offline worker skipped', e);
+        }
+      }, { timeout: 5000 });
+    });
+  </script>
+
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <!-- maximum-scale=1 stops iOS Safari zooming into text fields set below
