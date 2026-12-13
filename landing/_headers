@@ -43,5 +43,5 @@
 /calculator/pointer_manifest.json
   Cache-Control: no-cache
 # Part files are not content-hashed: never serve a stale one next to a new main.
-/calculator/main.dart.js_*.part.js
+/calculator/main.dart.js_*
   Cache-Control: no-cache

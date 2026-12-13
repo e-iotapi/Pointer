@@ -104,6 +104,10 @@ void main() {
     expect(html, contains("fetch('pointer_manifest.json'"));
     expect(html, contains('m.off'));
     expect(html, contains('g.unregister()'));
+    // /calculator/ and /beta/ share an origin: only this scope's worker and caches.
+    expect(html, contains('new URL(g.scope).pathname === scope'));
+    expect(html, contains("'pointer-' + scope + '-'"));
+    expect(html, contains('setTimeout(run, 15000)'));
     expect(html, contains("register('pointer_sw.js')"));
     expect(html, contains("addEventListener('flutter-first-frame'"));
     final sw = File('web/pointer_sw.js').readAsStringSync();

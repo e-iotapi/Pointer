@@ -166,23 +166,30 @@
   </script>
 
   <!-- Offline from closed (web/pointer_sw.js, tools/sw/gen.mjs). After the
-       first frame, on idle, so the download never competes with the app.
-       The manifest decides: absent (no gen step ran) or {"off": true} (the
-       kill switch) removes every worker and cache instead of registering
+       first frame, on idle, so the download never competes with the app; a
+       build that crashes before its first frame still runs this after 15 s,
+       so the kill switch always works. The manifest decides: absent (no gen
+       step ran) or {"off": true} unregisters this scope's worker and caches
+       only (/calculator/ and /beta/ share an origin) instead of registering
        one. Flutter's old stub registration is replaced, not raced. -->
   <script>
-    addEventListener('flutter-first-frame', function() {
-      (self.requestIdleCallback || setTimeout)(async function() {
+    (function() {
+      var done = false;
+      async function run() {
+        if (done) return;
+        done = true;
         if (!('serviceWorker' in navigator)) return;
+        var scope = new URL('.', document.baseURI).pathname;
+        var mine = function(g) { return new URL(g.scope).pathname === scope; };
         try {
           var r = await fetch('pointer_manifest.json', { cache: 'no-store' });
           var m = r.ok ? await r.json().catch(function() { return null; }) : null;
-          var regs = await navigator.serviceWorker.getRegistrations();
+          var regs = (await navigator.serviceWorker.getRegistrations()).filter(mine);
           if (!m || m.off || !Array.isArray(m.files)) {
             // Offline or a server error leaves everything as it is.
             if (r.ok || r.status === 404) {
               await Promise.all(regs.map(function(g) { return g.unregister(); }));
-              (await caches.keys()).forEach(function(k) { if (k.indexOf('pointer-') === 0) caches.delete(k); });
+              (await caches.keys()).forEach(function(k) { if (k.indexOf('pointer-' + scope + '-') === 0) caches.delete(k); });
             }
             return;
           }
@@ -194,8 +201,13 @@
         } catch (e) {
           console.debug('Offline worker skipped', e);
         }
-      }, { timeout: 5000 });
-    });
+      }
+      window.addEventListener('flutter-first-frame', function() {
+        if (self.requestIdleCallback) requestIdleCallback(run, { timeout: 5000 });
+        else setTimeout(run, 1000);
+      });
+      setTimeout(run, 15000);
+    })();
   </script>
 
   <meta charset="UTF-8" />

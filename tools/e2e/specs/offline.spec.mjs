@@ -17,17 +17,24 @@ const PORT = 5071;
 const BASE = `http://127.0.0.1:${PORT}`;
 const mime = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 
-function copyBuild() {
+function copyBuild(base = '/') {
   const dir = mkdtempSync(path.join(tmpdir(), 'pointer-sw-'));
   cpSync(BUILD_WEB, dir, { recursive: true });
+  if (base !== '/') {
+    const f = path.join(dir, 'index.html');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('<base href="/">', `<base href="${base}">`));
+  }
   return dir;
 }
 
-// Static server with an SPA fallback; no-cache like the real hosts.
-function serve(root) {
+// Static server with an SPA fallback; no-cache like the real hosts. [roots]
+// maps a URL prefix to a build directory ({'/': dir}, or '/a/' and '/b/').
+function serve(roots) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, BASE);
-    let file = path.join(root, decodeURIComponent(url.pathname));
+    const prefix = Object.keys(roots).find((p) => url.pathname.startsWith(p)) ?? '/';
+    const root = roots[prefix] ?? Object.values(roots)[0];
+    let file = path.join(root, decodeURIComponent(url.pathname.slice(prefix.length)));
     try {
       if ((await stat(file)).isDirectory()) file = path.join(file, 'index.html');
     } catch {
@@ -64,17 +71,19 @@ async function home(page) {
 
 // The worker has finished installing: its cache holds the whole build.
 // (expect.poll, not waitForFunction: that one does not await an async predicate.)
-const cached = (page) =>
+const cached = (page, scope = '/') =>
   expect
     .poll(
       () =>
-        page.evaluate(async () => {
-          const reg = await navigator.serviceWorker.getRegistration();
-          const names = (await caches.keys()).filter((k) => k.startsWith('pointer-'));
+        page.evaluate(async (scope) => {
+          const reg = await navigator.serviceWorker.getRegistration(scope);
+          const names = (await caches.keys()).filter((k) => k.startsWith(`pointer-${scope}-`));
           if (!reg?.active || names.length !== 1) return false;
           const m = await (await fetch('pointer_manifest.json', { cache: 'no-store' })).json();
-          return (await (await caches.open(names[0])).keys()).length === m.files.length + m.ext.length;
-        }),
+          // The whole precache plus one engine variant (its .js and .wasm).
+          const urls = (await (await caches.open(names[0])).keys()).map((r) => r.url);
+          return urls.length === m.files.length + m.ext.length + 2 && urls.some((u) => /\/canvaskit\/.*\.wasm$/.test(u));
+        }, scope),
       { timeout: 120_000, intervals: [500] },
     )
     .toBe(true);
@@ -85,7 +94,7 @@ test.describe('offline from closed', () => {
   test('Home and a second-tier screen open with the host gone', async ({ context }) => {
     const dir = copyBuild();
     gen(dir);
-    const stop = await serve(dir);
+    const stop = await serve({ '/': dir });
     const errors = [];
     try {
       const first = await open(context, '/', errors);
@@ -123,7 +132,7 @@ test.describe('offline from closed', () => {
     const errors = [];
     const mainHas = (page) => page.evaluate(async () => (await (await fetch('main.dart.js')).text()).includes('//pointer-build-2'));
     const caches_ = (page) => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('pointer-')));
-    let stop = await serve(a);
+    let stop = await serve({ '/': a });
     try {
       const p1 = await open(context, '/', errors);
       await home(p1);
@@ -131,7 +140,7 @@ test.describe('offline from closed', () => {
       const [old] = await caches_(p1);
       await p1.close();
       await stop();
-      stop = await serve(b); // deploy build 2
+      stop = await serve({ '/': b }); // deploy build 2
       // Open 1 after the deploy: still the old build; the new worker installs and waits.
       const p2 = await open(context, '/', errors);
       await home(p2);
@@ -153,5 +162,35 @@ test.describe('offline from closed', () => {
       await stop();
     }
     expect(errors.filter((e) => !/googletagmanager/.test(e)), 'console errors').toEqual([]);
+  });
+
+  // /calculator/ and /beta/ share an origin: switching one off must leave the other alone.
+  test('the kill switch of one scope leaves the other scope alone', async ({ context }) => {
+    const a = copyBuild('/a/');
+    gen(a);
+    const b = copyBuild('/b/');
+    gen(b);
+    const errors = [];
+    const stop = await serve({ '/a/': a, '/b/': b });
+    try {
+      for (const scope of ['/a/', '/b/']) {
+        const p = await open(context, scope, errors);
+        await cached(p, scope);
+        await p.close();
+      }
+      const state = (page) =>
+        page.evaluate(async () => ({
+          regs: (await navigator.serviceWorker.getRegistrations()).map((g) => new URL(g.scope).pathname).sort(),
+          caches: (await caches.keys()).map((k) => k.split('-')[1]).sort(),
+        }));
+      let p = await open(context, '/a/', errors);
+      expect(await state(p)).toEqual({ regs: ['/a/', '/b/'], caches: ['/a/', '/b/'] });
+      await p.close();
+      writeFileSync(path.join(b, 'pointer_manifest.json'), '{"off":true}'); // kill /b/ only
+      p = await open(context, '/b/', errors);
+      await expect.poll(() => state(p), { timeout: 30_000 }).toEqual({ regs: ['/a/'], caches: ['/a/'] });
+    } finally {
+      await stop();
+    }
   });
 });

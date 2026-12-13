@@ -15,14 +15,14 @@ const NAME = PREFIX + BUILD;
 const GSTATIC = 'https://www.gstatic.com/firebasejs/';
 
 const clearAll = async () => {
-  for (const k of await caches.keys()) if (k.startsWith('pointer-')) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith(PREFIX)) await caches.delete(k);
 };
 
 async function install() {
   // A network error or a 5xx throws: the install fails and is retried on a
   // later update check. A 404, or a 200 that is not JSON (an SPA fallback), is "no manifest".
   const r = await fetch('pointer_manifest.json', { cache: 'no-store' });
-  if (r.status >= 500) throw new Error(`manifest: ${r.status}`);
+  if (!r.ok && r.status !== 404) throw new Error(`manifest: ${r.status}`); // 429, 403, 5xx: retry later, never a kill
   const m = r.ok ? await r.json().catch(() => null) : null;
   // No manifest, a kill switch, or an unstamped worker: remove ourselves.
   if (!m || m.off || !Array.isArray(m.files) || BUILD.startsWith('__')) {
@@ -32,8 +32,11 @@ async function install() {
   }
   await caches.delete(NAME);
   const cache = await caches.open(NAME);
+  // One engine variant, the one Flutter's loader will pick in this browser,
+  // inside the same atomic set. (No variant listed: nothing extra.)
+  const variant = self.Intl?.v8BreakIterator && self.Intl?.Segmenter ? 'chromium' : 'full';
   const jobs = [
-    ...m.files.map((f) => [new Request(f.u, { cache: 'reload' }), f.u]),
+    ...[...m.files, ...(m.engine?.[variant] || [])].map((f) => [new Request(f.u, { cache: 'reload' }), f.u]),
     ...(m.ext || []).map((u) => [new Request(u, { mode: 'cors', cache: 'reload' }), u]),
   ];
   try {

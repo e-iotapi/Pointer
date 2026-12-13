@@ -13,17 +13,23 @@ function site(main = 'm1') {
   writeFileSync(path.join(d, 'main.dart.js'), main);
   writeFileSync(path.join(d, 'main.dart.js.map'), 'x');
   writeFileSync(path.join(d, 'assets', 'a.json'), '{}');
+  mkdirSync(path.join(d, 'canvaskit', 'chromium'), { recursive: true });
+  writeFileSync(path.join(d, 'canvaskit', 'canvaskit.wasm'), 'w');
+  writeFileSync(path.join(d, 'canvaskit', 'chromium', 'canvaskit.wasm'), 'c');
+  writeFileSync(path.join(d, 'canvaskit', 'skwasm.wasm'), 's');
   copyFileSync(swSrc, path.join(d, 'pointer_sw.js'));
   return d;
 }
 const manifest = (d) => JSON.parse(readFileSync(path.join(d, 'pointer_manifest.json'), 'utf8'));
 
-test('lists every file with a hash, skips maps and itself, adds the SDK urls', () => {
+test('lists every file with a hash, skips maps and itself, splits the engine variants, adds the SDK urls', () => {
   const d = site();
   gen(d);
   const m = manifest(d);
   assert.deepEqual(m.files.map((f) => f.u), ['assets/a.json', 'index.html', 'main.dart.js']);
   assert.ok(m.files.every((f) => /^[0-9a-f]{16}$/.test(f.h)));
+  assert.deepEqual(m.engine.chromium.map((f) => f.u), ['canvaskit/chromium/canvaskit.wasm']);
+  assert.deepEqual(m.engine.full.map((f) => f.u), ['canvaskit/canvaskit.wasm']);
   assert.deepEqual(m.ext, ['https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js']);
 });
 
