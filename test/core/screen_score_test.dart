@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/app/features.dart';
+import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/app/router.dart' show appRoutes;
 import 'package:cgpa_calculator/app/screen_observer.dart';
@@ -68,6 +69,72 @@ void main() {
     expect(s.top(5), ['b', 'a']);
     expect(s.top(1), ['b']);
     expect(s.top(5, min: 1.4), ['b']);
+  });
+
+  test('read before the box opens: nothing latched, stored score kept', () {
+    Map? store;
+    final s = ScreenScore(
+      load: () => store,
+      save: (k, v) => disk[k] = v,
+      nowMs: () => now,
+    );
+    expect(s.score('a'), 0);
+    store = {
+      'use.a': {'s': 4.0, 't': 100},
+    };
+    expect(s.score('a'), 4);
+    s.add('a');
+    expect(s.score('a'), 5);
+  });
+
+  test('reset clears memory; a visit after starts from 0', () {
+    store() => <String, Map>{};
+    final s =
+        ScreenScore(load: store, save: (k, v) {}, nowMs: () => now)
+          ..add('a')
+          ..add('a');
+    expect(s.score('a'), 2);
+    s.reset();
+    expect(s.score('a'), 0);
+    s.add('a');
+    expect(s.score('a'), 1);
+  });
+
+  test('a backwards clock does not grow the score; bad entries ignored', () {
+    disk = {
+      'use.a': {'s': 2.0, 't': 110},
+      'use.b': {'s': double.nan, 't': 100},
+      'use.c': {'s': -3.0, 't': 100},
+    };
+    final s = make();
+    expect(s.score('a'), 2);
+    expect(s.top(5), ['a']);
+  });
+
+  test('screenIds is independent of module order', () {
+    Map<String, String?> byId(List<FeatureModule> m) {
+      final ids = screenIds(m, appRoutes);
+      final o = <String, String?>{};
+      for (final id in ['resources', 'reviews', 'contribute', 'more']) {
+        final mod = modules.where((x) => x.id == id);
+        o[id] =
+            mod.isEmpty || mod.first.routes.isEmpty
+                ? null
+                : ids[mod.first.routes.first];
+      }
+      for (final x in modules) {
+        for (final r in x.moreRoutes) {
+          o['more:${x.id}'] = ids[r];
+        }
+      }
+      return o;
+    }
+
+    final fwd = byId(modules);
+    expect(byId(modules.reversed.toList()), fwd);
+    for (final x in modules.where((x) => x.moreRoutes.isNotEmpty)) {
+      expect(fwd['more:${x.id}'], x.id);
+    }
   });
 
   test('routes map to module ids', () {

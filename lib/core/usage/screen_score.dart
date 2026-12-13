@@ -8,7 +8,7 @@ import 'package:hive_ce/hive.dart';
 /// that halves every 7 days. Device only; nothing is sent (0 Firestore).
 class ScreenScore {
   ScreenScore({
-    required Map Function() load,
+    required Map? Function() load,
     required void Function(String key, Map value) save,
     int Function()? nowMs,
   }) : _load = load,
@@ -21,7 +21,7 @@ class ScreenScore {
         () =>
             Hive.isBoxOpen(deviceBoxName)
                 ? Hive.box(deviceBoxName).toMap()
-                : const {},
+                : null,
     save: (k, v) {
       if (Hive.isBoxOpen(deviceBoxName)) Hive.box(deviceBoxName).put(k, v);
     },
@@ -36,7 +36,7 @@ class ScreenScore {
   static const _writeEvery =
       60000; // ms; at most one Hive write a minute per id
 
-  final Map Function() _load;
+  final Map? Function() _load;
   final void Function(String, Map) _save;
   final int Function() _now;
   Map<String, ({double s, int t})>? _mem;
@@ -44,20 +44,34 @@ class ScreenScore {
 
   int get _today => _now() ~/ 86400000;
 
-  Map<String, ({double s, int t})> get _scores =>
-      _mem ??= {
-        for (final e in _load().entries)
-          if (e.key is String &&
-              (e.key as String).startsWith(_prefix) &&
-              e.value is Map)
-            (e.key as String).substring(_prefix.length): (
-              s: ((e.value as Map)['s'] as num?)?.toDouble() ?? 0,
-              t: ((e.value as Map)['t'] as num?)?.toInt() ?? 0,
-            ),
-      };
+  /// Forget what was read and written (account switch).
+  static void resetAll() => instance.reset();
+  void reset() {
+    _mem = null;
+    _wrote.clear();
+  }
 
-  double _decayed(({double s, int t}) e) =>
-      e.s * math.pow(0.5, (_today - e.t) / 7);
+  /// Not latched while the store is unavailable (box not open yet).
+  Map<String, ({double s, int t})> get _scores {
+    if (_mem != null) return _mem!;
+    final d = _load();
+    if (d == null) return {};
+    return _mem = {
+      for (final e in d.entries)
+        if (e.key is String &&
+            (e.key as String).startsWith(_prefix) &&
+            e.value is Map)
+          (e.key as String).substring(_prefix.length): (
+            s: ((e.value as Map)['s'] as num?)?.toDouble() ?? 0,
+            t: ((e.value as Map)['t'] as num?)?.toInt() ?? 0,
+          ),
+    }..removeWhere((_, v) => !v.s.isFinite || v.s <= 0);
+  }
+
+  double _decayed(({double s, int t}) e) {
+    final d = _today - e.t;
+    return d <= 0 ? e.s : e.s * math.pow(0.5, d / 7);
+  }
 
   /// The decayed score of [id] today (0 when never visited).
   double score(String id) {

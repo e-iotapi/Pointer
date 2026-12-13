@@ -5,6 +5,7 @@ import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/core/storage/course_link.dart';
 import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/core/timings.dart';
@@ -76,6 +77,7 @@ class Sync {
     if (_meta.get('uid') != uid) {
       await clearLocal();
       await clearAccountCaches();
+      ScreenScore.resetAll();
       await _meta.put('uid', uid);
     }
     _doc = _db.collection('users').doc(uid);

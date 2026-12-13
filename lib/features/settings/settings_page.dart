@@ -4,6 +4,7 @@ import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/shared/theme/theme_state.dart';
 import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -49,6 +50,7 @@ Future<void> signOut() async {
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
   await clearAccountCaches();
+  ScreenScore.resetAll();
   reloadPage();
 }
 

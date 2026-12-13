@@ -19,8 +19,12 @@ Map<RouteBase, String> screenIds(
     }
   }
 
+  // More's pages first, so the result does not depend on module order.
   for (final m in mods) {
-    claim([...m.routes, ...m.moreRoutes], m.id);
+    claim(m.moreRoutes, m.id);
+  }
+  for (final m in mods) {
+    claim(m.routes, m.id);
   }
   // Home's own pages (`welcome`) stay unscored: only the top-level routes.
   for (final r in top) {
