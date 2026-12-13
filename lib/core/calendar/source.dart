@@ -1,5 +1,18 @@
 import 'package:cgpa_calculator/core/calendar/item.dart';
-import 'package:cgpa_calculator/core/calendar/query.dart';
+import 'package:cgpa_calculator/core/calendar/filter.dart';
+
+/// What a source is asked for: days [from] to [to] inclusive. [today] is passed
+/// in, never read from the clock.
+class CalQuery {
+  const CalQuery({
+    required this.from,
+    required this.to,
+    required this.today,
+    this.filter = CalFilter.all,
+  });
+  final String from, to, today;
+  final CalFilter filter;
+}
 
 /// A plug-in that feeds the calendar. A feature adds one through
 /// `FeatureModule.calendarSources`; the core knows no feature.

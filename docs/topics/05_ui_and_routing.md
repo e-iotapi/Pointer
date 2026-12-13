@@ -158,6 +158,7 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 
 - `lib/core/calendar/` is pure Dart (no `package:flutter` import, no `DateTime.now()`; `today` is passed in). Dates are local `YYYY-MM-DD`, times minutes since midnight; no zone in the core (an external-sync adapter converts with `Asia/Kolkata`).
 - `item.dart`: `CalItem` (stable namespaced `id`, `kind` cls/eval/event, `courseId`, `date`, `start`/`end`, `endDate`, `repeat`, `payload`), `CalRepeat` (weekly: `isoWeekday`, `until`, `exceptions`), `CalMark`, `CalRowData` (label, sort, action id: data, drawn by the shared layer), `CalAction`, `CalTab`. `source.dart`: `CalendarSource` (`id`, `changes` (a `Stream<void>`), `load`, `items`, `mark`, `rows`, `actions`, `tab`) and `CalendarRegistry`. `days.dart` is the old `calendar_time.dart`, moved.
+- `source.dart` also holds `CalQuery` (from, to, today, filter). `query.dart`: `expand` (merge, filter, clamp, sort: date, all-day first, start, id), `onDay` (a multi-day item is on each day of its range), `layoutColumns` (overlap lanes, same as Week's `layoutLanes`), `freeSlots` and `clashes` (timed class/eval items only; touching ends do not clash). `filter.dart`: `applyFilter`, `monthRows` (Month never lists classes), `showClassesFilter = false` (the Classes chip stays hidden). Nothing calls them yet (A2).
 - A module adds a source with `FeatureModule.calendarSources`; `calendarSourcesOf(mods)` (`module_registry.dart`) builds the registry. Nothing reads it yet (A1 of `spec_calendar_and_tiers`).
 
 ## ui_check
