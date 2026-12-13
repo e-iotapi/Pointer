@@ -78,6 +78,20 @@ void main() {
     expect(sel(open: 'resources').leftOut(resources), isFalse);
   });
 
+  test(
+    'cheap timetable job ignores a zero score, waits only for its marker',
+    () {
+      scores.add('reviews'); // calendar itself never visited
+      head = const Head(v: {'timetable': 7});
+      final s = sel();
+      expect(s.leftOut(cheap), isFalse);
+      s.ran(cheap);
+      expect(s.leftOut(cheap), isTrue);
+      head = const Head(v: {'timetable': 8});
+      expect(s.leftOut(cheap), isFalse);
+    },
+  );
+
   test('score >= 0.5 keeps a screen even outside the top 8', () {
     for (var i = 0; i < 12; i++) {
       scores.add('s$i');

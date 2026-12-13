@@ -117,8 +117,10 @@ class LearnedSelect {
 
   /// True when [j] is left out this session.
   bool leftOut(DataJob j) {
-    if (firstRun || j.cheap) return false;
-    if (!likely(screenOfJob(j.id))) return true;
+    if (firstRun) return false;
+    // Cheap jobs ignore the score (the timetable job also feeds Marks), but
+    // still wait for their marker.
+    if (!j.cheap && !likely(screenOfJob(j.id))) return true;
     return unmoved(j);
   }
 }
