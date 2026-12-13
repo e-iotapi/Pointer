@@ -1,3 +1,5 @@
+import 'package:cgpa_calculator/core/models/course_graph.dart';
+import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -51,6 +53,27 @@ Future<void> addOrUpdateCourse(Course course) async {
   } catch (e) {
     // Nothing to save: the box is not open.
   }
+}
+
+/// Saves [course], then deletes every other-semester copy of the same course
+/// (the repeat replaces it). Save first: a failure leaves the old copy, never
+/// neither. Marks are keyed by course id and stay.
+Future<void> addCourseReplacingRepeats(Course course) async {
+  final box = Hive.box<Course>(coursesBoxName);
+  bool repeat(Course c) =>
+      c.sem != course.sem &&
+      (sameCourseId(c.id, course.id) || courseGraph.same(c.id, course.id));
+  final old = [
+    for (final e in box.toMap().entries)
+      if (repeat(e.value)) e.key,
+  ];
+  await saveCourse(course);
+  // The old copy may have sat under the id key the new one just took.
+  await box.deleteAll([
+    for (final k in old)
+      if (box.get(k) case final c? when repeat(c)) k,
+  ]);
+  await box.flush();
 }
 
 /// Clears the grades of [sem]'s courses under profile id [profile].

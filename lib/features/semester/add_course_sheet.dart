@@ -5,7 +5,9 @@ import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/debounce.dart';
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
+import 'package:cgpa_calculator/core/models/course_graph.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
+import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/shared/widgets/stars.dart';
@@ -21,6 +23,7 @@ import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:flutter/material.dart';
+import 'package:hive_ce/hive.dart';
 
 /// Opens the add sheet. Resolves to the course to store, or null.
 Future<Course?> showAddCourseSheet(
@@ -133,8 +136,14 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   String get _manualId =>
       '${_dept.text.trim().toUpperCase()} ${_number.text.trim().toUpperCase()}';
 
-  String? get _manualHeldIn =>
-      widget.held.where((c) => sameCourseId(c.id, _manualId)).firstOrNull?.sem;
+  bool _same(Course c, String id) =>
+      sameCourseId(c.id, id) || courseGraph.same(c.id, id);
+
+  /// The course is already in this semester: it cannot be added twice.
+  bool _heldHere(String id) =>
+      widget.held.any((c) => c.sem == widget.sem && _same(c, id));
+
+  String? get _manualHeldIn => _heldHere(_manualId) ? widget.sem : null;
 
   Course? get _manualCourse {
     if (_dept.text.trim().isEmpty ||
@@ -311,7 +320,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
                         rated: _ratings != null,
                         picked: h.id == _picked?.id,
                         discipline: widget.discipline,
-                        onTap: h.heldIn == null ? () => _pick(h) : null,
+                        onTap: _heldHere(h.id) ? null : () => _pick(h),
                       ),
                       if (h.id == _picked?.id) _selectedCard(context, h),
                       const SizedBox(height: Space.sm - 1),
@@ -555,6 +564,30 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   /// [maxSemesterCredits]. The U group has no cap: their load is counted in
   /// credit hours, and no limit for those is published yet.
   Future<void> _add(BuildContext context, Course course) async {
+    final others = [
+      for (final c in widget.held)
+        if (c.sem != widget.sem && _same(c, course.id)) c,
+    ];
+    if (others.isNotEmpty) {
+      final where = [
+        for (final c in others) '${semLabel(c.sem)}${_gradeNote(c)}',
+      ].join(' and ');
+      final marks =
+          Hive.isBoxOpen(marksBoxName) && evaluativesFor(course.id).isNotEmpty
+              ? ' Its marks stay with the course.'
+              : '';
+      final go = await confirmDialog(
+        context,
+        title: 'Replace the earlier ${course.id}?',
+        body:
+            '${course.id} ${others.first.title} is already in $where. '
+            'Adding it to ${semLabel(widget.sem)} removes that entry, and '
+            'this one is the one that counts.$marks',
+        action: 'Remove it and add here',
+        cancel: 'Cancel',
+      );
+      if (!go || !context.mounted) return;
+    }
     final total = semesterCredits(widget.held, widget.sem) + course.credits;
     if (AppSettings.instance.batch < firstUBatch &&
         total > maxSemesterCredits) {
@@ -571,6 +604,11 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
       if (!go) return;
     }
     if (context.mounted) Navigator.pop(context, course);
+  }
+
+  String _gradeNote(Course c) {
+    final g = c.gradeFor(widget.profile.id);
+    return g == GradeCode.clr ? '' : ' (grade ${gradecalc(g)})';
   }
 
   Widget _submit(BuildContext context, Course? course, String sem) {

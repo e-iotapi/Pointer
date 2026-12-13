@@ -140,6 +140,7 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 - AJ shows only the common-core courses (no branch courses entered yet).
 - `Programme.gap` carries the reason a course list is incomplete.
 - The 'Counts as' menu (`categoryOptions`) offers DEL1 whenever the first half of the discipline code is a programme (a single M.Sc. or a dual) and DEL2 whenever the second is. It is one sheet (`pickCategory`), shared by the add sheet, the edit sheet and the Degree page. A choice is pinned (`setCourseCategory`) and never moved by the department rules.
+- The add sheet lets you add a course that is already in another semester (a repeat). It warns first, naming the other semester and grade; on confirm `addCourseReplacingRepeats` saves the new entry, then deletes the old one. Marks are keyed by course id, so they stay. A course already in this semester is still refused.
 
 ## Feature modules
 

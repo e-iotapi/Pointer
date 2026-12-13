@@ -391,7 +391,7 @@ class _MyHomePageState extends State<MyHomePage> {
               Profile.actual,
         );
         if (c == null) return;
-        await addOrUpdateCourse(c);
+        await addCourseReplacingRepeats(c);
         await seedDefaultComponents(c.id, c.title);
         if (mounted) {
           setState(() {
