@@ -30,6 +30,13 @@ class ExamsSource extends PageSource {
     return evalEntries(tt(), state(), all, examDates(all));
   }
 
+  /// The item id of a Month entry: a published exam (it has a time) is
+  /// `ev:<course>|mid|compre` as in [items]; a Marks part is its markKey.
+  static String itemIdOf(CalendarEntry e) =>
+      e.time != null
+          ? 'ev:${e.courseId}|${e.label == 'Midsem' ? 'mid' : 'compre'}'
+          : 'ev:${markKey(e.courseId, e.label, dayStr(e.date))}';
+
   @override
   List<CalItem> items(CalQuery q) {
     final t = tt(), s = state(), all = _marks();
@@ -83,10 +90,6 @@ class ExamsSource extends PageSource {
     for (final (i, e) in entries().indexed)
       if (dayStr(e.date).compareTo(q.from) >= 0 &&
           dayStr(e.date).compareTo(q.to) <= 0)
-        CalRowData(
-          label: e.label,
-          sort: i,
-          itemId: 'ev:${markKey(e.courseId, e.label, dayStr(e.date))}',
-        ),
+        CalRowData(label: e.label, sort: i, itemId: itemIdOf(e)),
   ];
 }

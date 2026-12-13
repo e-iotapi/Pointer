@@ -8,7 +8,8 @@ CalItem clampDay(CalItem i) {
   final s0 = i.start, e = i.end;
   if (s0 == null || e == null) return i;
   final s = s0.clamp(0, 1440);
-  if (s == s0 && e >= s && e <= 1440) return i;
+  final end = e >= s && e <= 1440 ? e : 1440;
+  if (s == s0 && end == e) return i;
   return CalItem(
     id: i.id,
     kind: i.kind,
@@ -16,7 +17,7 @@ CalItem clampDay(CalItem i) {
     date: i.date,
     courseId: i.courseId,
     start: s,
-    end: 1440,
+    end: end,
     endDate: i.endDate,
     repeat: i.repeat,
     payload: i.payload,

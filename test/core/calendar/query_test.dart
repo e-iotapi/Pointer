@@ -127,6 +127,7 @@ void main() {
       final r = clampDay(c('a', 1500, 1560));
       expect((r.start, r.end), (1440, 1440));
       expect(clampDay(c('b', -30, 60)).start, 0);
+      expect(clampDay(c('b', -30, 60)).end, 60);
     });
 
     test('a half-null item is all-day and does not crash', () {

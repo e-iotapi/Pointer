@@ -17,13 +17,10 @@ class MineSource extends PageSource {
   @override
   List<CalItem> items(CalQuery q) {
     final s = state();
+    final byId = {for (final c in s.custom) c.id: c};
     return [
       for (final o in expandOccurrences(tt(), s, from: q.from, to: q.to))
-        if (o.kind == OccKind.custom)
-          _item(
-            o,
-            s.custom.firstWhere((c) => o.id.startsWith('custom|${c.id}|')),
-          ),
+        if (o.kind == OccKind.custom) _item(o, byId[o.id.split('|')[1]]!),
     ];
   }
 

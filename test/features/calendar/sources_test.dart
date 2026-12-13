@@ -313,5 +313,41 @@ void main() {
       ).items(_q);
       expect(got, isEmpty);
     });
+
+    test(
+      'unpicked course with a Marks part on its exam date: Week and Month differ',
+      () {
+        final s = CalendarState(sem: '2026-1', picks: _picks);
+        final all = _marks([
+          EvalPart(name: 'Quiz', outOf: 10, date: '2026-10-21'),
+        ], course: 'MATH F111');
+        final src = ExamsSource(() => _tt, () => s, null, () => all);
+        // Week: the published exam as a timed block, the part not repeated.
+        expect(
+          src
+              .items(_q)
+              .where((i) => i.courseId == 'MATH F111')
+              .map((i) => i.id),
+          ['ev:MATH F111|mid'],
+        );
+        // Month: only the Marks part (the course is not on the calendar).
+        expect(
+          src
+              .entries()
+              .where((e) => e.courseId == 'MATH F111')
+              .map((e) => e.label),
+          ['Labs'],
+        );
+      },
+    );
+
+    test('rows itemId for a published exam equals items', () {
+      final s = CalendarState(sem: '2026-1', picks: _picks);
+      final src = ExamsSource(() => _tt, () => s, null, () => const []);
+      final ids = src.items(_q).map((i) => i.id).toSet();
+      final rows = src.rows(_q).map((r) => r.itemId).toList();
+      expect(rows, containsAll(['ev:CS F111|mid', 'ev:CS F111|compre']));
+      expect(ids.containsAll(rows.cast<String>()), isTrue);
+    });
   });
 }
