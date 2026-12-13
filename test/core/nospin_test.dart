@@ -56,7 +56,7 @@ void main() {
   testWidgets('a loaded deferred page draws in the first frame', (t) async {
     final never = Completer<void>();
     await t.pumpWidget(MaterialApp(
-      home: DeferredPage(load: never.future, loaded: true, page: () => const Text('page')),
+      home: DeferredPage(load: () => never.future, loaded: true, page: () => const Text('page')),
     ));
     expect(find.text('page'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);

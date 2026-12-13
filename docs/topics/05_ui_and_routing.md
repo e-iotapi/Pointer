@@ -25,7 +25,7 @@ That is the intended direction. The real import graph has exceptions:
 | core -> features, admin, app | 0 | holds |
 
 - There are no import cycles (ratchet `cycles = 0`). Do not add one: move a shared type down a layer, pass a callback, or use a `part` file.
-- The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. The error screen for it is not drawn yet.
+- The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. A failed load shows "Could not load this screen" with Retry (`lib/app/deferred.dart`, `DeferredLib` + `DeferredPage`).
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
 - Nine files outside `lib/core` use Hive directly (debt: hive-in-ui).
 - W2e: `Stars` and `CategoryDropdown` (with `pickCategory`) moved into `lib/shared/widgets` with gallery entries; `LinkRow`/`BookmarkButton` stay in `lib/shared/sheets/` (no gallery entry).
@@ -53,7 +53,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 ## Deferred admin code
 
-- `lib/app/admin_module.dart` (the app layer: a deferred library cannot supply routes at startup) imports `admin/admin.dart deferred as admin` and is `adminModule` in `modules`; it holds the `/admin/**` and `/maintain/**` routes with their gates. Every admin route builds through `DeferredPage`, which calls `admin.loadLibrary()`.
+- `lib/app/admin_module.dart` (the app layer: a deferred library cannot supply routes at startup) imports `admin/admin.dart deferred as admin` and is `adminModule` in `modules`; it holds the `/admin/**` and `/maintain/**` routes with their gates. Every admin route builds through `DeferredPage` (`lib/app/deferred.dart`), which calls `admin.loadLibrary()`.
 - Of the 27 files in `lib/admin`, 26 (12,702 lines) are reachable only through `admin.dart`. `lib/admin/widgets.dart` holds four admin-only widgets (`ScopePills`, `CampusPills`, `NameEmail`, `ManagerHomeHeader`) and no feature imports it, so it is not in the main bundle through features.
 - `/admin/terms` is a redirect to `/admin/roles`, not a deferred page.
 - `prefetchPresidentPages()` (in `admin_module.dart`, re-exported by `router.dart`) loads the library and calls `admin.prefetchDeptScreens` for presidents.

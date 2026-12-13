@@ -15,7 +15,8 @@ import 'package:go_router/go_router.dart';
 
 export 'package:cgpa_calculator/app/routes.dart';
 export 'package:cgpa_calculator/app/admin_module.dart'
-    show DeferredPage, adminLoader, loadAdmin, prefetchPresidentPages;
+    show adminLoader, loadAdmin, prefetchPresidentPages;
+export 'package:cgpa_calculator/app/deferred.dart';
 
 /// Every screen is nested under Home, so a deep link still has Home beneath
 /// it and Back behaves exactly as the old pushed routes did.
