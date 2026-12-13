@@ -95,7 +95,7 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 
 - `tools/e2e/specs/quota.spec.mjs` counts reads and writes per journey on the seeded emulator. It runs only through `e2e.yml` or by hand, not in a tier. It reads the budget from `pointer.toml` and writes nothing tracked.
 - `POINTER_PERF=true` turns on read, write and timing counters (needs `isTestEnv`). `POINTER_FRAMES=true` collects frame timing.
-- `tools/e2e/perf_run.mjs` measures staging load and has no caller (debt: TOOL-19).
+- `tools/e2e/perf_run.mjs` measures staging load and has no caller (debt: TOOL-19). It reports first frame, first interaction, "fully loaded" (the page defines `window.__pointerTiersDone`, which `loadTiers` calls after the last tier; the script turns it into `performance.mark('tiers-done')`), a warm repeat load, and an offline load (`OFFLINE_CTL` switches the app's own server off, because `?as=` sign-in needs the localhost auth emulator), each with "screens opened without error". Steps 7 and 8 dismiss the Contributor dialog and tap a row only if the seed has one.
 - The old measured per-user table predates the prefs pull, live pokes and the roles changes. Treat measured numbers as stale until the quota spec is run again (debt: QUOTA-12).
 
 ## Performance facts in the code

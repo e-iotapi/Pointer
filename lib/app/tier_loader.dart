@@ -4,6 +4,7 @@ import 'package:cgpa_calculator/app/features.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/tier_map.g.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' as net;
+import 'package:cgpa_calculator/core/platform/tiers_done.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 
 /// After the first frame and [delay], loads each module's deferred code a
@@ -50,4 +51,5 @@ Future<void> loadTiers({
             : m.lib!.load().then((_) {}, onError: (Object _) {}),
     ]);
   }
+  tiersDone(); // the perf script's "fully loaded" mark
 }
