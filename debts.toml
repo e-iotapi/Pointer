@@ -269,8 +269,3 @@ id = "NOTIF-02"
 what = "No push yet: the notice fields push and prio are reserved and the rules require push to be false."
 where = "firestore/rules/17_notices.rules"
 target = "phone and browser push on top of the same documents"
-[[debts]]
-id = "SW-01"
-what = "The offline worker is dormant: deploy.yml, deploy-staging.yml and check.yml do not yet run tools/sw/gen.mjs after flutter build web (locked PR B5b)."
-where = ".github/workflows/"
-target = "B5b adds the gen step to the three build steps"

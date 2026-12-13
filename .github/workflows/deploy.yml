@@ -56,9 +56,13 @@ jobs:
             fi
           }
           build prod calculator
+          node prod/tools/sw/gen.mjs prod/build/web
           if [ -d beta ]; then
             build beta beta
             sed -i 's#/calculator/#/beta/#g' beta/build/web/manifest.json
+            # After the sed: the manifest hashes manifest.json as shipped.
+            # A beta cut before the worker landed has no pointer_sw.js: skip.
+            if [ -f beta/build/web/pointer_sw.js ]; then node prod/tools/sw/gen.mjs beta/build/web; fi
           fi
       # The landing page at /, the app under /calculator/ (docs/topics/06_release_and_deploy.md).
       # Installs from before the move registered a service worker at the

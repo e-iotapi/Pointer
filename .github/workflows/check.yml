@@ -121,6 +121,7 @@ jobs:
       - name: production build + prod guard (T1)
         run: |
           flutter build web --release --base-href /calculator/
+          node tools/sw/gen.mjs build/web
           if grep -q 'pointer-test-only' build/web/main.dart.js; then
             echo "Test-only sign-in leaked into the production build." >&2
             exit 1
