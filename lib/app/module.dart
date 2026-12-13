@@ -1,7 +1,10 @@
+import 'package:cgpa_calculator/app/deferred.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/calendar/source.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+
+export 'package:cgpa_calculator/app/deferred.dart' show DeferredLib;
 
 bool _always() => true;
 
@@ -76,6 +79,7 @@ class FeatureModule {
     this.bare = const {},
     this.prefetch,
     this.calendarSources = const [],
+    this.lib,
   });
   final String id;
 
@@ -96,4 +100,8 @@ class FeatureModule {
 
   /// Feeds the calendar (see `lib/core/calendar/source.dart`).
   final List<CalendarSource Function()> calendarSources;
+
+  /// The deferred library behind this module's screens, when it has one; the
+  /// tier loader (`lib/app/tier_loader.dart`) loads it by the module's tier.
+  final DeferredLib? lib;
 }

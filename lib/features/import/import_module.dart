@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/features/import/erp_import_page.dart';
+import 'package:cgpa_calculator/features/import/erp_import_page.dart'
+    deferred as pages;
 import 'package:cgpa_calculator/shared/settings_item.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/foundation.dart';
@@ -19,19 +20,25 @@ Widget erpImportRow(VoidCallback onTap) => KeyedSubtree(
   ),
 );
 
+final _lib = DeferredLib(() => pages.loadLibrary());
+
+Widget _page([VoidCallback? onDone]) =>
+    _lib.page(() => pages.ErpImportPage(onDone: onDone));
+
 /// The ERP import: its row under Settings › Your data (web only).
 final importModule = FeatureModule(
   id: 'import',
+  lib: _lib,
   // The web-only import; anywhere else a link goes Home.
   routes: [
     GoRoute(
       path: 'import',
       redirect: (_, _) => kIsWeb ? null : Routes.home,
       // The setup step passes its onDone as `extra`; a link has none.
-      builder: (_, s) => ErpImportPage(onDone: s.extra as VoidCallback?),
+      builder: (_, s) => _page(s.extra as VoidCallback?),
     ),
   ],
-  bare: {Routes.erpImport: (_, e) => ErpImportPage(onDone: e as VoidCallback?)},
+  bare: {Routes.erpImport: (_, e) => _page(e as VoidCallback?)},
   settingsEntries: [
     SettingsEntry(
       id: 'erp_import',
@@ -39,13 +46,8 @@ final importModule = FeatureModule(
       section: SettingsSection.data,
       visible: () => kIsWeb,
       builder:
-          (context) => erpImportRow(
-            () => openRoute(
-              context,
-              Routes.erpImport,
-              () => const ErpImportPage(),
-            ),
-          ),
+          (context) =>
+              erpImportRow(() => openRoute(context, Routes.erpImport, _page)),
     ),
   ],
 );

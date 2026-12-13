@@ -16,7 +16,7 @@ import 'package:go_router/go_router.dart';
 
 export 'package:cgpa_calculator/app/routes.dart';
 export 'package:cgpa_calculator/app/admin_module.dart'
-    show adminLoader, loadAdmin, prefetchPresidentPages;
+    show loadAdmin, prefetchPresidentPages;
 export 'package:cgpa_calculator/app/deferred.dart';
 
 /// Every screen is nested under Home, so a deep link still has Home beneath

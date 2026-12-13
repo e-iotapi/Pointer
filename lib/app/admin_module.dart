@@ -1,5 +1,4 @@
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
-import 'package:cgpa_calculator/app/deferred.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -15,6 +14,7 @@ import 'package:go_router/go_router.dart';
 /// the app layer and the library loads on first visit.
 final adminModule = FeatureModule(
   id: 'admin',
+  lib: _adminLib,
   prefetch: prefetchPresidentPages,
   // Open as (the Controls entry; roles' page is Working as).
   bare: {Routes.openAs: (_, _) => _deferred(() => admin.OpenAsPage())},
@@ -403,10 +403,7 @@ Widget _deferred(Widget Function() page) => _adminLib.page(page);
 
 /// Loads the admin library; a failed load is not kept, so the next visit
 /// (or Retry) loads again.
-@visibleForTesting
-Future<void> Function() adminLoader = () => admin.loadLibrary();
-
-final _adminLib = DeferredLib(() => adminLoader());
+final _adminLib = DeferredLib(() => admin.loadLibrary());
 
 @visibleForTesting
 Future<void> loadAdmin() => _adminLib.load();

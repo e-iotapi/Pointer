@@ -29,6 +29,7 @@ import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/firebase_options.dart';
 import 'package:cgpa_calculator/firebase_options_staging.dart';
+import 'package:cgpa_calculator/app/tier_loader.dart';
 import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/app/router.dart';
@@ -182,6 +183,13 @@ Future<void> startApp(User user) async {
       name: user.displayName ?? '',
     );
     final rolesDone = refreshMyRolesIfDue().then((_) => checkProfile());
+    // Each module's code arrives a tier at a time, after the first frame
+    // (lib/app/tier_loader.dart; admin only for a grant holder).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(
+        loadTiers(rolesReady: rolesDone.then((_) {}, onError: (Object _) {})),
+      ),
+    );
     // docs/topics/05_ui_and_routing.md: screens load ahead, level by level, after the
     // first frame.
     WidgetsBinding.instance.addPostFrameCallback(

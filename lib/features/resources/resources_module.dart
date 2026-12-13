@@ -1,8 +1,5 @@
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/resources/resource_courses_page.dart';
-import 'package:cgpa_calculator/features/resources/bookmarks_page.dart';
-import 'package:cgpa_calculator/features/resources/resource_degree_page.dart';
-import 'package:cgpa_calculator/features/resources/resource_course_page.dart';
+import 'package:cgpa_calculator/features/resources/resources_pages.dart'
+    deferred as pages;
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -10,30 +7,39 @@ import 'package:cgpa_calculator/shared/sheets/more_card.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+final _lib = DeferredLib(() => pages.loadLibrary());
+
 /// Course and degree resources, opened from the More hub.
 final resourcesModule = FeatureModule(
   id: 'resources',
+  lib: _lib,
   moreRoutes: [
     GoRoute(
       path: 'resources',
-      builder: (_, _) => const ResourcesPage(),
+      builder: (_, _) => _lib.page(() => pages.ResourcesPage()),
       routes: [
         GoRoute(
           path: 'courses',
-          builder: (_, _) => const ResourceCoursesPage(),
+          builder: (_, _) => _lib.page(() => pages.ResourceCoursesPage()),
         ),
-        GoRoute(path: 'bookmarked', builder: (_, _) => const BookmarksPage()),
+        GoRoute(
+          path: 'bookmarked',
+          builder: (_, _) => _lib.page(() => pages.BookmarksPage()),
+        ),
         // A degree code (A7) or a course id (CS F372).
         GoRoute(
           path: ':id',
           builder: (c, s) {
             final id = s.pathParameters['id']!;
-            return departmentOfProgramme(id) != null
-                ? ResourceDegreePage(
-                  code: id,
-                  onRepresentatives: () => c.push(Routes.representatives),
-                )
-                : ResourceCoursePage(courseId: id);
+            return _lib.page(
+              () =>
+                  departmentOfProgramme(id) != null
+                      ? pages.ResourceDegreePage(
+                        code: id,
+                        onRepresentatives: () => c.push(Routes.representatives),
+                      )
+                      : pages.ResourceCoursePage(courseId: id),
+            );
           },
         ),
       ],
@@ -54,8 +60,10 @@ final resourcesModule = FeatureModule(
     ),
   ],
   bare: {
-    Routes.resources: (_, _) => const ResourcesPage(),
+    Routes.resources: (_, _) => _lib.page(() => pages.ResourcesPage()),
     '${Routes.resources}/:id':
-        (u, _) => ResourceCoursePage(courseId: u.pathSegments.last),
+        (u, _) => _lib.page(
+          () => pages.ResourceCoursePage(courseId: u.pathSegments.last),
+        ),
   },
 );
