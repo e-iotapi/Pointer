@@ -2,52 +2,13 @@ import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/roles/course_claim.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/store_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// `courseClaims/<campus>|<course>` (B2): a department took over a GEN-prefix
-/// course; [at] is epoch ms.
-class CourseClaim {
-  const CourseClaim({
-    required this.campus,
-    required this.courseId,
-    required this.dept,
-    required this.byName,
-    required this.byEmail,
-    required this.at,
-  });
-
-  final String campus, courseId, dept, byName, byEmail;
-  final int at;
-
-  static int _ms(Object? v) => switch (v) {
-    Timestamp t => t.millisecondsSinceEpoch,
-    num n => n.toInt(),
-    _ => 0,
-  };
-
-  factory CourseClaim.fromMap(Map m) {
-    final by = (m['by'] as Map?) ?? const {};
-    return CourseClaim(
-      campus: '${m['campus']}',
-      courseId: '${m['courseId']}',
-      dept: '${m['dept']}',
-      byName: '${by['name'] ?? ''}',
-      byEmail: '${by['email'] ?? ''}',
-      at: _ms(m['at']),
-    );
-  }
-
-  Map<String, dynamic> toMap() => {
-    'campus': campus,
-    'courseId': courseId,
-    'dept': dept,
-    'by': {'email': byEmail, 'name': byName},
-    'at': at,
-  };
-}
+export 'package:cgpa_calculator/core/roles/course_claim.dart' show CourseClaim;
 
 /// The course is already claimed (code `taken`).
 class ClaimError extends StoreError {
@@ -139,7 +100,7 @@ class ClaimStore {
       campus: campus,
       course: courseId,
       before: c['dept'],
-      auditId: 'del|${ref.id}|${CourseClaim._ms(c['at'])}',
+      auditId: 'del|${ref.id}|${CourseClaim.ms(c['at'])}',
     );
     b.delete(ref);
     bumpPath(b, _db, campus, Paths.courseClaims);

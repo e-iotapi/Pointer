@@ -13,8 +13,8 @@ admin_to_feature = 0
 feature_to_feature = 0
 non_core_hive_files = 4
 script_dart_importers = 0
-cycles = 6
-largest_scc = 4
+cycles = 0
+largest_scc = 0
 skipped_tests = 30
 ignore_comments = 2
 analyzer_baseline_total = 1
@@ -22,7 +22,7 @@ analyzer_baseline_total = 1
 kit_hard_colors = 23
 kit_hard_fonts = 720
 kit_hard_shapes = 217
-kit_duplicate_names = 3
+kit_duplicate_names = 0
 
 [analyzer]
 # `flutter analyze --no-fatal-infos --no-fatal-warnings` on 2026-12-09 (5 issues). Matches

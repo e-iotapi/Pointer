@@ -155,7 +155,7 @@ class CrHome extends StatelessWidget {
           final saved = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
               builder:
-                  (_) => SchemeEditorPage(
+                  (_) => AdminSchemeEditorPage(
                     courseId: courseId,
                     campus: campus,
                     term: maintainedTerm,

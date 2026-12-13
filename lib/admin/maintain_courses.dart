@@ -210,7 +210,7 @@ class _DeptCoursesState extends State<DeptCourses> {
                       final saved = await Navigator.of(context).push<bool>(
                         MaterialPageRoute(
                           builder:
-                              (_) => SchemeEditorPage(
+                              (_) => AdminSchemeEditorPage(
                                 courseId: c.id,
                                 campus: widget.campus,
                                 term: maintainedTerm,

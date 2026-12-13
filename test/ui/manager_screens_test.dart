@@ -149,7 +149,7 @@ void main() {
     ),
     (
       'm_scheme_editor',
-      () => SchemeEditorPage(
+      () => AdminSchemeEditorPage(
         courseId: 'CS F372',
         campus: 'goa',
         term: maintainedTerm,

@@ -11,7 +11,7 @@ import 'package:cgpa_calculator/core/reviews/gate.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
-import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
+import 'package:cgpa_calculator/features/reviews/review_tick.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';

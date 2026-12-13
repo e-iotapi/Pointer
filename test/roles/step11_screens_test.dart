@@ -1975,7 +1975,7 @@ void main() {
     signIn(pres, roles: MyRoles(email: pres, grants: [presidency()]));
     await t.pumpWidget(
       app(
-        const SchemeEditorPage(
+        const AdminSchemeEditorPage(
           courseId: 'CS F372',
           campus: 'goa',
           term: '2026-27-1',

@@ -138,7 +138,7 @@ class _TimingsSheetState extends State<TimingsSheet> {
     return CalSheet(
       title: _own ? 'Class times' : 'Change time',
       subtitle: '$course · only for you',
-      footer: SheetButton('Save', onPressed: _own ? _saveOwn : _save),
+      footer: CalSheetButton('Save', onPressed: _own ? _saveOwn : _save),
       children: [
         for (final (i, r) in _rows.indexed) ...[
           Padding(
@@ -381,7 +381,7 @@ class _MarkTimeSheetState extends State<MarkTimeSheet> {
     return CalSheet(
       title: '${widget.courseId} ${widget.label}',
       subtitle: '${dateLabel(widget.date)} · Added by you',
-      footer: SheetButton('Save time', onPressed: _save),
+      footer: CalSheetButton('Save time', onPressed: _save),
       children: [
         Text(
           'You entered this date in Marks, so it has no time yet. Add one to see it on the grid.',

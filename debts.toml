@@ -8,11 +8,6 @@ features_in_progress = []
 # Read by tools/state/config.py (`get debts`), tools/fresh/check.mjs and tools/state/state.mjs.
 
 [[debts]]
-id = "import-cycle"
-what = "lib/ has 6 import cycles; the largest is 4 files: admin (bulk_resources, dept_resources, maintain, professors), stats (page and three views), roles (claim_store, role_store, roles), reviews (compulsory_pick, gate_ui), tour (controller, overlay), screen_cover (tools/state/inventory.mjs)."
-where = "lib/"
-target = "no cycles"
-[[debts]]
 id = "hive-in-ui"
 what = "Legacy files still call Hive directly (main.dart, sync.dart, course.dart, home_page.dart); features and admin go through lib/core."
 where = "lib/main.dart, lib/sync.dart, lib/course.dart, lib/home_page.dart"
@@ -109,9 +104,9 @@ where = "lib/core/grading/minor_progress.dart:190"
 target = "every GPA and credit figure goes through tally"
 [[debts]]
 id = "UI-07"
-what = "Kit names SheetButton and CodeBadge are re-declared in features, and SchemeEditorPage is declared in features and admin; hard-coded colours, fonts and shapes in features are ratcheted at the kit_* baselines in ratchet.toml, not removed."
-where = "lib/features/calendar/cal_sheet.dart, lib/features/setup/programme_pick_page.dart"
-target = "the duplicates renamed or merged, and kit_* at 0"
+what = "Hard-coded colours, fonts and shapes in features and admin are ratcheted at the kit_hard_* baselines in ratchet.toml, not removed. (The duplicate widget names are done.)"
+where = "lib/features, lib/admin"
+target = "kit_hard_* at 0"
 [[debts]]
 id = "REL-01"
 what = "release.yml runs check and qa tiers 3 and 4 only; tier 2 runs only on path-filtered pushes or by hand."
