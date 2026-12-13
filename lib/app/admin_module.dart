@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/admin/admin.dart' deferred as admin;
+import 'package:cgpa_calculator/app/deferred.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/role_paths.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -399,7 +400,7 @@ GoRoute _toolPage(String path, Widget Function(String campus) page) => GoRoute(
 
 /// Admin screens live in a deferred library (§13): loaded on first visit.
 Widget _deferred(Widget Function() page) =>
-    DeferredPage(load: loadAdmin(), loaded: _adminReady, page: page);
+    DeferredPage(load: loadAdmin, loaded: _adminReady, page: page);
 Future<void>? _adminLoad;
 bool _adminReady = false;
 
@@ -426,39 +427,4 @@ Future<void> prefetchPresidentPages() async {
   if (presidencies.isEmpty) return;
   await loadAdmin();
   admin.prefetchDeptScreens(presidencies);
-}
-
-/// Shows [page] once the deferred library behind [load] has loaded.
-class DeferredPage extends StatelessWidget {
-  const DeferredPage({
-    super.key,
-    required this.load,
-    required this.page,
-    this.loaded = false,
-  });
-
-  /// True once [load] has completed: [page] then draws in the first frame
-  /// (a FutureBuilder on a done future still shows one waiting frame).
-  final bool loaded;
-
-  /// Completes when the library is loaded.
-  final Future<void> load;
-
-  /// Builds the page; called only after [load] completes.
-  final Widget Function() page;
-
-  @override
-  Widget build(BuildContext context) =>
-      loaded
-          ? page()
-          : FutureBuilder(
-            future: load,
-            builder:
-                (context, s) =>
-                    s.connectionState == ConnectionState.done
-                        ? page()
-                        : const Scaffold(
-                          body: Center(child: CircularProgressIndicator()),
-                        ),
-          );
 }

@@ -1,14 +1,14 @@
 import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
-import 'package:cgpa_calculator/features/contribute/apply_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_page.dart';
-import 'package:cgpa_calculator/features/contribute/add_page.dart';
-import 'package:cgpa_calculator/features/contribute/edit_page.dart';
+import 'package:cgpa_calculator/features/contribute/contribute_pages.dart' deferred as pages;
+import 'package:cgpa_calculator/app/deferred.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/shared/sheets/more_card.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+final _lib = DeferredLib(() => pages.loadLibrary());
 
 /// Contributing links, the leaderboard, and their More cards.
 final contributeModule = FeatureModule(
@@ -17,17 +17,23 @@ final contributeModule = FeatureModule(
     GoRoute(path: 'leaderboard', builder: (_, _) => const LeaderboardPage()),
     GoRoute(
       path: 'contribute',
-      builder: (_, _) => const ContributePage(),
+      builder: (_, _) => _lib.page(() => pages.ContributePage()),
       routes: [
-        GoRoute(path: 'apply', builder: (_, _) => const ApplyPage()),
+        GoRoute(path: 'apply', builder: (_, _) => _lib.page(() => pages.ApplyPage())),
         GoRoute(
           path: 'add',
           builder:
-              (_, s) => AddPage(course: s.uri.queryParameters['course'] == '1'),
+              (_, s) => _lib.page(
+                () => pages.AddPage(
+                  course: s.uri.queryParameters['course'] == '1',
+                ),
+              ),
         ),
         GoRoute(
           path: 'edit/:id',
-          builder: (_, s) => EditPage(id: s.pathParameters['id']!),
+          builder:
+              (_, s) =>
+                  _lib.page(() => pages.EditPage(id: s.pathParameters['id']!)),
         ),
       ],
     ),
@@ -61,9 +67,11 @@ final contributeModule = FeatureModule(
     ),
   ],
   bare: {
-    Routes.contribute: (_, _) => const ContributePage(),
-    Routes.contributeApply: (_, _) => const ApplyPage(),
+    Routes.contribute: (_, _) => _lib.page(() => pages.ContributePage()),
+    Routes.contributeApply: (_, _) => _lib.page(() => pages.ApplyPage()),
     Routes.contributeAdd:
-        (u, _) => AddPage(course: u.queryParameters['course'] == '1'),
+        (u, _) => _lib.page(
+          () => pages.AddPage(course: u.queryParameters['course'] == '1'),
+        ),
   },
 );
