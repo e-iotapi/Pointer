@@ -108,6 +108,24 @@ void main() {
     expectRender('b_approvals_confirm', errors, const {});
   });
 
+  testWidgets('b_approvals_reject_reason', (t) async {
+    final errors = await renderScreen(
+      t,
+      'b_approvals_reject_reason',
+      () => const ApplicationsPage(campus: 'goa', dept: 'CS'),
+      who: As.president2,
+      open: (t) async {
+        await tapText(t, 'Reject all');
+        // `.last`: the dialog's button; `.first` is the page's, behind the barrier.
+        await t.tap(find.text('Reject all').last);
+        await t.pump(const Duration(milliseconds: 400));
+        await t.pump(const Duration(milliseconds: 400));
+        expect(find.text('Reject 2 applications'), findsOneWidget, reason: 'the Reason sheet did not open');
+      },
+    );
+    expectRender('b_approvals_reject_reason', errors, const {});
+  });
+
   testWidgets('b_approvals', (t) async {
     final errors = await renderScreen(
       t,
