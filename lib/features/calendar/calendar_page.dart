@@ -695,6 +695,8 @@ class _CalendarPageState extends State<CalendarPage> {
             children: [
               Text(
                 'What is coming',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TypeScale.caption.copyWith(fontSize: 12, color: p.textMuted),
               ),
               // Scales down rather than cutting "September 2026" at 320
@@ -711,6 +713,7 @@ class _CalendarPageState extends State<CalendarPage> {
             ],
           ),
         ),
+        const SizedBox(width: Space.sm),
         if (_c.tt != null && _c.cal != null) ...[
           CircleIconButton(
             icon: Icons.add_rounded,
