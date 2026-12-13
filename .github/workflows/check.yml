@@ -58,6 +58,11 @@ jobs:
         run: tail -n 60 build/qa/run/*.log
 
       # Secrets in any commit of the push or PR (the pre-commit hook scans only the staged diff).
+      # The action asks the API for the PR's commits when it runs. A push made after this job's
+      # checkout adds a commit that is not here, so the range is invalid and 0 bytes are scanned.
+      - name: Fetch the PR's current head (gitleaks range)
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head"
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
