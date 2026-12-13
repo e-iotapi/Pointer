@@ -41,6 +41,7 @@ const declinePresets = [
   'Broken or private link',
   'Wrong department or course',
   'Duplicate of an existing link',
+  'Other',
 ];
 
 /// Asks why: a preset or a note, then Send. Null when dismissed.
