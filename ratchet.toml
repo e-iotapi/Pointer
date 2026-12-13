@@ -18,7 +18,7 @@ largest_scc = 0
 skipped_tests = 30
 ignore_comments = 2
 analyzer_baseline_total = 1
-# kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features and lib/admin; equal, not just no-higher
+# kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features, lib/admin and lib/shared/calendar; equal, not just no-higher
 kit_hard_colors = 23
 kit_hard_fonts = 720
 kit_hard_shapes = 217

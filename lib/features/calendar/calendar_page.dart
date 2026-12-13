@@ -21,12 +21,14 @@ import 'package:cgpa_calculator/features/calendar/calendar_data.dart';
 import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/features/calendar/class_sheet.dart';
 import 'package:cgpa_calculator/features/calendar/timings_sheet.dart';
-import 'package:cgpa_calculator/features/calendar/week_view.dart';
+import 'package:cgpa_calculator/shared/calendar/calendar_rows.dart';
+import 'package:cgpa_calculator/shared/calendar/calendar_tabs.dart';
+import 'package:cgpa_calculator/shared/calendar/day_sheet.dart';
+import 'package:cgpa_calculator/shared/calendar/month_grid.dart';
+import 'package:cgpa_calculator/shared/calendar/week_view.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
-import 'package:cgpa_calculator/shared/widgets/app_card.dart';
-import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/offline_strip.dart';
@@ -36,20 +38,6 @@ import 'package:cgpa_calculator/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:cgpa_calculator/core/storage/settings_prefs.dart';
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 enum _View { month, week, day }
 
@@ -161,7 +149,16 @@ class _CalendarPageState extends State<CalendarPage> {
         (
           sel ?? (ev.from.compareTo(today) < 0 ? today : ev.from),
           i - 100000,
-          _campusRow(p, ev),
+          CampusRow(
+            from: ev.from,
+            title: ev.title,
+            campus: _c.campus ?? '',
+            open: _c.open.contains('${ev.from}|${ev.title}'),
+            onTap: () => setState(() {
+              final key = '${ev.from}|${ev.title}';
+              _c.open.contains(key) ? _c.open.remove(key) : _c.open.add(key);
+            }),
+          ),
         ),
     ]..sort((a, b) {
       final d = a.$1.compareTo(b.$1);
@@ -173,7 +170,7 @@ class _CalendarPageState extends State<CalendarPage> {
       const SizedBox(height: 12),
       KeyedSubtree(
         key: tourKey('cal.views'),
-        child: _Tabs(
+        child: CalendarTabs<_View>(
           tabs: const [
             (_View.month, 'Month'),
             (_View.week, 'Week'),
@@ -218,7 +215,16 @@ class _CalendarPageState extends State<CalendarPage> {
                                 onChanged: (v) => setState(() => _show = v),
                               ),
                               const SizedBox(height: 13),
-                              _grid(p, dotted, upcoming(evals, _c.today).firstOrNull?.date),
+                              MonthGrid(
+                                month: _c.month,
+                                today: _c.today,
+                                selected: _c.selected,
+                                next: upcoming(evals, _c.today).firstOrNull?.date,
+                                dated: dotted,
+                                onSelect: (d) => setState(
+                                  () => _c.selected = _c.selected == d ? null : d,
+                                ),
+                              ),
                               const SizedBox(height: 13),
                               Row(
                                 children: [
@@ -227,7 +233,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                       _c.selected == null
                                           ? 'Next up'
                                           : 'On ${_c.selected!.day} '
-                                              '${_months[_c.selected!.month - 1]}',
+                                              '${calendarMonths[_c.selected!.month - 1]}',
                                       style: TypeScale.section.copyWith(
                                         color: p.text,
                                       ),
@@ -469,6 +475,16 @@ class _CalendarPageState extends State<CalendarPage> {
     }
   });
 
+  Widget _entry(AppPalette p, CalendarEntry e, Course? course, {required bool first}) => EntryRow(
+    date: e.date,
+    label: e.label,
+    sub: course == null ? e.courseId : '${displayTitle(course.id, course.title)} · ${course.id}',
+    soon: soonLabel(e.date, _c.today),
+    trailing: e.time ?? '${marks2(e.weight)}%',
+    first: first,
+    onTap: () => _entryTap(e),
+  );
+
   String get _unit => switch (_view) { _View.month => 'month', _View.week => 'week', _View.day => 'day' };
 
   /// Week (Mon-Sun: some evals are on a Sunday) or Day.
@@ -531,51 +547,7 @@ class _CalendarPageState extends State<CalendarPage> {
   /// The all-day lines of [date]. [exams] are the student's own midsem, compre
   /// and Marks-time blocks that day, listed under the campus-wide exam event.
   Future<void> _allDaySheet(String date, List<AllDayItem> items, List<Occurrence> exams) async {
-    final r = await showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      builder:
-          (_) => SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(20, Space.md, 20, Space.lg),
-              children: [
-                Text(
-                  dateLabel(date),
-                  style: TypeScale.sheetTitle.copyWith(
-                    color: AppPalette.of(context).text,
-                  ),
-                ),
-                const SizedBox(height: Space.sm),
-                for (final i in items) ...[
-                  CardRow(
-                    title: i.label,
-                    titleLines: 4,
-                    subtitle: switch (i.kind) {
-                      'holiday' => 'Holiday',
-                      'eval' => 'Added by you',
-                      _ => 'Academic calendar · campus-wide',
-                    },
-                    onTap:
-                        i.kind == 'eval'
-                            ? () => Navigator.pop(context, i)
-                            : i.courseId == null
-                            ? null
-                            : () => Navigator.pop(context, i.courseId),
-                  ),
-                  if (i.kind == 'event' && i.label.toLowerCase().contains('exam'))
-                    for (final o in exams)
-                      CardRow(
-                        title: '${o.courseId} · ${o.kind == OccKind.mark ? o.title : o.kind == OccKind.compre ? 'Compre' : 'Midsem'}',
-                        titleLines: 2,
-                        subtitle: 'Your time · ${span(o.start, o.end)}',
-                        onTap: () => Navigator.pop(context, o),
-                      ),
-                ],
-              ],
-            ),
-          ),
-    );
+    final r = await showDaySheet(context, date, items, exams);
     if (!mounted) return;
     if (r is String) {
       await _openCourse(r);
@@ -750,8 +722,8 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _header(AppPalette p) {
     final f = parseDay(_c.focus);
     final title = _view == _View.month
-        ? '${_months[_c.month.month - 1]} ${_c.month.year}'
-        : '${_months[f.month - 1]} ${f.year}';
+        ? '${calendarMonths[_c.month.month - 1]} ${_c.month.year}'
+        : '${calendarMonths[f.month - 1]} ${f.year}';
     return Row(
       children: [
         Expanded(
@@ -799,370 +771,6 @@ class _CalendarPageState extends State<CalendarPage> {
           size: 40,
         ),
       ],
-    );
-  }
-
-  /// [dated]: the days that get a dot; [next]: the soonest eval, ringed.
-  Widget _grid(AppPalette p, Set<DateTime> dated, DateTime? next) {
-    final first = _c.month;
-    final days = DateTime(first.year, first.month + 1, 0).day;
-    final lead = first.weekday - 1; // Monday first
-    final today = DateTime(_c.today.year, _c.today.month, _c.today.day);
-    final label = TypeScale.label.copyWith(fontSize: 9.5, color: p.textMuted);
-
-    Widget cell(int day) {
-      final d = DateTime(first.year, first.month, day);
-      final past = d.isBefore(today);
-      final isToday = d == today;
-      final marked = _c.selected == d || (_c.selected == null && next == d);
-      final has = dated.contains(d);
-      final fg =
-          isToday
-              ? p.onInverse
-              : marked
-              ? p.onHero
-              // Board `Calendar`: days gone by fade back.
-              : past
-              ? p.navIcon
-              : p.icon;
-      return Semantics(
-        button: true,
-        selected: _c.selected == d,
-        label:
-            '$day ${_months[first.month - 1]}'
-            '${has ? ', has dated work' : ''}${isToday ? ', today' : ''}',
-        excludeSemantics: true,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => setState(() => _c.selected = _c.selected == d ? null : d),
-          child: SizedBox(
-            height: 38,
-            child: Center(
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color:
-                      isToday
-                          ? p.inverse
-                          : marked
-                          ? p.hero
-                          : null,
-                ),
-                // Scales down rather than overflowing at large text sizes.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '$day',
-                        style: TypeScale.body.copyWith(
-                          fontSize: 12.5,
-                          fontWeight:
-                              isToday || marked || has
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                          color: fg,
-                        ),
-                      ),
-                      if (has && !isToday && !marked)
-                        Container(
-                          width: 4,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: past ? p.navIcon : p.text,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final cells = [
-      for (var i = 0; i < lead; i++) const SizedBox.shrink(),
-      for (var d = 1; d <= days; d++) cell(d),
-    ];
-    return AppCard(
-      radius: 24,
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              for (final d in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-                Expanded(
-                  child: Text(d, textAlign: TextAlign.center, style: label),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          for (var r = 0; r < cells.length; r += 7)
-            Row(
-              children: [
-                for (var c = r; c < r + 7; c++)
-                  Expanded(
-                    child: c < cells.length ? cells[c] : const SizedBox(),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Board FlS_Calendar: an academic-calendar date in Next up.
-  Widget _campusRow(AppPalette p, AcademicEvent ev) {
-    final d = DateTime.parse(ev.from);
-    final campus = _c.campus ?? '';
-    final key = '${ev.from}|${ev.title}';
-    final open = _c.open.contains(key);
-    return AppCard(
-      onTap: () => setState(() => open ? _c.open.remove(key) : _c.open.add(key)),
-      radius: 20,
-      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 34,
-            child: Column(
-              children: [
-                Text(
-                  '${d.day}',
-                  style: TypeScale.section.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: p.text,
-                  ),
-                ),
-                Text(
-                  _months[d.month - 1].substring(0, 3).toUpperCase(),
-                  style: TypeScale.label.copyWith(
-                    fontSize: 8,
-                    color: p.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 30,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            color: p.divider,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ev.title,
-                  maxLines: open ? null : 1,
-                  overflow: open ? null : TextOverflow.ellipsis,
-                  style: TypeScale.body.copyWith(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.text,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Academic calendar'
-                  '${campus.isEmpty ? '' : ' · ${campus[0].toUpperCase()}${campus.substring(1)}'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TypeScale.caption.copyWith(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w500,
-                    color: p.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-          Container(
-            height: 22,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: p.chipFill,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Text(
-              'CAMPUS',
-              style: TypeScale.label.copyWith(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
-                color: p.textMuted,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _entry(
-    AppPalette p,
-    CalendarEntry e,
-    Course? course, {
-    required bool first,
-  }) {
-    final soon = soonLabel(e.date, _c.today);
-    final tone = p.gradeTone('C');
-    final sub =
-        course == null
-            ? e.courseId
-            : '${displayTitle(course.id, course.title)} · ${course.id}';
-    return AppCard(
-      onTap: () => _entryTap(e),
-      radius: Radii.row - 2,
-      border: first ? BorderSide(color: p.border, width: 1.5) : null,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 44,
-            child: Column(
-              children: [
-                Text(
-                  '${e.date.day}',
-                  style: TypeScale.section.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: p.text,
-                  ),
-                ),
-                Text(
-                  _months[e.date.month - 1].substring(0, 3).toUpperCase(),
-                  style: TypeScale.label.copyWith(
-                    fontSize: 9,
-                    color: p.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 30,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            color: p.divider,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  e.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TypeScale.body.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: p.text,
-                  ),
-                ),
-                Text(
-                  sub,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TypeScale.caption.copyWith(
-                    fontSize: 10.5,
-                    color: p.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-          if (soon != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(
-                color: tone.fill,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                soon,
-                style: TypeScale.label.copyWith(
-                  fontSize: 9.5,
-                  color: tone.text,
-                ),
-              ),
-            )
-          else
-            Text(
-              e.time ?? '${marks2(e.weight)}%',
-              style: TypeScale.caption.copyWith(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: p.textMuted,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The Month / Week / Day track (board FlS_Calendar): 44 tall, ink selected.
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.tabs, required this.value, required this.onChanged});
-
-  final List<(_View, String)> tabs;
-  final _View value;
-  final ValueChanged<_View> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: p.chipFill,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        spacing: 2,
-        children: [
-          for (final (v, label) in tabs)
-            Expanded(
-              child: Semantics(
-                selected: v == value,
-                button: true,
-                child: Material(
-                  color: v == value ? p.inverse : Colors.transparent,
-                  borderRadius: BorderRadius.circular(19),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(19),
-                    onTap: () => onChanged(v),
-                    child: Center(
-                      child: Text(
-                        label,
-                        style: TypeScale.body.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: v == value ? FontWeight.w700 : FontWeight.w600,
-                          color: v == value ? p.onInverse : p.icon,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

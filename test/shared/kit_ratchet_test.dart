@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// Screens use the kit: hard-coded colours, fonts and shapes in lib/features and
-// lib/admin are counted against ratchet.toml (UI-07, HEALTH-04). Equal, not
-// just no-higher. Anything the kit lacks goes into lib/shared.
+// Screens use the kit: hard-coded colours, fonts and shapes in lib/features,
+// lib/admin and lib/shared/calendar (moved out of the calendar page) are
+// counted against ratchet.toml (UI-07, HEALTH-04). Equal, not just no-higher. Anything the kit lacks goes into lib/shared.
 final _patterns = <String, RegExp>{
   'kit_hard_colors': RegExp(
     r'Color\(0x|Color\.fromARGB|Color\.fromRGBO|Color\.from\(|Colors\.(?!transparent\b)[A-Za-z]',
@@ -41,7 +41,11 @@ int? _baseline(String key) {
 /// Offending `file:line` entries per category.
 Map<String, List<String>> _scan() {
   final out = {for (final k in _patterns.keys) k: <String>[]};
-  for (final f in [..._files('lib/features'), ..._files('lib/admin')]) {
+  for (final f in [
+    ..._files('lib/features'),
+    ..._files('lib/admin'),
+    ..._files('lib/shared/calendar'),
+  ]) {
     final lines = f.readAsLinesSync();
     for (var i = 0; i < lines.length; i++) {
       if (lines[i].trimLeft().startsWith('//')) continue;
