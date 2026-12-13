@@ -130,6 +130,51 @@ test.describe('offline from closed', () => {
     expect(errors.filter((e) => !/Failed to load resource|googletagmanager|net::ERR/.test(e)), 'console errors').toEqual([]);
   });
 
+  // The real user: signed in yesterday, opens the app on a train with no ?as=.
+  // An emulator build wipes the saved sign-in on every load (beforeFirebase), so
+  // the spec turns that one deleteDatabase into a no-op to keep the session the
+  // first visit saved; everything else is the production path.
+  test('a signed-in user opens Home and a second-tier screen offline from closed, no ?as=', async ({ context }) => {
+    await context.addInitScript(() => {
+      const del = IDBFactory.prototype.deleteDatabase;
+      IDBFactory.prototype.deleteDatabase = function (name) {
+        return name === 'firebaseLocalStorageDb' ? del.call(this, 'pointer-unused-db') : del.call(this, name);
+      };
+    });
+    const dir = copyBuild();
+    gen(dir);
+    const stop = await serve({ '/': dir });
+    const errors = [];
+    try {
+      const first = await open(context, '/', errors);
+      await home(first);
+      await expect(first.getByText('Actual', { exact: true })).toBeVisible();
+      await cached(first);
+      await first.close();
+    } finally {
+      await stop();
+    }
+    await context.setOffline(true);
+    // Neither emulator can answer, even if the browser could reach them.
+    await context.route(/127\.0\.0\.1:(9099|8085)|localhost:(9099|8085)/, (r) => r.abort('internetdisconnected'));
+    const page = await context.newPage();
+    await installLocalCanvasKit(page);
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(`${BASE}/`);
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await expect(page.getByText('More', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Continue with Google')).toHaveCount(0);
+    await expect(page.getByText('Actual', { exact: true })).toBeVisible();
+    await assertNoErrors(page);
+    await page.goto(`${BASE}/stats`);
+    await settled(page);
+    await page.waitForTimeout(500);
+    expect((await page.locator('body').innerText()).trim().length).toBeGreaterThan(0);
+    await expect(page.getByText('Continue with Google')).toHaveCount(0);
+    await assertNoErrors(page);
+  });
+
   test('a new build is picked up on the second open, with no console errors', async ({ context }) => {
     const a = copyBuild();
     gen(a);
