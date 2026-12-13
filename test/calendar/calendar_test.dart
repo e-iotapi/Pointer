@@ -99,7 +99,7 @@ void main() {
       await loadAppFonts();
       await t.runAsync(() => saveEvaluative(_labs()));
       await pump(t, CalendarPage(today: _today), const Size(390, 844));
-      expect(find.text('September 2026'), findsOneWidget);
+      expect(find.text('Sep 2026'), findsOneWidget);
       expect(find.text('Eval Lab 2'), findsOneWidget);
       expect(find.text('IN 3 DAYS'), findsOneWidget);
       expect(find.text('Operating Systems · CS F372'), findsWidgets);

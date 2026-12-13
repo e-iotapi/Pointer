@@ -136,7 +136,7 @@ void main() {
 
     testWidgets('Month, Week and Day switch; Month keeps its grid', (t) async {
       await pump(t);
-      expect(find.text('September 2026'), findsOneWidget);
+      expect(find.text('Sep 2026'), findsOneWidget);
       expect(find.text('Next up'), findsOneWidget);
       await tab(t, 'Week');
       expect(find.text('21 – 27 Sep'), findsOneWidget);
@@ -147,7 +147,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Thu 24 Sep'), findsOneWidget);
       await tab(t, 'Month');
-      expect(find.text('September 2026'), findsOneWidget);
+      expect(find.text('Sep 2026'), findsOneWidget);
     });
 
     testWidgets('Month lists my courses\' exams; Events and Evals filter it; '

@@ -252,7 +252,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                       _c.selected == null
                                           ? 'Next up'
                                           : 'On ${_c.selected!.day} '
-                                              '${monthNames[_c.selected!.month - 1]}',
+                                              '${monthNames[_c.selected!.month - 1].substring(0, 3)}',
                                       style: TypeScale.section.copyWith(
                                         color: p.text,
                                       ),
@@ -685,8 +685,8 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _header(AppPalette p) {
     final f = parseDay(_c.focus);
     final title = _view == _View.month
-        ? '${monthNames[_c.month.month - 1]} ${_c.month.year}'
-        : '${monthNames[f.month - 1]} ${f.year}';
+        ? '${monthNames[_c.month.month - 1].substring(0, 3)} ${_c.month.year}'
+        : '${monthNames[f.month - 1].substring(0, 3)} ${f.year}';
     return Row(
       children: [
         Expanded(
