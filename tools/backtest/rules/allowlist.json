@@ -64,5 +64,11 @@
   "section": "replay",
   "test": "^contrib/apply@(STUDENT|CR|MULTI|PRES)$",
   "reason": "Owner ruling 2026-12-13: no contributor without a claimed username. The replay applies for a user whose contributors doc holds no username; that is refused now, while an applicant who holds a username still passes with no request field (compat_old_apps)"
+ },
+ {
+  "section": "suites",
+  "file": "contributors.test.mjs",
+  "test": "^(a\\ student\\ applies\\;\\ twice\\ while\\ pending\\ and\\ for\\ someone\\ else\\ are\\ denied|withdraw\\,\\ then\\ apply\\ again|the\\ student\\ reads\\ their\\ own\\;\\ another\\ student\\ cannot\\;\\ the\\ president\\ can|admin\\ approves:\\ request\\,\\ grant\\ and\\ audit\\ in\\ one\\ batch|president\\ approves:\\ request\\,\\ grant\\ and\\ audit\\ in\\ one\\ batch|owner\\ approves:\\ request\\,\\ grant\\ and\\ audit\\ in\\ one\\ batch|approve\\ without\\ the\\ grant\\,\\ or\\ by\\ a\\ student\\,\\ is\\ denied|a\\ president\\ of\\ another\\ department\\ cannot\\ decide|decline\\ by\\ president\\;\\ decided\\ twice\\ denied\\;\\ re-apply\\ after\\ decline|the\\ grant\\ has\\ the\\ no-expiry\\ sentinel\\ and\\ campus\\ scope\\;\\ president\\ revokes|revoke\\ moves\\ the\\ approved\\ request\\ to\\ withdrawn\\;\\ apply\\ again\\;\\ other\\ moves\\ denied|no\\ request\\ and\\ no\\ grant\\,\\ or\\ a\\ request\\ that\\ is\\ not\\ pending:\\ denied\\ \\(\\#7\\)|the\\ applicant\\ can\\ read\\ their\\ missing\\ request\\,\\ then\\ apply\\;\\ others\\ cannot\\ read\\ it)$",
+  "reason": "intended (owner 2026-12-13, PR #101): contributors need a claimed username; old suites seed none"
  }
 ]
