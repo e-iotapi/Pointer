@@ -1,7 +1,7 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"You are 40.50 behind · 23 against 63.50\" 3.32:1, needs 4.5 (11.5 px)",
+  "contrast: \"You are 60.50 behind · 3 against 63.50\" 3.32:1, needs 4.5 (11.5 px)",
   "contrast: \"each part has a %\" 1.98:1, needs 4.5 (9.5 px)",
   "tap: \"\" 76x16",
   "tap: \"100\" 51x38",

@@ -132,7 +132,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 ## Progress tab
 
-On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBody.pinned`) when the body is at least 560 px high and text is at most 130 percent; otherwise it scrolls. The To reach card scrolls with the plan.
+On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBody.pinned`) when the body is at least 648 px high and text is at most 130 percent; otherwise it scrolls. The To reach card scrolls with the plan.
 
 ## Programmes in the UI
 

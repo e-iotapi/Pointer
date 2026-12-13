@@ -369,14 +369,14 @@ void main() {
       expect(title.hitTestable(), findsNothing);
     });
 
-    testWidgets('the pinned chart is 96 high, unpinned 170', (t) async {
+    testWidgets('the chart is 170 high pinned or not', (t) async {
       await _pump(
         t,
         longPlan,
         StatsView.progression,
         size: const Size(390, 844),
       );
-      expect(t.getSize(find.byType(CgpaChart)).height, 96);
+      expect(t.getSize(find.byType(CgpaChart)).height, 170);
       await _pump(
         t,
         longPlan,

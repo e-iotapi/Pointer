@@ -1,7 +1,7 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"14.0 / 20\" 1.19:1, needs 4.5 (14.0 px)",
+  "contrast: \"— / 20\" 1.19:1, needs 4.5 (14.0 px)",
   "dead: button \"Add a part\" has no tap action",
   "tap: \"\" 229x15",
   "tap: \"\" 230x36",
@@ -15,6 +15,7 @@
   "tap: \"Close\" 42x42",
   "tap: \"Part 1 date\" 52x36",
   "tap: \"Part 2 date\" 52x36",
-  "tap: \"Part 3 date\" 52x36"
+  "tap: \"Part 3 date\" 52x36",
+  "tap: \"You\" 30x15"
  ]
 }

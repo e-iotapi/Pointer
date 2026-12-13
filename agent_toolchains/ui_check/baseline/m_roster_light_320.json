@@ -1,12 +1,13 @@
 {
  "errors": [],
  "issues": [
-  "tap: \"All\" 67x36",
+  "tap: \"All\" 46x36",
   "tap: \"Back\" 42x42",
-  "tap: \"CRs\" 67x36",
-  "tap: \"Expiring\" 67x36",
+  "tap: \"CRs\" 53x36",
+  "tap: \"Expiring\" 84x36",
   "tap: \"Maintainers\" 139x34",
-  "tap: \"Presidents\" 67x36",
+  "tap: \"Presidents\" 99x36",
+  "tap: \"Secretaries\" 102x36",
   "tap: \"Volunteers · 2\" 139x34",
   "truncated: \"Appointed by Owner One · until 21 Mar 20…\""
  ]

@@ -1,10 +1,8 @@
 {
  "errors": [],
  "issues": [
-  "tap: \"Applications · 2\" 174x38",
-  "tap: \"Approve\" 159x42",
-  "tap: \"Back\" 42x42",
-  "tap: \"Decline\" 159x42",
-  "tap: \"Links · 2\" 174x38"
+  "contrast: \"Approve all\" 2.37:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 2.48:1, needs 4.5 (12.5 px)",
+  "tap: \"Back\" 42x42"
  ]
 }

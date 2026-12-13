@@ -3,7 +3,7 @@
  "issues": [
   "contrast: \"PART 1\" 4.08:1, needs 4.5 (9.5 px)",
   "contrast: \"PART 2\" 4.08:1, needs 4.5 (9.5 px)",
-  "contrast: \"PART 3 · DROPPED\" 4.08:1, needs 4.5 (9.5 px)",
+  "contrast: \"PART 3\" 4.08:1, needs 4.5 (9.5 px)",
   "dead: button \"Add a part\" has no tap action",
   "tap: \"\" 229x15",
   "tap: \"\" 230x36",
@@ -17,6 +17,7 @@
   "tap: \"Close\" 42x42",
   "tap: \"Part 1 date\" 52x36",
   "tap: \"Part 2 date\" 52x36",
-  "tap: \"Part 3 date\" 52x36"
+  "tap: \"Part 3 date\" 52x36",
+  "tap: \"You\" 30x15"
  ]
 }

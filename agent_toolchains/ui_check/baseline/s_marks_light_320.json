@@ -1,15 +1,15 @@
 {
  "errors": [],
  "issues": [
+  "dead: button \"Compre, not graded yet, 30 percent\" has no tap action",
   "dead: button \"In-Lab Quiz, 3.00 secured, 4 percent, dr…\" has no tap action",
-  "dead: button \"Kernel Assignments, 14.00 secured, 20 pe…\" has no tap action",
+  "dead: button \"Kernel Assignments, not graded yet, 20 p…\" has no tap action",
   "dead: button \"Mid Semester, not graded yet, 25 percent\" has no tap action",
-  "dead: button \"Secured so far 23 of 30. 30% of the cour…\" has no tap action",
+  "dead: button \"Secured so far 3 of 4. 4% of the course …\" has no tap action",
   "tap: \"Back\" 42x42",
   "tap: \"Delete course\" 42x42",
   "tap: \"Edit scheme\" 42x42",
   "tap: \"TAKEN BY · 2026-27 SEM 1\\nRamesh Menon\\n…\" 284x42",
-  "tap: \"class avg 63.50\\nAverages\" 284x30",
-  "truncated: \"Memory Management\""
+  "tap: \"class avg 63.50\\nAverages\" 284x30"
  ]
 }

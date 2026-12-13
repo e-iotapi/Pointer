@@ -2,6 +2,6 @@
  "errors": [],
  "issues": [
   "tap: \"Back\" 42x42",
-  "word-break: \"Assignments\" split across lines in \"Kernel Assignments\""
+  "word-break: \"Assignment\" split across lines in \"Assignment 0\""
  ]
 }

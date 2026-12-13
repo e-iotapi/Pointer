@@ -84,13 +84,13 @@ class StatsBody extends StatelessWidget {
     this.pinned,
   });
 
-  static const _pinMinHeight = 560.0;
+  static const _pinMinHeight = 648.0;
 
   final List<Widget> children;
   final Widget footer;
 
-  /// Built with whether it is pinned; unpinned it leads the scrolling list.
-  final Widget Function(bool pinned)? pinned;
+  /// Pinned above the scroll when tall enough; otherwise leads the list.
+  final Widget? pinned;
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +100,7 @@ class StatsBody extends StatelessWidget {
       builder: (context, c) {
         final pin =
             pinned != null && c.maxHeight >= _pinMinHeight && scale <= 1.3;
-        final top = pinned?.call(pin);
+        final top = pinned;
         return Column(
           children: [
             if (pin)

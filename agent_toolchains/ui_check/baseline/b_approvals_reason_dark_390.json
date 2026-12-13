@@ -1,11 +1,9 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"Approve all\" 2.94:1, needs 4.5 (13.0 px)",
+  "contrast: \"Approve all\" 3.92:1, needs 4.5 (12.5 px)",
   "contrast: \"Approve\" 1.00:1, needs 4.5 (12.5 px)",
   "contrast: \"Approve\" 3.92:1, needs 4.5 (12.5 px)",
-  "contrast: \"Links · 2\" 3.92:1, needs 4.5 (12.5 px)",
-  "contrast: \"\" 2.94:1, needs 3.0 (18.0 px)",
   "unlabeled: tappable at (326, 27) has no label"
  ]
 }

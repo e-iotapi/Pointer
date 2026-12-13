@@ -91,49 +91,48 @@ class ProgressionView extends StatelessWidget {
                   ),
                 ),
       ),
-      pinned:
-          (pin) => KeyedSubtree(
-            key: tourKey('page.stats'),
-            child: AppCard(
-              radius: Radii.card,
-              padding: EdgeInsets.fromLTRB(16, pin ? 12 : 18, 16, pin ? 8 : 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      pinned: KeyedSubtree(
+        key: tourKey('page.stats'),
+        child: AppCard(
+          radius: Radii.card,
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: Space.md,
+                runSpacing: Space.xs,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: Space.md,
-                    runSpacing: Space.xs,
-                    children: [
-                      Text(
-                        'CGPA by semester',
-                        style: TypeScale.body.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: p.text,
-                        ),
-                      ),
-                      Wrap(
-                        spacing: 10,
-                        children: [
-                          _key('Actual', p.text, muted),
-                          _key('Forecast', CgpaChart.forecastColor(p), muted),
-                          _key('Target', p.behind, muted),
-                        ],
-                      ),
-                    ],
+                  Text(
+                    'CGPA by semester',
+                    style: TypeScale.body.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.text,
+                    ),
                   ),
-                  SizedBox(height: pin ? 6 : 10),
-                  CgpaChart(
-                    height: pin ? 96 : 170,
-                    actual: data.actual,
-                    forecast: data.forecast,
-                    target: data.target,
+                  Wrap(
+                    spacing: 10,
+                    children: [
+                      _key('Actual', p.text, muted),
+                      _key('Forecast', CgpaChart.forecastColor(p), muted),
+                      _key('Target', p.behind, muted),
+                    ],
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 10),
+              CgpaChart(
+                height: 170,
+                actual: data.actual,
+                forecast: data.forecast,
+                target: data.target,
+              ),
+            ],
           ),
+        ),
+      ),
       children: [
         KeyedSubtree(key: tourKey('stats.target'), child: _ask(p)),
         if (data.planned.isNotEmpty) ...[

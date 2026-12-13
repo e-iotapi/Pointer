@@ -1,8 +1,8 @@
 {
  "errors": [],
  "issues": [
-  "dead: button \"Kernel Assignments, 14.00 secured, 20 pe…\" has no tap action",
-  "dead: button \"Secured so far 23 of 30. 30% of the cour…\" has no tap action",
+  "dead: button \"Kernel Assignments, not graded yet, 20 p…\" has no tap action",
+  "dead: button \"Secured so far 3 of 4. 4% of the course …\" has no tap action",
   "tap: \"Back\" 42x42",
   "tap: \"Delete course\" 42x42",
   "tap: \"Edit scheme\" 42x42",
