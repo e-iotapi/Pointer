@@ -9,6 +9,7 @@ library;
 import 'dart:convert';
 
 import 'package:cgpa_calculator/core/heads/heads.dart';
+import 'package:cgpa_calculator/core/heads/paths.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -82,7 +83,7 @@ class TimetablePublisher {
       'auditId': id,
     });
     b.set(col.doc('$campus|current'), {'sem': sem, 'marker': marker});
-    bumpPath(b, _db, campus, 'timetable');
+    bumpPath(b, _db, campus, Paths.timetable);
     await b.commit();
     return marker;
   }
