@@ -40,11 +40,11 @@ void main() {
     expect(_c().state.picks, isEmpty);
   });
 
-  test('going back before the live semester starts asks for the previous one, once', () {
+  test('going back before the live semester starts asks for earlier semesters', () {
     final c = _c();
-    expect(c.needsPrev('2026-01-01'), isFalse); // no timetable yet
+    expect(c.needsPast('2026-01-01'), isFalse); // no timetable yet
     c.tt = Timetable(campus: 'goa', sem: '2026-1', publishedAt: 0, marker: 1, courses: {});
-    expect(c.needsPrev(c.tt!.semStart()), isFalse);
-    expect(c.needsPrev('2026-01-01'), isTrue);
+    expect(c.needsPast(c.tt!.semStart()), isFalse);
+    expect(c.needsPast('2026-01-01'), isTrue);
   });
 }

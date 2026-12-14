@@ -27,6 +27,7 @@ class CalendarPageController {
     String? campus,
     CalendarStore? calendar,
     this.prefs,
+    this.pastStore,
   }) : today = today ?? DateTime.now(),
        _campus = campus,
        cal = calendar {
@@ -38,6 +39,7 @@ class CalendarPageController {
   final TimetableStore? timetables;
   final String? _campus;
   final PrefsBox? prefs;
+  final TimetableAdminStore? pastStore;
 
   late DateTime month;
   DateTime? selected;
@@ -67,41 +69,58 @@ class CalendarPageController {
     tt = c == null ? null : store?.peekCurrent(c);
   }
 
-  /// The semester before the live one, read-only, with the student's courses of
-  /// that term in memory only (nothing is stored). Loaded the first time the
-  /// view goes back before the live semester starts.
-  Timetable? prev;
-  CalendarState prevState = const CalendarState();
-  bool _prevTried = false;
+  /// Earlier semesters, read-only, each with the student's courses of that term
+  /// (in memory only, nothing is stored). A semester is read only when the view
+  /// reaches its dates.
+  final past = <String, Timetable>{};
+  final pastStates = <String, CalendarState>{};
+  List<String>? _pastSems; // sems before the live one, newest first
+  final _tried = <String>{};
 
-  /// True when [from] (YYYY-MM-DD) is before the live semester and the previous
-  /// one has not been tried yet.
-  bool needsPrev(String from) {
+  /// True when [from] (YYYY-MM-DD) is before the live semester starts.
+  bool needsPast(String from) {
     final t = tt;
-    return !_prevTried && t != null && from.compareTo(t.semStart()) < 0;
+    return t != null && from.compareTo(t.semStart()) < 0;
   }
 
-  /// Reads the previous semester through the saved list (1 day) and semester
-  /// (30 days) caches: 1 + chunks reads once a month, none until asked.
-  Future<void> loadPrev({TimetableAdminStore? admin}) async {
+  /// A semester's usual first day (`2026-1` is August 2026, `2026-2` January 2027).
+  static DateTime _semBegin(String sem) {
+    final y = int.tryParse(sem.substring(0, 4)) ?? 2000;
+    return sem.endsWith('-2') ? DateTime(y + 1, 1, 5) : DateTime(y, 8, 1);
+  }
+
+  /// Reads the earlier semesters that overlap [from]..[to] through the saved list
+  /// (1 day) and semester (30 days) caches: 1 + chunks reads once a month per
+  /// semester, none until the view reaches it. True when something new loaded.
+  Future<bool> loadPast(String from, String to, {TimetableAdminStore? admin}) async {
     final t = tt, c = campus;
-    if (t == null || c == null || _prevTried) return;
-    _prevTried = true;
+    if (t == null || c == null) return false;
+    var any = false;
     try {
-      final a = admin ?? (roleStore == null ? null : TimetableAdminStore(roleStore!.db));
-      final list = await a?.pastSemesters(c) ?? const <TtSemInfo>[];
-      final sem = [for (final s in list) if (s.sem.compareTo(t.sem) < 0) s.sem].firstOrNull;
-      final p = sem == null ? null : await a!.semester(c, sem);
-      if (p == null) return;
-      prev = p;
-      prevState = CalendarState(
-        campus: c,
-        sem: p.sem,
-        picks: autoPicks(p, allCourses(), AppSettings.instance.batch, all: true),
-      );
+      final a = admin ?? pastStore ?? (roleStore == null ? null : TimetableAdminStore(roleStore!.db));
+      _pastSems ??= [
+        for (final i in await a?.pastSemesters(c) ?? const <TtSemInfo>[])
+          if (i.sem.compareTo(t.sem) < 0) i.sem,
+      ];
+      final f = parseDate(from), e = parseDate(to);
+      for (final sem in _pastSems!) {
+        final begin = _semBegin(sem);
+        if (begin.isAfter(e) || begin.add(const Duration(days: 200)).isBefore(f)) continue;
+        if (past.containsKey(sem) || !_tried.add(sem)) continue;
+        final p = await a!.semester(c, sem);
+        if (p == null) continue;
+        past[sem] = p;
+        pastStates[sem] = CalendarState(
+          campus: c,
+          sem: sem,
+          picks: autoPicks(p, allCourses(), AppSettings.instance.batch, all: true),
+        );
+        any = true;
+      }
     } on Object {
-      _prevTried = false; // a failed read may be tried again on the next step
+      _tried.clear(); // a failed read may be tried again on the next step
     }
+    return any;
   }
 
   int? _marker; // the timetable marker the last load ran against
