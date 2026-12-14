@@ -1,6 +1,9 @@
+import 'package:cgpa_calculator/core/platform/app_channel.dart';
 import 'package:cgpa_calculator/core/platform/browser_stub.dart'
     if (dart.library.js_interop) 'package:cgpa_calculator/core/platform/browser_web.dart'
     as impl;
+
+export 'package:cgpa_calculator/core/platform/app_channel.dart';
 
 /// Browser-only actions, kept here so the rest of lib/ compiles and tests on
 /// the VM.
@@ -51,6 +54,26 @@ bool takeSignInRedirect() => impl.takeSignInRedirect();
 
 /// Running as the installed app rather than in a browser tab.
 bool isStandalone() => impl.isStandalone();
+
+/// The build in this tab, or null off `/calculator/` (staging, localhost,
+/// tests): the loader in `web/index.html` sets it before Flutter starts.
+AppChannel? appChannel() => impl.appChannel();
+
+/// This load came with `?channel=beta` or `?channel=stable`, a one-off that
+/// beats the saved choice.
+bool channelOverridden() => impl.channelOverridden();
+
+/// The saved beta choice the loader reads (localStorage), null when unset.
+bool? betaMirror() => impl.betaMirror();
+
+/// Sets [betaMirror]; takes effect on the next load.
+void setBetaMirror(bool beta) => impl.setBetaMirror(beta);
+
+/// Removes the saved beta choice (sign-out).
+void clearBetaMirror() => impl.clearBetaMirror();
+
+/// Clears this tab's count of failed beta loads (a fresh opt-in).
+void clearBetaTries() => impl.clearBetaTries();
 
 /// The kind of device that installs the app to its home screen.
 enum InstallDevice { ios, android, desktop }

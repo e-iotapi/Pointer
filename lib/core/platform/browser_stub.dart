@@ -1,8 +1,12 @@
+import 'package:cgpa_calculator/core/platform/app_channel.dart';
+
 void downloadBytes(List<int> bytes, String filename, String mime) {}
 
 Future<String?> pickTextFile(String accept) async => null;
 
-void reloadPage() {}
+int stubReloads = 0;
+
+void reloadPage() => stubReloads++;
 
 String userAgent() => 'vm';
 
@@ -13,6 +17,23 @@ void markSignInRedirect() {}
 bool takeSignInRedirect() => false;
 
 bool isStandalone() => false;
+
+/// Test hooks for what `web/index.html` sets in a browser.
+AppChannel? stubChannel;
+bool stubOverridden = false;
+bool? stubMirror;
+
+AppChannel? appChannel() => stubChannel;
+
+bool channelOverridden() => stubOverridden;
+
+bool? betaMirror() => stubMirror;
+
+void setBetaMirror(bool beta) => stubMirror = beta;
+
+void clearBetaMirror() => stubMirror = null;
+
+void clearBetaTries() {}
 
 bool hasTouch() => false;
 

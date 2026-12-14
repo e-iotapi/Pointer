@@ -2,6 +2,8 @@
 // is exercised in plain test() (memory: Hive writes stall under fake time).
 import 'dart:io';
 
+import 'package:cgpa_calculator/core/platform/browser.dart';
+import 'package:cgpa_calculator/core/platform/browser_stub.dart' as stub;
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -18,6 +20,10 @@ void main() {
     Hive.init(tmp.path);
     await Hive.openBox(deviceBoxName);
     db = FakeFirebaseFirestore();
+    stub.stubChannel = null;
+    stub.stubOverridden = false;
+    stub.stubMirror = null;
+    stub.stubReloads = 0;
   });
   tearDown(() async {
     await Hive.close();
@@ -137,6 +143,72 @@ void main() {
     await box.put('prefs_pulled_uid', 'u1');
     await PrefsStore(db, uid: 'u1').pull();
     expect(s.tourSeen, false);
+  });
+
+  group('QA-25 betaOptIn', () {
+    test(
+      'the setter saves the bool on the account and in the mirror',
+      () async {
+        await db.doc('users/u1').set({'rev': 1});
+        final s = PrefsStore(db, uid: 'u1');
+        expect(s.betaOptIn, false);
+        await s.setBetaOptIn(true);
+        expect(s.betaOptIn, true);
+        expect(stub.stubMirror, true);
+        expect((await db.doc('users/u1').get()).data()!['prefs'], {
+          'betaOptIn': true,
+        });
+      },
+    );
+
+    test(
+      'a pull sets the mirror and reloads once into the account choice',
+      () async {
+        stub.stubChannel = AppChannel.stable;
+        await db.doc('users/u1').set({
+          'prefs': {'betaOptIn': true},
+        });
+        final s = PrefsStore(db, uid: 'u1');
+        await s.pull();
+        expect(stub.stubMirror, true);
+        expect(stub.stubReloads, 1);
+        s.followAccount(); // the mirror now matches: no second reload
+        expect(stub.stubReloads, 1);
+      },
+    );
+
+    test(
+      'a matching mirror, a ?channel= load or a non-calculator page never reload',
+      () async {
+        await db.doc('users/u1').set({
+          'prefs': {'betaOptIn': true},
+        });
+        stub.stubChannel = AppChannel.beta;
+        stub.stubMirror = true;
+        await PrefsStore(db, uid: 'u1').pull();
+        stub.stubMirror = null;
+        stub.stubChannel = AppChannel.stable;
+        stub.stubOverridden = true;
+        PrefsStore(db, uid: 'u1').followAccount();
+        stub.stubMirror = null;
+        stub.stubOverridden = false;
+        stub.stubChannel = null;
+        PrefsStore(db, uid: 'u1').followAccount();
+        expect(stub.stubReloads, 0);
+      },
+    );
+
+    test(
+      'no saved choice on the account: this device\'s value, else stable',
+      () async {
+        stub.stubChannel = AppChannel.beta;
+        stub.stubMirror = true; // another person left it on this browser
+        await db.doc('users/u1').set({'rev': 1});
+        await PrefsStore(db, uid: 'u1').pull();
+        expect(stub.stubMirror, false);
+        expect(stub.stubReloads, 1);
+      },
+    );
   });
 }
 

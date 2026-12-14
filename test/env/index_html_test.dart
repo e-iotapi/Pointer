@@ -114,4 +114,12 @@ void main() {
     expect(sw, isNot(contains('skipWaiting')));
     expect(sw, isNot(contains('clients.claim')));
   });
+
+  test('index.html starts with the channel loader, before the base href', () {
+    final html = File('web/index.html').readAsStringSync();
+    final a = html.indexOf('<!-- channel-loader -->');
+    expect(a, greaterThan(0));
+    expect(a, lessThan(html.indexOf('<base ')));
+    expect(html, contains('<!-- /channel-loader -->'));
+  });
 }

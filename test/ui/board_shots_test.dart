@@ -3,6 +3,7 @@
 // the UI Directions boards:
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/board_shots_test.dart
+import 'package:cgpa_calculator/features/settings/channel_switch.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -55,6 +56,93 @@ void main() {
         onSignOut: () {},
       ),
       sizes: const [('390', Size(390, 1100)), ('320', Size(320, 640))],
+    );
+  });
+
+  // QA-25: the Early access section, off, on, and the warning on the way in.
+  SettingsView early({
+    required bool onBeta,
+    bool betaFailed = false,
+    VoidCallback? switchTo,
+  }) => SettingsView(
+    name: 'Siddharth Mishra',
+    email: 'f20220000@goa.bits-pilani.ac.in',
+    discipline: 'B3A7',
+    batch: 24,
+    isDark: false,
+    campus: 'Goa',
+    profiles: const ['Actual', 'Expected', 'Profile 3'],
+    onClose: () {},
+    onPickDiscipline: (_) {},
+    onTheme: (_) {},
+    onRenameProfile: (_) {},
+    onExport: () {},
+    onImportOld: () {},
+    onReport: () {},
+    onReset: () {},
+    onSignOut: () {},
+    onBeta: onBeta,
+    betaFailed: betaFailed,
+    onSwitchChannel: switchTo ?? () {},
+  );
+  const earlySizes = [('390', Size(390, 1100)), ('320', Size(320, 640))];
+
+  testWidgets('Settings, Early access off', (t) async {
+    await shoot(
+      t,
+      'settings_beta_off',
+      () => early(onBeta: false),
+      sizes: earlySizes,
+    );
+  });
+
+  testWidgets('Settings, Early access on', (t) async {
+    await shoot(
+      t,
+      'settings_beta_on',
+      () => early(onBeta: true),
+      sizes: earlySizes,
+    );
+  });
+
+  testWidgets('Settings, Early access after a failed load', (t) async {
+    await shoot(
+      t,
+      'settings_beta_fallback',
+      () => early(onBeta: true, betaFailed: true),
+      sizes: earlySizes,
+    );
+  });
+
+  testWidgets('Settings, the beta warning', (t) async {
+    await shoot(
+      t,
+      'settings_beta_dialog',
+      () => Builder(
+        builder:
+            (c) => early(
+              onBeta: false,
+              switchTo:
+                  () => askAndSwitch(
+                    c,
+                    toBeta: true,
+                    save: (_) async {},
+                    reload: () {},
+                  ),
+            ),
+      ),
+      sizes: earlySizes,
+      after: (t) async {
+        // shoot() reuses one Navigator across sizes: close the dialog the
+        // previous size left open, or the tap below hits its barrier.
+        if (find.text('Switch to the beta?').evaluate().isNotEmpty) {
+          await t.tap(find.text('Stay on stable'));
+          await t.pumpAndSettle();
+        }
+        await t.ensureVisible(find.text('Try the beta'));
+        await t.tap(find.text('Try the beta'));
+        await t.pumpAndSettle();
+      },
     );
   });
 

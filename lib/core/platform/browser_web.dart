@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
+import 'package:cgpa_calculator/core/platform/app_channel.dart';
 import 'package:web/web.dart' as web;
 
 void downloadBytes(List<int> bytes, String filename, String mime) {
@@ -209,3 +210,53 @@ void openUrl(String url) {
 
 String? emulatorProject() =>
     (globalContext['pointerEmulatorProject'] as JSString?)?.toDart;
+
+const _mirrorKey = 'pointer.betaOptIn';
+
+AppChannel? appChannel() =>
+    switch ((globalContext['__pointerChannel'] as JSString?)?.toDart) {
+      'beta' => AppChannel.beta,
+      'stable' => AppChannel.stable,
+      _ => null,
+    };
+
+bool channelOverridden() =>
+    (globalContext['__pointerOverride'] as JSBoolean?)?.toDart ?? false;
+
+bool? betaMirror() {
+  try {
+    return switch (web.window.localStorage.getItem(_mirrorKey)) {
+      '1' => true,
+      '0' => false,
+      _ => null,
+    };
+  } on Object {
+    return null;
+  }
+}
+
+void setBetaMirror(bool beta) {
+  try {
+    web.window.localStorage.setItem(_mirrorKey, beta ? '1' : '0');
+  } on Object {
+    // Storage blocked: the loader just never sees the choice.
+  }
+}
+
+/// Forgets the saved beta choice (sign-out on a shared browser).
+void clearBetaMirror() {
+  try {
+    web.window.localStorage.removeItem(_mirrorKey);
+  } on Object {
+    // Storage blocked: nothing was saved.
+  }
+}
+
+/// Forgets this tab's failed-beta count, so a new opt-in gets two tries.
+void clearBetaTries() {
+  try {
+    web.window.sessionStorage.removeItem('pointer.betaTries');
+  } on Object {
+    // Storage blocked: the loader counts nothing either.
+  }
+}

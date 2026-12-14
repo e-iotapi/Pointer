@@ -14,6 +14,8 @@ import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/core/roles/role_label.dart';
+import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
+import 'package:cgpa_calculator/features/settings/channel_switch.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart';
@@ -43,12 +45,22 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+bool? _onBeta() =>
+    betaSwitchOn(appChannel(), prefsStore?.betaOptIn ?? false);
+
+/// Opted in but running stable: the loader fell back after two failed loads.
+bool _betaFailed() =>
+    appChannel() == AppChannel.stable &&
+    !channelOverridden() &&
+    (prefsStore?.betaOptIn ?? false);
+
 /// Signs out, clears this device's copy and starts over.
 Future<void> signOut() async {
   await Sync.flush();
   await Sync.stop();
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
+  clearBetaMirror();
   await clearAccountCaches();
   ScreenScore.resetAll();
   reloadPage();
@@ -138,6 +150,21 @@ class _SettingsPageState extends State<SettingsPage> {
               onSignOut: _signOut,
               onInstall: kIsWeb ? () => _install(context) : null,
               installed: kIsWeb && isStandalone(),
+              onBeta: _onBeta(),
+              betaFailed: _betaFailed(),
+              onSwitchChannel: () => askAndSwitch(
+                context,
+                toBeta: !(_onBeta() ?? false),
+                overridden: channelIsOneOff(
+                  overridden: channelOverridden(),
+                  optedIn: prefsStore?.betaOptIn ?? false,
+                ),
+                save: (beta) async {
+                  if (beta) clearBetaTries();
+                  setBetaMirror(beta);
+                  await prefsStore?.setBetaOptIn(beta);
+                },
+              ),
               onEmail: () => openUrl('mailto:mishra.siddharth@icloud.com'),
               onGithub: () => openUrl('https://github.com/e-iotapi'),
               // Your roles (docs/topics/03_roles_and_rules.md): owners and live grants.
