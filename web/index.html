@@ -142,9 +142,6 @@
        and main() (TM-12). Fetched here they start with the page. as="fetch"
        + crossorigin match the engine's own fetch, so nothing downloads twice.
        test/env/index_html_test.dart keeps this list equal to the manifest. -->
-  <!-- The beta shell resolves these against /calculator/ (stable's files), so
-       there they are commented out (document.write at the parse point). -->
-  <script>if (window.__pointerShell === 'beta') document.write('<!--');</script>
   <link rel="preload" as="fetch" crossorigin href="assets/FontManifest.json" />
   <link rel="preload" as="fetch" crossorigin href="assets/fonts/MaterialIcons-Regular.otf" />
   <link rel="preload" as="fetch" crossorigin href="assets/fonts/Montserrat-Regular.ttf" />
@@ -153,7 +150,6 @@
   <link rel="preload" as="fetch" crossorigin href="assets/fonts/Montserrat-Bold.ttf" />
   <link rel="preload" as="fetch" crossorigin href="assets/fonts/Montserrat-ExtraBold.ttf" />
   <link rel="preload" as="fetch" crossorigin href="assets/packages/cupertino_icons/assets/CupertinoIcons.ttf" />
-  <script>if (window.__pointerShell === 'beta') document.write('-->');</script>
   <link rel="modulepreload" crossorigin href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js" />
   <link rel="modulepreload" crossorigin href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js" />
   <link rel="modulepreload" crossorigin href="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-pipelines.js" />

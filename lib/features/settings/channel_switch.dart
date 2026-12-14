@@ -38,3 +38,13 @@ Future<void> askAndSwitch(
   }
   (reload ?? reloadPage)();
 }
+
+/// Whether the switch shows on: running the beta, or opted in (so an opted-in
+/// account can opt out even on a `?channel=stable` load). Null off /calculator/.
+bool? betaSwitchOn(AppChannel? now, bool optedIn) =>
+    now == null ? null : now == AppChannel.beta || optedIn;
+
+/// A `?channel=` load is a one-off that leaves the account choice alone,
+/// unless the account is opted in: then the switch is a real opt-out.
+bool channelIsOneOff({required bool overridden, required bool optedIn}) =>
+    overridden && !optedIn;

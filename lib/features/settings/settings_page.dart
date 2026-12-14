@@ -45,14 +45,8 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-/// Opted in, or on the beta: the switch shows on. A `?channel=` load shows
-/// the build actually running. Null off /calculator/.
-bool? _onBeta() {
-  final now = appChannel();
-  if (now == null) return null;
-  if (channelOverridden()) return now == AppChannel.beta;
-  return now == AppChannel.beta || (prefsStore?.betaOptIn ?? false);
-}
+bool? _onBeta() =>
+    betaSwitchOn(appChannel(), prefsStore?.betaOptIn ?? false);
 
 /// Opted in but running stable: the loader fell back after two failed loads.
 bool _betaFailed() =>
@@ -161,7 +155,10 @@ class _SettingsPageState extends State<SettingsPage> {
               onSwitchChannel: () => askAndSwitch(
                 context,
                 toBeta: !(_onBeta() ?? false),
-                overridden: channelOverridden(),
+                overridden: channelIsOneOff(
+                  overridden: channelOverridden(),
+                  optedIn: prefsStore?.betaOptIn ?? false,
+                ),
                 save: (beta) async {
                   if (beta) clearBetaTries();
                   setBetaMirror(beta);

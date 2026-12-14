@@ -127,12 +127,8 @@ test('beta shell: the offline worker script never reaches the manifest or servic
   }
 });
 
-test('beta shell: the stable font preloads sit inside a comment; stable keeps them', () => {
-  const open = "if (window.__pointerShell === 'beta') document.write('<!--');";
-  const close = "if (window.__pointerShell === 'beta') document.write('-->');";
-  const a = html.indexOf(open), b = html.indexOf(close);
-  assert.ok(a > 0 && b > a);
-  const between = html.slice(a, b);
-  assert.match(between, /assets\/fonts\/Montserrat-Bold\.ttf/);
-  assert.ok(!html.slice(a + open.length, b).includes('-->'));
+test('no document.write guards around the font preloads (the beta rewrite is documented)', () => {
+  const head = html.split('<base ')[1].split('</head>')[0];
+  assert.ok(!/document\.write\('(<!--|-->)'\)/.test(head));
+  assert.match(html, /href="assets\/fonts\/Montserrat-Bold\.ttf"/);
 });

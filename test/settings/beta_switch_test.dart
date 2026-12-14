@@ -158,6 +158,14 @@ void main() {
     expect(n, 1);
   });
 
+  test('an opted-in account can opt out on a ?channel=stable load', () {
+    expect(betaSwitchOn(AppChannel.stable, true), isTrue);
+    expect(betaSwitchOn(AppChannel.stable, false), isFalse);
+    expect(betaSwitchOn(null, true), isNull);
+    expect(channelIsOneOff(overridden: true, optedIn: true), isFalse);
+    expect(channelIsOneOff(overridden: true, optedIn: false), isTrue);
+  });
+
   test('off the web there is no channel', () {
     expect(appChannel(), isNull);
   });
