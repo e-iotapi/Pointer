@@ -90,6 +90,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 | `/more/leaderboard` | `LeaderboardPage` | none |
 | `/more/contribute`, `/more/contribute/apply`, `/more/contribute/add`, `/more/contribute/edit/:id` | contribute pages | none |
 | `/more/representatives` | `RepresentativesPage` | none |
+| `/more/semesters`, `/more/semesters/view` | `PastSemestersPage`, `TimetableView` | none |
 | `/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId` | review pages | `compulsory` needs a campus |
 | `/course/:id` | `MarksPage` | Home if the course id is unknown |
 | `/setup/owner` | `OwnerSetupPage` | reached by `profileGate` |
