@@ -10,7 +10,7 @@ useEmulator();
 const base = 'goa|2026-1';
 
 /** The script's batch; `opts` bend one thing at a time. */
-function publish(db, actor, { chunks = 2, marker = 1, auditActor = actor, auditPath = `timetable/${base}`, bumpHead = true, chunkAudit = true } = {}) {
+function publish(db, actor, { chunks = 2, marker = 1, auditActor = actor, auditPath = `timetable/${base}`, bumpHead = true, chunkAudit = true, write = null } = {}) {
   const b = writeBatch(db);
   const a = doc(collection(db, 'audit'));
   b.set(a, { actor: { email: auditActor, name: name(auditActor), role: 'test' }, action: 'publish timetable', path: auditPath, campus: 'goa', at: serverTimestamp() });
@@ -18,7 +18,7 @@ function publish(db, actor, { chunks = 2, marker = 1, auditActor = actor, auditP
     v: 1, sem: '2026-1', campus: 'goa', hours: { 1: [480, 540] }, examSlots: { FN: [570, 750] }, events: [],
     chunks, publishedAt: serverTimestamp(), marker, auditId: a.id,
   });
-  for (let n = 0; n < chunks; n++) b.set(doc(db, 'timetable', `${base}|${n}`), { n, courses: { [`AAA F10${n}`]: { t: 'x', sec: [] } } });
+  for (const n of write ?? Array.from({ length: chunks }, (_, i) => i)) b.set(doc(db, 'timetable', `${base}|${n}`), { n, courses: { [`AAA F10${n}`]: { t: 'x', sec: [] } } });
   b.set(doc(db, 'timetable', 'goa|current'), { sem: '2026-1', marker });
   if (bumpHead) bump(b, db, 'goa', 'timetable');
   return b.commit();
@@ -65,6 +65,41 @@ describe('timetable', () => {
     b.set(doc(db, 'timetable', 'goa|current'), { sem: '2026-1', marker: 1 });
     bump(b, db, 'goa', 'timetable');
     await assertFails(b.commit());
+  });
+
+  // PR3 of QA-22: the in-app tool republishes from the client (marker 2 on, head already at 1).
+  const seedHead = (v = 1) => seed(async (db) => { await setDoc(doc(db, 'heads', 'goa'), { v: { timetable: v } }); });
+
+  test('a client republish writes one chunk of an existing semester', async () => {
+    await seedHead();
+    await assertSucceeds(publish(as(OWNER), OWNER, { chunks: 2, marker: 2, write: [1] }));
+    await seedHead();
+    await adminGoa();
+    await assertFails(publish(as(ADMIN), ADMIN, { chunks: 2, marker: 2, write: [1] }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 2, marker: 2, write: [1], bumpHead: false }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 41, marker: 2, write: [1] }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 2, marker: 2, write: [2] }));
+  });
+
+  test('a shorter timetable publishes and leaves the old chunk behind', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'heads', 'goa'), { v: { timetable: 1 } });
+      await setDoc(doc(db, `timetable/${base}|2`), { n: 2, courses: {} });
+    });
+    await assertSucceeds(publish(as(OWNER), OWNER, { chunks: 2, marker: 2 }));
+    await seedHead();
+    await adminGoa();
+    await assertFails(publish(as(ADMIN), ADMIN, { chunks: 2, marker: 2 }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 2, marker: 2, bumpHead: false }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 41, marker: 2 }));
+  });
+
+  test('six chunks publish in one batch', async () => {
+    await assertSucceeds(publish(as(OWNER), OWNER, { chunks: 6 }));
+    await adminGoa();
+    await assertFails(publish(as(ADMIN), ADMIN, { chunks: 6 }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 6, bumpHead: false }));
+    await assertFails(publish(as(OWNER), OWNER, { chunks: 41 }));
   });
 
   test('a chunk alone, without a matching meta audit, fails', async () => {
