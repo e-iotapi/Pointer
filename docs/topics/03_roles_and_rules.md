@@ -132,6 +132,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - **`signInLog`:** anyone, signed out included, may create a doc with exactly the listed small string fields. It has no per-client rate limit; its writes count toward the project's daily write quota.
 - **Resource links:** `linkOk` accepts any http or https URL with a dotted host.
 - Collections matched by exactly one rules-test file: signInLog, analytics, activity, searchHints, users, reports, resourceReports, resourceFlags.
+- `activity/<campus>` has no marker: the client reads it when Representatives or a resource course page opens and keeps it `loadOnOpenMaxAge` (1 d).
 
 ## Worker auth
 
