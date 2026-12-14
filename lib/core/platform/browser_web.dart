@@ -136,6 +136,26 @@ bool promptInstall() {
   }
 }
 
+bool installPromptReady() {
+  try {
+    return globalContext
+            .callMethod<JSAny?>('canPromptInstall'.toJS)
+            ?.dartify() ==
+        true;
+  } catch (_) {
+    return false;
+  }
+}
+
+void onInstallEvent(void Function(bool installed) run) {
+  for (final e in ['beforeinstallprompt', 'appinstalled']) {
+    web.window.addEventListener(
+      e,
+      ((web.Event _) => run(e == 'appinstalled')).toJS,
+    );
+  }
+}
+
 /// Calls window.pickPdfText from index.html.
 Future<String?> pickPdfText() async {
   final result =

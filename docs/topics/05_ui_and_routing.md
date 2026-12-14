@@ -140,6 +140,10 @@ On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBod
 
 Settings has an EARLY ACCESS section (`SettingsView.onBeta`, `askAndSwitch` in `features/settings/channel_switch.dart`) wherever the loader set a channel: `/calculator/`, also in the installed app; hidden on staging and localhost. Going to the beta warns once; going back asks nothing. It saves `prefs.betaOptIn` and reloads. There is no strip or banner anywhere.
 
+## Install reminder
+
+`shared/sheets/install_reminder.dart`, the first child of Home's scrolling header (`SemesterView`), shows on every open from a phone browser until Pointer is on the Home Screen. `installHintFor` (`core/platform/install_hint.dart`) decides: installed (`isStandalone`: `display-mode: standalone` or iOS `navigator.standalone`) or a laptop/desktop (`parseInstallTarget`: mobile UA, or an iPad reporting a Mac with touch) shows nothing; iPhone/iPad shows three steps (Share, Add to Home Screen, Add); Android shows a one-tap Install button while `canPromptInstall()` is true, else Menu then Install app steps. "Not now" sets an in-memory flag, so the card returns on the next open (no storage). It scrolls away with the header and never blocks. Kit widgets only, 0 Firestore reads and writes, not behind a flag. Tests: `test/install/`, cards `install_ios`, `install_android`, `install_android_fallback` in `test/ui/install_screens_test.dart`.
+
 ## Programmes in the UI
 
 - `programmes` (`lib/core/models/programmes.dart`) drives which discipline codes a campus offers (see `docs/topics/01_topology_and_env.md`).
