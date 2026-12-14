@@ -26,6 +26,10 @@ const catalogMaxAge = Duration(days: 1);
 /// Reviews course index (`reviewIndex`) and professors.
 const reviewIndexMaxAge = Duration(hours: 3);
 
+/// Entries read when their screen opens (mine, professor, taught, activity):
+/// no marker, so a copy this old is read again on the next open.
+const loadOnOpenMaxAge = fullReadEvery;
+
 /// A page of reviews for one course.
 const reviewPageMaxAge = Duration(minutes: 10);
 

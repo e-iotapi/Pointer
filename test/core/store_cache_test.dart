@@ -10,6 +10,7 @@ import 'package:cgpa_calculator/core/roles/maintain_store.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/resources/resource_store.dart';
 import 'package:cgpa_calculator/core/reviews/review_store.dart';
+import 'package:cgpa_calculator/core/roles/activity_store.dart';
 import 'package:cgpa_calculator/core/roles/contacts.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
@@ -534,6 +535,82 @@ void main() {
       await headRefresh();
       expect((await ps.department('goa', 'CS')).single.name, 'Dr Z');
       expect((await rs.department('goa', 'CS')).single.title, 'New');
+    });
+
+    test('per-course marker: only that course re-reads (rbp, rst)', () async {
+      Future<void> seed(String c, double stars) async {
+        await db.doc('courses/$c/stats/goa_p1').set({
+          'campus': 'goa',
+          'scope': 'professor',
+          'professorId': 'p1',
+          'count': 1,
+          'starSum': stars,
+          'recommendCount': 1,
+        });
+      }
+
+      await seed('X', 3);
+      await seed('Y', 3);
+      await setMarker('goa', Paths.reviewsOf('X'), 1);
+      await setMarker('goa', Paths.reviewsOf('Y'), 1);
+      final rs = ReviewStore(db, uid: 'u1', roles: roles);
+      Future<List<num>> read() async => [
+        (await rs.byProfessor('X', 'goa'))['p1']!.starSum,
+        (await rs.byProfessor('Y', 'goa'))['p1']!.starSum,
+        (await rs.stats('X', 'goa', professorIds: ['p1'])).starSum,
+        (await rs.stats('Y', 'goa', professorIds: ['p1'])).starSum,
+      ];
+      expect(await read(), [3, 3, 3, 3]);
+      await seed('X', 5);
+      await seed('Y', 5);
+      // The campus marker alone moves nothing.
+      await setMarker('goa', Paths.reviews, 9);
+      await headRefresh();
+      expect(await read(), [3, 3, 3, 3]);
+      // X's own marker moves: X re-reads, Y does not.
+      await setMarker('goa', Paths.reviewsOf('X'), 2);
+      await headRefresh();
+      expect(await read(), [5, 3, 5, 3]);
+    });
+
+    test('pid, act: no marker, still current at 4 h, read again at 25 h', () async {
+      await db.doc('professors/p1').set({'name': 'Dr A', 'campus': 'goa'});
+      await db.doc('activity/goa').set({'c': 'CS F211', 'd': 'CS'});
+      final ps = ProfessorStore(db, roles: roles);
+      final acts = ActivityStore(db);
+      Future<List<Object?>> read() async => [
+        (await ps.get('p1'))!.name,
+        (await acts.of('goa')).course['CS F211'] == null ? 'none' : 'set',
+      ];
+      Future<void> ageBy(String key, Duration d) async {
+        final b = sharedCacheBox!;
+        final m = jsonDecode(b.get(key) as String) as Map;
+        final at = DateTime.now().subtract(d);
+        await b.put(key, jsonEncode({...m, 'at': at.millisecondsSinceEpoch}));
+      }
+
+      expect((await read()).first, 'Dr A');
+      await db.doc('professors/p1').update({'name': 'Dr B'});
+      await ageBy('pid|p1', const Duration(hours: 4));
+      await read();
+      await settle();
+      expect((await read()).first, 'Dr A'); // inside a day: no read
+      await ageBy('pid|p1', const Duration(hours: 25));
+      await read();
+      await settle();
+      expect((await read()).first, 'Dr B'); // past a day: read again
+      // act: same one-day age (the key is act|goa)
+      final before = jsonDecode(sharedCacheBox!.get('act|goa') as String) as Map;
+      await ageBy('act|goa', const Duration(hours: 4));
+      await acts.of('goa');
+      await settle();
+      final after = jsonDecode(sharedCacheBox!.get('act|goa') as String) as Map;
+      expect(after['at'], isNot(before['at']));
+      expect(
+        DateTime.now().millisecondsSinceEpoch - (after['at'] as int),
+        greaterThan(const Duration(hours: 3).inMilliseconds),
+        reason: 'not refreshed at 4 h',
+      );
     });
 
     test('with the socket down an old matching copy refreshes behind', () async {

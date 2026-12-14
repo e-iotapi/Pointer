@@ -102,7 +102,7 @@ class ProfessorStore {
   Future<Map<String, List<String>>> _taught(Professor p, String campus) =>
       cacheFirst<Map<String, List<String>>>(
         key: 'taught|$campus|${p.id}',
-        maxAge: reviewIndexMaxAge,
+        maxAge: loadOnOpenMaxAge,
         fetch: () async {
           final q =
               await db
@@ -147,7 +147,7 @@ class ProfessorStore {
     var p = sharedCacheBox == null ? _names[id] : null;
     p ??= await cacheFirst<Professor?>(
       key: 'pid|$id',
-      maxAge: reviewIndexMaxAge,
+      maxAge: loadOnOpenMaxAge,
       fetch: () async {
         final d = await Perf.time('professors.get', () => _col.doc(id).get());
         final m = d.data();
