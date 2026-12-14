@@ -24,6 +24,9 @@ bool promptInstall() => false;
 
 Future<String?> pickPdfText() async => null;
 
+Future<String> ttTool(String fn, List<String> args) =>
+    throw UnsupportedError('The timetable reader runs in the browser only');
+
 void Function() watchPdfDrop(
   void Function(Future<String?> Function() read) onDrop,
 ) => () {};
