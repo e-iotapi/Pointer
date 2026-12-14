@@ -20,15 +20,26 @@ class TtReadError implements Exception {
 
 /// One line of the check panel: [level] is `ok`, `warn`, `error` or `fix` (unreadable rows).
 class TtCheck {
-  const TtCheck(this.level, this.id, this.title, this.detail);
+  const TtCheck(
+    this.level,
+    this.id,
+    this.title,
+    this.detail, [
+    this.items = const [],
+  ]);
   final String level, id, title;
   final List<String> detail;
+
+  /// The sections (`'CS F111|L1'`) this check is about; empty for a check that is not about
+  /// sections.
+  final List<String> items;
 
   static TtCheck fromJson(Map m) => TtCheck(
     m['level'] as String,
     m['id'] as String,
     m['title'] as String,
     [for (final d in (m['detail'] as List? ?? const [])) '$d'],
+    [for (final d in (m['items'] as List? ?? const [])) '$d'],
   );
 }
 
@@ -52,7 +63,11 @@ class TtExtract {
     required this.unparsed,
     required this.pdfCampus,
     required this.pdfSem,
+    this.conflicts = const [],
   });
+
+  /// The reader's exam-time conflicts, handed back to `recheck`.
+  final List<Object?> conflicts;
 
   /// The published meta shape plus `courses` (marker and publishedAt are placeholders).
   final Map<String, dynamic> doc;
@@ -102,6 +117,7 @@ class TtExtract {
       canPublish: r['canPublish'] == true,
       pdfCampus: pdf['campus'] as String?,
       pdfSem: pdf['sem'] as String?,
+      conflicts: (m['conflicts'] as List?) ?? const [],
     );
   }
 }
@@ -135,6 +151,42 @@ class TimetableTool {
       jsonEncode(catalogIds.toList()),
     ]),
   );
+
+  /// Re-runs the checks on [doc] (sections the admin fixed before publishing). Returns the new
+  /// checks, diff and whether Publish is open.
+  Future<({List<TtCheck> checks, Map<String, int> diff, bool canPublish})>
+  recheck(
+    Map<String, dynamic> doc, {
+    required String campus,
+    required String sem,
+    required TtExtract from,
+    Map<String, dynamic>? live,
+    Set<String> catalogIds = const {},
+  }) async {
+    final m =
+        jsonDecode(
+              await _call('recheck', [
+                jsonEncode(doc),
+                campus,
+                sem,
+                live == null ? '' : jsonEncode(live),
+                jsonEncode(catalogIds.toList()),
+                jsonEncode({'campus': from.pdfCampus, 'sem': from.pdfSem}),
+                jsonEncode(from.conflicts),
+              ]),
+            )
+            as Map;
+    if (m['ok'] != true) throw TtReadError('${m['error']}');
+    final r = m['report'] as Map;
+    return (
+      checks: [for (final c in r['checks'] as List) TtCheck.fromJson(c as Map)],
+      diff: {
+        for (final e in (r['diff'] as Map).entries)
+          e.key as String: (e.value as num).toInt(),
+      },
+      canPublish: r['canPublish'] == true,
+    );
+  }
 
   /// Packs [courses] into chunks under the byte limit (after rows were entered by hand).
   Future<List<Map<String, dynamic>>> pack(Map<String, dynamic> courses) async {

@@ -61,3 +61,17 @@ test('carryProfIds keeps ids on equal prof and drops them on a changed one', () 
   assert.deepEqual(d.courses['CS F111'].sec[0].profIds, ['p1']);
   assert.equal(d.courses['CS F111'].sec[1].profIds, undefined);
 });
+test('section warnings carry item keys; a fixed section drops out of them', () => {
+  const d = doc({ 'CS F111': [sec('L', 1, { room: undefined, slots: [] }), sec('L', 2, { slots: [{ d: 2, s: 300, e: 360 }] })], 'CS F112': [sec('L', 1, { room: 'C101', slots: [{ d: 1, s: 560, e: 620 }] })], 'CS F113': [sec('L', 1)] });
+  const items = (r, id) => r.checks.find((c) => c.id === id)?.items;
+  const r = run({ doc: d, conflicts: [{ id: 'CS F113', field: 'compre' }] });
+  assert.deepEqual(items(r, 'norooms'), ['CS F111|L1']);
+  assert.deepEqual(items(r, 'notimes'), ['CS F111|L1']);
+  assert.deepEqual(items(r, 'times'), ['CS F111|L2']);
+  assert.deepEqual(items(r, 'clash'), ['CS F112|L1', 'CS F113|L1']);
+  assert.deepEqual(items(r, 'conflicts'), ['CS F113|L1']);
+  assert.deepEqual(items(r, 'catalogue'), []);
+  d.courses['CS F111'].sec[0].room = 'D1'; d.courses['CS F111'].sec[0].slots = [{ d: 3, s: 540, e: 590 }];
+  assert.equal(level(run({ doc: d }), 'norooms'), undefined);
+  assert.equal(level(run({ doc: d }), 'notimes'), undefined);
+});

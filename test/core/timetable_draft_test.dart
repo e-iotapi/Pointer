@@ -183,4 +183,37 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'an unpublished upload: edits count against the upload, others stay',
+    () {
+      final d = _draft();
+      final other = d.chunks[1]['courses'].toString();
+      final r = d.rowOf('AAA F111', d.courses['AAA F111']!['sec'][1] as Map);
+      d.save(
+        ManualRow(
+          course: r.course,
+          title: r.title,
+          type: r.type,
+          no: r.no,
+          days: r.days,
+          start: r.start,
+          end: r.end,
+          room: 'F9',
+          prof: r.prof,
+        ),
+        old: ('T', 1),
+      );
+      expect(d.diff, (changed: 1, added: 0, removed: 0));
+      expect(d.changedChunkIndexes, [0]);
+      expect(d.chunks[1]['courses'].toString(), other);
+      expect(d.allCourses['AAA F111']['sec'][1]['room'], 'F9');
+      d.remove('AAA F111', 'T', 1);
+      expect(d.diff.removed, 1);
+      expect(
+        d.canRemove('AAA F111'),
+        isFalse,
+      ); // the last section of a course stays
+    },
+  );
 }

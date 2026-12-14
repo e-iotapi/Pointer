@@ -12,6 +12,7 @@ import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/timetable/manual_row.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_admin_store.dart';
+import 'package:cgpa_calculator/core/timetable/timetable_draft.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_publisher.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_tool.dart';
 import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
@@ -88,6 +89,25 @@ class _TimetableUploadState extends State<TimetableUpload> {
   TtExtract? _ex;
   List<Map<String, dynamic>>? _liveChunks;
 
+  /// The uploaded sections, editable before Publish (memory only); the checks, the diff and
+  /// Publish follow it after each edit.
+  TimetableDraft? _draft;
+  Map<String, dynamic>? _liveDoc;
+  Set<String> _catalogIds = {};
+  List<TtCheck> _checks = const [];
+  Map<String, int> _diff = const {};
+  bool _canPublish = false;
+  String? _open;
+
+  /// Warnings whose items are sections an admin can fix here.
+  static const _sectionChecks = {
+    'clash',
+    'norooms',
+    'notimes',
+    'times',
+    'conflicts',
+  };
+
   /// Index into `_ex.unparsed` to the row entered; null is a deliberate skip.
   final _fixed = <int, ManualRow?>{};
 
@@ -162,19 +182,30 @@ class _TimetableUploadState extends State<TimetableUpload> {
           if (live.sem == _sem) liveChunks = r.chunks;
         }
       }
+      final ids = {
+        if (catalogLoaded)
+          for (final m in catalog.master) m.id,
+      };
       final ex = await _tool.extract(
         _items!,
         campus: widget.campus,
         sem: _sem,
         live: liveDoc,
-        catalogIds: {
-          if (catalogLoaded)
-            for (final m in catalog.master) m.id,
-        },
+        catalogIds: ids,
       );
       if (!mounted) return;
       setState(() {
         _ex = ex;
+        _liveDoc = liveDoc;
+        _catalogIds = ids;
+        _checks = ex.checks;
+        _diff = ex.diff;
+        _canPublish = ex.canPublish;
+        _open = null;
+        _draft = TimetableDraft({
+          for (final e in ex.doc.entries)
+            if (e.key != 'courses') e.key: e.value,
+        }, ex.chunks);
         _liveChunks = liveChunks;
         _fixed.clear();
         _checking = false;
@@ -201,7 +232,7 @@ class _TimetableUploadState extends State<TimetableUpload> {
       builder:
           (_) => FixRowSheet(
             fix: ex.unparsed[i],
-            courses: mergeRows(ex.doc['courses'] as Map<String, dynamic>, [
+            courses: mergeRows(_draft!.allCourses, [
               for (final e in _fixed.entries)
                 if (e.value != null && e.key != i) e.value!,
             ]),
@@ -209,6 +240,67 @@ class _TimetableUploadState extends State<TimetableUpload> {
           ),
     );
     if (r != null && mounted) setState(() => _fixed[i] = r.row);
+  }
+
+  /// Opens one uploaded section (`'CS F111|L1'`) in the sheet; a save or removal goes to the
+  /// draft and the checks run again.
+  Future<void> _editSection(String key) async {
+    final d = _draft!;
+    final at = key.indexOf('|');
+    final id = key.substring(0, at), ty = key[at + 1];
+    final no = int.parse(key.substring(at + 2));
+    final sec = [
+      for (final s in (d.courses[id]?['sec'] as List? ?? const []))
+        if ((s as Map)['ty'] == ty && s['no'] == no) s,
+    ];
+    if (sec.isEmpty) return;
+    final r = await showModalBottomSheet<({ManualRow? row})>(
+      context: context,
+      isScrollControlled: true,
+      builder:
+          (_) => FixRowSheet(
+            courses: d.courses,
+            initial: d.rowOf(id, sec.first),
+            heading: 'Fix $ty$no · $id',
+            action: 'Save to draft',
+            secondary: d.canRemove(id) ? 'Remove this section' : null,
+            lockCourse: true,
+            strict: true,
+            note:
+                TimetableDraft.mixedTimes(sec.first)
+                    ? 'This section has different times on different days. Saving gives every day the time shown.'
+                    : null,
+          ),
+    );
+    if (r == null || !mounted) return;
+    try {
+      if (r.row == null) {
+        d.remove(id, ty, no);
+      } else {
+        d.save(r.row!, old: (ty, no));
+      }
+      final re = await _tool.recheck(
+        {..._ex!.doc, 'courses': d.allCourses},
+        campus: widget.campus,
+        sem: _sem,
+        from: _ex!,
+        live: _liveDoc,
+        catalogIds: _catalogIds,
+      );
+      if (!mounted) return;
+      setState(() {
+        _checks = re.checks;
+        _diff = re.diff;
+        _canPublish = re.canPublish;
+        _publishError = null;
+      });
+    } on Object catch (e) {
+      if (mounted) {
+        setState(
+          () => _publishError = e is StateError ? e.message : problem(e),
+        );
+      }
+    }
   }
 
   Future<void> _publish() async {
@@ -233,10 +325,8 @@ class _TimetableUploadState extends State<TimetableUpload> {
     });
     try {
       var chunks = ex.chunks;
-      if (entered.isNotEmpty) {
-        chunks = await _tool.pack(
-          mergeRows(ex.doc['courses'] as Map<String, dynamic>, entered),
-        );
+      if (entered.isNotEmpty || _draft!.count > 0) {
+        chunks = await _tool.pack(mergeRows(_draft!.allCourses, entered));
         if (!chunksFit(chunks) || chunks.length > ttMaxChunks) {
           throw const TtReadError(
             'The timetable is too big to store with those rows. Skip some of them.',
@@ -310,7 +400,7 @@ class _TimetableUploadState extends State<TimetableUpload> {
                           ? 'Retry'
                           : 'Publish to $name',
                   onPressed:
-                      _ex!.canPublish && _pending == 0 && !_publishing
+                      _canPublish && _pending == 0 && !_publishing
                           ? _publish
                           : null,
                 ),
@@ -380,12 +470,33 @@ class _TimetableUploadState extends State<TimetableUpload> {
     ),
   ];
 
+  static const _maxListed = 30;
+
+  bool _fixable(TtCheck c) =>
+      c.level == 'warn' && _sectionChecks.contains(c.id) && c.items.isNotEmpty;
+
+  String _sectionLine(String key) {
+    final at = key.indexOf('|');
+    for (final s
+        in (_draft!.courses[key.substring(0, at)]?['sec'] as List? ??
+            const [])) {
+      if ('${(s as Map)['ty']}${s['no']}' == key.substring(at + 1)) {
+        final sl = (s['slots'] as List).cast<Map>();
+        return [
+          if (sl.isEmpty) 'no time' else '${sl.length} slot(s)',
+          (s['room'] as String?) ?? 'no room',
+        ].join(' · ');
+      }
+    }
+    return '';
+  }
+
   List<Widget> _check2(String name) {
     final ex = _ex!;
-    final d = ex.diff;
+    final d = _diff;
     final hasLive = _liveChunks != null || d.values.any((v) => v != 0);
     final shown = [
-      for (final c in ex.checks)
+      for (final c in _checks)
         if (c.level != 'fix') c,
     ];
     return [
@@ -417,7 +528,7 @@ class _TimetableUploadState extends State<TimetableUpload> {
                     ),
                   ),
                 )
-              else
+              else ...[
                 CardRow(
                   title: c.title,
                   titleLines: 2,
@@ -426,11 +537,32 @@ class _TimetableUploadState extends State<TimetableUpload> {
                       c.level == 'warn'
                           ? const CountBadge('WARN')
                           : const CountBadge('OK', tone: CountTone.neutral),
+                  onTap:
+                      _fixable(c) && !_publishing
+                          ? () => setState(
+                            () => _open = _open == c.id ? null : c.id,
+                          )
+                          : null,
                 ),
+                if (_open == c.id && _fixable(c))
+                  for (final k in c.items.take(_maxListed)) ...[
+                    const CardDivider(),
+                    CardRow(
+                      title: k.replaceFirst('|', ' · '),
+                      subtitle: _sectionLine(k),
+                      trailing: const CountBadge('FIX'),
+                      onTap: _publishing ? null : () => _editSection(k),
+                    ),
+                  ],
+              ],
             ],
           ],
         ),
       ),
+      if (_checks.any(_fixable))
+        const Note(
+          'Tap a warning, then a section, to fix it before publishing.',
+        ),
       if (ex.unparsed.isNotEmpty) ...[
         SectionLabel(
           _pending == 0
