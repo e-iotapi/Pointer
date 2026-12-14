@@ -549,6 +549,7 @@ class _CalendarPageState extends State<CalendarPage> {
         today: _c.todayStr,
         now: () => widget.today ?? DateTime.now(),
         onBlock: _blockTap,
+        dim: (o) => isPastClass(o, _c.tt),
         onAllDay: (d) => _allDaySheet(d, allDay[d] ?? const [], [
           for (final o in timed)
             if (o.date == d && o.kind != OccKind.cls && o.kind != OccKind.custom && o.kind != OccKind.event) o,

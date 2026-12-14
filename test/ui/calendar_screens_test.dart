@@ -8,6 +8,8 @@ import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_admin_store.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_data.dart';
@@ -122,7 +124,16 @@ void main() {
   );
   testWidgets(
     'cal_week',
-    (t) => run(t, 'cal_week', open: (t) => tab(t, 'Week')),
+    (t) => run(
+      t,
+      'cal_week',
+      open: (t) async {
+        await tab(t, 'Week');
+        await settle(t);
+        final m = find.ancestor(of: find.text(_aaa).first, matching: find.byType(Material));
+        expect(t.widget<Material>(m.first).color, AppPalette.of(t.element(find.byType(CalendarPage))).surface); // live class: not dimmed
+      },
+    ),
   );
   testWidgets('cal_day', (t) => run(t, 'cal_day', open: (t) => tab(t, 'Day')));
   // Wednesday 4 Mar 2026: before the live semester (from 3 Aug), inside 2025-2.
@@ -138,6 +149,11 @@ void main() {
         await tab(t, 'Week');
         await settle(t);
         expect(find.text('CS F351'), findsWidgets);
+        // Past class is dimmed (sunken fill); a live one is not.
+        Color fill(String c) => t
+            .widget<Material>(find.ancestor(of: find.text(c).first, matching: find.byType(Material)).first)
+            .color!;
+        expect(fill('CS F351'), AppPalette.of(t.element(find.byType(CalendarPage))).surfaceSunken);
       },
     ),
   );

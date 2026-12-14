@@ -74,7 +74,10 @@ class WeekView extends StatefulWidget {
     required this.now,
     required this.onBlock,
     required this.onAllDay,
+    this.dim = _never,
   });
+
+  static bool _never(Occurrence _) => false;
 
   final List<String> dates;
 
@@ -85,6 +88,9 @@ class WeekView extends StatefulWidget {
   final DateTime Function() now;
   final void Function(Occurrence) onBlock;
   final void Function(String date) onAllDay;
+
+  /// Blocks to draw as history: sunken fill, muted text.
+  final bool Function(Occurrence) dim;
 
   @override
   State<WeekView> createState() => _WeekViewState();
@@ -298,6 +304,8 @@ class _WeekViewState extends State<WeekView> {
   /// student's own gets an ink outline and a YOUR TIME chip.
   Widget _block(BuildContext context, AppPalette p, Occurrence o, double height, bool narrow) {
     final exam = o.kind != OccKind.cls && o.kind != OccKind.custom;
+    final dim = widget.dim(o);
+    final strong = dim ? p.textMuted : p.text;
     Widget line(String t, double size, FontWeight w, Color c, {bool fit = false}) {
       final text = Text(
         t,
@@ -313,9 +321,9 @@ class _WeekViewState extends State<WeekView> {
     }
 
     final lines = <(Widget, double)>[
-      (line(o.courseId.isEmpty ? o.title : o.courseId, 8.5, FontWeight.w800, p.text, fit: true), 11.2),
+      (line(o.courseId.isEmpty ? o.title : o.courseId, 8.5, FontWeight.w800, strong, fit: true), 11.2),
       if (o.courseId.isNotEmpty) (line(o.title, 7, FontWeight.w600, p.textMuted), 9.4),
-      if (o.room != null && o.room!.isNotEmpty) (line(o.room!, 7, FontWeight.w700, p.text, fit: true), 9.4),
+      if (o.room != null && o.room!.isNotEmpty) (line(o.room!, 7, FontWeight.w700, strong, fit: true), 9.4),
       (line('${_hm(o.start)}–${_hm(o.end)}', 7, FontWeight.w600, p.textMuted, fit: true), 9.4),
       if (o.edited)
         (
@@ -359,10 +367,12 @@ class _WeekViewState extends State<WeekView> {
           '${o.edited ? ', your time' : ''}',
       excludeSemantics: true,
       child: Material(
-        color: exam ? p.noticeTone.fill : p.surface,
+        color: exam ? p.noticeTone.fill : (dim ? p.surfaceSunken : p.surface),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(9),
-          side: o.edited ? BorderSide(color: p.text, width: 1.5) : BorderSide.none,
+          side: o.edited
+              ? BorderSide(color: p.text, width: 1.5)
+              : (dim ? BorderSide(color: p.outline) : BorderSide.none),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
