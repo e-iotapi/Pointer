@@ -13,6 +13,7 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
+import 'package:cgpa_calculator/features/reviews/gate_ready.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
@@ -80,7 +81,6 @@ class ProfessorReviewsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
     if (roleStore == null || myCampus == null) {
       return PageFrame(
         header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
@@ -92,6 +92,15 @@ class ProfessorReviewsPage extends StatelessWidget {
         ],
       );
     }
+    return GateReady(
+      campus: myCampus!,
+      header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
+      builder: _body,
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final p = AppPalette.of(context);
     if (myGate(myCampus!) == GateState.locked) {
       return PageFrame(
         header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
@@ -100,6 +109,12 @@ class ProfessorReviewsPage extends StatelessWidget {
     }
     return Loaded<(Professor?, List<_Taught>)>(
       serverOnly: true,
+      liveReload: false,
+      frame:
+          (body) => PageFrame(
+            header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
+            children: [body],
+          ),
       load: _load,
       peek: _peek,
       builder: (context, data, _) {

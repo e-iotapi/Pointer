@@ -127,6 +127,9 @@ class _RepresentativesPageState extends State<RepresentativesPage> {
     ];
     return Loaded<_Data>(
       key: ValueKey(_loads),
+      serverOnly: true,
+      liveReload: false,
+      frame: (body) => PageFrame(header: header, children: [body]),
       cacheKey: 'representatives|$_campus|${courses.join(',')}',
       load: () => _load(courses),
       peek: () {

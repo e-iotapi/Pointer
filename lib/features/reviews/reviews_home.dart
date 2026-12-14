@@ -62,7 +62,8 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     });
     // The saved gate draws the first frame; a changed one lands behind it.
     if (myCampus case final c?) {
-      refreshGate(c).then((_) {
+      refreshGate(c).then((_) async {
+        await recoverMyReviews(c);
         if (mounted) setState(() {});
       });
     }
@@ -272,6 +273,12 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     >(
       key: ValueKey('courses${_c.loads}'),
       serverOnly: true,
+      liveReload: false,
+      frame:
+          (body) => PageFrame(
+            header: header,
+            children: [tabs, const SizedBox(height: Space.sm), body],
+          ),
       // A reopen shows the last numbers at once and refreshes behind them.
       cacheKey: 'reviews-courses|$campus|${now.join(',')}',
       load:

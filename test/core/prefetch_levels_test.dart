@@ -63,20 +63,15 @@ void main() {
     },
   );
 
-  test('level 2 loads Last updated (activity), saved for a peek', () async {
+  test('Last updated (activity) loads on open, saved for a peek', () async {
     final db = FakeFirebaseFirestore();
     await db.doc('activity/goa').set({
       'dept': {'CS': Timestamp.fromDate(DateTime(2026, 8, 20))},
     });
     await openSharedCache();
-    startRoles(db, email: 'f20230802@goa.bits-pilani.ac.in', name: 'S');
-    for (final job in prefetchLevels().first) {
-      try {
-        await job();
-      } on Object {
-        // Other jobs read data this test did not seed; they are dropped too.
-      }
-    }
+    // No prefetch job loads it: the screen's own read does, and saves it.
+    expect(ActivityStore(db).peekOf('goa'), isNull);
+    await ActivityStore(db).of('goa');
     expect(ActivityStore(db).peekOf('goa')?.ofDept('CS'), isNotNull);
   });
 }

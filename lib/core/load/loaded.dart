@@ -39,6 +39,8 @@ class Loaded<T> extends StatefulWidget {
     this.peek,
     this.serverOnly = false,
     this.offline,
+    this.liveReload = true,
+    this.frame,
   }) : assert(builder != null || gated != null);
   final Future<T> Function() load;
   final Widget Function(BuildContext, T, VoidCallback reload)? builder;
@@ -61,6 +63,14 @@ class Loaded<T> extends StatefulWidget {
   /// Whether the device is offline now (tests); defaults to the real one.
   final bool Function()? offline;
 
+  /// Load again when a live marker moves. False for screens whose downloaded
+  /// data updates only when the student reopens them (load on open).
+  final bool liveReload;
+
+  /// Wraps the spinner, the error and No connection, so a screen keeps its
+  /// header and tabs while it has no data to draw.
+  final Widget Function(Widget body)? frame;
+
   @override
   State<Loaded<T>> createState() => _LoadedState<T>();
 }
@@ -75,7 +85,7 @@ class _LoadedState<T> extends State<Loaded<T>> {
   // A live marker moved: load again. The stores refetch only what moved, so
   // a screen whose data did not move costs no reads.
   void _onLive() {
-    if (mounted) _reload();
+    if (mounted && widget.liveReload) _reload();
   }
 
   // The person's roles changed (live): draw again with them, no new load.
@@ -96,6 +106,8 @@ class _LoadedState<T> extends State<Loaded<T>> {
     myRoles.removeListener(_onRoles);
     super.dispose();
   }
+
+  Widget _framed(Widget body) => widget.frame?.call(body) ?? body;
 
   Widget _draw(BuildContext context, T v, bool saved) =>
       widget.gated?.call(context, v, _reload, saved) ??
@@ -172,34 +184,38 @@ class _LoadedState<T> extends State<Loaded<T>> {
       if (s.hasError &&
           widget.serverOnly &&
           (widget.offline?.call() ?? !isOnline)) {
-        return NoConnection(onRetry: _reload);
+        return _framed(NoConnection(onRetry: _reload));
       }
       if (s.hasError) {
         // A rebuild (and FutureBuilder's own re-subscription) only happens
         // on the next frame, so ignore() keeps a synchronously-rejected
         // reload from being flagged as an unhandled Future error first.
-        return Padding(
-          padding: const EdgeInsets.all(Space.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Notice(text: TextSpan(text: problem(s.error!)), warning: true),
-              const SizedBox(height: Space.sm),
-              SizedBox(
-                height: Sizes.minTouch,
-                child: OutlinedButton(
-                  onPressed: _reload,
-                  child: const Text('Try again'),
+        return _framed(
+          Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Notice(text: TextSpan(text: problem(s.error!)), warning: true),
+                const SizedBox(height: Space.sm),
+                SizedBox(
+                  height: Sizes.minTouch,
+                  child: OutlinedButton(
+                    onPressed: _reload,
+                    child: const Text('Try again'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       }
       if (s.connectionState != ConnectionState.done) {
-        return const Padding(
-          padding: EdgeInsets.all(Space.xxl),
-          child: Center(child: CircularProgressIndicator()),
+        return _framed(
+          const Padding(
+            padding: EdgeInsets.all(Space.xxl),
+            child: Center(child: CircularProgressIndicator()),
+          ),
         );
       }
       return _draw(context, s.data as T, false);

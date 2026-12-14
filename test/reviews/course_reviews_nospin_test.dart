@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/professors/professor_store.dart';
+import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/core/reviews/review_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -62,6 +63,7 @@ void main() {
       await store.stats(course, 'goa');
       await store.mine(course);
       await ProfessorStore(db).get('pr-a');
+      await refreshGate('goa'); // the gate loads on open, no prefetch job
     });
     await t.pumpWidget(
       MaterialApp(

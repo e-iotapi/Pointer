@@ -39,22 +39,23 @@ void main() {
   });
 
   const email = 'f20230802@goa.bits-pilani.ac.in';
-  // Job counts per level of the hand-written prefetchLevels() before C2.
+  // Job counts per level. Reviews and the roles directory, activity and
+  // volunteer offers load on open, so 4 fewer tier-2 jobs than before.
   final fixtures = <String, (MyRoles, List<int>)>{
-    'student': (MyRoles.none, [8, 0, 1]),
+    'student': (MyRoles.none, [4, 0, 1]),
     'cr': (
       MyRoles(email: email, grants: [_g(GrantRole.course, 'CS F111')]),
-      [8, 0, 2],
+      [4, 0, 2],
     ),
     'president': (
       MyRoles(email: email, grants: [_g(GrantRole.dept, 'CS')]),
-      [8, 0, 3],
+      [4, 0, 3],
     ),
-    'owner': (const MyRoles(email: email, owner: true), [8, 0, 7]),
+    'owner': (const MyRoles(email: email, owner: true), [4, 0, 7]),
   };
 
   for (final e in fixtures.entries) {
-    test('job set for ${e.key} equals the old levels', () {
+    test('job set for ${e.key}: counts, and no load-on-open job', () {
       startRoles(FakeFirebaseFirestore(), email: email, name: 'S');
       myRoles.value = e.value.$1;
       final levels = prefetchLevels();
@@ -66,6 +67,11 @@ void main() {
         for (final t in [2, 3, 4]) jobs.where((j) => j.tier == t).length,
       ], e.value.$2);
       expect(ids.where((i) => i.startsWith('admin:')).first, 'admin:president');
+      expect(
+        ids.where((i) => i.startsWith('reviews:') || i.startsWith('roles:')),
+        ['roles:publicContact'],
+        reason: 'Reviews and Representatives data loads when the screen opens',
+      );
     });
   }
 }

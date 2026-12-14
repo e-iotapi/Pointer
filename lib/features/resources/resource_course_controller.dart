@@ -56,17 +56,17 @@ class ResourceCourseController extends ChangeNotifier {
     ).of(campus).catchError((_) => const Activity())).ofCourse(courseId),
   );
 
+  /// The saved links draw at once; a CR or "Last updated" that is not saved
+  /// is left out until the load fills it in (the directory is no longer
+  /// prefetched).
   ResourceCourseData? peek(String campus) {
     final links = resourceStore?.peekDepartment(campus, dept);
+    if (links == null) return null;
     final people = contactStore?.peekDirectory(campus);
-    return links == null || people == null
-        ? null
-        : (
-          links: links,
-          cr: crOf(people, courseId),
-          updated: ActivityStore(
-            roleStore!.db,
-          ).peekOf(campus)?.ofCourse(courseId),
-        );
+    return (
+      links: links,
+      cr: people == null ? null : crOf(people, courseId),
+      updated: ActivityStore(roleStore!.db).peekOf(campus)?.ofCourse(courseId),
+    );
   }
 }

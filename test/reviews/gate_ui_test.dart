@@ -16,6 +16,7 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
+import 'package:cgpa_calculator/core/heads/heads.dart' show headFor;
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';
 import 'package:cgpa_calculator/shared/widgets/stars.dart';
@@ -111,6 +112,12 @@ void main() {
     ]);
     await db.collection('reviewGate').doc('goa').set({'on': on});
     await GateStore(roleStore!).of('goa');
+    await headFor('goa', db: db); // saved: a page's own head read would stick
+    // Reviews home reads each elective's own review while locked
+    // (recoverMyReviews): saved here, or its cache write would stick.
+    for (final c in ['HSS F101', 'BITS F201']) {
+      await reviewStore!.mine(c);
+    }
     // Who each can name, saved here: a read from the page under fake time
     // would leave its cache write stuck.
     for (final c in ['HSS F101', 'BITS F201', 'EEE F111', 'HSS F301']) {

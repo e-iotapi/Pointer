@@ -102,6 +102,13 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
       _drafts[c.id] = _Draft(c);
       if (at(c) == last) _tick(c.id);
     }
+    // No prefetch job loads the gate: the saved copy draws now, a changed one
+    // lands behind it.
+    if (myCampus case final c?) {
+      refreshGate(c).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override

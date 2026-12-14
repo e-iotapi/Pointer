@@ -11,6 +11,7 @@ import 'package:cgpa_calculator/core/reviews/review_filter.dart';
 import 'package:cgpa_calculator/core/reviews/review_stats.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews_controller.dart';
+import 'package:cgpa_calculator/features/reviews/gate_ready.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
@@ -101,6 +102,19 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
         ],
       );
     }
+    // The gate loads on open (no prefetch job): a spinner until it is known.
+    return GateReady(
+      campus: _c.campus,
+      header: PageHeader(
+        eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
+        title: title ?? widget.courseId,
+        actions: [_resourcesButton()],
+      ),
+      builder: (context) => _body(context, title),
+    );
+  }
+
+  Widget _body(BuildContext context, String? title) {
     // Locked: no reviews, no stats; the course's resources stay open.
     if (myGate(_c.campus) == GateState.locked) {
       return PageFrame(
@@ -114,6 +128,16 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
     }
     return Loaded<CourseMeta>(
       serverOnly: true,
+      liveReload: false,
+      frame:
+          (body) => PageFrame(
+            header: PageHeader(
+              eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
+              title: title ?? widget.courseId,
+              actions: [_resourcesButton()],
+            ),
+            children: [body],
+          ),
       key: ValueKey(_c.loads),
       peek: _c.peek,
       load: _c.load,

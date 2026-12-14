@@ -1,8 +1,7 @@
-// U10: the gate's place in prefetch. Its own file: the switch tests' saves
+// U10: the gate loads on open (refreshGate), no longer by a prefetch job. Its own file: the switch tests' saves
 // under fake time leave the shared cache busy for any test after them.
 import 'dart:io';
 
-import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -14,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
 void main() {
-  test('prefetch level 2 loads the gate', () async {
+  test('refreshGate loads the gate', () async {
     Hive.init((await Directory.systemTemp.createTemp('gate_prefetch')).path);
     if (!Hive.isAdapterRegistered(0)) Hive.registerAdapter(CourseAdapter());
     await Hive.openBox<Course>(coursesBoxName);
@@ -33,7 +32,7 @@ void main() {
     });
     await db.collection('reviewGate').doc('goa').set({'on': true});
     expect(gateStore!.peekOf('goa'), isNull);
-    await dataJobs().firstWhere((j) => j.id == 'reviews:gate').run();
+    await refreshGate('goa');
     expect(gateStore!.peekOf('goa'), isTrue);
   });
 }
