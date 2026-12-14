@@ -65,12 +65,16 @@ class ChoicePills<T> extends StatelessWidget {
             customBorder: const StadiumBorder(),
             onTap: () => onSelected(v),
             child: Container(
-              height: small ? 32 : Sizes.pill,
-              constraints: const BoxConstraints(minWidth: 44),
+              // A long label wraps and the pill grows; it never clips.
+              constraints: BoxConstraints(
+                minWidth: 44,
+                minHeight: small ? 32 : Sizes.pill,
+              ),
               // Equal tabs share the width, so they keep only a little
               // padding of their own (§10.1 item 2).
               padding: EdgeInsets.symmetric(
                 horizontal: equal ? 4 : (small ? 12 : 14),
+                vertical: equal ? 0 : 5,
               ),
               child: Center(
                 widthFactor: 1,
