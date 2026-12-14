@@ -131,6 +131,12 @@
    "kind": "surface",
    "reason": "A6 writes the timetable's midsem and compre dates into a course's own Midsem and Compre parts and adds a weight-0, one-part, date-only Midsem or Compre when the course has none. No stored field changes shape or meaning: the part date and sourceId already exist, the added component has sourceId null (so the stable official_scheme treats it as the student's own, or deletes it as an untouched placeholder), and weight 0 changes no figure. One new settingsBox key, examApplied, which the stable app ignores. applyOffering only gains an optional argument that stops an auto-dated Midsem or Compre from counting as the student's own date.",
    "keyRegex": "^lib/core/(grading/(official_scheme|exam_facts)|storage/(offerings|exam_facts)|course/facts|timetable/auto_fill)\\.dart$"
+  },
+  {
+   "id": "surface-device-box-clear-140",
+   "kind": "surface",
+   "reason": "#140 adds deviceBox to the lazily-cleared cache boxes, so clearAccountCaches empties it even when closed (a uid switch at startup). deviceBox holds per-device state only: the role Pointer opens in, cached roles, screen scores, prefetch markers, starred course ids, bookmarked links, search hints. No grades, marks or courses. Sign-out already cleared it (it was already in cacheBoxes); no stored field changes shape or meaning.",
+   "keyRegex": "^lib/core/storage/cache_boxes\\.dart$"
   }
  ]
 }
