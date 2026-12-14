@@ -45,7 +45,7 @@ bool promptInstall() => false;
 
 bool installPromptReady() => false;
 
-void onInstallEvent(void Function(bool installed) run) {}
+void Function() onInstallEvent(void Function(bool installed) run) => () {};
 
 Future<String?> pickPdfText() async => null;
 

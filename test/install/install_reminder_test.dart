@@ -37,6 +37,25 @@ void main() {
       expect(hint(pixel, touch: true), InstallHint.androidSteps);
       expect(hint(pixel, touch: true, ready: true), InstallHint.androidPrompt);
     });
+    test('in-app browsers get the open-in-browser hint', () {
+      const base = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) ';
+      for (final t in [
+        'Instagram 300.0',
+        'WhatsApp/2.24',
+        '[FBAN/FBIOS;FBAV/450]',
+        '[FBAV/450]',
+        'Snapchat/12.0',
+        'LinkedInApp',
+      ]) {
+        expect(hint('$base$t', touch: true), InstallHint.inApp, reason: t);
+      }
+      const wv =
+          'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 '
+          '(KHTML, like Gecko) Version/4.0 Chrome/124.0 Mobile Safari/537.36';
+      expect(hint(wv, touch: true), InstallHint.inApp);
+      expect(hint('Windows NT 10.0 Instagram', touch: true), InstallHint.none);
+      expect(hint('$base Instagram', standalone: true), InstallHint.none);
+    });
     test('installed never shows', () {
       expect(hint(iphone, standalone: true), InstallHint.none);
       expect(hint(pixel, standalone: true, ready: true), InstallHint.none);
@@ -51,6 +70,7 @@ void main() {
   group('InstallReminder', () {
     var prompts = 0;
     var ready = false;
+    var disposed = 0;
     void Function(bool)? fire;
 
     InstallEnv env(String ua, {bool standalone = false}) => InstallEnv(
@@ -62,7 +82,10 @@ void main() {
         prompts++;
         return true;
       },
-      listen: (run) => fire = run,
+      listen: (run) {
+        fire = run;
+        return () => disposed++;
+      },
     );
 
     Future<void> show(WidgetTester t, InstallEnv e) async {
@@ -77,6 +100,7 @@ void main() {
 
     setUp(() {
       prompts = 0;
+      disposed = 0;
       ready = false;
       fire = null;
       InstallReminder.dismissed = false;
@@ -127,6 +151,49 @@ void main() {
       expect(find.text('Install'), findsOneWidget);
       await t.tap(find.text('Install'));
       expect(prompts, 1);
+    });
+
+    testWidgets('Install spends the prompt: the card shows the menu steps', (
+      t,
+    ) async {
+      ready = true;
+      InstallReminder.debugEnv = InstallEnv(
+        ua: pixel,
+        touch: true,
+        standalone: false,
+        promptReady: () => ready,
+        prompt: () {
+          prompts++;
+          ready = false; // index.html consumes the event synchronously
+          return true;
+        },
+        listen: (_) => () {},
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppPalette.light.materialTheme,
+          home: const Scaffold(body: InstallReminder()),
+        ),
+      );
+      await t.tap(find.text('Install'));
+      await t.pump();
+      expect(find.text('Install'), findsNothing);
+      expect(find.text('Tap “Install app”'), findsOneWidget);
+    });
+
+    testWidgets('in-app browser: short card, no steps, Not now', (t) async {
+      await show(t, env('$iphone Instagram 300'));
+      expect(find.textContaining('Open Pointer in Safari'), findsOneWidget);
+      expect(find.text('Tap Share'), findsNothing);
+      expect(find.text('Install'), findsNothing);
+      expect(find.text('Not now'), findsOneWidget);
+    });
+
+    testWidgets('disposing the card stops the listeners', (t) async {
+      await show(t, env(iphone));
+      expect(disposed, 0);
+      await t.pumpWidget(const SizedBox());
+      expect(disposed, 1);
     });
 
     testWidgets('Android with no prompt: menu steps', (t) async {

@@ -34,7 +34,7 @@ class InstallEnv {
   final bool standalone;
   final bool Function() promptReady;
   final bool Function() prompt;
-  final void Function(void Function(bool installed)) listen;
+  final void Function() Function(void Function(bool installed)) listen;
 }
 
 /// Shown on every open from a phone browser until Pointer is on the Home
@@ -58,12 +58,19 @@ class InstallReminder extends StatefulWidget {
 class _InstallReminderState extends State<InstallReminder> {
   late final InstallEnv _env = InstallReminder.debugEnv ?? InstallEnv.browser();
   bool _installed = false;
+  late final void Function() _stopListening;
+
+  @override
+  void dispose() {
+    _stopListening();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
     // A prompt that arrives after Home drew, or an install from it.
-    _env.listen((installed) {
+    _stopListening = _env.listen((installed) {
       if (!mounted) return;
       // The installed tab is still not standalone: hide it by hand.
       setState(() => _installed = _installed || installed);
@@ -82,6 +89,7 @@ class _InstallReminderState extends State<InstallReminder> {
     if (hint == InstallHint.none) return const SizedBox.shrink();
     final p = AppPalette.of(context);
     final text = AppStyle.of(context).text;
+    final inApp = hint == InstallHint.inApp;
     final steps = switch (hint) {
       InstallHint.ios => const [
         (Icons.ios_share, 'Tap Share'),
@@ -108,8 +116,11 @@ class _InstallReminderState extends State<InstallReminder> {
                 const SizedBox(width: Space.md),
                 Expanded(
                   child: Text(
-                    'Add Pointer to your Home Screen. It opens faster and '
-                    'works offline.',
+                    inApp
+                        ? 'Open Pointer in Safari (iPhone) / Chrome (Android) '
+                            'to add it to your Home Screen.'
+                        : 'Add Pointer to your Home Screen. It opens faster '
+                            'and works offline.',
                     style: text.body.copyWith(color: p.text),
                   ),
                 ),

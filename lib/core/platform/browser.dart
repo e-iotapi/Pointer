@@ -143,8 +143,8 @@ bool promptInstall() => impl.promptInstall();
 bool installPromptReady() => impl.installPromptReady();
 
 /// Runs [run] when the install prompt arrives (false) or the app gets
-/// installed (true).
-void onInstallEvent(void Function(bool installed) run) =>
+/// installed (true). Returns a function that stops listening.
+void Function() onInstallEvent(void Function(bool installed) run) =>
     impl.onInstallEvent(run);
 
 /// The device has a touch screen.

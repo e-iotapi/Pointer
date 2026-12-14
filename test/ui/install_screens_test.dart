@@ -27,13 +27,14 @@ void main() {
     standalone: false,
     promptReady: () => ready,
     prompt: () => true,
-    listen: (_) {},
+    listen: (_) => () {},
   );
 
   final cards = <(String, String, bool)>[
     ('install_ios', iphone, false),
     ('install_android', pixel, true),
     ('install_android_fallback', pixel, false),
+    ('install_inapp', '$iphone Instagram 300', false),
   ];
   for (final (name, ua, ready) in cards) {
     testWidgets(name, (t) async {

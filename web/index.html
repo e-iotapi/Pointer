@@ -313,8 +313,11 @@
     // none to offer, so the app shows its own home-screen steps instead.
     window.promptInstall = function() {
       if (!deferredPrompt) return false;
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+      // Consume at once: a second tap must not call prompt() again, and a
+      // dismissed prompt is spent (Chrome fires a new event later).
+      const p = deferredPrompt;
+      deferredPrompt = null;
+      p.prompt();
       return true;
     };
 

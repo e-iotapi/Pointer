@@ -147,13 +147,18 @@ bool installPromptReady() {
   }
 }
 
-void onInstallEvent(void Function(bool installed) run) {
+void Function() onInstallEvent(void Function(bool installed) run) {
+  final added = <(String, JSFunction)>[];
   for (final e in ['beforeinstallprompt', 'appinstalled']) {
-    web.window.addEventListener(
-      e,
-      ((web.Event _) => run(e == 'appinstalled')).toJS,
-    );
+    final f = ((web.Event _) => run(e == 'appinstalled')).toJS;
+    web.window.addEventListener(e, f);
+    added.add((e, f));
   }
+  return () {
+    for (final (e, f) in added) {
+      web.window.removeEventListener(e, f);
+    }
+  };
 }
 
 /// Calls window.pickPdfText from index.html.
