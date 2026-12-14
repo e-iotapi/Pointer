@@ -2,6 +2,7 @@
 /// older ones. Semesters are listed with `where('campus','==',campus)` on the meta docs.
 library;
 
+import 'package:cgpa_calculator/admin/timetable_upload.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/dates.dart';
@@ -76,6 +77,15 @@ class _TimetableHomeState extends State<TimetableHome> {
     ),
   );
 
+  Future<void> _upload() async {
+    await openRoute(
+      context,
+      Routes.adminTimetableUpload(_campus),
+      () => TimetableUpload(campus: _campus, store: widget.store),
+    );
+    if (mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final sems = _sems;
@@ -148,11 +158,12 @@ class _TimetableHomeState extends State<TimetableHome> {
             ),
           ],
           const SizedBox(height: Space.sm),
-          const AppCard(
+          AppCard(
             padding: EdgeInsets.zero,
             child: CardRow(
               title: '+ Upload a new semester',
-              subtitle: 'Coming next',
+              subtitle: 'Read a PDF, check it, publish it',
+              onTap: _upload,
             ),
           ),
         ],

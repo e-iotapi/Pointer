@@ -21,6 +21,11 @@ export function semOf(itemsJson) {
   try { return JSON.stringify(cover(layoutText(itemsOf(itemsJson))).sem); } catch { return 'null'; }
 }
 
+/** Re-packs a course map (after rows were entered by hand) into chunks under the byte limit. */
+export function pack(coursesJson) {
+  try { return JSON.stringify({ ok: true, chunks: packChunks(JSON.parse(coursesJson)) }); } catch (e) { return JSON.stringify({ ok: false, error: String((e && e.message) || e) }); }
+}
+
 export function extract(itemsJson, campus, sem, liveJson, catalogIdsJson) {
   try {
     const text = layoutText(itemsOf(itemsJson));
