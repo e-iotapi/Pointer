@@ -1,0 +1,35 @@
+import 'package:cgpa_calculator/core/platform/browser.dart';
+import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
+import 'package:flutter/material.dart';
+
+/// QA-25: moves to the beta ([toBeta]) or back to stable. Going to the beta
+/// warns once; going back asks nothing. [save] keeps the choice (browser flag
+/// and account); a failed save (offline, rules not live) is ignored because
+/// the browser flag is what the next load reads. Then the page reloads at
+/// the same address and `web/index.html` loads the right build.
+Future<void> askAndSwitch(
+  BuildContext context, {
+  required bool toBeta,
+  required Future<void> Function(bool beta) save,
+  void Function()? reload,
+}) async {
+  if (toBeta) {
+    final ok = await confirmDialog(
+      context,
+      title: 'Switch to the beta?',
+      body:
+          'The beta has features that are still being tested. Some may break '
+          'or change. Your grades and settings are the same on both, and '
+          'nothing is lost. You can go back to stable any time from Settings.',
+      action: 'Switch to beta',
+      cancel: 'Stay on stable',
+    );
+    if (!ok) return;
+  }
+  try {
+    await save(toBeta).timeout(const Duration(seconds: 3));
+  } on Object {
+    // Offline or timed out: the local choice stands.
+  }
+  (reload ?? reloadPage)();
+}

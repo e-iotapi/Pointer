@@ -31,6 +31,8 @@ class SettingsView extends StatelessWidget {
     required this.onSignOut,
     this.onEmail,
     this.onInstall,
+    this.onBeta,
+    this.onSwitchChannel,
     this.installed = false,
     this.onGithub,
     this.workingAs,
@@ -79,6 +81,11 @@ class SettingsView extends StatelessWidget {
 
   /// Null hides the row: not on the web.
   final VoidCallback? onInstall;
+
+  /// QA-25: null hides EARLY ACCESS (staging, localhost); false is stable,
+  /// true the beta. [onSwitchChannel] flips it.
+  final bool? onBeta;
+  final VoidCallback? onSwitchChannel;
 
   /// Running from the home screen; the row still shows, for another device.
   final bool installed;
@@ -252,6 +259,28 @@ class SettingsView extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onBeta != null && onSwitchChannel != null) ...[
+                  _SectionLabel('EARLY ACCESS'),
+                  _Group([
+                    SettingsSwitchItem(
+                      icon: Icons.science_outlined,
+                      label: onBeta! ? 'You are on the beta' : 'Try the beta',
+                      subtitle:
+                          onBeta!
+                              ? 'Something broken? Use Report a bug below.'
+                              : 'New features before everyone else. '
+                                  'Things may break.',
+                      value: onBeta!,
+                      onChanged: (_) => onSwitchChannel!(),
+                    ),
+                    if (onBeta!)
+                      _Item(
+                        icon: Icons.undo_rounded,
+                        label: 'Go back to stable',
+                        onTap: onSwitchChannel!,
+                      ),
+                  ]),
+                ],
                 _SectionLabel('GRADE PROFILES'),
                 KeyedSubtree(
                   key: tourKey('set.profiles'),

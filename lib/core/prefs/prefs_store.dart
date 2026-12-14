@@ -1,5 +1,6 @@
-// User prefs (docs/topics/02_data_sync_and_hive.md): two bool flags on users/{uid}.prefs,
+// User prefs (docs/topics/02_data_sync_and_hive.md): three bool flags on users/{uid}.prefs,
 // mirrored in deviceBox so reads are synchronous and work offline.
+import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:hive_ce/hive.dart';
 
 const _kOffshoot = 'offshootHidden';
 const _kTour = 'tourSeen';
+const _kBeta = 'betaOptIn';
 
 /// The Offshoot tab's hidden flag, for Home to listen to. Set by
 /// [PrefsStore] only; read straight from deviceBox when the store is built.
@@ -56,6 +58,29 @@ class PrefsStore {
   Future<void> setOffshootHidden(bool v) => _set(_kOffshoot, v);
   Future<void> setTourSeen(bool v) => _set(_kTour, v);
 
+  /// QA-25: the person chose the beta. Also saved in localStorage, which
+  /// `web/index.html` reads before Flutter starts.
+  bool get betaOptIn => _get(_kBeta);
+
+  Future<void> setBetaOptIn(bool v) {
+    setBetaMirror(v);
+    return _set(_kBeta, v);
+  }
+
+  /// Makes the loader's flag match [betaOptIn] (a new device, or a choice
+  /// made on another one) and reloads once into the right build. Not on a
+  /// `?channel=` load, which is a one-off. Once the flag matches, nothing
+  /// more happens, so a beta that cannot load never loops.
+  @visibleForTesting
+  void followAccount() {
+    final want = betaOptIn;
+    if (betaMirror() == want) return;
+    setBetaMirror(want);
+    final now = appChannel();
+    if (now == null || channelOverridden()) return;
+    if ((now == AppChannel.beta) != want) reloadPage();
+  }
+
   /// Local value first (it stands whatever the server says), then the merge.
   Future<void> _set(String k, bool v) async {
     await _box?.put('pref.$k', v);
@@ -104,13 +129,15 @@ class PrefsStore {
       final p = s.data()?['prefs'];
       if (p is! Map) {
         pulled.value = true;
+        followAccount();
         return;
       }
-      for (final k in [_kOffshoot, _kTour]) {
+      for (final k in [_kOffshoot, _kTour, _kBeta]) {
         if (p[k] is bool) await _box?.put('pref.$k', p[k]);
       }
       offshootHiddenNow.value = offshootHidden;
       pulled.value = true;
+      followAccount();
     } on FirebaseException {
       // unavailable, or not signed in yet: keep what the device has.
     }

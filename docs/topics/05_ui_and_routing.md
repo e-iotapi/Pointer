@@ -136,6 +136,10 @@ Screen use: `lib/app/screen_observer.dart` listens to the router and counts one 
 
 On the Progress tab the CGPA chart is pinned above the scrolling plan (`StatsBody.pinned`) when the body is at least 648 px high and text is at most 130 percent; otherwise it scrolls. The To reach card scrolls with the plan.
 
+## Settings: early access
+
+Settings has an EARLY ACCESS section (`SettingsView.onBeta`, `askAndSwitch` in `features/settings/channel_switch.dart`) wherever the loader set a channel: `/calculator/`, also in the installed app; hidden on staging and localhost. Going to the beta warns once; going back asks nothing. It saves `prefs.betaOptIn` and reloads. There is no strip or banner anywhere.
+
 ## Programmes in the UI
 
 - `programmes` (`lib/core/models/programmes.dart`) drives which discipline codes a campus offers (see `docs/topics/01_topology_and_env.md`).

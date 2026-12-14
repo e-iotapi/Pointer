@@ -14,6 +14,8 @@ import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/core/roles/role_label.dart';
+import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
+import 'package:cgpa_calculator/features/settings/channel_switch.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart';
@@ -138,6 +140,17 @@ class _SettingsPageState extends State<SettingsPage> {
               onSignOut: _signOut,
               onInstall: kIsWeb ? () => _install(context) : null,
               installed: kIsWeb && isStandalone(),
+              onBeta: appChannel() == null
+                  ? null
+                  : appChannel() == AppChannel.beta,
+              onSwitchChannel: () => askAndSwitch(
+                context,
+                toBeta: appChannel() != AppChannel.beta,
+                save: (beta) async {
+                  setBetaMirror(beta);
+                  await prefsStore?.setBetaOptIn(beta);
+                },
+              ),
               onEmail: () => openUrl('mailto:mishra.siddharth@icloud.com'),
               onGithub: () => openUrl('https://github.com/e-iotapi'),
               // Your roles (docs/topics/03_roles_and_rules.md): owners and live grants.

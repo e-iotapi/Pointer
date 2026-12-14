@@ -65,7 +65,7 @@ M2 resets a stored campus of `dubai` (`settingsBox` `campus`, `deviceBox` `previ
 | `data` | string: JSON `{format: 2, <box>: [[key, value], ...]}` for the four synced boxes; rules cap it under 500000 chars |
 | `updatedAt` | server timestamp |
 | `v1` | one-time copy from before format 2; rules cap it under 500000 chars |
-| `prefs` | map of three bool flags, `offshootHidden`, `tourSeen` and `betaOptIn` (the beta choice, QA-25); written by `PrefsStore` with merge |
+| `prefs` | map of three bool flags, `offshootHidden`, `tourSeen` and `betaOptIn` (the beta choice, QA-25); written by `PrefsStore` with merge. `betaOptIn` is mirrored in localStorage `pointer.betaOptIn` (the loader runs before Flutter); `pull()` makes the mirror match the account and reloads once if the build differs (not on a `?channel=` load) |
 
 Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 24 h, a whole-doc read at least every 7 d. A page hide flushes a pending push.
 

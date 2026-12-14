@@ -210,9 +210,14 @@ where = "firestore.rules"
 target = "owner and admin approvals on every campus; Reject all"
 [[debts]]
 id = "QA-25"
-what = "No in-app opt-in to the beta stream. Anyone may opt in, with a warning that features may break."
-where = "lib/features/settings/"
-target = "settings switch to /beta/ with a warning"
+what = "App side built (loader in web/index.html, Settings > Early access, prefs.betaOptIn). Not live: deploy.yml must store the beta at /beta/ (base /calculator/), and the swap is unproven until a deployed trial after the production deploy."
+where = ".github/workflows/deploy.yml"
+target = "beta served at /calculator/?channel=beta and for opted-in accounts; trial passes"
+[[debts]]
+id = "BETA-01"
+what = "Beta and stable read the same Hive boxes (one origin); a beta change to a stored model that stable cannot read breaks the way back. No check."
+where = "lib/course.dart"
+target = "a test that the stable adapters read the beta's boxes"
 # Still-open items from the QA tracker (2026-09-29 onward). Same IDs as the tracker.
 [[debts]]
 id = "E2E-1"
