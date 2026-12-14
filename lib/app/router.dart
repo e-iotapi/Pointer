@@ -44,6 +44,10 @@ GoRouter _scored(GoRouter r) {
 String? movedPath(Uri uri) {
   final path = uri.path;
   if (path == Routes.home) return Routes.tab(selectedprofile);
+  // The Past semesters pages are gone: the Calendar shows the previous semester.
+  if (path == '/more/semesters' || path.startsWith('/more/semesters/')) {
+    return Routes.calendar;
+  }
   for (final p in _underMore) {
     if (path == p || path.startsWith('$p/')) {
       return Routes.more + _resourcesPath(uri.toString());

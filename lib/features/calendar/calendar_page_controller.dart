@@ -11,7 +11,9 @@ import 'package:cgpa_calculator/features/calendar/calendar_data.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
+import 'package:cgpa_calculator/core/timetable/timetable_admin_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable_store.dart';
+import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_controller.dart';
 import 'package:cgpa_calculator/core/calendar/days.dart';
 
@@ -25,6 +27,7 @@ class CalendarPageController {
     String? campus,
     CalendarStore? calendar,
     this.prefs,
+    this.pastStore,
   }) : today = today ?? DateTime.now(),
        _campus = campus,
        cal = calendar {
@@ -36,6 +39,7 @@ class CalendarPageController {
   final TimetableStore? timetables;
   final String? _campus;
   final PrefsBox? prefs;
+  final TimetableAdminStore? pastStore;
 
   late DateTime month;
   DateTime? selected;
@@ -63,6 +67,61 @@ class CalendarPageController {
     final c = campus;
     cal ??= peekCalendarStore(selectedprofile);
     tt = c == null ? null : store?.peekCurrent(c);
+  }
+
+  /// Earlier semesters, read-only, each with the student's courses of that term
+  /// (in memory only, nothing is stored). A semester is read only when the view
+  /// reaches its dates.
+  final past = <String, Timetable>{};
+  final pastStates = <String, CalendarState>{};
+  List<String>? _pastSems; // sems before the live one, newest first
+  final _tried = <String>{};
+
+  /// True when [from] (YYYY-MM-DD) is before the live semester starts.
+  bool needsPast(String from) {
+    final t = tt;
+    return t != null && from.compareTo(t.semStart()) < 0;
+  }
+
+  /// A semester's usual first day (`2026-1` is August 2026, `2026-2` January 2027).
+  static DateTime _semBegin(String sem) {
+    final y = int.tryParse(sem.substring(0, 4)) ?? 2000;
+    return sem.endsWith('-2') ? DateTime(y + 1, 1, 1) : DateTime(y, 7, 15);
+  }
+
+  /// Reads the earlier semesters that overlap [from]..[to] through the saved list
+  /// (1 day) and semester (30 days) caches: 1 + chunks reads once a month per
+  /// semester, none until the view reaches it. True when something new loaded.
+  Future<bool> loadPast(String from, String to, {TimetableAdminStore? admin}) async {
+    final t = tt, c = campus;
+    if (t == null || c == null) return false;
+    var any = false;
+    try {
+      final a = admin ?? pastStore ?? (roleStore == null ? null : TimetableAdminStore(roleStore!.db));
+      if (a == null) return false; // no store yet: do not latch an empty list
+      _pastSems ??= [
+        for (final i in await a.pastSemesters(c))
+          if (i.sem.compareTo(t.sem) < 0) i.sem,
+      ];
+      final f = parseDate(from), e = parseDate(to);
+      for (final sem in _pastSems!) {
+        final begin = _semBegin(sem);
+        if (begin.isAfter(e) || begin.add(const Duration(days: 200)).isBefore(f)) continue;
+        if (past.containsKey(sem) || !_tried.add(sem)) continue;
+        final p = await a.semester(c, sem);
+        if (p == null) continue;
+        past[sem] = p;
+        pastStates[sem] = CalendarState(
+          campus: c,
+          sem: sem,
+          picks: autoPicks(p, allCourses(), AppSettings.instance.batch, all: true),
+        );
+        any = true;
+      }
+    } on Object {
+      _tried.clear(); // a failed read may be tried again on the next step
+    }
+    return any;
   }
 
   int? _marker; // the timetable marker the last load ran against

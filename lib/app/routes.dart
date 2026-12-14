@@ -93,9 +93,6 @@ abstract final class Routes {
       '/admin/timetable/edit?campus=$campus&sem=$sem';
   static String adminTimetableUpload(String campus) =>
       '/admin/timetable/upload?campus=$campus';
-  static const pastSemesters = '/more/semesters';
-  static String pastSemester(String campus, String sem) =>
-      '/more/semesters/view?campus=$campus&sem=$sem';
   static const openAs = '/admin/open-as';
   static const openAsDept = '/admin/open-as/department';
   static const openAsCourse = '/admin/open-as/course';

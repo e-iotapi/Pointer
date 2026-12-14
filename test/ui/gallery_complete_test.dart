@@ -6,7 +6,6 @@ import 'gallery_entries.dart';
 
 /// Public shared widgets with no gallery entry, and why (none expected).
 const exempt = <String, String>{
-  'PastSemestersPage': 'a screen that loads timetables from Firestore',
   'TimetableView': 'a screen that loads one timetable from Firestore',
 };
 

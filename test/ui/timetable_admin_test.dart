@@ -150,19 +150,6 @@ void main() {
     },
   );
 
-  testWidgets('a student sees past semesters without the live one', (t) async {
-    await shows(
-      t,
-      'tt_past',
-      () => const PastSemestersPage(campus: 'goa', liveSem: '2026-1'),
-      As.student,
-      (t) async {
-        expect(find.text('2025-26 Sem 2'), findsOneWidget);
-        expect(find.text('2026-27 Sem 1'), findsNothing);
-      },
-    );
-  });
-
   test('sectionLine groups days by time', () {
     final s = TtSection.fromJson({
       'ty': 'L',

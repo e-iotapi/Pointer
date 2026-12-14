@@ -21,6 +21,7 @@ import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/core/calendar/item.dart';
 import 'package:cgpa_calculator/core/calendar/source.dart';
 import 'package:cgpa_calculator/features/calendar/calendar_views.dart';
+import 'package:cgpa_calculator/core/timetable/timetable_admin_store.dart';
 import 'package:cgpa_calculator/features/calendar/sources/campus_source.dart';
 import 'package:cgpa_calculator/features/calendar/sources/exams_source.dart';
 import 'package:cgpa_calculator/features/calendar/sources/mine_source.dart';
@@ -51,6 +52,10 @@ enum _View { month, week, day }
 /// What Month lists: everything, campus dates only, or evals only.
 enum _Show { all, events, evals }
 
+/// An earlier semester's class is read-only; custom events and marks stay tappable.
+bool isPastClass(Occurrence o, Timetable? tt) =>
+    tt != null && o.kind == OccKind.cls && o.date.compareTo(tt.semStart()) < 0;
+
 /// Month, Week and Day over the published timetable, the student's own
 /// changes and every dated part entered in Marks.
 class CalendarPage extends StatefulWidget {
@@ -61,7 +66,11 @@ class CalendarPage extends StatefulWidget {
     this.campus,
     this.calendar,
     this.prefs,
+    this.pastStore,
   });
+
+  /// Earlier semesters' store; tests swap it.
+  final TimetableAdminStore? pastStore;
 
   /// Defaults to now; fixed in tests.
   final DateTime? today;
@@ -86,6 +95,7 @@ class _CalendarPageState extends State<CalendarPage> {
     campus: widget.campus,
     calendar: widget.calendar,
     prefs: widget.prefs,
+    pastStore: widget.pastStore,
   );
 
   _View _view = _View.month;
@@ -94,6 +104,11 @@ class _CalendarPageState extends State<CalendarPage> {
   // The page's own sources over the controller's loaded data. (Registering
   // them through FeatureModule.calendarSources is for later.)
   late final _timetable = TimetableSource(() => _c.tt, () => _c.state);
+  final _past = <String, TimetableSource>{};
+  Iterable<TimetableSource> get _pastSources => [
+    for (final sem in _c.past.keys)
+      _past.putIfAbsent(sem, () => TimetableSource(() => _c.past[sem], () => _c.pastStates[sem]!)),
+  ];
   late final _mine = MineSource(() => _c.tt, () => _c.state);
   late final _exams = ExamsSource(() => _c.tt, () => _c.state);
   late final _campus = CampusSource(() => _c.tt, () => _c.state);
@@ -137,6 +152,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> _load() async {
     await _c.load();
     if (mounted) setState(() {});
+    _ensurePast();
   }
 
   /// Runs a write on the overrides and redraws; a failure is said, not thrown.
@@ -211,7 +227,10 @@ class _CalendarPageState extends State<CalendarPage> {
             (_View.day, 'Day'),
           ],
           value: _view,
-          onChanged: (v) => setState(() => _view = v),
+          onChanged: (v) {
+            setState(() => _view = v);
+            _ensurePast();
+          },
         ),
       ),
       if (_view != _View.month) _navRow(p),
@@ -405,7 +424,12 @@ class _CalendarPageState extends State<CalendarPage> {
               shape: StadiumBorder(side: BorderSide(color: p.outline)),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: onToday ? null : () => setState(() => _c.focus = _c.todayStr),
+                onTap: onToday
+                    ? null
+                    : () {
+                        setState(() => _c.focus = _c.todayStr);
+                        _ensurePast();
+                      },
                 child: Container(
                   height: 34,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -456,16 +480,28 @@ class _CalendarPageState extends State<CalendarPage> {
     ];
   }
 
-  void _step(int dir) => setState(() {
-    switch (_view) {
-      case _View.month:
-        _c.stepMonth(dir);
-      case _View.week:
-        _c.stepFocus(7 * dir);
-      case _View.day:
-        _c.stepFocus(dir);
-    }
-  });
+  /// Reads the earlier semester under the visible dates when they are before the live one.
+  void _ensurePast() {
+    if (_view == _View.month) return; // Month does not draw earlier semesters
+    final from = _view == _View.week ? mondayOf(_c.focus) : _c.focus;
+    if (!_c.needsPast(from)) return;
+    final to = _view == _View.week ? addDays(from, 6) : from;
+    _c.loadPast(from, to).then((any) => mounted && any ? setState(() {}) : null);
+  }
+
+  void _step(int dir) {
+    setState(() {
+      switch (_view) {
+        case _View.month:
+          _c.stepMonth(dir);
+        case _View.week:
+          _c.stepFocus(7 * dir);
+        case _View.day:
+          _c.stepFocus(dir);
+      }
+    });
+    _ensurePast();
+  }
 
   Widget _entry(AppPalette p, CalendarEntry e, Course? course, {required bool first}) => EntryRow(
     date: e.date,
@@ -486,7 +522,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final to = week ? addDays(from, 6) : _c.focus;
     final t = _c.tt;
     final data = weekData(
-      timed: [_timetable, _mine],
+      timed: [_timetable, ..._pastSources, _mine],
       exams: _exams,
       campus: _campus,
       from: from,
@@ -513,6 +549,7 @@ class _CalendarPageState extends State<CalendarPage> {
         today: _c.todayStr,
         now: () => widget.today ?? DateTime.now(),
         onBlock: _blockTap,
+        dim: (o) => isPastClass(o, _c.tt),
         onAllDay: (d) => _allDaySheet(d, allDay[d] ?? const [], [
           for (final o in timed)
             if (o.date == d && o.kind != OccKind.cls && o.kind != OccKind.custom && o.kind != OccKind.event) o,
@@ -613,6 +650,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Future<void> _blockTap(Occurrence o) async {
+    if (isPastClass(o, _c.tt)) return;
     if (o.kind == OccKind.mark) return _markTime(o.courseId, o.title, o.date);
     final act = await showCalSheet<Object>(
       context,
