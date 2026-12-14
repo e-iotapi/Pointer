@@ -194,11 +194,6 @@ what = "Shared-resource updates are not instant on staging or prod; users clear 
 where = "lib/core/heads/"
 target = "updates arrive as soon as the Worker pushes them"
 [[debts]]
-id = "QA-22"
-what = "No admin or owner tool to upload a campus timetable for a new semester or edit it later."
-where = "lib/admin/"
-target = "admin Timetable section: upload and edit"
-[[debts]]
 id = "QA-23"
 what = "A mapping, learned from users' reassignments, of which courses are DELs for one degree and OPELs for another."
 where = "lib/core/storage/stats.dart"

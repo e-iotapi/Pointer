@@ -32,6 +32,7 @@
 /admin/roster/volunteers
 /admin/terms
 /admin/timetable
+/admin/timetable/edit
 /admin/timetable/upload
 /admin/timetable/view
 /calendar

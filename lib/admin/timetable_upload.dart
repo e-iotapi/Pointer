@@ -472,14 +472,26 @@ class _TimetableUploadState extends State<TimetableUpload> {
 }
 
 /// The sheet for one unreadable row: the raw text and why, then the fields a parsed section has.
+///
+/// The edit screen reuses it for a live section: [fix] is null, [lockCourse] fixes the course,
+/// [secondary] is the second button (null hides it) and [strict] bounds times to 06:00 to 22:00.
 class FixRowSheet extends StatefulWidget {
   const FixRowSheet({
     super.key,
-    required this.fix,
+    this.fix,
     required this.courses,
     this.initial,
+    this.heading = 'Enter this row',
+    this.action = 'Add this row',
+    this.secondary = 'Skip this row',
+    this.lockCourse = false,
+    this.strict = false,
+    this.note,
   });
-  final TtFix fix;
+  final TtFix? fix;
+  final String heading, action;
+  final String? secondary, note;
+  final bool lockCourse, strict;
 
   /// The extracted courses, to know a course's title when the row adds a section to it.
   final Map<String, dynamic> courses;
@@ -535,6 +547,8 @@ class _FixRowSheetState extends State<FixRowSheet> {
             ? 'Pick at least one day.'
             : s == null || e == null || e <= s
             ? 'Enter the start and end times, such as 09:00 and 09:50.'
+            : widget.strict && (s < 360 || e > 1320)
+            ? 'Times run from 06:00 to 22:00.'
             : null;
     if (err != null) return setState(() => _error = err);
     Navigator.of(context).pop((
@@ -566,34 +580,43 @@ class _FixRowSheetState extends State<FixRowSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Enter this row', style: TypeScale.title),
+          Text(widget.heading, style: TypeScale.title),
           const SizedBox(height: Space.sm),
-          SizedBox(
-            width: double.infinity,
-            child: AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    f.text.isEmpty ? '(empty line)' : f.text,
-                    style: TypeScale.caption.copyWith(color: p.text),
-                  ),
-                  Text(
-                    'Page ${f.page} · line ${f.line} · ${f.why}',
-                    style: TypeScale.caption.copyWith(color: p.textMuted),
-                  ),
-                ],
+          if (f != null)
+            SizedBox(
+              width: double.infinity,
+              child: AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f.text.isEmpty ? '(empty line)' : f.text,
+                      style: TypeScale.caption.copyWith(color: p.text),
+                    ),
+                    Text(
+                      'Page ${f.page} · line ${f.line} · ${f.why}',
+                      style: TypeScale.caption.copyWith(color: p.textMuted),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          if (widget.note != null) Note(widget.note!),
           const SizedBox(height: Space.sm),
-          AppTextField(controller: _course, label: 'Course', hint: 'CS F111'),
-          const SizedBox(height: Space.sm),
-          AppTextField(
-            controller: _title,
-            label: 'Course title',
-            hint: 'Only for a course not in the file',
-          ),
+          if (widget.lockCourse)
+            Text(
+              '${_course.text} · ${(widget.courses[_course.text] as Map?)?['t'] ?? ''}',
+              style: TypeScale.body.copyWith(color: p.text),
+            )
+          else ...[
+            AppTextField(controller: _course, label: 'Course', hint: 'CS F111'),
+            const SizedBox(height: Space.sm),
+            AppTextField(
+              controller: _title,
+              label: 'Course title',
+              hint: 'Only for a course not in the file',
+            ),
+          ],
           const SizedBox(height: Space.sm),
           ChoicePills<String>(
             values: const ['L', 'T', 'P'],
@@ -659,12 +682,14 @@ class _FixRowSheetState extends State<FixRowSheet> {
             Text(_error!, style: TypeScale.caption.copyWith(color: p.behind)),
           ],
           const SizedBox(height: Space.md),
-          PrimaryButton(label: 'Add this row', onPressed: _add),
-          const SizedBox(height: Space.xs),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop((row: null)),
-            child: const Text('Skip this row'),
-          ),
+          PrimaryButton(label: widget.action, onPressed: _add),
+          if (widget.secondary != null) ...[
+            const SizedBox(height: Space.xs),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop((row: null)),
+              child: Text(widget.secondary!),
+            ),
+          ],
         ],
       ),
     );

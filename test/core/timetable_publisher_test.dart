@@ -100,6 +100,40 @@ void main() {
     },
   );
 
+  test(
+    'an edit writes only the changed chunk, meta, pointer, head +1 and an edit audit',
+    () async {
+      final live = [_chunk(0), _chunk(1)];
+      await pub.publish(campus: 'goa', sem: '2026-1', doc: _doc, chunks: live);
+      await db.doc('timetable/goa|2026-1|0').set({'n': 0, 'courses': {}});
+      final m = await pub.publish(
+        campus: 'goa',
+        sem: '2026-1',
+        doc: _doc,
+        chunks: [_chunk(0), _chunk(1, 'y')],
+        live: live,
+        editedSections: 3,
+      );
+      expect(m, 2);
+      expect((await get('timetable/goa|2026-1|0'))!['courses'], isEmpty);
+      expect(
+        (await get('timetable/goa|2026-1|1'))!['courses']['AAA F111']['t'],
+        'y',
+      );
+      expect(await get('timetable/goa|current'), {
+        'sem': '2026-1',
+        'marker': 2,
+      });
+      expect((await get('heads/goa'))!['v']['timetable'], 2);
+      final a =
+          (await get(
+            'audit/${(await get('timetable/goa|2026-1'))!['auditId']}',
+          ))!;
+      expect(a['summary'], 'edit timetable');
+      expect(a['after'], {'sem': '2026-1', 'sections': 3, 'chunks': 1});
+    },
+  );
+
   test('chunk count is limited to the rules', () async {
     expect(
       pub.publish(campus: 'goa', sem: 's', doc: _doc, chunks: []),

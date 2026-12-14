@@ -188,6 +188,16 @@ final adminModule = FeatureModule(
                     ),
               ),
               GoRoute(
+                path: 'edit',
+                builder:
+                    (_, s) => _deferred(
+                      () => admin.TimetableEdit(
+                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                        sem: s.uri.queryParameters['sem'] ?? '',
+                      ),
+                    ),
+              ),
+              GoRoute(
                 path: 'upload',
                 builder:
                     (_, s) => _deferred(

@@ -181,7 +181,7 @@ paths = '`/roles`'
 page = '`RoleSwitchPage`'
 guard = 'privileged only'
 [[docs.annotations.routes]]
-paths = '`/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `contributors`, `contributors/applications`, `contributors/links`, `contributors/list`, `contributors/log`, `course-tools`, `course-tools/department`, `course-tools/course`, `course-tools/merge`, `course-tools/upload`, `reviews`, `reviews/department`, `reviews/gate`, `timetable`, `timetable/view`, `professors/merge`'
+paths = '`/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `contributors`, `contributors/applications`, `contributors/links`, `contributors/list`, `contributors/log`, `course-tools`, `course-tools/department`, `course-tools/course`, `course-tools/merge`, `course-tools/upload`, `reviews`, `reviews/department`, `reviews/gate`, `timetable`, `timetable/view`, `timetable/edit`, `professors/merge`'
 page = 'deferred admin pages'
 guard = '`_admin(path, page, caps, presidents:)`: staff, and some capability with reach'
 [[docs.annotations.routes]]
