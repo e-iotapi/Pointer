@@ -694,7 +694,7 @@ class _CalendarPageState extends State<CalendarPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'What is coming',
+                'Coming up',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TypeScale.caption.copyWith(fontSize: 12, color: p.textMuted),
