@@ -52,6 +52,10 @@ enum _View { month, week, day }
 /// What Month lists: everything, campus dates only, or evals only.
 enum _Show { all, events, evals }
 
+/// An earlier semester's class is read-only; custom events and marks stay tappable.
+bool isPastClass(Occurrence o, Timetable? tt) =>
+    tt != null && o.kind == OccKind.cls && o.date.compareTo(tt.semStart()) < 0;
+
 /// Month, Week and Day over the published timetable, the student's own
 /// changes and every dated part entered in Marks.
 class CalendarPage extends StatefulWidget {
@@ -223,7 +227,10 @@ class _CalendarPageState extends State<CalendarPage> {
             (_View.day, 'Day'),
           ],
           value: _view,
-          onChanged: (v) => setState(() => _view = v),
+          onChanged: (v) {
+            setState(() => _view = v);
+            _ensurePast();
+          },
         ),
       ),
       if (_view != _View.month) _navRow(p),
@@ -417,7 +424,12 @@ class _CalendarPageState extends State<CalendarPage> {
               shape: StadiumBorder(side: BorderSide(color: p.outline)),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: onToday ? null : () => setState(() => _c.focus = _c.todayStr),
+                onTap: onToday
+                    ? null
+                    : () {
+                        setState(() => _c.focus = _c.todayStr);
+                        _ensurePast();
+                      },
                 child: Container(
                   height: 34,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -470,9 +482,10 @@ class _CalendarPageState extends State<CalendarPage> {
 
   /// Reads the earlier semester under the visible dates when they are before the live one.
   void _ensurePast() {
-    final from = _view == _View.month ? dayStr(_c.month) : (_view == _View.week ? mondayOf(_c.focus) : _c.focus);
+    if (_view == _View.month) return; // Month does not draw earlier semesters
+    final from = _view == _View.week ? mondayOf(_c.focus) : _c.focus;
     if (!_c.needsPast(from)) return;
-    final to = _view == _View.month ? dayStr(DateTime(_c.month.year, _c.month.month + 1, 0)) : (_view == _View.week ? addDays(from, 6) : from);
+    final to = _view == _View.week ? addDays(from, 6) : from;
     _c.loadPast(from, to).then((any) => mounted && any ? setState(() {}) : null);
   }
 
@@ -636,8 +649,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Future<void> _blockTap(Occurrence o) async {
-    // An earlier semester is read-only.
-    if (_c.tt != null && o.date.compareTo(_c.tt!.semStart()) < 0) return;
+    if (isPastClass(o, _c.tt)) return;
     if (o.kind == OccKind.mark) return _markTime(o.courseId, o.title, o.date);
     final act = await showCalSheet<Object>(
       context,

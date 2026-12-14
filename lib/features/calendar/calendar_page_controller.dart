@@ -86,7 +86,7 @@ class CalendarPageController {
   /// A semester's usual first day (`2026-1` is August 2026, `2026-2` January 2027).
   static DateTime _semBegin(String sem) {
     final y = int.tryParse(sem.substring(0, 4)) ?? 2000;
-    return sem.endsWith('-2') ? DateTime(y + 1, 1, 5) : DateTime(y, 8, 1);
+    return sem.endsWith('-2') ? DateTime(y + 1, 1, 1) : DateTime(y, 7, 15);
   }
 
   /// Reads the earlier semesters that overlap [from]..[to] through the saved list
@@ -98,8 +98,9 @@ class CalendarPageController {
     var any = false;
     try {
       final a = admin ?? pastStore ?? (roleStore == null ? null : TimetableAdminStore(roleStore!.db));
+      if (a == null) return false; // no store yet: do not latch an empty list
       _pastSems ??= [
-        for (final i in await a?.pastSemesters(c) ?? const <TtSemInfo>[])
+        for (final i in await a.pastSemesters(c))
           if (i.sem.compareTo(t.sem) < 0) i.sem,
       ];
       final f = parseDate(from), e = parseDate(to);
@@ -107,7 +108,7 @@ class CalendarPageController {
         final begin = _semBegin(sem);
         if (begin.isAfter(e) || begin.add(const Duration(days: 200)).isBefore(f)) continue;
         if (past.containsKey(sem) || !_tried.add(sem)) continue;
-        final p = await a!.semester(c, sem);
+        final p = await a.semester(c, sem);
         if (p == null) continue;
         past[sem] = p;
         pastStates[sem] = CalendarState(
