@@ -205,6 +205,16 @@ void main() {
       expect(await land(t, '/admin/timetable/upload?campus=goa'), '/');
     });
 
+    testWidgets('a non-owner publishTimetable holder: own campus in, another out', (
+      t,
+    ) async {
+      myRoles.value = holder({Capability.publishTimetable});
+      for (final p in ['edit?campus=goa&sem=2026-1', 'upload?campus=goa']) {
+        expect(await land(t, '/admin/timetable/$p'), '/admin/timetable/${p.split('?').first}', reason: p);
+        expect(await land(t, '/admin/timetable/${p.replaceAll('goa', 'pilani')}'), '/', reason: p);
+      }
+    });
+
     testWidgets('a student is sent Home from every admin and maintain top route',
         (t) async {
       myRoles.value = MyRoles.none;

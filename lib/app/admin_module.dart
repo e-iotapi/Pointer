@@ -416,7 +416,7 @@ GoRoute _admin(
 String? _mayPublishCampus(BuildContext _, GoRouterState s) {
   final c = s.uri.queryParameters['campus'] ?? 'goa';
   return campusNames.containsKey(c) &&
-          myRoles.value.may(Capability.publish, campus: c)
+          myRoles.value.may(Capability.publishTimetable, campus: c)
       ? null
       : Routes.home;
 }
