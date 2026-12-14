@@ -394,6 +394,24 @@ void main() {
       });
     });
 
+    testWidgets('a second row for a new course does not ask for the title', (
+      t,
+    ) async {
+      final fix2 = [
+        _fixes.first,
+        {'page': 13, 'line': 2, 'text': 'CS F211 T1 Th 5', 'why': 'no time'},
+      ];
+      await pump(t, _page(_Calls(), extractJson(fix: fix2)));
+      await toCheck(t);
+      await enterFirst(t);
+      await tapText(t, 'CS F211 T1 Th 5');
+      await enter(t, ['cs f211', '', '1', '10:00', '10:50']);
+      await tapText(t, 'Thu');
+      await tapText(t, 'Add this row');
+      expect(find.text('This course is new: give it a title.'), findsNothing);
+      expect(find.text('ENTERED'), findsNWidgets(2));
+    });
+
     testWidgets('an incomplete row is refused with a message', (t) async {
       await pump(t, _page(_Calls(), extractJson(fix: _fixes)));
       await toCheck(t);

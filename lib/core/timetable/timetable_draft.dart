@@ -139,6 +139,35 @@ class TimetableDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The published sections of [course] that the draft has removed.
+  List<Map<String, dynamic>> removedIn(String course) {
+    final now = _secs(_work);
+    return [
+      for (final c in _orig)
+        for (final s
+            in (((c['courses'] as Map?)?[course] as Map?)?['sec'] as List? ??
+                const []))
+          if (!now.containsKey(
+            sectionKey(
+              course,
+              (s as Map)['ty'] as String,
+              (s['no'] as num).toInt(),
+            ),
+          ))
+            Map<String, dynamic>.from(_copy(s) as Map),
+    ];
+  }
+
+  /// Puts a removed published section back.
+  void restore(String course, String ty, int no) {
+    final sec = (_course(course)?['sec'] as List?)?.cast<Map>();
+    if (sec == null) return;
+    for (final s in removedIn(course)) {
+      if (s['ty'] == ty && s['no'] == no) sec.add(s);
+    }
+    notifyListeners();
+  }
+
   bool canRemove(String course) =>
       ((_course(course)?['sec'] as List?)?.length ?? 0) > 1;
 
@@ -180,7 +209,9 @@ class TimetableDraft extends ChangeNotifier {
   /// Chunks whose courses differ from the published ones.
   List<int> get changedChunkIndexes => [
     for (var n = 0; n < _work.length; n++)
-      if (_canon(_work[n]['courses']) != _canon(_orig[n]['courses'])) n,
+      if (n >= _orig.length ||
+          _canon(_work[n]['courses']) != _canon(_orig[n]['courses']))
+        n,
   ];
 
   /// The published chunks, to hand to the publisher so unchanged ones are not rewritten.

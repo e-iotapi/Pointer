@@ -163,6 +163,19 @@ void main() {
     );
   });
 
+  testWidgets('a removed section shows REMOVED under Changed by me', (t) async {
+    await pump(t, _page(_Calls()));
+    await tapText(t, 'AAA F111');
+    await tapText(t, 'T1 · Thu · 11:00–12:00');
+    await tapText(t, 'Remove this section');
+    await tapText(t, 'Changed by me · 1');
+    expect(find.text('Nothing changed yet.'), findsNothing);
+    expect(find.text('REMOVED'), findsOneWidget);
+    await tapText(t, 'REMOVED');
+    await tapText(t, 'Undo remove');
+    expect(find.text('REMOVED'), findsNothing);
+  });
+
   testWidgets('leaving with edits asks first', (t) async {
     await pump(t, const SizedBox());
     final nav = t.state<NavigatorState>(find.byType(Navigator));
@@ -219,6 +232,15 @@ void main() {
     (t) => card(t, 'm_timetable_section_sheet', (t) async {
       await tapText(t, 'AAA F111');
       await tapText(t, _l1);
+    }),
+  );
+  testWidgets(
+    'm_timetable_edit_removed',
+    (t) => card(t, 'm_timetable_edit_removed', (t) async {
+      await tapText(t, 'AAA F111');
+      await tapText(t, 'T1 · Thu · 11:00–12:00');
+      await tapText(t, 'Remove this section');
+      await tapText(t, 'Changed by me · 1');
     }),
   );
 }

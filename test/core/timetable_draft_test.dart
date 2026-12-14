@@ -154,6 +154,23 @@ void main() {
     expect(d.changedChunkIndexes, [0]);
   });
 
+  test(
+    're-pack growth: changedChunkIndexes does not throw; removals are listed',
+    () {
+      final d = _draft();
+      d.remove('AAA F111', 'T', 1);
+      expect([for (final x in d.removedIn('AAA F111')) x['no']], [1]);
+      expect(d.removedIn('CCC F311'), isEmpty);
+      d.restore('AAA F111', 'T', 1);
+      expect(d.removedIn('AAA F111'), isEmpty);
+      d.adoptChunks([
+        ...d.chunks,
+        {'n': 2, 'courses': <String, dynamic>{}},
+      ]);
+      expect(d.changedChunkIndexes, [2]);
+    },
+  );
+
   test('mixed times are detected', () {
     expect(TimetableDraft.mixedTimes(_sec('L', 1)), isFalse);
     expect(

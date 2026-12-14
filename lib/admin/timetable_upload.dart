@@ -201,7 +201,10 @@ class _TimetableUploadState extends State<TimetableUpload> {
       builder:
           (_) => FixRowSheet(
             fix: ex.unparsed[i],
-            courses: ex.doc['courses'] as Map<String, dynamic>,
+            courses: mergeRows(ex.doc['courses'] as Map<String, dynamic>, [
+              for (final e in _fixed.entries)
+                if (e.value != null && e.key != i) e.value!,
+            ]),
             initial: _fixed[i],
           ),
     );

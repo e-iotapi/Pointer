@@ -100,4 +100,18 @@ void main() {
       expect(bad.pack({}), throwsA(isA<TtReadError>()));
     },
   );
+
+  test('prof is split on commas, trimmed, empties dropped', () {
+    final r = ManualRow(
+      course: 'A',
+      title: 't',
+      type: 'L',
+      no: 1,
+      days: const [1],
+      start: 540,
+      end: 590,
+      prof: ' X Y , ,Z ',
+    );
+    expect(r.section['prof'], ['X Y', 'Z']);
+  });
 }

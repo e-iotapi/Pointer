@@ -314,10 +314,24 @@ class _TimetableEditState extends State<TimetableEdit> {
     ];
   }
 
-  bool _anyChanged(TimetableDraft d, String id, Map c) => [
-    for (final s in (c['sec'] as List).cast<Map>())
-      d.changed(id, s['ty'] as String, (s['no'] as num).toInt()),
-  ].contains(true);
+  bool _anyChanged(TimetableDraft d, String id, Map c) =>
+      d.removedIn(id).isNotEmpty ||
+      [
+        for (final s in (c['sec'] as List).cast<Map>())
+          d.changed(id, s['ty'] as String, (s['no'] as num).toInt()),
+      ].contains(true);
+
+  Future<void> _undoRemove(TimetableDraft d, String id, Map s) async {
+    final ok = await confirmDialog(
+      context,
+      title: 'Undo remove?',
+      body: '${_when(s)} goes back into the draft.',
+      action: 'Undo remove',
+    );
+    if (ok && mounted) {
+      d.restore(id, s['ty'] as String, (s['no'] as num).toInt());
+    }
+  }
 
   List<Widget> _sections(TimetableDraft d, String id, Map<String, dynamic> c) =>
       [
@@ -338,6 +352,17 @@ class _TimetableEditState extends State<TimetableEdit> {
                       ? const CountBadge('EDITED', tone: CountTone.on)
                       : null,
               onTap: () => _editSection(id, s),
+            ),
+          ],
+        if (_changedOnly)
+          for (final s in d.removedIn(id)) ...[
+            const CardDivider(),
+            CardRow(
+              title: _when(s),
+              subtitle: 'Tap to undo remove',
+              titleLines: 2,
+              trailing: const CountBadge('REMOVED', tone: CountTone.neutral),
+              onTap: () => _undoRemove(d, id, s),
             ),
           ],
         if (!_changedOnly) ...[
