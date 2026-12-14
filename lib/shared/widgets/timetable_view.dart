@@ -1,6 +1,5 @@
-/// Past semesters: a student's list of the campus's earlier timetables and a read-only view
-/// of one (docs/topics/05_ui_and_routing.md). The admin Timetable page opens the same view.
-/// Reads straight from Firestore only when opened, then saves the result (shared cache).
+/// A read-only view of one published semester; the admin Timetable page opens it
+/// (docs/topics/05_ui_and_routing.md). Reads Firestore only when opened, then saves the result.
 library;
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -16,26 +15,6 @@ import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:flutter/material.dart';
-
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-String _day(int ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  return '${d.day} ${_months[d.month - 1]} ${d.year}';
-}
 
 /// A small muted line.
 class _Note extends StatelessWidget {
@@ -80,110 +59,6 @@ String sectionLine(TtSection s) {
 TimetableAdminStore? _defaultStore() {
   final r = roleStore;
   return r == null ? null : TimetableAdminStore(r.db);
-}
-
-/// A student's list of earlier semesters of [campus] (the live one left out).
-class PastSemestersPage extends StatefulWidget {
-  const PastSemestersPage({
-    super.key,
-    required this.campus,
-    this.liveSem,
-    this.store,
-    this.onOpen,
-  });
-  final String campus;
-  final String? liveSem;
-  final TimetableAdminStore? store;
-
-  /// Where a row goes; defaults to pushing the view.
-  final void Function(BuildContext, String campus, String sem)? onOpen;
-
-  @override
-  State<PastSemestersPage> createState() => _PastSemestersPageState();
-}
-
-class _PastSemestersPageState extends State<PastSemestersPage> {
-  late final String _campus = widget.campus;
-  List<TtSemInfo>? _list;
-  Object? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final s = widget.store ?? _defaultStore();
-      final all = await s!.pastSemesters(_campus);
-      if (mounted) {
-        setState(
-          () =>
-              _list = [
-                for (final x in all)
-                  if (x.sem != widget.liveSem) x,
-              ],
-        );
-      }
-    } on Object catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final list = _list;
-    return PageFrame(
-      header: PageHeader(
-        eyebrow: 'AT · ${_campus.toUpperCase()}',
-        title: 'Past semesters',
-      ),
-      children: [
-        if (_error != null) ...[
-          Notice(text: TextSpan(text: _loadFailed), warning: true),
-          const SizedBox(height: Space.sm),
-          OutlinedButton(onPressed: _load, child: const Text('Try again')),
-        ] else if (list == null)
-          const Padding(
-            padding: EdgeInsets.all(Space.xxl),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (list.isEmpty)
-          const _Note('No earlier semesters are published for this campus.')
-        else
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (i, s) in list.indexed) ...[
-                  if (i > 0) const CardDivider(),
-                  CardRow(
-                    title: semLabel(s.sem),
-                    subtitle: 'Published ${_day(s.publishedAt)}',
-                    onTap:
-                        () =>
-                            widget.onOpen != null
-                                ? widget.onOpen!(context, _campus, s.sem)
-                                : Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder:
-                                        (_) => TimetableView(
-                                          campus: _campus,
-                                          sem: s.sem,
-                                          store: widget.store,
-                                        ),
-                                  ),
-                                ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 /// One published semester, read-only: a search over its courses, each opening to its sections.

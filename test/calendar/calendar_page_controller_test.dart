@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/features/calendar/calendar_page_controller.dart';
+import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 CalendarPageController _c() =>
@@ -37,5 +38,13 @@ void main() {
 
   test('no overrides: the state is the empty one', () {
     expect(_c().state.picks, isEmpty);
+  });
+
+  test('going back before the live semester starts asks for the previous one, once', () {
+    final c = _c();
+    expect(c.needsPrev('2026-01-01'), isFalse); // no timetable yet
+    c.tt = Timetable(campus: 'goa', sem: '2026-1', publishedAt: 0, marker: 1, courses: {});
+    expect(c.needsPrev(c.tt!.semStart()), isFalse);
+    expect(c.needsPrev('2026-01-01'), isTrue);
   });
 }

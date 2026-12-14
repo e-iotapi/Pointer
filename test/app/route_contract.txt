@@ -67,8 +67,6 @@
 /more/reviews/:courseId
 /more/reviews/compulsory
 /more/reviews/professor/:id
-/more/semesters
-/more/semesters/view
 /offshoot
 /roles
 /settings

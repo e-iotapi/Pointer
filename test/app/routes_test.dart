@@ -63,6 +63,8 @@ void main() {
     expect(movedPath(Uri.parse('/resources/course/CS%20F372')),
         '/more/resources/CS%20F372');
     expect(movedPath(Uri.parse('/contribute')), '/more/contribute');
+    expect(movedPath(Uri.parse('/more/semesters')), '/calendar');
+    expect(movedPath(Uri.parse('/more/semesters/view?sem=2025-2')), '/calendar');
     expect(movedPath(Uri.parse('/more/reviews')), isNull);
     expect(movedPath(Uri.parse('/stats')), isNull);
     selectedprofile = 1;

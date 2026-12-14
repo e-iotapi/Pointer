@@ -94,6 +94,7 @@ class _CalendarPageState extends State<CalendarPage> {
   // The page's own sources over the controller's loaded data. (Registering
   // them through FeatureModule.calendarSources is for later.)
   late final _timetable = TimetableSource(() => _c.tt, () => _c.state);
+  late final _past = TimetableSource(() => _c.prev, () => _c.prevState);
   late final _mine = MineSource(() => _c.tt, () => _c.state);
   late final _exams = ExamsSource(() => _c.tt, () => _c.state);
   late final _campus = CampusSource(() => _c.tt, () => _c.state);
@@ -456,16 +457,21 @@ class _CalendarPageState extends State<CalendarPage> {
     ];
   }
 
-  void _step(int dir) => setState(() {
-    switch (_view) {
-      case _View.month:
-        _c.stepMonth(dir);
-      case _View.week:
-        _c.stepFocus(7 * dir);
-      case _View.day:
-        _c.stepFocus(dir);
-    }
-  });
+  void _step(int dir) {
+    setState(() {
+      switch (_view) {
+        case _View.month:
+          _c.stepMonth(dir);
+        case _View.week:
+          _c.stepFocus(7 * dir);
+        case _View.day:
+          _c.stepFocus(dir);
+      }
+    });
+    // Going back past the live semester's start reads the previous one, once.
+    final from = _view == _View.month ? dayStr(_c.month) : (_view == _View.week ? mondayOf(_c.focus) : _c.focus);
+    if (_c.needsPrev(from)) _c.loadPrev().then((_) => mounted ? setState(() {}) : null);
+  }
 
   Widget _entry(AppPalette p, CalendarEntry e, Course? course, {required bool first}) => EntryRow(
     date: e.date,
@@ -486,7 +492,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final to = week ? addDays(from, 6) : _c.focus;
     final t = _c.tt;
     final data = weekData(
-      timed: [_timetable, _mine],
+      timed: [_timetable, if (_c.prev != null) _past, _mine],
       exams: _exams,
       campus: _campus,
       from: from,
@@ -613,6 +619,8 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Future<void> _blockTap(Occurrence o) async {
+    // An earlier semester is read-only.
+    if (_c.tt != null && o.date.compareTo(_c.tt!.semStart()) < 0) return;
     if (o.kind == OccKind.mark) return _markTime(o.courseId, o.title, o.date);
     final act = await showCalSheet<Object>(
       context,

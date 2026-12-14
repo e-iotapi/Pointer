@@ -21,8 +21,9 @@ String? termOfSem(Timetable t) {
 Map<String, List<String>> autoPicks(
   Timetable t,
   Iterable<Course> mine,
-  int batch,
-) {
+  int batch, {
+  bool all = false,
+}) {
   final term = termOfSem(t);
   if (term == null) return const {};
   final here = [
@@ -33,6 +34,8 @@ Map<String, List<String>> autoPicks(
     for (final c in here)
       if (c.grade1 == GradeCode.ongoing || c.grade1 == GradeCode.clr) c.id,
   };
+  // [all]: an earlier term, graded by now: every course of that term.
+  if (all) ids = {for (final c in here) c.id};
   if (ids.isEmpty) {
     ids = {
       for (final c in here)
