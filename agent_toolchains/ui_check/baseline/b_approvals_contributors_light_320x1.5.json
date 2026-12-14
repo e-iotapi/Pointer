@@ -1,0 +1,9 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Revoke\" 2.52:1, needs 3.0 (18.0 px)",
+  "tap: \"Back\" 42x42",
+  "truncated: \"Search name or username\"",
+  "truncated: \"ramesh_menon\""
+ ]
+}

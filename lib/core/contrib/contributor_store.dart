@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
@@ -260,7 +261,7 @@ class ContributorStore {
         decode: (o) => o as String? ?? '',
       );
       // Only a claimed name is kept: an applicant may claim one a minute later.
-      if (u.isEmpty) await forget('uname|$e');
+      if (u.isEmpty) unawaited(forget('uname|$e')); // the disk delete need not hold the load
       return u;
     } on FirebaseException {
       return '';

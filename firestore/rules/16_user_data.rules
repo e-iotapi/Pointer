@@ -1,5 +1,33 @@
     // ---- The user's own data -----------------------------------------------
 
+    // C5b: the screen-use scores (`use`, C5a) ride on the push. Rules cannot loop
+    // over map keys, so the ids are a fixed list that must equal the keys of
+    // `useKeys` in lib/core/usage/screen_score.dart (test/rules/parity.test.mjs checks it).
+    // Values are ints 1..100000 (export clamps to that) (what ScreenScore.restore accepts); `at` is an
+    // epoch day. Absent `use` is valid: the stable app never sends it.
+    function useVal(u, k) {
+      return u.get(k, 1) is int && u.get(k, 1) >= 1 && u.get(k, 1) <= 100000;
+    }
+    function useOk(u) {
+      return u is map && u.size() <= 15
+        && u.keys().hasOnly(['calendar', 'marks', 'more', 'settings', 'stats', 'admin', 'contribute', 'import', 'offshoot', 'resources', 'reviews', 'roles', 'setup', 'tour', 'at'])
+        && u.get('at', 0) is int && u.get('at', 0) >= 0
+        && useVal(u, 'calendar')
+        && useVal(u, 'marks')
+        && useVal(u, 'more')
+        && useVal(u, 'settings')
+        && useVal(u, 'stats')
+        && useVal(u, 'admin')
+        && useVal(u, 'contribute')
+        && useVal(u, 'import')
+        && useVal(u, 'offshoot')
+        && useVal(u, 'resources')
+        && useVal(u, 'reviews')
+        && useVal(u, 'roles')
+        && useVal(u, 'setup')
+        && useVal(u, 'tour');
+    }
+
     match /users/{uid} {
       allow get, delete: if mayUse() && request.auth.uid == uid;
       // The pull check: where uid == me and rev > mine (§A.4).
@@ -25,7 +53,13 @@
         // The pre-step-3 snapshot, kept once so the migration can be undone.
         && (!('v1' in request.resource.data)
             || (request.resource.data.v1 is string
-                && request.resource.data.v1.size() < 500000));
+                && request.resource.data.v1.size() < 500000))
+        // An untouched stored `use` is not re-checked, so a client that never
+        // sends it (stable) cannot be locked out by an old value.
+        && ((resource != null
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['use']))
+            || !('use' in request.resource.data)
+            || useOk(request.resource.data.use));
     }
 
     // Bug reports / course requests. Write-only from the app: a signed-in user

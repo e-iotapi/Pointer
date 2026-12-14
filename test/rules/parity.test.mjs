@@ -164,3 +164,15 @@ describe('capability defaults (ROLE-19)', () => {
     assert.deepEqual(named.filter((x) => !ids.includes(x)), []);
   });
 });
+
+// C5b: the `use` id list in the users rules equals Dart's useKeys (a module not in useKeys is just not synced, so a new
+// module can never make a push fail).
+describe('users.use ids', () => {
+  test('rules list equals useKeys', () => {
+    const dart = read('lib/core/usage/screen_score.dart');
+    const ids = quoted(dart.slice(dart.indexOf('const useKeys'), dart.indexOf('};', dart.indexOf('const useKeys'))));
+    const m = rules.match(/function useOk[\s\S]*?hasOnly\(\[([^\]]*)\]/);
+    assert.ok(m && ids.length, 'use id list or tierOf not found');
+    same('use ids', 'rules', quoted(m[1]).filter((k) => k !== 'at'), 'useKeys', ids);
+  });
+});

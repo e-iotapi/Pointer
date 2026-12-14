@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Revoke\" 2.52:1, needs 4.5 (12.0 px)",
+  "tap: \"Back\" 42x42"
+ ]
+}

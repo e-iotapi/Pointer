@@ -20,7 +20,7 @@ const cacheBoxes = <String>{
 /// Boxes opened on first use (never before the first frame): signing out
 /// opens them to empty them, so a closed box's file does not outlive the
 /// account.
-const _lazyBoxes = <String>{'timetable', 'calendar'};
+const _lazyBoxes = <String>{'timetable', 'calendar', deviceBoxName};
 
 /// The `cacheFirst` helper's (docs/topics/04_quota_and_perf.md) shared store, for the
 /// stores that don't keep their own cache box.

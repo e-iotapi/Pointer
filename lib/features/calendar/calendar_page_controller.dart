@@ -1,3 +1,5 @@
+import 'package:cgpa_calculator/core/heads/paths.dart';
+import 'package:cgpa_calculator/core/prefetch/live_runner.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -63,8 +65,18 @@ class CalendarPageController {
     tt = c == null ? null : store?.peekCurrent(c);
   }
 
+  int? _marker; // the timetable marker the last load ran against
+
+  /// True when the saved head's timetable marker is not the one the last
+  /// load saw: a live frame moved it, so load again (one read at most).
+  bool get timetableMoved {
+    final c = campus;
+    return c != null && savedMarker(c, Paths.timetable) != _marker;
+  }
+
   Future<void> load() async {
     final c = campus, s = store;
+    _marker = c == null ? null : savedMarker(c, Paths.timetable);
     error = null;
     try {
       cal ??= await openCalendarStore(selectedprofile);

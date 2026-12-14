@@ -37,6 +37,7 @@ covers: [firestore.rules, firestore.indexes.json, lib/core/roles/**, lib/auth_ut
 - `mayUse() = isBits() || isOwner()`. This is the gate on almost every collection. A non-BITS Google account gets in only through `owners/{email}`.
 - The client mirrors it: `mayUseApp` in `lib/auth_util.dart` (student regex, else read `owners/{email}`). Anyone else is signed out. The Dart regex equals the rules regex (`lib/core/roles/roles.dart`).
 - `campusOf(email)` is the text between `@` and the first `.`. Campus always comes from the token address.
+- `users/{uid}` `use` (screen-use scores, C5b): `useOk` in `16_user_data.rules` accepts only the fixed `useKeys` ids plus `at`, int values, at most 15 keys (rules cannot loop over keys, so the list is fixed; the parity test guards it). Absent `use` is valid, and a stored `use` that an update does not touch is not re-checked (a stable client cannot be locked out by an old value).
 - Directory, volunteers, contributorRequests and review create and update use `isBits()`, so an unverified token is refused. `isPresident`, `isCr` and the roster readers still use `isStudent(me())` beside a live grant.
 - Some rules use bare `isBits()`, so a non-BITS owner cannot do them: review votes and reports, resourceReports, resourceFlags create, usernames and contributors create, searchHints (debt: ROLE-11).
 
