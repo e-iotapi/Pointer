@@ -144,6 +144,20 @@ Future<String?> pickPdfText() async {
   return result?.toDart;
 }
 
+JSObject? _tt;
+
+/// Imports web/tt/web_api.mjs once (window.pointerTtTool) and calls [fn] on it.
+Future<String> ttTool(String fn, List<String> args) async {
+  final m =
+      _tt ??=
+          await globalContext
+              .callMethod<JSPromise<JSObject>>('pointerTtTool'.toJS)
+              .toDart;
+  return m
+      .callMethodVarArgs<JSString>(fn.toJS, [for (final a in args) a.toJS])
+      .toDart;
+}
+
 /// Calls window.watchPdfDrop from index.html.
 void Function() watchPdfDrop(
   void Function(Future<String?> Function() read) onDrop,

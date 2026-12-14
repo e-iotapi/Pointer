@@ -120,6 +120,10 @@ bool promptInstall() => impl.promptInstall();
 /// a String when the file cannot be read.
 Future<String?> pickPdfText() => impl.pickPdfText();
 
+/// Calls [fn] (`extract` or `semOf`) of the timetable PDF reader in web/tt/ with JSON strings;
+/// returns its JSON string. Throws UnsupportedError off the web.
+Future<String> ttTool(String fn, List<String> args) => impl.ttTool(fn, args);
+
 /// Until the returned function is called, a file dropped anywhere on the
 /// page goes to [onDrop] as a read that, once called, returns the file's
 /// text the way [pickPdfText] does.

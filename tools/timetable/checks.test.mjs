@@ -23,9 +23,15 @@ test('errors: empty, campus, sem, older', () => {
   assert.equal(run({ liveSem: '2026-1' }).canPublish, true); // a replacement
   assert.equal(run({ pdf: { campus: 'pilani' } }).canPublish, false);
 });
+test('unreadable rows are fix items with raw text; the report does not block (T-3)', () => {
+  const r = run({ unparsed: [{ page: 1, line: 2, text: 'CS F1 junk', why: 'x' }] });
+  assert.equal(level(r, 'unparsed'), 'fix');
+  assert.deepEqual(r.fix, [{ page: 1, line: 2, text: 'CS F1 junk', why: 'x' }]);
+  assert.equal(r.canPublish, true);
+});
 test('warnings do not block', () => {
-  const r = run({ unparsed: [{ page: 1, line: 2, why: 'x' }], conflicts: [{ id: 'CS F111', field: 'compre' }], catalogIds: new Set() });
-  for (const id of ['unparsed', 'conflicts', 'catalogue']) assert.equal(level(r, id), 'warn');
+  const r = run({ conflicts: [{ id: 'CS F111', field: 'compre' }], catalogIds: new Set() });
+  for (const id of ['conflicts', 'catalogue']) assert.equal(level(r, id), 'warn');
   assert.equal(r.canPublish, true);
 });
 test('unparsed lists at most 20 and counts the rest', () => {

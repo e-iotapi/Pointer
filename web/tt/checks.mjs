@@ -33,7 +33,7 @@ export function checkTimetable({ doc, live = null, liveSem = null, catalogIds = 
   if (pdf.campus && pdf.campus !== campus) add('error', 'campus', `This PDF is for ${pdf.campus}, not ${campus}`);
   if (pdf.sem && pdf.sem !== sem) add('error', 'sem', `This PDF says ${pdf.sem}, but ${sem} is selected`);
   if (liveSem && sem < liveSem) add('error', 'older', `${sem} is older than the live semester ${liveSem}; students would go backwards`);
-  if (unparsed.length) add('warn', 'unparsed', `${unparsed.length} rows could not be read and are left out`, shown(unparsed.map((u) => `page ${u.page} line ${u.line}: ${u.why}`)));
+  if (unparsed.length) add('fix', 'unparsed', `${unparsed.length} rows could not be read: fix or skip each one`, shown(unparsed.map((u) => `page ${u.page} line ${u.line}: ${u.why}`)));
   if (conflicts.length) add('warn', 'conflicts', `${conflicts.length} exam times differ between sections of one course (first kept)`, shown(conflicts.map((c) => `${c.id} ${c.field}`)));
   const missing = ids.filter((id) => !catalogIds.has(id));
   if (missing.length) add('warn', 'catalogue', `${missing.length} courses are not in the catalogue yet (the owner script adds them)`, shown(missing));
@@ -72,5 +72,7 @@ export function checkTimetable({ doc, live = null, liveSem = null, catalogIds = 
     else if (JSON.stringify(old.get(k)) !== JSON.stringify(s)) diff.changed++;
   }
   for (const k of old.keys()) if (!now.has(k)) diff.removed++;
-  return { checks, diff, canPublish: !checks.some((c) => c.level === 'error') };
+  // 'fix' rows: raw text and place, for the admin to enter by hand. Screen only, never stored.
+  const fix = unparsed.map((u) => ({ page: u.page, line: u.line, text: u.text ?? '', why: u.why }));
+  return { checks, fix, diff, canPublish: !checks.some((c) => c.level === 'error') };
 }
