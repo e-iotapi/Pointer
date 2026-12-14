@@ -120,6 +120,12 @@ void main() {
       ),
       sizes: earlySizes,
       after: (t) async {
+        // shoot() reuses one Navigator across sizes: close the dialog the
+        // previous size left open, or the tap below hits its barrier.
+        if (find.text('Switch to the beta?').evaluate().isNotEmpty) {
+          await t.tap(find.text('Stay on stable'));
+          await t.pumpAndSettle();
+        }
         await t.ensureVisible(find.text('Try the beta'));
         await t.tap(find.text('Try the beta'));
         await t.pumpAndSettle();
