@@ -32,8 +32,9 @@ Every sync and cache timing lives in that file, with its cost in a comment.
 | `syncFullReadEvery` | 7 d | whole `users/{uid}` read at least this often |
 | `headMaxAge` | 6 h | `heads/{campus}` copy refreshed in the background past this |
 | `catalogMaxAge` | 1 d | catalogue check when the head has no catalogue version |
-| `reviewIndexMaxAge` | 3 h | review index, professors, most reviewed |
+| `reviewIndexMaxAge` | 3 h | review index, professors, most reviewed. A course's professor counters (`rbp`, `rst`) are versioned by that course's marker `reviews/<course>`; only the index (`rix`) uses the campus `reviews` marker |
 | `reviewPageMaxAge` | 10 min | one course's review page |
+| `loadOnOpenMaxAge` | 1 d (`fullReadEvery`) | entries with no marker, read when their screen opens: my review (`rmine`), professor by id (`pid`), courses taught (`taught`), activity (`act`) |
 | `repsMaxAge`, `offerMaxAge`, `gateMaxAge`, `timetableMaxAge` | 3 h | representatives, own volunteer offer, review gate, timetable |
 | `fullReadEvery` | 1 d | a versioned entry is re-read after this even if its marker never moved |
 | `adminMaxAge` | 10 min | admin screens: roster, owners, terms, audit, roles, analytics |

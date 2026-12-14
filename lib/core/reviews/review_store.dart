@@ -107,11 +107,12 @@ class ReviewStore {
     }
 
     if (fresh) return fetch();
-    // The professor counters move in the batch that moves the index.
+    // The professor counters move in the batch that moves the course mirror,
+    // so this course's own marker versions them.
     return cacheFirst(
       key: _rstKey(courseId, campus, professorIds),
       maxAge: reviewIndexMaxAge,
-      version: await markerOf(db, campus, Paths.reviews),
+      version: await markerOf(db, campus, Paths.reviewsOf(courseId)),
       fetch: fetch,
       encode: _statsToMap,
       decode: (o) => ReviewStats.fromMap(o as Map),
@@ -159,7 +160,7 @@ class ReviewStore {
   ) async => cacheFirst(
     key: 'rbp|$campus|$courseId',
     maxAge: reviewIndexMaxAge,
-    version: await markerOf(db, campus, Paths.reviews),
+    version: await markerOf(db, campus, Paths.reviewsOf(courseId)),
     fetch: () async {
       final q = await Perf.time(
         'reviews.byProfessor',
@@ -365,7 +366,7 @@ class ReviewStore {
     if (id == null) return null;
     return cacheFirst<Review?>(
       key: 'rmine|$courseId|$id',
-      maxAge: reviewPageMaxAge,
+      maxAge: loadOnOpenMaxAge,
       fetch: () async {
         final d = await Perf.time(
           'reviews.mine',
