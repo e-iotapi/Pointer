@@ -187,6 +187,15 @@ final adminModule = FeatureModule(
                       ),
                     ),
               ),
+              GoRoute(
+                path: 'upload',
+                builder:
+                    (_, s) => _deferred(
+                      () => admin.TimetableUpload(
+                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                      ),
+                    ),
+              ),
             ],
           ),
           _admin(

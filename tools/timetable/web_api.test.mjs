@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { extract, semOf } from './web_api.mjs';
+import { extract, pack, semOf } from './web_api.mjs';
 
 const cover = [[1, 10, 10, 50, 'BIRLA INSTITUTE GOA CAMPUS'], [1, 10, 20, 50, 'TIMETABLE FIRST SEMESTER 2026 -2027'], [1, 10, 30, 50, 'x']];
 const items = JSON.stringify({ width: 800, items: cover });
@@ -23,4 +23,13 @@ test('bad input gives ok:false and never throws', () => {
   const r = JSON.parse(extract('not json', 'goa', '2026-1'));
   assert.equal(r.ok, false);
   assert.ok(r.error);
+});
+test('pack re-packs a course map under the byte limit', () => {
+  const big = (id) => [id, { t: 'x'.repeat(500_000), sec: [] }];
+  const courses = Object.fromEntries([big('AAA F1'), big('AAA F2'), big('BBB F1')]);
+  const r = JSON.parse(pack(JSON.stringify(courses)));
+  assert.equal(r.ok, true);
+  assert.equal(r.chunks.length, 3);
+  assert.equal(Object.keys(Object.assign({}, ...r.chunks)).length, 3);
+  assert.equal(JSON.parse(pack('nope')).ok, false);
 });

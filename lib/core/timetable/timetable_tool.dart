@@ -7,6 +7,9 @@ import 'dart:convert';
 
 import 'package:cgpa_calculator/core/platform/browser.dart' as browser;
 
+/// The chunk byte limit (tools/timetable/publish.mjs `CHUNK_BYTES`).
+const ttChunkBytes = 900000;
+
 /// The reader said no (`ok: false`); [message] is fit to show.
 class TtReadError implements Exception {
   const TtReadError(this.message);
@@ -54,7 +57,7 @@ class TtExtract {
   /// The published meta shape plus `courses` (marker and publishedAt are placeholders).
   final Map<String, dynamic> doc;
 
-  /// `[{n, courses}]`, each under the chunk byte limit.
+  /// `[{n, courses}]`, each under the chunk byte limit ([ttChunkBytes]).
   final List<Map<String, dynamic>> chunks;
   final List<TtCheck> checks;
 
@@ -77,10 +80,7 @@ class TtExtract {
     final pdf = (m['pdf'] as Map?) ?? const {};
     return TtExtract(
       doc: Map<String, dynamic>.from(m['doc'] as Map),
-      chunks: [
-        for (final c in m['chunks'] as List)
-          Map<String, dynamic>.from(c as Map),
-      ],
+      chunks: wrapChunks(m['chunks'] as List),
       checks: [for (final c in r['checks'] as List) TtCheck.fromJson(c as Map)],
       diff: {
         for (final e in (r['diff'] as Map).entries)
@@ -106,6 +106,12 @@ class TtExtract {
   }
 }
 
+/// The reader's chunks are bare course maps; the published chunk docs are `{n, courses}`.
+List<Map<String, dynamic>> wrapChunks(List raw) => [
+  for (final (n, c) in raw.indexed)
+    {'n': n, 'courses': Map<String, dynamic>.from(c as Map)},
+];
+
 class TimetableTool {
   /// [call] defaults to the browser bridge; tests pass a fake.
   TimetableTool({Future<String> Function(String fn, List<String> args)? call})
@@ -129,6 +135,13 @@ class TimetableTool {
       jsonEncode(catalogIds.toList()),
     ]),
   );
+
+  /// Packs [courses] into chunks under the byte limit (after rows were entered by hand).
+  Future<List<Map<String, dynamic>>> pack(Map<String, dynamic> courses) async {
+    final m = jsonDecode(await _call('pack', [jsonEncode(courses)])) as Map;
+    if (m['ok'] != true) throw TtReadError('${m['error']}');
+    return wrapChunks(m['chunks'] as List);
+  }
 
   /// The semester the PDF's cover names (`2026-1`), or null.
   Future<String?> semOf(String itemsJson) async =>
