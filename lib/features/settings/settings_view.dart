@@ -32,6 +32,7 @@ class SettingsView extends StatelessWidget {
     this.onEmail,
     this.onInstall,
     this.onBeta,
+    this.betaFailed = false,
     this.onSwitchChannel,
     this.installed = false,
     this.onGithub,
@@ -86,6 +87,9 @@ class SettingsView extends StatelessWidget {
   /// true the beta. [onSwitchChannel] flips it.
   final bool? onBeta;
   final VoidCallback? onSwitchChannel;
+
+  /// Opted in but the beta did not load, so stable is running.
+  final bool betaFailed;
 
   /// Running from the home screen; the row still shows, for another device.
   final bool installed;
@@ -264,10 +268,18 @@ class SettingsView extends StatelessWidget {
                   _Group([
                     SettingsSwitchItem(
                       icon: Icons.science_outlined,
-                      label: onBeta! ? 'You are on the beta' : 'Try the beta',
+                      label:
+                          onBeta!
+                              ? (betaFailed
+                                  ? 'Beta is on'
+                                  : 'You are on the beta')
+                              : 'Try the beta',
                       subtitle:
                           onBeta!
-                              ? 'Something broken? Use Report a bug below.'
+                              ? (betaFailed
+                                  ? 'The beta did not load, so you are on '
+                                      'stable. Turn it off to stop trying.'
+                                  : 'Something broken? Use Report a bug below.')
                               : 'New features before everyone else. '
                                   'Things may break.',
                       value: onBeta!,

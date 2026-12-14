@@ -6,7 +6,11 @@ import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-SettingsView _view({bool? onBeta, VoidCallback? onSwitch}) => SettingsView(
+SettingsView _view({
+  bool? onBeta,
+  bool betaFailed = false,
+  VoidCallback? onSwitch,
+}) => SettingsView(
   name: 'Siddharth',
   email: 'a@b.c',
   discipline: 'B3A7',
@@ -24,6 +28,7 @@ SettingsView _view({bool? onBeta, VoidCallback? onSwitch}) => SettingsView(
   onSignOut: () {},
   campus: 'Goa',
   onBeta: onBeta,
+  betaFailed: betaFailed,
   onSwitchChannel: onSwitch,
 );
 
@@ -80,6 +85,7 @@ void main() {
     required bool toBeta,
     required List<String> log,
     bool saveFails = false,
+    bool overridden = false,
   }) async {
     await _pump(
       t,
@@ -91,6 +97,7 @@ void main() {
                     () => askAndSwitch(
                       c,
                       toBeta: toBeta,
+                      overridden: overridden,
                       save: (b) async {
                         log.add('save $b');
                         if (saveFails) throw StateError('offline');
@@ -133,6 +140,22 @@ void main() {
     final log = <String>[];
     await host(t, toBeta: false, log: log, saveFails: true);
     expect(log, ['save false', 'reload']);
+  });
+
+  testWidgets('a ?channel= load never saves the account choice', (t) async {
+    final log = <String>[];
+    await host(t, toBeta: false, log: log, overridden: true);
+    expect(log, ['reload']);
+  });
+
+  testWidgets('opted in but fallen back: says so and offers the way out', (
+    t,
+  ) async {
+    var n = 0;
+    await _pump(t, _view(onBeta: true, betaFailed: true, onSwitch: () => n++));
+    expect(find.textContaining('did not load'), findsOneWidget);
+    await t.tap(find.text('Go back to stable'));
+    expect(n, 1);
   });
 
   test('off the web there is no channel', () {

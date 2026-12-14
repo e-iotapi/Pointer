@@ -12,6 +12,7 @@ Future<void> askAndSwitch(
   required bool toBeta,
   required Future<void> Function(bool beta) save,
   void Function()? reload,
+  bool overridden = false,
 }) async {
   if (toBeta) {
     final ok = await confirmDialog(
@@ -26,10 +27,14 @@ Future<void> askAndSwitch(
     );
     if (!ok) return;
   }
-  try {
-    await save(toBeta).timeout(const Duration(seconds: 3));
-  } on Object {
-    // Offline or timed out: the local choice stands.
+  // A ?channel= load (already stripped from the address) is a one-off: the
+  // account choice is left alone and the reload just returns to it.
+  if (!overridden) {
+    try {
+      await save(toBeta).timeout(const Duration(seconds: 3));
+    } on Object {
+      // Offline or timed out: the local choice stands.
+    }
   }
   (reload ?? reloadPage)();
 }

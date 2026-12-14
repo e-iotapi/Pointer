@@ -108,3 +108,31 @@ test('blocked storage does not throw', () => {
     localStorage: { getItem() { throw new Error('blocked'); } } };
   vm.runInNewContext(code, ctx);
 });
+
+// The rest of index.html in the beta shell: no stable worker, no stable font preloads.
+test('beta shell: the offline worker script never reaches the manifest or serviceWorker', async () => {
+  const sw = html.split('<!-- Offline from closed')[1].split('</script>')[0].split('<script>')[1];
+  for (const shell of ['beta', undefined]) {
+    let fetched = false;
+    const ctx = {
+      window: { __pointerShell: shell, addEventListener: (_n, f) => setTimeout(f, 0) },
+      document: { baseURI: 'https://x/calculator/' },
+      navigator: { serviceWorker: {} },
+      fetch: () => { fetched = true; return Promise.reject(new Error('stop')); },
+      URL, setTimeout: (f) => f(), requestIdleCallback: (f) => f(), self: {}, console,
+    };
+    vm.runInNewContext(sw, ctx);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(fetched, shell !== 'beta', `shell=${shell}`);
+  }
+});
+
+test('beta shell: the stable font preloads sit inside a comment; stable keeps them', () => {
+  const open = "if (window.__pointerShell === 'beta') document.write('<!--');";
+  const close = "if (window.__pointerShell === 'beta') document.write('-->');";
+  const a = html.indexOf(open), b = html.indexOf(close);
+  assert.ok(a > 0 && b > a);
+  const between = html.slice(a, b);
+  assert.match(between, /assets\/fonts\/Montserrat-Bold\.ttf/);
+  assert.ok(!html.slice(a + open.length, b).includes('-->'));
+});

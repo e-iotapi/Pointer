@@ -60,27 +60,31 @@ void main() {
   });
 
   // QA-25: the Early access section, off, on, and the warning on the way in.
-  SettingsView early({required bool onBeta, VoidCallback? switchTo}) =>
-      SettingsView(
-        name: 'Siddharth Mishra',
-        email: 'f20220000@goa.bits-pilani.ac.in',
-        discipline: 'B3A7',
-        batch: 24,
-        isDark: false,
-        campus: 'Goa',
-        profiles: const ['Actual', 'Expected', 'Profile 3'],
-        onClose: () {},
-        onPickDiscipline: (_) {},
-        onTheme: (_) {},
-        onRenameProfile: (_) {},
-        onExport: () {},
-        onImportOld: () {},
-        onReport: () {},
-        onReset: () {},
-        onSignOut: () {},
-        onBeta: onBeta,
-        onSwitchChannel: switchTo ?? () {},
-      );
+  SettingsView early({
+    required bool onBeta,
+    bool betaFailed = false,
+    VoidCallback? switchTo,
+  }) => SettingsView(
+    name: 'Siddharth Mishra',
+    email: 'f20220000@goa.bits-pilani.ac.in',
+    discipline: 'B3A7',
+    batch: 24,
+    isDark: false,
+    campus: 'Goa',
+    profiles: const ['Actual', 'Expected', 'Profile 3'],
+    onClose: () {},
+    onPickDiscipline: (_) {},
+    onTheme: (_) {},
+    onRenameProfile: (_) {},
+    onExport: () {},
+    onImportOld: () {},
+    onReport: () {},
+    onReset: () {},
+    onSignOut: () {},
+    onBeta: onBeta,
+    betaFailed: betaFailed,
+    onSwitchChannel: switchTo ?? () {},
+  );
   const earlySizes = [('390', Size(390, 1100)), ('320', Size(320, 640))];
 
   testWidgets('Settings, Early access off', (t) async {
@@ -97,6 +101,15 @@ void main() {
       t,
       'settings_beta_on',
       () => early(onBeta: true),
+      sizes: earlySizes,
+    );
+  });
+
+  testWidgets('Settings, Early access after a failed load', (t) async {
+    await shoot(
+      t,
+      'settings_beta_fallback',
+      () => early(onBeta: true, betaFailed: true),
       sizes: earlySizes,
     );
   });

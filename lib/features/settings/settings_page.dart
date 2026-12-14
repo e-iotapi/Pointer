@@ -45,12 +45,28 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+/// Opted in, or on the beta: the switch shows on. A `?channel=` load shows
+/// the build actually running. Null off /calculator/.
+bool? _onBeta() {
+  final now = appChannel();
+  if (now == null) return null;
+  if (channelOverridden()) return now == AppChannel.beta;
+  return now == AppChannel.beta || (prefsStore?.betaOptIn ?? false);
+}
+
+/// Opted in but running stable: the loader fell back after two failed loads.
+bool _betaFailed() =>
+    appChannel() == AppChannel.stable &&
+    !channelOverridden() &&
+    (prefsStore?.betaOptIn ?? false);
+
 /// Signs out, clears this device's copy and starts over.
 Future<void> signOut() async {
   await Sync.flush();
   await Sync.stop();
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
+  clearBetaMirror();
   await clearAccountCaches();
   ScreenScore.resetAll();
   reloadPage();
@@ -140,13 +156,14 @@ class _SettingsPageState extends State<SettingsPage> {
               onSignOut: _signOut,
               onInstall: kIsWeb ? () => _install(context) : null,
               installed: kIsWeb && isStandalone(),
-              onBeta: appChannel() == null
-                  ? null
-                  : appChannel() == AppChannel.beta,
+              onBeta: _onBeta(),
+              betaFailed: _betaFailed(),
               onSwitchChannel: () => askAndSwitch(
                 context,
-                toBeta: appChannel() != AppChannel.beta,
+                toBeta: !(_onBeta() ?? false),
+                overridden: channelOverridden(),
                 save: (beta) async {
+                  if (beta) clearBetaTries();
                   setBetaMirror(beta);
                   await prefsStore?.setBetaOptIn(beta);
                 },

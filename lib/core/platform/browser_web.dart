@@ -242,3 +242,21 @@ void setBetaMirror(bool beta) {
     // Storage blocked: the loader just never sees the choice.
   }
 }
+
+/// Forgets the saved beta choice (sign-out on a shared browser).
+void clearBetaMirror() {
+  try {
+    web.window.localStorage.removeItem(_mirrorKey);
+  } on Object {
+    // Storage blocked: nothing was saved.
+  }
+}
+
+/// Forgets this tab's failed-beta count, so a new opt-in gets two tries.
+void clearBetaTries() {
+  try {
+    web.window.sessionStorage.removeItem('pointer.betaTries');
+  } on Object {
+    // Storage blocked: the loader counts nothing either.
+  }
+}

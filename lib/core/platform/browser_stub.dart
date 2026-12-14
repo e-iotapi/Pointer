@@ -31,6 +31,10 @@ bool? betaMirror() => stubMirror;
 
 void setBetaMirror(bool beta) => stubMirror = beta;
 
+void clearBetaMirror() => stubMirror = null;
+
+void clearBetaTries() {}
+
 bool hasTouch() => false;
 
 int? hardwareConcurrency() => null;

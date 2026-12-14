@@ -69,6 +69,12 @@ bool? betaMirror() => impl.betaMirror();
 /// Sets [betaMirror]; takes effect on the next load.
 void setBetaMirror(bool beta) => impl.setBetaMirror(beta);
 
+/// Removes the saved beta choice (sign-out).
+void clearBetaMirror() => impl.clearBetaMirror();
+
+/// Clears this tab's count of failed beta loads (a fresh opt-in).
+void clearBetaTries() => impl.clearBetaTries();
+
 /// The kind of device that installs the app to its home screen.
 enum InstallDevice { ios, android, desktop }
 
