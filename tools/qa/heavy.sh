@@ -15,11 +15,17 @@ esac
 lane="${POINTER_LANE:-$lane}"
 case " ${POINTER_HEAVY_HELD:-} " in *" $lane "*) exec "$@" ;; esac
 export POINTER_HEAVY_HELD="${POINTER_HEAVY_HELD:-} $lane"
+# macOS ships lockf (same flock(2) lock on an open fd) instead of flock, and has no /proc.
+lock() { if command -v flock >/dev/null 2>&1; then flock "$1"; else lockf -s "$1"; fi; }
+free_gb() {
+  if [ -r /proc/meminfo ]; then awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo
+  else echo $(( $(sysctl -n hw.memsize) / 1048576 * $(sysctl -n kern.memorystatus_level) / 100 / 1024 )); fi
+}
 exec 9>"/tmp/pointer-heavy.$lane.lock"
-flock 9
+lock 9
 exec 8>/tmp/pointer-heavy.start.lock
-flock 8
-while [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -lt "${HEAVY_MIN_GB:-2}" ]; do sleep 5; done
+lock 8
+while [ "$(free_gb)" -lt "${HEAVY_MIN_GB:-2}" ]; do sleep 5; done
 [ -z "${HEAVY_STARTED_FILE:-}" ] || date +%s >> "$HEAVY_STARTED_FILE" # tools/qa/run.sh: time spent queued
 "$@" 8>&- 9>&- &
 pid=$!

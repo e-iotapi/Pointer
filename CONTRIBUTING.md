@@ -4,7 +4,7 @@ Open an issue first for anything bigger than a small fix. Branch from `pointer-d
 
 ## Prerequisites
 
-You need Linux. The helper scripts use `/proc/meminfo`, `flock`, GNU `sed` and bash `/dev/tcp`.
+Linux or macOS. On a Mac, `tools/mac/setup.sh` installs everything below except Homebrew and Java, and `. tools/mac/env.sh` puts the pinned versions on PATH for that terminal.
 
 <!-- gen:toolchain -->
 | Tool | Version | Used for |
@@ -49,7 +49,7 @@ Some tests need the owner's private files (`test/fixtures/transcript.csv`, `perf
 tools/test_env/up.sh
 ```
 
-It starts the Auth and Firestore emulators, seeds them, prints a URL per test account, and serves the app on port 5000. Keep it running in the foreground. Open one of the printed URLs, for example `http://localhost:5000/?as=student_full`.
+It starts the Auth and Firestore emulators, seeds them, prints a URL per test account, and serves the app on port 5000 (5001 on macOS, where AirPlay holds 5000; `PORT=` overrides). Keep it running in the foreground. Open one of the printed URLs, for example `http://localhost:5000/?as=student_full`.
 
 | `?as=` key | Who |
 |---|---|

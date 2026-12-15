@@ -17,7 +17,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 | T4 | prod-like | `tools/qa/t4.sh`: base build and new build side by side, e2e journeys on fixtures plus synthetic people |
 <!-- /gen:tiers -->
 
-- Steps start at once. `tools/qa/heavy.sh` queues them in two lanes (`emu`, `compute`), one job per lane, and waits for free RAM (`HEAVY_MIN_GB`, default 2) with no timeout. It needs Linux (`/proc/meminfo`, `flock`). `run.sh` symlinks `/tmp/pointer-heavy.sh` to it if absent.
+- Steps start at once. `tools/qa/heavy.sh` queues them in two lanes (`emu`, `compute`), one job per lane, and waits for free RAM (`HEAVY_MIN_GB`, default 2) with no timeout. It runs on Linux (`/proc/meminfo`, `flock`) and macOS (`sysctl`, `lockf`). `run.sh` symlinks `/tmp/pointer-heavy.sh` to it if absent.
 - T3 and T4 both serve `build/web`, so they run one after the other.
 - Output: a table of STEP, RESULT, RUN_S, QUEUED, LOG; logs in `build/qa/run/<step>.log`. Exit 0 only if every step passed. A tier outside 0-4 (or `"0, 1"` with a space) prints usage and exits 2.
 - The analyzer gate (`tools/check_analyze_baseline.mjs`) fails a log that has no "issues found" line, and any issue count above the baseline in `ratchet.toml` `[analyzer].baseline` (per file and rule, not per line).
@@ -87,7 +87,7 @@ Tests that try to break Pointer for every kind of user: a persona matrix (`test/
 | `code/commit.py` | `python3 agent_toolchains/code/commit.py -m "msg" <files>`: stages only the named files, refuses forbidden files, runs verify (`--fast` skips the tests), commits, pushes. PR flow: on `pointer-dev` it switches to a new `agent/<slug>-<date>` branch (a name taken locally or on `origin` gets `-2`, `-3`, ...), pushes it, opens a PR into `pointer-dev` and enables squash auto-merge; never `--admin`, never a push to `pointer-dev`. `--no-push` / `--no-pr` stop earlier. Adds no trailer. Refuses `pointer-beta`, `master` and a detached HEAD |
 | `code/rules.py` | `LEGACY`, `FORBIDDEN`, `ALLOWED`, `PROTECTED`, `KNOWN_ANALYZE`, read from `pointer.toml` (`KNOWN_ANALYZE` from `ratchet.toml`) |
 | `code/edit.py` | dry-run-first exact text replacement; refuses legacy and protected files. No caller (debt: TOOL-19) |
-| `ui_check/` | screen renders vs baseline, and the shared-widget gallery (`test/ui/gallery_*`; `docs/topics/05_ui_and_routing.md`). `run` compiles `fakenow.c` (needs gcc) and preloads it into `flutter_tester`, so the wall clock starts at 2026-12-11 12:00 (`FROZEN_NOW`; `UI_CHECK_NOW_ISO` overrides) and ticks on: cards that print today's date do not drift. A test can stop the clock with `freezeClock()` (`test/helpers/freeze_clock.dart`, dart:ffi into the shim; a no-op without it); `m_cr_home` does, so its "edited … ago" cannot move |
+| `ui_check/` | screen renders vs baseline, and the shared-widget gallery (`test/ui/gallery_*`; `docs/topics/05_ui_and_routing.md`). `run` compiles `fakenow.c` (needs gcc, or clang on macOS) and preloads it into `flutter_tester` (macOS draws text slightly bolder than the Linux baseline, so there nearly every screen reads as changed), so the wall clock starts at 2026-12-11 12:00 (`FROZEN_NOW`; `UI_CHECK_NOW_ISO` overrides) and ticks on: cards that print today's date do not drift. A test can stop the clock with `freezeClock()` (`test/helpers/freeze_clock.dart`, dart:ffi into the shim; a no-op without it); `m_cr_home` does, so its "edited … ago" cannot move |
 
 - One analyzer baseline: `ratchet.toml` `[analyzer].baseline` (file, rule, count). CI (`check_analyze_baseline.mjs`) and `verify.py` both read it.
 - Python 3.11 or newer for `tools/state/config.py` and `agent_toolchains/code/rules.py` (`tomllib`).
@@ -106,6 +106,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/qa/` | tier runner `run.sh`, lanes `heavy.sh`, `t4.sh`, `fixtures.mjs` (merge backtest fixtures into `test_env/fixtures/prod_shapes.json`), `allowlists.mjs`, `base_shim.py` | CI, you |
 | `tools/backtest/rules`, `tools/backtest/app` | compatibility backtests vs a base ref; the app backtest asks for review when student-data code (sync, models, storage, grading, cache, prefs) differs from the base, ignoring comment-only edits | T2 |
 | `tools/e2e/` | Playwright specs, live suite (`live.sh`), `perf_run.mjs` (no caller), `serve.mjs` | `e2e.yml`, T3, T4 |
+| `tools/mac/` | macOS: `setup.sh` installs the pinned toolchain and packages, `env.sh` puts it on PATH for one shell, `clean.sh` lists and (with `--yes`) deletes rebuildable caches | a person on a Mac |
 | `tools/test_env/` | emulators, seed, staging helper, `gen_accounts.mjs` | `up.sh`, CI |
 | `tools/prod_mirror/` | export prod, anonymise, load into staging, synthetic people (`synth.mjs`), `combine.mjs` | T4, owner |
 | `tools/import/` | course reviews and faculty import, `rebuild` backfill | owner (runbook) |

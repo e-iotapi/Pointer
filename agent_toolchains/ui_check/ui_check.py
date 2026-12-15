@@ -93,8 +93,11 @@ def at_1x(img):
 # ---- run ---------------------------------------------------------------------
 
 # Every render sees one fixed wall clock (UI_CHECK_NOW, ISO local time), so
-# cards that print today's date stop drifting. A small LD_PRELOAD shim does it
-# inside flutter_tester only; the app needs no clock seam.
+# cards that print today's date stop drifting. A small preloaded shim does it
+# (LD_PRELOAD; DYLD_INSERT_LIBRARIES on macOS) inside flutter_tester only; the
+# app needs no clock seam.
+MAC = sys.platform == 'darwin'
+PRELOAD = 'DYLD_INSERT_LIBRARIES' if MAC else 'LD_PRELOAD'
 FROZEN_NOW = '2026-12-11T12:00:00'
 
 
@@ -104,14 +107,30 @@ def frozen_clock(env):
     so = os.path.join(WORK, 'fakenow.so')
     os.makedirs(WORK, exist_ok=True)
     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
-        r = subprocess.run(['gcc', '-shared', '-fPIC', '-O1', '-o', so, src, '-ldl'],
+        flags = ['-dynamiclib'] if MAC else ['-shared', '-fPIC', '-ldl']
+        r = subprocess.run(['gcc', '-O1', '-o', so, src, *flags],
                            capture_output=True, text=True)
         if r.returncode:
             sys.exit('ui_check: cannot build the clock shim (needs gcc):\n' + r.stderr)
     when = datetime.datetime.fromisoformat(env.get('UI_CHECK_NOW_ISO', FROZEN_NOW))
-    pre = env.get('LD_PRELOAD', '')
+    pre = env.get(PRELOAD, '')
     return {'UI_CHECK_NOW': str(int(when.timestamp())),
-            'LD_PRELOAD': so + (':' + pre if pre else '')}
+            PRELOAD: so + (':' + pre if pre else '')}
+
+
+def flutter_test(env):
+    """The `flutter test` command. macOS strips DYLD_* from anything started
+    through a system shell, the `flutter` script included, so run the tool's
+    own Dart there, as that script does."""
+    if not MAC:
+        return ['flutter', 'test']
+    flutter = shutil.which('flutter', path=env['PATH']) or sys.exit('ui_check: flutter not found')
+    root = os.path.dirname(os.path.dirname(os.path.realpath(flutter)))
+    env['FLUTTER_ROOT'] = root
+    cache = os.path.join(root, 'bin', 'cache')
+    return [os.path.join(cache, 'dart-sdk', 'bin', 'dart'),
+            '--packages=' + os.path.join(root, 'packages', 'flutter_tools', '.dart_tool', 'package_config.json'),
+            os.path.join(cache, 'flutter_tools.snapshot'), 'test']
 
 
 def run(paths, card, only=None):
@@ -126,7 +145,7 @@ def run(paths, card, only=None):
     env['PATH'] = os.path.expanduser('~/development/flutter/bin') + ':/opt/flutter/bin:' + env.get('PATH', '')
     name = (['--name', '^(canary_.*|' + '|'.join(re.escape(o) + '.*' for o in only) + ')$']
             if only else [])
-    proc = subprocess.run(['flutter', 'test', '--reporter', 'json', '--timeout', '60s', *name, *targets],
+    proc = subprocess.run([*flutter_test(env), '--reporter', 'json', '--timeout', '60s', *name, *targets],
                           cwd=ROOT, env=env, capture_output=True, text=True)
     names, failed, errors, done = {}, [], {}, None
     for line in proc.stdout.splitlines():

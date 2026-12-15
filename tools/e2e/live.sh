@@ -16,7 +16,9 @@ trap cleanup EXIT INT TERM
 
 wait_http() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timed out waiting for $1" >&2; exit 1; }
 # start <dir> <cmd...>: own process group, so cleanup can kill the whole tree.
-start() { local d="$1"; shift; (cd "$d" && exec setsid "$@" >> "$HERE/out/live/services.log" 2>&1) & PIDS+=("$!"); }
+# macOS has no setsid; perl's setpgrp does the same job there.
+own_group() { if command -v setsid >/dev/null; then exec setsid "$@"; else exec perl -e 'setpgrp; exec @ARGV or die $!' "$@"; fi; }
+start() { local d="$1"; shift; (cd "$d" && own_group "$@" >> "$HERE/out/live/services.log" 2>&1) & PIDS+=("$!"); }
 
 
 if [ "$MODE" = "local" ]; then

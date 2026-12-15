@@ -4,10 +4,10 @@
 # Hand-written facts that gen blocks cannot read from code (tools/fresh/gen.mjs).
 [[docs.commands]]
 do = 'Install'
-cmd = '`flutter pub get`; `npm install` in `test/rules`, `server`, `tools/test_env`, `tools/e2e`'
+cmd = '`flutter pub get`; `npm install` in `test/rules`, `server`, `tools/test_env`, `tools/e2e`. macOS: `tools/mac/setup.sh`, then `. tools/mac/env.sh`'
 [[docs.commands]]
 do = 'Run locally'
-cmd = '`tools/test_env/up.sh`, then open `http://localhost:5000/?as=student_full`'
+cmd = '`tools/test_env/up.sh`, then open `http://localhost:5000/?as=student_full` (port 5001 on macOS)'
 [[docs.commands]]
 do = 'Dart tests'
 cmd = '`flutter test [file] [--plain-name "..."]`'

@@ -68,13 +68,14 @@ run_step() { # name lane cmd
   echo "$rc $(( $(date +%s) - s - q )) $q" > "$OUT/$1.rc"
 }
 T0=$(date +%s)
-for s in "${STEPS[@]}"; do IFS='|' read -r n l c <<< "$s"; run_step "$n" "$l" "$c" & done
-( for s in "${CHAIN[@]}"; do IFS='|' read -r n l c <<< "$s"; run_step "$n" "$l" "$c"; done ) &
+# ${A[@]+...}: bash 3.2 (macOS) calls an empty array unbound under set -u.
+for s in ${STEPS[@]+"${STEPS[@]}"}; do IFS='|' read -r n l c <<< "$s"; run_step "$n" "$l" "$c" & done
+( for s in ${CHAIN[@]+"${CHAIN[@]}"}; do IFS='|' read -r n l c <<< "$s"; run_step "$n" "$l" "$c"; done ) &
 wait
 
 fail=0
 printf '\n%-14s %-6s %8s %7s  %s\n' STEP RESULT RUN_S QUEUED LOG
-for s in "${STEPS[@]}" "${CHAIN[@]}"; do
+for s in ${STEPS[@]+"${STEPS[@]}"} ${CHAIN[@]+"${CHAIN[@]}"}; do
   n="${s%%|*}"; read -r rc secs q < "$OUT/$n.rc" 2>/dev/null || { rc=?; secs=-; q=-; }
   r=pass; [ "$rc" = 0 ] || { r=FAIL; fail=1; }
   printf '%-14s %-6s %8s %7s  %s\n' "$n" "$r" "$secs" "$q" "$OUT/$n.log"

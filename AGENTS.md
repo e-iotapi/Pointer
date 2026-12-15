@@ -19,8 +19,8 @@ Router for coding agents. Read this, then one topic file from the table below.
 <!-- gen:commands -->
 | Do | Command |
 |---|---|
-| Install | `flutter pub get`; `npm install` in `test/rules`, `server`, `tools/test_env`, `tools/e2e` |
-| Run locally | `tools/test_env/up.sh`, then open `http://localhost:5000/?as=student_full` |
+| Install | `flutter pub get`; `npm install` in `test/rules`, `server`, `tools/test_env`, `tools/e2e`. macOS: `tools/mac/setup.sh`, then `. tools/mac/env.sh` |
+| Run locally | `tools/test_env/up.sh`, then open `http://localhost:5000/?as=student_full` (port 5001 on macOS) |
 | Dart tests | `flutter test [file] [--plain-name "..."]` |
 | Rules tests | `cd test/rules && npm test` |
 | Build the rules | `node tools/rules/build.mjs` after editing a part in `firestore/rules/`; `--check` in CI |

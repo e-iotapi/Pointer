@@ -47,7 +47,7 @@ export function runChecks(env, want) {
   tool('firebase', 'firebase', ['--version']);
   const jars = env.glob(join(env.home, '.cache/firebase/emulators'), /\.jar$/);
   add('emulator-jars', jars, jars ? 'cached' : 'missing', 'run `firebase emulators:exec --only firestore true` once');
-  const pw = env.glob(join(env.home, '.cache/ms-playwright'), /^chromium/);
+  const pw = ['.cache', 'Library/Caches'].some((d) => env.glob(join(env.home, d, 'ms-playwright'), /^chromium/)); // Linux, macOS
   add('playwright-chromium', pw, pw ? 'cached' : 'missing', 'cd tools/e2e && npx playwright install chromium');
   const om = env.run('git', ['rev-parse', '--verify', '-q', 'origin/master']) !== null;
   add('origin/master', om, om ? 'present' : 'missing', 'git fetch origin master');

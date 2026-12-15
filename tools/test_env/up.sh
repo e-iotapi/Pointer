@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Starts the Auth + Firestore emulators, seeds them, and serves the app
 # against them (docs/topics/07_testing_and_tooling.md). Run from the repo root:
-#   tools/test_env/up.sh
+#   [PORT=5000] tools/test_env/up.sh
+# On macOS the default is 5001: AirPlay Receiver holds 5000.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
 HOST="${HOST:-localhost}"
+[ "$(uname)" = Darwin ] && PORT="${PORT:-5001}"
+PORT="${PORT:-5000}"
 
 wait_for_port() {
   local port=$1
@@ -35,10 +38,10 @@ echo
 echo "Seeded. Open any of these once the app is serving:"
 node --input-type=commonjs -e "
 const {accounts} = require('./test_env/accounts.json');
-for (const a of accounts) console.log(\`  http://$HOST:5000/?as=\${a.key}\`);
+for (const a of accounts) console.log(\`  http://$HOST:$PORT/?as=\${a.key}\`);
 "
 echo
 
-flutter run -d web-server --web-port 5000 \
+flutter run -d web-server --web-port "$PORT" \
   --dart-define=POINTER_ENV=emulator \
   --dart-define=POINTER_EMULATOR_HOST="$HOST"

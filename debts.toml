@@ -54,8 +54,8 @@ where = "release.yml:73"
 target = "owner decides how hotfixes flow"
 [[debts]]
 id = "TOOL-12"
-what = "heavy.sh's wait loop has no timeout and is Linux-only (/proc/meminfo, flock)."
-where = "tools/qa/heavy.sh:22"
+what = "heavy.sh's wait loop has no timeout."
+where = "tools/qa/heavy.sh:28"
 target = "timeout added"
 [[debts]]
 id = "TOOL-16"

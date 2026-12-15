@@ -30,6 +30,6 @@ flutter build web --release \
 
 # Staging serves the app at /, not /calculator/ (prod's path, BUG-39) — the
 # manifest is built assuming prod's path, so fix start_url/scope for here.
-sed -i 's#"/calculator/"#"/"#g' build/web/manifest.json
+sed -i.bak 's#"/calculator/"#"/"#g' build/web/manifest.json && rm build/web/manifest.json.bak # GNU and BSD sed
 
 fb deploy --only hosting:staging --project staging
