@@ -70,12 +70,15 @@ Future<Map<String, Object?>> figmaTree(
     final dir = Directory('$outDir/assets')..createSync(recursive: true);
     await t.runAsync(() async {
       final img = screenImg!;
+      final k = img.width / size.width; // pixels per logical px of the capture
       for (final (name, r) in crops) {
+        final left = (r.left * k).clamp(0, img.width - 1.0).toDouble();
+        final top = (r.top * k).clamp(0, img.height - 1.0).toDouble();
         final src = Rect.fromLTWH(
-          (r.left * dpr).clamp(0, img.width.toDouble()),
-          (r.top * dpr).clamp(0, img.height.toDouble()),
-          (r.width * dpr).clamp(1, img.width - r.left * dpr),
-          (r.height * dpr).clamp(1, img.height - r.top * dpr),
+          left,
+          top,
+          (r.width * k).clamp(1, math.max(1, img.width - left)).toDouble(),
+          (r.height * k).clamp(1, math.max(1, img.height - top)).toDouble(),
         );
         final pw = src.width.round().clamp(1, 4096);
         final ph = src.height.round().clamp(1, 4096);
