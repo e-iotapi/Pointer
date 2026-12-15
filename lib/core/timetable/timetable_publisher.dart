@@ -2,6 +2,9 @@
 /// the changed chunk docs, the `current` pointer, the audit entry and +1 on the campus head's
 /// `v.timetable` (firestore.rules `ttOk` and `pathBumped` demand exactly that).
 ///
+/// An edit of the live semester (`editedSections`) is the same batch with only the changed
+/// chunks: 1 read, then 1 meta + changed chunks + pointer + audit + head writes (4 to 6).
+///
 /// Cost per publish: 1 read (the campus head) and 1 meta + changed chunks (all, for a new
 /// semester) + 1 pointer + 1 audit + 1 head writes. Older semesters are never touched.
 library;
@@ -31,13 +34,15 @@ class TimetablePublisher {
 
   /// Writes [doc] (from `TtExtract.doc`) and [chunks] for [campus]/[sem]. [live] is the chunk
   /// list of the same semester when replacing it: chunks equal to it are not rewritten.
-  /// Returns the new marker.
+  /// [editedSections] marks an edit of the live semester (audit `edit timetable`, with the
+  /// section count). Returns the new marker.
   Future<int> publish({
     required String campus,
     required String sem,
     required Map<String, dynamic> doc,
     required List<Map<String, dynamic>> chunks,
     List<Map<String, dynamic>>? live,
+    int? editedSections,
   }) async {
     if (chunks.isEmpty || chunks.length > ttMaxChunks) {
       throw ArgumentError('A timetable takes 1 to $ttMaxChunks chunks');
@@ -50,20 +55,30 @@ class TimetablePublisher {
       0,
       (n, c) => n + (c['courses'] as Map).length,
     );
+    final written = [
+      for (var n = 0; n < chunks.length; n++)
+        if (live == null ||
+            n >= live.length ||
+            _canon(live[n]['courses']) != _canon(chunks[n]['courses']))
+          n,
+    ];
     final id = roles.logInto(
       b,
       path: 'timetable/$campus|$sem',
-      summary: 'publish timetable',
+      summary: editedSections == null ? 'publish timetable' : 'edit timetable',
       campus: campus,
-      after: {'sem': sem, 'courses': courses, 'chunks': chunks.length},
+      after:
+          editedSections == null
+              ? {'sem': sem, 'courses': courses, 'chunks': chunks.length}
+              : {
+                'sem': sem,
+                'sections': editedSections,
+                'chunks': written.length,
+              },
     );
     final col = _db.collection('timetable');
     for (var n = 0; n < chunks.length; n++) {
-      final same =
-          live != null &&
-          n < live.length &&
-          _canon(live[n]['courses']) == _canon(chunks[n]['courses']);
-      if (!same) {
+      if (written.contains(n)) {
         b.set(col.doc('$campus|$sem|$n'), {
           'n': n,
           'courses': chunks[n]['courses'],

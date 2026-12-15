@@ -81,6 +81,13 @@ const _warn = {
   'title': 'Two courses have no room',
   'detail': ['CS F111 L2', 'MATH F112 T4'],
 };
+const _noRoom = {
+  'level': 'warn',
+  'id': 'norooms',
+  'title': '2 sections have no room (allowed)',
+  'detail': <String>[],
+  'items': ['AAA F111|L1', 'CCC F311|L1'],
+};
 const _error = {
   'level': 'error',
   'id': 'campus',
@@ -119,6 +126,30 @@ TimetableTool _tool(
         final courses = jsonDecode(args.first) as Map;
         final out = pack?.call(courses) ?? [Map<String, dynamic>.from(courses)];
         return jsonEncode({'ok': true, 'chunks': out});
+      case 'recheck':
+        // The reader's checks, reduced to the one warning this test is about.
+        final courses = (jsonDecode(args.first) as Map)['courses'] as Map;
+        final left = [
+          for (final e in courses.entries)
+            for (final sec in (e.value as Map)['sec'] as List)
+              if ((sec as Map)['room'] == null)
+                '${e.key}|${sec['ty']}${sec['no']}',
+        ];
+        return jsonEncode({
+          'ok': true,
+          'report': {
+            'checks': [
+              if (left.isNotEmpty)
+                {
+                  ..._noRoom,
+                  'title': '${left.length} sections have no room (allowed)',
+                  'items': left,
+                },
+            ],
+            'diff': {'added': 18, 'removed': 4, 'changed': 38},
+            'canPublish': true,
+          },
+        });
     }
     throw StateError(fn);
   },
@@ -327,6 +358,70 @@ void main() {
     expect(find.textContaining('timetable published'), findsOneWidget);
   });
 
+  group('fixing warnings before publishing', () {
+    testWidgets('a section edit shrinks the warning; Publish sends the edit', (
+      t,
+    ) async {
+      final calls = _Calls();
+      await pump(t, _page(calls, extractJson(checks: [_noRoom])));
+      await toCheck(t);
+      expect(find.text('2 sections have no room (allowed)'), findsOneWidget);
+      expect(
+        find.text(
+          'Tap a warning, then a section, to fix it before publishing.',
+        ),
+        findsOneWidget,
+      );
+      await tapText(t, '2 sections have no room (allowed)');
+      await tapText(t, 'AAA F111 · L1');
+      expect(find.text('Fix L1 · AAA F111'), findsOneWidget);
+      await enter(t, ['', '', '', 'F102']);
+      await tapText(t, 'Save to draft');
+      expect(find.text('1 sections have no room (allowed)'), findsOneWidget);
+      expect(find.textContaining('38 changed'), findsOneWidget);
+      expect(calls.published, isEmpty);
+
+      await tapText(t, 'Publish to Goa');
+      await tapText(t, 'Publish');
+      final chunks = calls.published.single['chunks'] as List;
+      final courses = (chunks.single as Map)['courses'] as Map;
+      expect(
+        ((courses['AAA F111'] as Map)['sec'] as List).single['room'],
+        'F102',
+      );
+      expect(
+        ((courses['CCC F311'] as Map)['sec'] as List).single['room'],
+        isNull,
+      );
+    });
+
+    testWidgets('fixing the last section removes the warning', (t) async {
+      await pump(t, _page(_Calls(), extractJson(checks: [_noRoom])));
+      await toCheck(t);
+      await tapText(t, '2 sections have no room (allowed)');
+      for (final id in ['AAA F111', 'CCC F311']) {
+        await tapText(t, '$id · L1');
+        await enter(t, ['', '', '', 'F102']);
+        await tapText(t, 'Save to draft');
+      }
+      expect(find.textContaining('sections have no room'), findsNothing);
+      expect(
+        find.text(
+          'Tap a warning, then a section, to fix it before publishing.',
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a warning without section items is not tappable', (t) async {
+      await pump(t, _page(_Calls(), extractJson(checks: [_warn])));
+      await toCheck(t);
+      await tapText(t, 'Two courses have no room');
+      expect(find.text('Save to draft'), findsNothing);
+      expect(find.textContaining('Tap a warning'), findsNothing);
+    });
+  });
+
   group('unreadable rows', () {
     Future<void> enterFirst(WidgetTester t) async {
       await tapText(t, 'CS F211 L1 M W 3 4 F102 A TEACHER');
@@ -392,6 +487,24 @@ void main() {
         ],
         'room': 'F102',
       });
+    });
+
+    testWidgets('a second row for a new course does not ask for the title', (
+      t,
+    ) async {
+      final fix2 = [
+        _fixes.first,
+        {'page': 13, 'line': 2, 'text': 'CS F211 T1 Th 5', 'why': 'no time'},
+      ];
+      await pump(t, _page(_Calls(), extractJson(fix: fix2)));
+      await toCheck(t);
+      await enterFirst(t);
+      await tapText(t, 'CS F211 T1 Th 5');
+      await enter(t, ['cs f211', '', '1', '10:00', '10:50']);
+      await tapText(t, 'Thu');
+      await tapText(t, 'Add this row');
+      expect(find.text('This course is new: give it a title.'), findsNothing);
+      expect(find.text('ENTERED'), findsNWidgets(2));
     });
 
     testWidgets('an incomplete row is refused with a message', (t) async {
@@ -522,6 +635,26 @@ void main() {
       'm_timetable_check_fix',
       extractJson(checks: [_warn], fix: _fixes),
       taps: go,
+      tall: 1000,
+    ),
+  );
+  testWidgets(
+    'm_timetable_check_warn_fix',
+    (t) => card(
+      t,
+      'm_timetable_check_warn_fix',
+      extractJson(checks: [_noRoom, _warn]),
+      taps: [...go, '2 sections have no room (allowed)'],
+      tall: 1000,
+    ),
+  );
+  testWidgets(
+    'm_timetable_warn_fix_sheet',
+    (t) => card(
+      t,
+      'm_timetable_warn_fix_sheet',
+      extractJson(checks: [_noRoom, _warn]),
+      taps: [...go, '2 sections have no room (allowed)', 'AAA F111 · L1'],
       tall: 1000,
     ),
   );

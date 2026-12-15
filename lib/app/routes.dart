@@ -89,6 +89,8 @@ abstract final class Routes {
   static const adminTimetable = '/admin/timetable';
   static String adminTimetableView(String campus, String sem, {bool live = false}) =>
       '/admin/timetable/view?campus=$campus&sem=$sem${live ? '&live=1' : ''}';
+  static String adminTimetableEdit(String campus, String sem) =>
+      '/admin/timetable/edit?campus=$campus&sem=$sem';
   static String adminTimetableUpload(String campus) =>
       '/admin/timetable/upload?campus=$campus';
   static const openAs = '/admin/open-as';

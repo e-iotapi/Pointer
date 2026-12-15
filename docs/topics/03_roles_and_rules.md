@@ -98,6 +98,8 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 | `postNotices` | ✓ | ✓ | ✓ | — | dept |
 <!-- /gen:capabilities -->
 
+`publishTimetable` is used by the admin Timetable page (`lib/admin/timetable_admin.dart`); a president cannot be limited to a department's sections.
+
 - Three copies of this table: `contracts/capabilities.json` (the document), the `Capability` enum in `lib/core/roles/capabilities.dart`, and the defaults in the rules (`builtin()` and `capIn()`).
 - Enforced: `test/core/capabilities_test.dart` checks the enum equals `contracts/capabilities.json` cell for cell. `test/rules/capability_matrix.test.mjs` probes every row against every actor. `test/rules/capability_probes.mjs` exports `CR_ACTORS` (the emails whose course-resource probe writes `actingFor`); the break suite adds its CR personas to it.
 - Enforced: `test/rules/parity.test.mjs` compares the rules' `builtin()`, `capIn()` and `campusData()` defaults, the fixture `DEFAULT_CAPS` and `defaultTermDays` with `contracts/capabilities.json`.

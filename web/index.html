@@ -313,10 +313,17 @@
     // none to offer, so the app shows its own home-screen steps instead.
     window.promptInstall = function() {
       if (!deferredPrompt) return false;
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+      // Consume at once: a second tap must not call prompt() again, and a
+      // dismissed prompt is spent (Chrome fires a new event later).
+      const p = deferredPrompt;
+      deferredPrompt = null;
+      p.prompt();
       return true;
     };
+
+    // Whether the browser's prompt is waiting (the install reminder shows
+    // its Install button only then).
+    window.canPromptInstall = function() { return !!deferredPrompt; };
 
     // Reading the ERP performance sheet. pickPdfText and watchPdfDrop both
     // give a promise of the PDF's text with positions, as JSON

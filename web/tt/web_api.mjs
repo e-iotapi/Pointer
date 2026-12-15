@@ -26,6 +26,18 @@ export function pack(coursesJson) {
   try { return JSON.stringify({ ok: true, chunks: packChunks(JSON.parse(coursesJson)) }); } catch (e) { return JSON.stringify({ ok: false, error: String((e && e.message) || e) }); }
 }
 
+/** Re-runs the checks on an edited doc (the admin fixed sections before publishing). */
+export function recheck(docJson, campus, sem, liveJson, catalogIdsJson, pdfJson, conflictsJson) {
+  try {
+    const doc = JSON.parse(docJson);
+    const live = liveJson ? JSON.parse(liveJson) : null;
+    const report = checkTimetable({ doc, live, liveSem: live?.sem ?? null, catalogIds: new Set(JSON.parse(catalogIdsJson || '[]')), campus, sem, pdf: JSON.parse(pdfJson || '{}'), conflicts: JSON.parse(conflictsJson || '[]') });
+    return JSON.stringify({ ok: true, report });
+  } catch (e) {
+    return JSON.stringify({ ok: false, error: String((e && e.message) || e) });
+  }
+}
+
 export function extract(itemsJson, campus, sem, liveJson, catalogIdsJson) {
   try {
     const text = layoutText(itemsOf(itemsJson));

@@ -138,6 +138,18 @@ InstallTarget parseInstallTarget(String ua, {bool touch = false}) {
 /// (Safari, Firefox, or a prompt already used or dismissed).
 bool promptInstall() => impl.promptInstall();
 
+/// Whether the browser has offered its install prompt and it is still
+/// unused: Android Chrome's `beforeinstallprompt`, saved by web/index.html.
+bool installPromptReady() => impl.installPromptReady();
+
+/// Runs [run] when the install prompt arrives (false) or the app gets
+/// installed (true). Returns a function that stops listening.
+void Function() onInstallEvent(void Function(bool installed) run) =>
+    impl.onInstallEvent(run);
+
+/// The device has a touch screen.
+bool hasTouch() => impl.hasTouch();
+
 /// Opens a PDF picker and returns the chosen file's text with positions (see
 /// window.pickPdfText in index.html), or null if nothing was picked. Throws
 /// a String when the file cannot be read.

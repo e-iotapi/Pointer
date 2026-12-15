@@ -13,6 +13,7 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/stat_card.dart';
+import 'package:cgpa_calculator/shared/sheets/install_reminder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -258,7 +259,12 @@ class _SemesterViewState extends State<SemesterView> {
               Space.sm,
             ),
             sliver: SliverList.list(
-              children: [_header(), const SizedBox(height: 15), _editorial()],
+              children: [
+                const InstallReminder(),
+                _header(),
+                const SizedBox(height: 15),
+                _editorial(),
+              ],
             ),
           ),
           if (pinned)

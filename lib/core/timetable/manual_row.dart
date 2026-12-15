@@ -45,7 +45,10 @@ class ManualRow {
   Map<String, dynamic> get section => {
     'ty': type,
     'no': no,
-    'prof': [if (prof.isNotEmpty) prof],
+    'prof': [
+      for (final n in prof.split(','))
+        if (n.trim().isNotEmpty) n.trim(),
+    ],
     'slots': [
       for (final d in days) {'d': d, 's': start, 'e': end},
     ],

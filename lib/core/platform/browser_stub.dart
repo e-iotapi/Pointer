@@ -43,6 +43,10 @@ double? deviceMemory() => null;
 
 bool promptInstall() => false;
 
+bool installPromptReady() => false;
+
+void Function() onInstallEvent(void Function(bool installed) run) => () {};
+
 Future<String?> pickPdfText() async => null;
 
 Future<String> ttTool(String fn, List<String> args) =>

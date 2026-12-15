@@ -188,7 +188,19 @@ final adminModule = FeatureModule(
                     ),
               ),
               GoRoute(
+                path: 'edit',
+                redirect: _mayPublishCampus,
+                builder:
+                    (_, s) => _deferred(
+                      () => admin.TimetableEdit(
+                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                        sem: s.uri.queryParameters['sem'] ?? '',
+                      ),
+                    ),
+              ),
+              GoRoute(
                 path: 'upload',
+                redirect: _mayPublishCampus,
                 builder:
                     (_, s) => _deferred(
                       () => admin.TimetableUpload(
@@ -399,6 +411,15 @@ GoRoute _admin(
               : Routes.home,
   builder: (_, _) => _deferred(page),
 );
+
+/// The timetable edit and upload links: a stale campus, or no right to publish there, goes Home.
+String? _mayPublishCampus(BuildContext _, GoRouterState s) {
+  final c = s.uri.queryParameters['campus'] ?? 'goa';
+  return campusNames.containsKey(c) &&
+          myRoles.value.may(Capability.publishTimetable, campus: c)
+      ? null
+      : Routes.home;
+}
 
 /// A page a tools hub opens for one campus (`?campus=`). A campus that is
 /// not one of ours (a stale link) goes Home; no `campus` means the viewed one.

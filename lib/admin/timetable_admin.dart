@@ -2,6 +2,7 @@
 /// older ones. Semesters are listed with `where('campus','==',campus)` on the meta docs.
 library;
 
+import 'package:cgpa_calculator/admin/timetable_edit.dart';
 import 'package:cgpa_calculator/admin/timetable_upload.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
@@ -77,6 +78,15 @@ class _TimetableHomeState extends State<TimetableHome> {
     ),
   );
 
+  Future<void> _edit(String sem) async {
+    await openRoute(
+      context,
+      Routes.adminTimetableEdit(_campus, sem),
+      () => TimetableEdit(campus: _campus, sem: sem, store: widget.store),
+    );
+    if (mounted) _load();
+  }
+
   Future<void> _upload() async {
     await openRoute(
       context,
@@ -128,11 +138,21 @@ class _TimetableHomeState extends State<TimetableHome> {
           else
             AppCard(
               padding: EdgeInsets.zero,
-              child: CardRow(
-                title: semLabel(liveInfo.sem),
-                subtitle: _sub(liveInfo),
-                trailing: const CountBadge('LIVE', tone: CountTone.on),
-                onTap: () => _view(liveInfo.sem, live: true),
+              child: Column(
+                children: [
+                  CardRow(
+                    title: semLabel(liveInfo.sem),
+                    subtitle: _sub(liveInfo),
+                    trailing: const CountBadge('LIVE', tone: CountTone.on),
+                    onTap: () => _view(liveInfo.sem, live: true),
+                  ),
+                  const CardDivider(),
+                  CardRow(
+                    title: 'Edit',
+                    subtitle: 'Fix a section or add one, then publish',
+                    onTap: () => _edit(liveInfo.sem),
+                  ),
+                ],
               ),
             ),
           if (old.isNotEmpty) ...[

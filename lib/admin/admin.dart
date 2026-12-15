@@ -23,3 +23,4 @@ export 'package:cgpa_calculator/admin/roles_page.dart';
 export 'package:cgpa_calculator/admin/roster.dart';
 export 'package:cgpa_calculator/admin/timetable_admin.dart';
 export 'package:cgpa_calculator/admin/timetable_upload.dart';
+export 'package:cgpa_calculator/admin/timetable_edit.dart';

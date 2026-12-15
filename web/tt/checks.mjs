@@ -25,7 +25,8 @@ const shown = (xs, n = 20) => (xs.length > n ? [...xs.slice(0, n), `... and ${xs
 
 export function checkTimetable({ doc, live = null, liveSem = null, catalogIds = new Set(), campus, sem, pdf = {}, unparsed = [], conflicts = [] }) {
   const checks = [];
-  const add = (level, id, title, detail = []) => checks.push({ level, id, title, detail });
+  // items: the sections ('CS F111|L1') a warning is about, so the page can open each for a fix.
+  const add = (level, id, title, detail = [], items = []) => checks.push({ level, id, title, detail, items });
   const now = sections(doc);
   const ids = Object.keys(doc.courses);
 
@@ -34,7 +35,7 @@ export function checkTimetable({ doc, live = null, liveSem = null, catalogIds = 
   if (pdf.sem && pdf.sem !== sem) add('error', 'sem', `This PDF says ${pdf.sem}, but ${sem} is selected`);
   if (liveSem && sem < liveSem) add('error', 'older', `${sem} is older than the live semester ${liveSem}; students would go backwards`);
   if (unparsed.length) add('fix', 'unparsed', `${unparsed.length} rows could not be read: fix or skip each one`, shown(unparsed.map((u) => `page ${u.page} line ${u.line}: ${u.why}`)));
-  if (conflicts.length) add('warn', 'conflicts', `${conflicts.length} exam times differ between sections of one course (first kept)`, shown(conflicts.map((c) => `${c.id} ${c.field}`)));
+  if (conflicts.length) add('warn', 'conflicts', `${conflicts.length} exam times differ between sections of one course (first kept)`, shown(conflicts.map((c) => `${c.id} ${c.field}`)), [...now.keys()].filter((k) => conflicts.some((c) => k.startsWith(`${c.id}|`))));
   const missing = ids.filter((id) => !catalogIds.has(id));
   if (missing.length) add('warn', 'catalogue', `${missing.length} courses are not in the catalogue yet (the owner script adds them)`, shown(missing));
   const liveN = sections(live).size;
@@ -42,6 +43,7 @@ export function checkTimetable({ doc, live = null, liveSem = null, catalogIds = 
 
   // Same room, overlapping slot, different sections.
   const clash = [];
+  const clashKeys = new Set();
   const byRoom = new Map();
   for (const [k, s] of now) {
     if (!s.room) continue;
@@ -50,19 +52,19 @@ export function checkTimetable({ doc, live = null, liveSem = null, catalogIds = 
   for (const [room, xs] of byRoom) {
     for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) {
       const a = xs[i], b = xs[j];
-      if (a.k !== b.k && a.d === b.d && a.s < b.e && b.s < a.e) clash.push(`${room} ${DAYS[a.d]} ${hm(Math.max(a.s, b.s))}: ${a.k} and ${b.k}`);
+      if (a.k !== b.k && a.d === b.d && a.s < b.e && b.s < a.e) clashKeys.add(a.k).add(b.k), clash.push(`${room} ${DAYS[a.d]} ${hm(Math.max(a.s, b.s))}: ${a.k} and ${b.k}`);
     }
   }
-  if (clash.length) add('warn', 'clash', `${clash.length} room clashes`, shown(clash));
+  if (clash.length) add('warn', 'clash', `${clash.length} room clashes`, shown(clash), [...clashKeys].sort());
 
-  const norooms = [...now].filter(([, s]) => !s.room).length;
+  const norooms = [...now].filter(([, s]) => !s.room).map(([k]) => k);
   const notimes = [...now].filter(([, s]) => !s.slots.length).map(([k]) => k);
-  if (norooms) add('warn', 'norooms', `${norooms} sections have no room (allowed)`);
-  if (notimes.length) add('warn', 'notimes', `${notimes.length} sections have no time`, shown(notimes));
+  if (norooms.length) add('warn', 'norooms', `${norooms.length} sections have no room (allowed)`, [], norooms);
+  if (notimes.length) add('warn', 'notimes', `${notimes.length} sections have no time`, shown(notimes), notimes);
 
-  const odd = [];
-  for (const [k, s] of now) for (const sl of s.slots) if (sl.s < 360 || sl.e > 1320) odd.push(`${k} ${DAYS[sl.d]} ${hm(sl.s)}-${hm(sl.e)}`);
-  if (odd.length) add('warn', 'times', `${odd.length} slots fall outside 6:00 to 22:00`, shown(odd));
+  const odd = [], oddKeys = new Set();
+  for (const [k, s] of now) for (const sl of s.slots) if (sl.s < 360 || sl.e > 1320) oddKeys.add(k), odd.push(`${k} ${DAYS[sl.d]} ${hm(sl.s)}-${hm(sl.e)}`);
+  if (odd.length) add('warn', 'times', `${odd.length} slots fall outside 6:00 to 22:00`, shown(odd), [...oddKeys]);
   else add('ok', 'times', 'Every slot is between 6:00 and 22:00');
 
   const old = sections(live);
