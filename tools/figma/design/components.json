@@ -210,7 +210,10 @@
         },
         {
           "name": "selectedIndex",
-          "kind": "index"
+          "kind": "index",
+          "from": [
+            "destinations"
+          ]
         }
       ],
       "texts": []
@@ -232,6 +235,10 @@
         {
           "name": "number",
           "kind": "bool"
+        },
+        {
+          "name": "onChanged",
+          "kind": "enabled"
         },
         {
           "name": "dense",
@@ -375,6 +382,10 @@
         {
           "name": "errorOutline",
           "kind": "bool"
+        },
+        {
+          "name": "onChanged",
+          "kind": "enabled"
         }
       ],
       "texts": []
@@ -741,6 +752,10 @@
         {
           "name": "official",
           "kind": "bool"
+        },
+        {
+          "name": "onChanged",
+          "kind": "enabled"
         },
         {
           "name": "error",
@@ -2174,7 +2189,12 @@
       "doc": "A number box shaped like a `CountPill` (38 tall, stadium, outline), for a\nvalue typed in a row of pills.",
       "kit": true,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "onChanged",
+          "kind": "enabled"
+        }
+      ],
       "texts": []
     }
   ],
@@ -2480,7 +2500,10 @@
         },
         {
           "name": "selectedIndex",
-          "kind": "index"
+          "kind": "index",
+          "from": [
+            "destinations"
+          ]
         }
       ],
       "texts": []
@@ -2743,6 +2766,10 @@
         {
           "name": "trailing",
           "kind": "set"
+        },
+        {
+          "name": "onChanged",
+          "kind": "enabled"
         }
       ],
       "texts": [
@@ -3171,6 +3198,10 @@
       "kit": true,
       "slots": [],
       "props": [
+        {
+          "name": "onChanged",
+          "kind": "enabled"
+        },
         {
           "name": "value",
           "kind": "int"
@@ -4555,6 +4586,10 @@
         {
           "name": "direct",
           "kind": "bool"
+        },
+        {
+          "name": "onChanged",
+          "kind": "enabled"
         }
       ],
       "texts": []
@@ -5277,7 +5312,10 @@
         },
         {
           "name": "selected",
-          "kind": "index"
+          "kind": "index",
+          "from": [
+            "tabs"
+          ]
         }
       ],
       "texts": []

@@ -400,6 +400,10 @@ void main() {
     expect(p('SegmentedTrack'), containsPair('selected', 2));
     expect(p('SegmentedPair'), containsPair('selected', 1));
     expect(p('AppNav'), containsPair('selected', 2));
+    expect(p('AppNav'), containsPair('choices', 2));
+    expect(p('ChoicePills'), containsPair('choices', 3));
+    expect(p('SegmentedPair'), containsPair('choices', 2));
+    expect(p('Stars'), containsPair('enabled', false));
   });
 
   testWidgets('text_takes_the_name_of_its_field', (t) async {

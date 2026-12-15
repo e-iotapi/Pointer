@@ -147,8 +147,8 @@ Map<String, List<(String, String)>> _loadProps() => {
           for (final d in (e.value as List))
             for (final p in (d['props'] as List? ?? const []))
               p['name'] as String:
-                  p['kind'] == 'pick'
-                  ? 'pick:${(p['from'] as List).join(',')}'
+                  p['kind'] == 'pick' || p['kind'] == 'index'
+                  ? '${p['kind']}:${(p['from'] as List).join(',')}'
                   : p['kind'] as String,
         }.entries.map((p) => (p.key, p.value)).toList(),
 };
@@ -384,17 +384,21 @@ class _Emitter {
           out['enabled'] = (out['enabled'] as bool? ?? false) || v != null;
         case 'int':
           if (v is int) out[name] = v;
-        case 'index':
-          out['selected'] = v is int && v >= 0 ? v + 1 : 'none';
         default:
-          if (kind.startsWith('pick:')) {
-            // The position, from 1, of the selected item among the choices.
-            final from = kind.substring(5).split(',');
+          if (kind.startsWith('pick:') || kind.startsWith('index:')) {
+            // The position, from 1, of the selected item among the choices, and how many there are.
+            final from = kind.substring(kind.indexOf(':') + 1).split(',');
             final items = from.length == 1
                 ? (componentField(w, from[0]) as List? ?? const [])
-                : [for (final f in from) componentField(w, f)];
-            final i = items.indexWhere((e) => (e is (Object?, Object?) ? e.$1 : e) == v);
+                : [
+                    for (final f in from)
+                      if (componentField(w, f) case final x?) x,
+                  ];
+            final i = kind.startsWith('index:')
+                ? (v is int ? v : -1)
+                : items.indexWhere((e) => (e is (Object?, Object?) ? e.$1 : e) == v);
             out['selected'] = v == null || i < 0 ? 'none' : i + 1;
+            out['choices'] = items.length;
           }
       }
     }

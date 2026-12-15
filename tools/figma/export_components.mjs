@@ -29,7 +29,7 @@ for (const abs of dartFiles(resolve(ROOT, 'lib'))) {
 function propKind(type, name) {
   const nullable = type.endsWith('?');
   const base = nullable ? type.slice(0, -1) : type;
-  if (nullable && (name === 'onTap' || name === 'onPressed')) return 'enabled';
+  if (nullable && (name === 'onTap' || name === 'onPressed' || name === 'onChanged')) return 'enabled';
   if (enums.has(base)) return 'enum';
   if (base === 'bool') return 'bool';
   if (nullable && ['String', 'IconData', 'Widget'].includes(base)) return 'set';
@@ -73,7 +73,7 @@ for (const s of SRC) {
         const t = types.get(f);
         if (!t) continue;
         if (t === 'int' && !from && f === 'value') props.push({ name: f, kind: 'int' });
-        else if (t === 'int' && from && f !== 'value') props.push({ name: f, kind: 'index' });
+        else if (t === 'int' && from && f !== 'value') props.push({ name: f, kind: 'index', from });
         else if (t !== 'int' && from) props.push({ name: f, kind: 'pick', from });
         else continue;
         fields.add(f);

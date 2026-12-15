@@ -99,6 +99,7 @@ Object? componentField(dynamic w, String field) {
       'offshoot' => w.offshoot,
       'on' => w.on,
       'onBeta' => w.onBeta,
+      'onChanged' => w.onChanged,
       'onMint' => w.onMint,
       'onPressed' => w.onPressed,
       'onTap' => w.onTap,
