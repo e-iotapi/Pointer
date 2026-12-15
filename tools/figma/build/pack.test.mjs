@@ -379,3 +379,25 @@ test('bound_paint_carries_the_resolved_colour', async () => {
   assert.deepEqual(fr.fills[0].color, { r: 0.5, g: 0.5, b: 0.5 }, 'not the black base, which Figma would keep and render');
   assert.equal(fr.fills[0].boundVariables.color.id, 'V:Colour/surface');
 });
+
+test('outer_frame_overrides_add_and_remove', async () => {
+  const { f, PB } = setup();
+  const fx = (blur) => [{ c: '#00000040', x: 0, y: 2, blur, spread: 0 }];
+  const comp = (cls, sig, extra) => ({ cls, section: 'S', slots: [], variants: [{ name: 'a', sig, tree: { t: 'frame', w: cls, comp: cls, sig, w_: 50, h: 20, layout: { dir: 'row', main: 'start', cross: 'center' }, ...extra, c: [] } }] });
+  await PB.upsertComponent(comp('Has', 'sh', { stroke: { c: { hex: '#FF0000FF' }, w: 1 }, shadow: fx(4), clip: false }));
+  await PB.upsertComponent(comp('Bare', 'sb', {}));
+  const node = (cls, sig, extra) => ({ t: 'frame', w: cls, comp: cls, sig, w_: 50, h: 20, layout: { dir: 'row', main: 'center', cross: 'center' }, c: [], ...extra });
+  const st = await PB.placeScreen(scr([
+    node('Has', 'sh', { clip: true, shadow: fx(8), radius: [{ v: 'Radii/card' }, 0, 0, 0] }),
+    node('Bare', 'sb', { stroke: { c: { hex: '#0000FFFF' }, w: 2 }, shadow: fx(4) })]), 'S');
+  const [has, bare] = f.page('03').findAll((n) => n.type === 'INSTANCE');
+  assert.equal(has.strokes.length, 0, 'stroke removed');
+  assert.equal(has.effects[0].radius, 8, 'shadow changed');
+  assert.equal(has.clipsContent, true);
+  assert.equal(has.primaryAxisAlignItems, 'CENTER');
+  assert.equal(has.boundVariables.topLeftRadius.id, 'V:Radii/card');
+  assert.deepEqual(bare.strokes[0].color, { r: 0, g: 0, b: 1 }, 'stroke added');
+  assert.equal(bare.strokeWeight, 2);
+  assert.equal(bare.effects.length, 1, 'shadow added');
+  assert.equal(st.overrides, 9, 'has: stroke, shadow, clip, align, radius; bare: stroke colour, weight, shadow, align');
+});

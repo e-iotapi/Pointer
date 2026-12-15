@@ -46,6 +46,7 @@ function colorOf(v, ctx, depth = 0) {
   if (val.type === 'VARIABLE_ALIAS') return ctx.byId[val.id] ? colorOf(ctx.byId[val.id], ctx, depth + 1) : null;
   return { r: val.r, g: val.g, b: val.b };
 }
+const shadowEffects = (t) => (t.shadow || []).map((s) => ({ type: 'DROP_SHADOW', color: hexRGBA(s.c), offset: { x: s.x, y: s.y }, radius: s.blur, spread: s.spread || 0, visible: true, blendMode: 'NORMAL' }));
 function gradientPaint(g) {
   const a = ((g.angle || 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
   return {
@@ -110,8 +111,7 @@ function applyStyle(n, t, ctx, st) {
     const f = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
     t.radius.forEach((r, i) => { n[f[i]] = num(r); bindNum(n, f[i], r, ctx, st); });
   }
-  if (t.shadow) n.effects = t.shadow.map((s) => ({ type: 'DROP_SHADOW', color: hexRGBA(s.c), offset: { x: s.x, y: s.y }, radius: s.blur, spread: s.spread || 0, visible: true, blendMode: 'NORMAL' }));
-  else n.effects = [];
+  n.effects = shadowEffects(t);
   n.clipsContent = !!t.clip;
   if (t.opacity != null) n.opacity = t.opacity;
   if (t.layout) {
@@ -215,10 +215,23 @@ function overrides(tc, ic, st, ctx) {
   };
   const fillT = tc.t === 'text' ? tc.text && tc.text.color : tc.fill;
   if (ic.type !== 'SLOT' && ic.type !== 'INSTANCE' || tc.comp) set('fills', want(fillT));
-  if (tc.stroke && ic.strokes && ic.strokes.length) set('strokes', want(tc.stroke.c));
+  // the outer frame of a placed component: stroke, shadow, clip and alignment may all differ from its main
+  const outer = ic.type !== 'TEXT' && ic.type !== 'SLOT' && (tc.comp || tc.t === 'frame');
+  if (outer) {
+    if (tc.comp && !tc.fill && !tc.gradient && ic.fills && ic.fills.length) { ic.fills = []; st.overrides++; }
+    if (tc.stroke) {
+      set('strokes', want(tc.stroke.c));
+      if (ic.strokeWeight !== tc.stroke.w) { ic.strokeWeight = tc.stroke.w; st.overrides++; }
+    } else if (ic.strokes && ic.strokes.length) { ic.strokes = []; st.overrides++; }
+    const wantFx = shadowEffects(tc), haveFx = (ic.effects || []).filter((e) => e.type === 'DROP_SHADOW');
+    const fxSame = wantFx.length === haveFx.length && wantFx.every((w, i) => haveFx[i].offset.x === w.offset.x && haveFx[i].offset.y === w.offset.y && haveFx[i].radius === w.radius && (haveFx[i].spread || 0) === w.spread && same({ ...haveFx[i].color, opacity: haveFx[i].color.a }, { ...w.color, opacity: w.color.a }));
+    if (!fxSame) { ic.effects = wantFx; st.overrides++; }
+    if ('clipsContent' in ic && ic.clipsContent !== !!tc.clip) { ic.clipsContent = !!tc.clip; st.overrides++; }
+  }
   if (tc.layout && ic.layoutMode && ic.layoutMode !== 'NONE') {
     // pad and gap are per placement too; Figma lets an instance (and its nested layers) override them
-    const pad = tc.layout.pad || [];
+    const pad = tc.layout.pad || [], lp = layoutProps(tc.layout);
+    ['primaryAxisAlignItems', 'counterAxisAlignItems'].forEach((field) => { if (ic[field] !== lp[field]) { ic[field] = lp[field]; st.overrides++; } });
     [['itemSpacing', tc.layout.gap], ['paddingTop', pad[0]], ['paddingRight', pad[1]], ['paddingBottom', pad[2]], ['paddingLeft', pad[3]]].forEach(([field, v]) => {
       if (v && typeof v === 'object') {
         const variable = ctx.vars[v.v], cur = ic.boundVariables && ic.boundVariables[field];
@@ -228,7 +241,12 @@ function overrides(tc, ic, st, ctx) {
   }
   if (tc.radius && 'topLeftRadius' in ic) {
     const f = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
-    tc.radius.forEach((r, i) => { if (typeof r === 'number' && ic[f[i]] !== r && !(ic.boundVariables && ic.boundVariables[f[i]])) { ic[f[i]] = r; st.overrides++; } });
+    tc.radius.forEach((r, i) => {
+      if (r && typeof r === 'object') {
+        const variable = ctx.vars[r.v], cur = ic.boundVariables && ic.boundVariables[f[i]];
+        if (variable && !(cur && cur.id === variable.id)) { ic.setBoundVariable(f[i], variable); st.overrides++; }
+      } else if (typeof r === 'number' && ic[f[i]] !== r && !(ic.boundVariables && ic.boundVariables[f[i]])) { ic[f[i]] = r; st.overrides++; }
+    });
   }
 }
 // Walk the resolved tree and the instance's own children together; set what differs.

@@ -3,11 +3,11 @@
 export function makeFigma({ variables = [], styles = [] } = {}) {
   let seq = 0;
   const loaded = new Set();
-  const KEEP = ['fills', 'strokes', 'boundVariables', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius', 'layoutMode', 'itemSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
+  const KEEP = ['fills', 'strokes', 'boundVariables', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius', 'layoutMode', 'itemSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'effects', 'strokeWeight', 'clipsContent', 'primaryAxisAlignItems', 'counterAxisAlignItems'];
   const instances = [];
   class N {
     constructor(type) {
-      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, _c: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '' });
+      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, _c: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '', topLeftRadius: 0, topRightRadius: 0, bottomRightRadius: 0, bottomLeftRadius: 0, strokeWeight: 1, clipsContent: false });
       this.defs = {}; this.componentProperties = {};
     }
     get children() { if (this.type === 'PAGE' && !loaded.has(this)) throw new Error('page not loaded: ' + this.name); return this._c; }
