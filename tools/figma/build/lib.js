@@ -332,7 +332,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   if (opts && opts.main) {
     const s = slotOf(t, opts.main);
     if (s) {
-      if (!opts.slots.has(s.f)) { opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); }
+      if (!opts.slots.has(s.f)) { opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent); }
       return null;
     }
   }
@@ -361,6 +361,11 @@ async function build(t, parent, ctx, st, opts, pt) {
 const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
+// A bare slot stacks nothing: its content would pile up at 0,0. It lays out like the parent it sits in.
+function shapeSlot(sl, parent) {
+  sl.layoutMode = parent.layoutMode === 'HORIZONTAL' ? 'HORIZONTAL' : 'VERTICAL';
+  try { sl.layoutSizingHorizontal = 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { /* parent has no auto layout */ }
+}
 function takeSlot(opts, f) {
   const sl = opts.keep.get(f) || opts.comp.createSlot();
   opts.keep.delete(f); sl.name = f;
@@ -400,7 +405,7 @@ async function upsertComponent(def) {
       if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
       else { k.x = 0; k.y = 0; k.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; }
     }
-    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); c.appendChild(takeSlot(opts, f)); }
+    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c); }
     keep.forEach((x) => x.remove());
     c.description = [def.doc, 'sig:' + v.sig].filter(Boolean).join('\n');
     sigs.set(v.sig, c);

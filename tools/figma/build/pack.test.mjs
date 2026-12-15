@@ -401,3 +401,10 @@ test('outer_frame_overrides_add_and_remove', async () => {
   assert.equal(bare.effects.length, 1, 'shadow added');
   assert.equal(st.overrides, 9, 'has: stroke, shadow, clip, align, radius; bare: stroke colour, weight, shadow, align');
 });
+
+test('slot_stacks_its_content', async () => {
+  const { f, PB } = setup();
+  const r = await PB.upsertComponent(card('One'));
+  const slot = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'SLOT');
+  assert.equal(slot.layoutMode, 'VERTICAL');
+});
