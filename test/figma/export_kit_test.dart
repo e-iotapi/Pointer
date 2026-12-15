@@ -6,6 +6,7 @@
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
+import 'package:cgpa_calculator/shared/widgets/grade_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +40,22 @@ void main() {
       }
     });
   }
+
+  // The gallery has no C- chip; its pictures stay as they are, so this one is drawn here.
+  testWidgets('kit_grade_chip_c_minus', (t) async {
+    if (figmaOut == null) return;
+    await renderScreen(
+      t,
+      'kit_grade_chip_c_minus_0',
+      () => const Scaffold(
+        body: Padding(
+          padding: EdgeInsets.all(Space.gutter),
+          child: Align(alignment: Alignment.topLeft, child: GradeChip('C-')),
+        ),
+      ),
+      frames: const [('390', Size(390, 844), 1)],
+    );
+  });
 
   testWidgets('tpl_shell', (t) async {
     if (figmaOut == null) return;
