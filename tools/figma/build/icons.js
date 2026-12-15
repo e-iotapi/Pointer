@@ -1,4 +1,4 @@
-// Icon components on page 01 ("Foundations / Icons"). Paste sections_prelude.js first, then this file with ICONS = [[name, codepoint, svgPathData], ...] (alphabetical).
+// Icon components on page 01 ("Foundations / Icons"). Paste sections_prelude.js first, then this file with ICONS = [[name, codepoint, svgPathData, [alsoNames]], ...] (alphabetical).
 // Idempotent: a component is found by its last description line `sig:icon-<codepoint>`, and a re-run redraws it in place (same id).
 const ICONS = __ICONS__;
 const SEC = 'Foundations / Icons';
@@ -16,7 +16,7 @@ if (!s) {
 const have = {};
 for (const c of grid.findAllWithCriteria({ types: ['COMPONENT'] })) { const m = /sig:icon-(\d+)$/.exec(c.description); if (m) have[m[1]] = c; }
 const out = { created: [], updated: [], ids: {} };
-for (const [name, cp, d] of ICONS) {
+for (const [name, cp, d, also] of ICONS) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#000" d="${d}"/></svg>`;
   const f = figma.createNodeFromSvg(svg);
   let c = have[cp];
@@ -33,7 +33,7 @@ for (const [name, cp, d] of ICONS) {
     const cell = c.parent, lab = cell.findOne((n) => n.type === 'TEXT');
     cell.name = 'Cell ' + name; lab.name = 'Label ' + name; if (lab.characters !== name) lab.characters = name;
   }
-  c.name = 'Icon/' + name; c.description = `Material icon ${name}.\nsig:icon-${cp}`;
+  c.name = 'Icon/' + name; c.description = `Material icon ${name}.${also && also.length ? '\nalso: ' + also.join(', ') : ''}\nsig:icon-${cp}`;
   c.fills = []; c.clipsContent = true; c.resize(24, 24);
   for (const v of c.findAll((n) => 'fills' in n && n.type !== 'COMPONENT')) v.fills = fillV('Colour/text');
   out.ids[name] = c.id;
