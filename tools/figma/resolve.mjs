@@ -245,41 +245,69 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
       else list.push({ ...a, examples: [...a.examples] });
     }
   };
-  const seen = new Map(); // cls -> {states:Set, variants:Map<sig,{name,tree}>, src}
-  const kitOrder = new Map();
+  const info = (cls) => components[cls]?.[0];
+  const isScreen = (g) => !/^(kit|tpl)_/.test(g.screen);
+  const PAGE_PARTS = new Set(['PageFrame', 'StatsScreen', 'ResponsiveScaffold']);
+  // A page covers the whole screen, or wraps PageFrame/StatsScreen/ResponsiveScaffold (directly, or down a chain of only children).
+  const wrapsPage = (n) => (n.c ?? []).some((c) => PAGE_PARTS.has(c.comp ?? c.w) || (n.c.length === 1 && wrapsPage(c)));
+  const isPage = (n, root) => n.w_ >= root.w_ - 1 && n.h >= root.h - 1 || wrapsPage(n);
 
+  // Pass 1: resolve every tree and count where each class appears.
+  const entries = [], pages = new Set(), screensOf = new Map(), perTree = new Map();
   for (const g of groups.values()) {
     const tag = `${g.screen}.${g.state}.${g.device}`;
     if (!g.light) { report.mismatch.push(`${tag}: no light tree`); continue; }
     const { tree, report: r } = resolvePair(g.light, g.dark ?? null, tokens, g.screen);
-    writeFileSync(join(rdir, `${tag}.json`), JSON.stringify({ screen: g.screen, state: g.state, device: g.device, tree }));
-    const s = (report.screens[g.screen] ??= { nodes: 0, comps: 0, boundPaints: 0, rawPaints: 0 });
-    for (const k of Object.keys(s)) s[k] += r[k];
+    entries.push({ g, tag, tree });
     report.ties += r.ties;
     report.mismatch.push(...r.mismatch.map((m) => `${tag}:${m}`));
     merge(report.rawText, r.rawText, (x) => `${x.size}/${x.weight}`);
     merge(report.rawColours, r.rawColours, (x) => x.hex);
+    const s = (report.screens[g.screen] ??= { nodes: 0, comps: 0, boundPaints: 0, rawPaints: 0 });
+    for (const k of ['nodes', 'boundPaints', 'rawPaints']) s[k] += r[k];
+    const here = new Map();
+    walkAll(tree, (n) => {
+      if (!n.comp || info(n.comp)?.kit) return;
+      if (isPage(n, tree)) pages.add(n.comp);
+      here.set(n.comp, (here.get(n.comp) ?? 0) + 1);
+    });
+    if (isScreen(g)) for (const [cls, k] of here) {
+      (screensOf.get(cls) ?? screensOf.set(cls, new Set()).get(cls)).add(g.screen);
+      perTree.set(cls, Math.max(perTree.get(cls) ?? 0, k));
+    }
+  }
+  // Components: the kit, plus other non-page classes on 2+ screens or used 2+ times on one.
+  const isComp = (cls) => !!info(cls)?.kit || (!pages.has(cls) && ((screensOf.get(cls)?.size ?? 0) >= 2 || (perTree.get(cls) ?? 0) >= 2));
+
+  // Pass 2: everything else is a plain named frame; signatures follow; harvest variants.
+  const seen = new Map(); // cls -> {variants:Map<sig,{...}>, src}
+  for (const { g, tag, tree } of entries) {
+    walkAll(tree, (n) => { if (n.comp && !isComp(n.comp)) { delete n.comp; delete n.sig; delete n.props; } });
+    const s = report.screens[g.screen];
     walkAll(tree, (n) => {
       if (!n.comp) return;
-      const e = seen.get(n.comp) ?? { states: new Set(), variants: new Map(), src: n.src };
-      const st = `${g.screen}.${g.state}`;
-      if (!/^(kit|tpl)_/.test(g.screen)) e.states.add(`${g.screen}.${g.state}`);
+      s.comps++;
+      n.sig = sig(n);
+    });
+    writeFileSync(join(rdir, `${tag}.json`), JSON.stringify({ screen: g.screen, state: g.state, device: g.device, tree }));
+    walkAll(tree, (n) => {
+      if (!n.comp) return;
+      const e = seen.get(n.comp) ?? { variants: new Map(), src: n.src };
       e.src ??= n.src;
       if (!e.variants.has(n.sig)) e.variants.set(n.sig, { sig: n.sig, props: n.props ?? {}, uses: new Set(), tree: n });
-      e.variants.get(n.sig).uses.add(st);
+      e.variants.get(n.sig).uses.add(`${g.screen}.${g.state}`);
       seen.set(n.comp, e);
     });
   }
   report.rawText.sort((a, b) => b.size - a.size || b.weight - a.weight);
+  report.pages = [...pages].sort();
 
-  // kit.json: kit classes, plus any other component seen in 2+ screen-states.
-  const info = (cls) => components[cls]?.[0];
+  // kit.json
   const list = [];
   for (const [cls, e] of seen) {
     const c = info(cls);
     const kit = !!c?.kit;
     if (kit && !sections[cls]) throw new Error(`kit class ${cls} has no section in design/sections.json`);
-    if (!kit && e.states.size < 2) continue;
     const file = c?.file ?? (e.src ?? '').split(':')[0];
     const folder = file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
     list.push({ cls, section: kit ? sections[cls] : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants([...e.variants.values()]) });
@@ -295,6 +323,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
   };
   list.sort((a, b) => a.cls.localeCompare(b.cls)).forEach(visit);
 
+  report.featureParts = out.filter((c) => !c.kit).length;
   // Components with more than 8 variants, and what splits them: how many would remain without each ingredient.
   report.manyVariants = out.filter((c) => c.variants.length > 8).map((c) => {
     const n = (skip) => new Set(c.variants.map((v) => sig(v.tree, skip))).size;

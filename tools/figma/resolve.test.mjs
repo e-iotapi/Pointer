@@ -129,10 +129,10 @@ const feat = () => frame({ comp: 'EvalRow', src: 'lib/features/marks/eval_row.da
 const kitOf = (dir) => JSON.parse(readFileSync(join(dir, 'resolved/kit.json'), 'utf8')).components;
 
 test('states_count_screens_not_sizes', () => {
-  const dir = cliDir(['s_a_light_390', 's_a_light_768', 's_a_light_1280', 'kit_x_light_390', 'tpl_y_light_390'], () => frame({ c: [feat()] }));
+  const dir = cliDir(['s_a_light_390', 's_a_light_768', 's_a_light_1280', 'kit_x_light_390', 'tpl_y_light_390'], () => frame({ w_: 400, h: 800, c: [feat()] }));
   run(dir);
   assert.ok(!kitOf(dir).some((c) => c.cls === 'EvalRow'));
-  const two = cliDir(['s_a_light_390', 's_b_light_390'], () => frame({ c: [feat()] }));
+  const two = cliDir(['s_a_light_390', 's_b_light_390'], () => frame({ w_: 400, h: 800, c: [feat()] }));
   run(two);
   assert.ok(kitOf(two).some((c) => c.cls === 'EvalRow'));
 });
@@ -167,7 +167,7 @@ test('report_examples_point_at_source', () => {
 });
 
 test('kit_class_without_section_fails', () => {
-  const dir = cliDir(['s_a_light_390'], () => frame({ c: [frame({ comp: 'AppCard' })] }));
+  const dir = cliDir(['s_a_light_390'], () => frame({ w_: 400, h: 800, c: [frame({ comp: 'AppCard' })] }));
   const components = JSON.parse(readFileSync(compsFx, 'utf8'));
   assert.throws(() => resolveAll(dir, { components, sections: {} }), /AppCard has no section/);
   const real = JSON.parse(readFileSync(join(HERE, 'design/sections.json'), 'utf8'));
@@ -177,7 +177,7 @@ test('kit_class_without_section_fails', () => {
 // Variant names: trees hold one Btn per screen, shaped by `fill` (look) and `props` (options).
 const btn = (props, fill = '#17170FFF') => frame({ comp: 'Btn', ...(props ? { props } : {}), fill, c: [text('x')] });
 const variantsOf = (screens) => {
-  const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ c: screens[st.replace('_light_390', '')] }));
+  const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ w_: 400, h: 800, c: screens[st.replace('_light_390', '')] }));
   const comps = { Btn: [{ file: 'lib/shared/widgets/btn.dart', doc: '', kit: true, slots: [] }] };
   return resolveAll(dir, { components: comps, sections: { Btn: 'Buttons & pills' } }).kit.find((c) => c.cls === 'Btn').variants;
 };
@@ -233,7 +233,7 @@ test('all_variants_share_the_same_keys', () => {
 test('many_variants_listed_in_report', () => {
   const screens = {};
   for (let i = 0; i < 9; i++) screens[`s_${i}`] = [frame({ comp: 'Btn', layout: { dir: 'row', gap: 10 + i, pad: [0, 0, 0, 0] } })];
-  const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ c: screens[st.replace('_light_390', '')] }));
+  const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ w_: 400, h: 800, c: screens[st.replace('_light_390', '')] }));
   resolveAll(dir, { components: { Btn: [{ file: 'x', kit: true, slots: [] }] }, sections: { Btn: 'Buttons & pills' } });
   const rep = JSON.parse(readFileSync(join(dir, 'resolved/report.json'), 'utf8'));
   assert.equal(rep.manyVariants[0].cls, 'Btn');
@@ -246,4 +246,46 @@ test('derived_gap_does_not_split_variants', () => {
   assert.equal(sg(71.83, 'spaceBetween'), sg(24.94, 'spaceBetween'));
   assert.equal(sg(5.69), sg(27.5 + 0.25));
   assert.notEqual(sg(8), sg(10));
+});
+
+const kitComps = (extra = {}) => ({ AppCard: [{ file: 'lib/shared/widgets/app_card.dart', kit: true, slots: [] }], InkCard: [{ file: 'lib/shared/widgets/ink_card.dart', kit: true, slots: [] }], PageFrame: [{ file: 'lib/shared/widgets/page_header.dart', kit: true, slots: [] }], ...extra });
+const kitSecs = { AppCard: 'Cards & rows', InkCard: 'Cards & rows', PageFrame: 'Templates' };
+const runStems = (stems, kids, comps = kitComps()) => {
+  const dir = cliDir(stems.map((s) => `${s}_light_390`), (st) => frame({ w_: 400, h: 800, c: kids(st.replace('_light_390', '')) }));
+  const r = resolveAll(dir, { components: comps, sections: kitSecs });
+  return { dir, ...r };
+};
+const part = (cls) => frame({ comp: cls, src: `lib/features/marks/${cls}.dart:1`, w_: 100, h: 40 });
+
+test('pages_are_frames_not_components', () => {
+  const full = frame({ comp: 'MorePage', w_: 400, h: 800, c: [frame({ comp: 'PageFrame', w_: 380, h: 780 })] });
+  const wraps = frame({ comp: 'StatsPage', w_: 380, h: 700, c: [frame({ comp: 'PageFrame', w_: 380, h: 700 })] });
+  const { dir, kit, report } = runStems(['s_a', 's_b'], () => [full, wraps]);
+  assert.ok(!kit.some((c) => c.cls === 'MorePage' || c.cls === 'StatsPage'));
+  assert.ok(kit.some((c) => c.cls === 'PageFrame'));
+  assert.deepEqual(report.pages, ['MorePage', 'StatsPage']);
+  const t = JSON.parse(readFileSync(join(dir, 'resolved/s_a.default.Phone.json'), 'utf8')).tree;
+  assert.equal(t.c[0].comp, undefined);
+  assert.equal(t.c[0].w, 'Container');
+});
+
+test('feature_part_needs_two_screens_or_two_uses', () => {
+  const has = (r, c) => r.kit.some((k) => k.cls === c);
+  const states = runStems(['s_a', 's_a__empty'], () => [part('OneScreen')]);
+  assert.ok(!has(states, 'OneScreen'), 'two states of one screen do not count');
+  const two = runStems(['s_a', 's_b'], () => [part('TwoScreens')]);
+  assert.ok(has(two, 'TwoScreens'));
+  assert.equal(two.report.featureParts, 1);
+  const twice = runStems(['s_a'], () => [part('Twice'), part('Twice')]);
+  assert.ok(has(twice, 'Twice'));
+  const once = runStems(['s_a'], () => [part('Once')]);
+  assert.ok(!has(once, 'Once'));
+});
+
+test('wrapper_component_contains_the_inner_one', () => {
+  const ink = (fill) => frame({ comp: 'InkCard', w_: 300, h: 100, c: [frame({ comp: 'AppCard', w_: 300, h: 100, fill, c: [text('x')] })] });
+  const { kit } = runStems(['s_a', 's_b'], (st) => [ink(st === 's_a' ? '#FFFFFFFF' : '#17170FFF')]);
+  const names = kit.map((c) => c.cls);
+  assert.ok(names.indexOf('AppCard') < names.indexOf('InkCard'));
+  assert.equal(kit.find((c) => c.cls === 'InkCard').variants.length, 1); // inner differences stay inner
 });
