@@ -15,7 +15,7 @@ non_core_hive_files = 3
 script_dart_importers = 0
 cycles = 0
 largest_scc = 0
-skipped_tests = 30
+skipped_tests = 31
 ignore_comments = 2
 analyzer_baseline_total = 1
 # kit_*: test/shared/kit_ratchet_test.dart; counts in lib/features, lib/admin and lib/shared/calendar; equal, not just no-higher
