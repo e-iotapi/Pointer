@@ -62,12 +62,5 @@
  "TextLink": "Buttons & pills",
  "TierTag": "Badges & chips",
  "TimetableView": "Data",
- "WeekView": "Data",
- "_FloatingPill": "Navigation",
- "_IconItem": "Navigation",
- "_Note": "Badges & chips",
- "_NowLine": "Data",
- "_RailItem": "Navigation",
- "_SelectedPill": "Navigation",
- "_TitleBlock": "Templates"
+ "WeekView": "Data"
 }

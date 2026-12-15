@@ -208,16 +208,20 @@ export function sig(node, skip = {}) {
 }
 
 // Same options, one variant: merge groups with equal props that differ only in the outer frame's colour token.
-export function mergeSameProps(vs) {
+export function mergeSameProps(vs, withRemap = false) {
   const groups = new Map();
   for (const v of vs) {
     const k = JSON.stringify(v.props) + sig(v.tree, { outer: true });
     (groups.get(k) ?? groups.set(k, []).get(k)).push(v);
   }
-  return [...groups.values()].map((g) => {
+  const remap = new Map();
+  const variants = [...groups.values()].map((g) => {
     const best = g.reduce((a, b) => (b.uses.size > a.uses.size ? b : a));
-    return { ...best, uses: new Set(g.flatMap((v) => [...v.uses])) };
+    const m = { ...best, uses: new Set(g.flatMap((v) => [...v.uses])) };
+    for (const v of g) remap.set(v, m);
+    return m;
   });
+  return withRemap ? { variants, remap } : variants;
 }
 
 // ---------- variant names ----------
@@ -301,15 +305,20 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
       else list.push({ ...a, examples: [...a.examples] });
     }
   };
-  const info = (cls) => components[cls]?.[0];
+  const srcFile = (n) => (n.src ?? '').split(':')[0];
+  // Private classes (_Name) live in one file, so name + file is their identity; other classes are known by name.
+  const ent = (n) => components[n.comp]?.find((e) => e.file === srcFile(n)) ?? components[n.comp]?.[0];
+  const idOf = (n) => (n.comp.startsWith('_') ? `${n.comp}@${srcFile(n)}` : n.comp);
+  const fileOfNode = (n) => ent(n)?.file ?? srcFile(n);
   const isScreen = (g) => !/^(kit|tpl)_/.test(g.screen);
   const PAGE_PARTS = new Set(['PageFrame', 'StatsScreen', 'ResponsiveScaffold']);
   // A page covers the whole screen, or wraps PageFrame/StatsScreen/ResponsiveScaffold (directly, or down a chain of only children).
   const wrapsPage = (n) => (n.c ?? []).some((c) => PAGE_PARTS.has(c.comp ?? c.w) || (n.c.length === 1 && wrapsPage(c)));
   const isPage = (n, root) => n.w_ >= root.w_ - 1 && n.h >= root.h - 1 || wrapsPage(n);
 
-  // Pass 1: resolve every tree and count where each class appears.
-  const srcOf = new Map(), entries = [], pages = new Set(), screensOf = new Map(), perTree = new Map();
+  // Pass 1: resolve every tree and count where each class appears. Pages are judged on real screens only.
+  const ids = new WeakMap(), info = new Map(); // node -> id; id -> {file, ent, kit}
+  const entries = [], pages = new Set(), screensOf = new Map(), perTree = new Map();
   for (const g of groups.values()) {
     const tag = `${g.screen}.${g.state}.${g.device}`;
     if (!g.light) { report.mismatch.push(`${tag}: no light tree`); continue; }
@@ -323,71 +332,115 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     for (const k of ['nodes', 'boundPaints', 'rawPaints']) s[k] += r[k];
     const here = new Map();
     walkAll(tree, (n) => {
-      if (!n.comp || info(n.comp)?.kit) return;
-      srcOf.set(n.comp, srcOf.get(n.comp) ?? n.src);
-      if (isPage(n, tree)) pages.add(n.comp);
-      here.set(n.comp, (here.get(n.comp) ?? 0) + 1);
+      if (!n.comp) return;
+      const id = idOf(n);
+      ids.set(n, id);
+      const e = ent(n);
+      const file = fileOfNode(n);
+      if (!info.has(id)) info.set(id, { cls: n.comp, file, ent: e, kit: !!e?.kit && !(n.comp.startsWith('_') && file.startsWith('lib/shared/')), src: n.src });
+      if (info.get(id).kit) return;
+      if (isScreen(g) && isPage(n, tree)) pages.add(id);
+      here.set(id, (here.get(id) ?? 0) + 1);
     });
-    if (isScreen(g)) for (const [cls, k] of here) {
-      (screensOf.get(cls) ?? screensOf.set(cls, new Set()).get(cls)).add(g.screen);
-      perTree.set(cls, Math.max(perTree.get(cls) ?? 0, k));
+    if (isScreen(g)) for (const [id, k] of here) {
+      (screensOf.get(id) ?? screensOf.set(id, new Set()).get(id)).add(g.screen);
+      perTree.set(id, Math.max(perTree.get(id) ?? 0, k));
     }
   }
-  // Components: the kit, plus other non-page classes on 2+ screens or used 2+ times on one.
-  // Shared widgets (lib/shared) are kit like the listed ones, unless they turn out to be pages.
-  const fileOf = (cls, src) => info(cls)?.file ?? (src ?? srcOf.get(cls) ?? '').split(':')[0];
-  const isShared = (cls, src) => !info(cls)?.kit && fileOf(cls, src).startsWith('lib/shared/') && !pages.has(cls);
-  const isComp = (cls) => !!info(cls)?.kit || isShared(cls) || (!pages.has(cls) && ((screensOf.get(cls)?.size ?? 0) >= 2 || (perTree.get(cls) ?? 0) >= 2));
+  // Components: the kit; other lib/shared widgets (never private ones); other classes on 2+ screens or used 2+ times on one.
+  const isShared = (id) => { const i = info.get(id); return !i.kit && i.file.startsWith('lib/shared/') && !i.cls.startsWith('_') && !pages.has(id); };
+  const isComp = (id) => {
+    const i = info.get(id);
+    if (i.cls.startsWith('_') && i.file.startsWith('lib/shared/')) return false;
+    return i.kit || isShared(id) || (!pages.has(id) && ((screensOf.get(id)?.size ?? 0) >= 2 || (perTree.get(id) ?? 0) >= 2));
+  };
 
   // Pass 2: everything else is a plain named frame; signatures follow; harvest variants.
-  const seen = new Map(); // cls -> {variants:Map<sig,{...}>, src}
+  const seen = new Map(); // id -> {variants:Map<sig+props,{...}>}
   for (const { g, tag, tree } of entries) {
-    walkAll(tree, (n) => { if (n.comp && !isComp(n.comp)) { delete n.comp; delete n.sig; delete n.props; } });
+    walkAll(tree, (n) => { if (n.comp && !isComp(ids.get(n))) { delete n.comp; delete n.sig; delete n.props; } });
     const s = report.screens[g.screen];
     const before = depthOf(tree);
-    report.layersRemoved += removeEmptyWrappers(tree, pages);
+    report.layersRemoved += removeEmptyWrappers(tree, new Set([...pages].map((id) => info.get(id).cls)));
     s.depthBefore = Math.max(s.depthBefore ?? 0, before);
     s.depthAfter = Math.max(s.depthAfter ?? 0, depthOf(tree));
     walkAll(tree, (n) => {
       if (!n.comp) return;
       s.comps++;
       n.sig = sig(n);
-    });
-    writeFileSync(join(rdir, `${tag}.json`), JSON.stringify({ screen: g.screen, state: g.state, device: g.device, tree }));
-    walkAll(tree, (n) => {
-      if (!n.comp) return;
-      const e = seen.get(n.comp) ?? { variants: new Map(), src: n.src };
-      e.src ??= n.src;
+      const id = ids.get(n);
+      const e = seen.get(id) ?? { variants: new Map() };
       const key = n.sig + JSON.stringify(n.props ?? {}); // same look but other options is another variant
       if (!e.variants.has(key)) e.variants.set(key, { sig: n.sig, props: n.props ?? {}, uses: new Set(), tree: n });
       e.variants.get(key).uses.add(`${g.screen}.${g.state}`);
-      seen.set(n.comp, e);
+      seen.set(id, e);
     });
   }
+  // Merge same-option variants first, then point every placed node at the surviving signature.
+  const merged = new Map();
+  for (const [id, e] of seen) {
+    const all = [...e.variants.values()];
+    const { variants, remap } = mergeSameProps(all, true);
+    merged.set(id, variants);
+    for (const v of all) v.remapTo = remap.get(v);
+  }
+  for (const { tree } of entries) walkAll(tree, (n) => {
+    if (!n.comp) return;
+    const v = seen.get(ids.get(n)).variants.get(n.sig + JSON.stringify(n.props ?? {}));
+    n.sig = v.remapTo.sig;
+  });
   report.rawText.sort((a, b) => b.size - a.size || b.weight - a.weight);
-  report.pages = [...pages].sort();
+  report.pages = [...pages].map((id) => info.get(id).cls).sort();
 
   // kit.json
   const list = [];
-  for (const [cls, e] of seen) {
-    const c = info(cls);
-    const file = c?.file ?? (e.src ?? '').split(':')[0];
-    const kit = !!c?.kit || isShared(cls, e.src);
-    const section = sections[cls] ?? (file.startsWith('lib/shared/sheets/') ? 'Sheets' : undefined);
-    if (kit && !section) throw new Error(`kit class ${cls} has no section in design/sections.json`);
-    const folder = file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
-    list.push({ cls, section: kit ? section : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants(mergeSameProps([...e.variants.values()])) });
+  for (const [id, e] of seen) {
+    const i = info.get(id);
+    const kit = i.kit || isShared(id);
+    const section = sections[i.cls] ?? (i.file.startsWith('lib/shared/sheets/') ? 'Sheets' : undefined);
+    if (kit && !section) throw new Error(`kit class ${i.cls} has no section in design/sections.json`);
+    const folder = i.file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
+    list.push({ id, cls: i.cls.replace(/^_/, ''), section: kit ? section : `Feature parts/${folder}`, file: i.file, doc: i.ent?.doc ?? '', kit, slots: i.ent?.slots ?? [], variants: nameVariants(merged.get(id)) });
   }
+  // Two components with one shown name in a section: add the file name.
+  const taken = new Map();
+  for (const c of list) taken.set(`${c.section}|${c.cls}`, (taken.get(`${c.section}|${c.cls}`) ?? 0) + 1);
+  for (const c of list) if (taken.get(`${c.section}|${c.cls}`) > 1) c.cls += ` (${c.file.split('/').pop().replace(/\.dart$/, '')})`;
   // leaf components first: a class comes after every class nested in its variants.
-  const byCls = new Map(list.map((c) => [c.cls, c]));
+  const byId = new Map(list.map((c) => [c.id, c]));
   const out = [], done = new Set();
   const visit = (c) => {
-    if (done.has(c.cls)) return;
-    done.add(c.cls);
-    for (const v of c.variants) walkAll(v.tree, (n) => { if (n !== v.tree && n.comp && byCls.has(n.comp)) visit(byCls.get(n.comp)); });
+    if (done.has(c.id)) return;
+    done.add(c.id);
+    for (const v of c.variants) walkAll(v.tree, (n) => { if (n !== v.tree && n.comp && byId.has(ids.get(n))) visit(byId.get(ids.get(n))); });
     out.push(c);
   };
   list.sort((a, b) => a.cls.localeCompare(b.cls)).forEach(visit);
+
+  // Every placed signature must exist in kit.json.
+  const have = new Map(out.map((c) => [c.id, new Set(c.variants.map((v) => v.sig))]));
+  const missing = [];
+  for (const { tag, tree } of entries) walkAll(tree, (n) => {
+    if (n.comp && !have.get(ids.get(n))?.has(n.sig)) missing.push(`${tag}: ${n.comp} sig ${String(n.sig).slice(0, 8)}`);
+  });
+  if (missing.length) {
+    const err = new Error(`${missing.length} placed components have a sig that is not in kit.json:\n${missing.slice(0, 50).join('\n')}`);
+    err.missing = missing;
+    throw err;
+  }
+
+  // Name nodes by the shown name, then write the screen files.
+  const shown = new Map(out.map((c) => [c.id, c.cls]));
+  const byName = new Map();
+  for (const c of out) (byName.get(c.id.split('@')[0]) ?? byName.set(c.id.split('@')[0], []).get(c.id.split('@')[0])).push(c.cls);
+  for (const { g, tag, tree } of entries) {
+    walkAll(tree, (n) => {
+      if (n.comp) n.comp = shown.get(ids.get(n));
+      for (const sl of n.slot ?? []) if (byName.get(sl.of)?.length === 1) sl.of = byName.get(sl.of)[0];
+    });
+    writeFileSync(join(rdir, `${tag}.json`), JSON.stringify({ screen: g.screen, state: g.state, device: g.device, tree }));
+  }
+  for (const c of out) delete c.id;
 
   report.featureParts = out.filter((c) => !c.kit).length;
   // Components with more than 8 variants, and what splits them: how many would remain without each ingredient.
@@ -406,7 +459,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [dir, ...rest] = process.argv.slice(2);
   const opt = (k) => { const i = rest.indexOf(k); return i >= 0 && existsSync(rest[i + 1]) ? loadJson(rest[i + 1]) : undefined; };
   if (!dir) { console.error('usage: resolve.mjs <figma_out> [--components file] [--sections file]'); process.exit(2); }
-  const { report, kit } = resolveAll(dir, { components: opt('--components'), sections: opt('--sections') });
+  let res;
+  try { res = resolveAll(dir, { components: opt('--components'), sections: opt('--sections') }); } catch (e) { console.error(e.message); process.exit(1); }
+  const { report, kit } = res;
   for (const [s, v] of Object.entries(report.screens)) console.log(`${s}: ${v.boundPaints}/${v.boundPaints + v.rawPaints} paints bound`);
   console.log(`kit: ${kit.length} components, rawText: ${report.rawText.length} groups, mismatch: ${report.mismatch.length}`);
 }

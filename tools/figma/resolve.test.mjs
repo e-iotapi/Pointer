@@ -336,3 +336,39 @@ test('same_class_chain_depth_difference_is_not_a_mismatch', () => {
   assert.equal(tree.fill.v, 'Colour/inverse');
   assert.equal(tree.c[0].text.s, 'OWNER');
 });
+
+const placed = (dir) => {
+  const out = [];
+  for (const f of readdirSync(join(dir, 'resolved')).filter((x) => /\.(Phone|Tablet|Desktop)\.json$/.test(x))) {
+    const walk = (n) => { if (n.comp) out.push(n); (n.c ?? []).forEach(walk); };
+    walk(JSON.parse(readFileSync(join(dir, 'resolved', f), 'utf8')).tree);
+  }
+  return out;
+};
+
+test('every_placed_sig_exists_in_the_kit', () => {
+  const card = (fill, kids) => frame({ comp: 'AppCard', props: { enabled: false }, fill, c: kids });
+  const { dir, kit } = runStems(['s_a', 's_b', 's_c'], (st) => [card(st === 's_c' ? '#17170FFF' : '#FFFFFFFF', [text('x')])]);
+  const v = kit.find((c) => c.cls === 'AppCard').variants;
+  assert.equal(v.length, 1);
+  const nodes = placed(dir);
+  assert.equal(nodes.length, 3);
+  for (const n of nodes) assert.equal(n.sig, v[0].sig);
+});
+
+test('same_private_name_in_two_files_stays_apart', () => {
+  const row = (file) => frame({ comp: '_Row', src: `lib/features/${file}.dart:3`, w_: 100, h: 40 });
+  const { kit, dir } = runStems(['s_a', 's_b'], () => [row('marks/marks_page'), row('marks/marks_edit')]);
+  const rows = kit.filter((c) => c.cls.startsWith('Row'));
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((c) => c.cls).sort(), ['Row (marks_edit)', 'Row (marks_page)']);
+  assert.deepEqual(new Set(rows.map((c) => c.file)).size, 2);
+  assert.deepEqual(placed(dir).map((n) => n.comp).sort(), ['Row (marks_edit)', 'Row (marks_edit)', 'Row (marks_page)', 'Row (marks_page)']);
+});
+
+test('private_shared_classes_stay_inline_and_pages_skip_gallery_trees', () => {
+  const inner = frame({ comp: '_RailItem', src: 'lib/shared/layout/app_nav.dart:9', w_: 100, h: 40 });
+  const full = frame({ comp: 'Widget', src: 'lib/features/x/w.dart:1', w_: 400, h: 800 });
+  const { kit } = runStems(['s_a', 's_b', 'kit_w_0'], (st) => (st === 'kit_w_0' ? [full] : [inner, inner]));
+  assert.ok(!kit.some((c) => /RailItem/.test(c.cls)));
+});
