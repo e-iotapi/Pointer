@@ -269,3 +269,30 @@ test('rerun_does_not_pile_up_slot_properties', async () => {
   assert.equal(Object.values(comp.componentPropertyDefinitions).filter((d) => d.type === 'SLOT').length, 1);
   assert.equal(comp.findAll((n) => n.type === 'SLOT').length, 1);
 });
+
+test('bound_colour_override_stays_bound', async () => {
+  const { f, PB } = setup();
+  const card = { cls: 'AppCard', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sk', tree: { t: 'frame', w: 'AppCard', comp: 'AppCard', sig: 'sk', w_: 50, h: 20, fill: { v: 'Colour/surface' }, c: [] } }] };
+  await PB.upsertComponent(card);
+  const inst = (fill) => ({ t: 'frame', w: 'AppCard', comp: 'AppCard', sig: 'sk', w_: 50, h: 20, fill, c: [] });
+  const st = await PB.placeScreen(scr([inst({ v: 'Colour/text' })]), 'S');
+  const i = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.equal(i.fills[0].boundVariables.color.id, 'V:Colour/text');
+  assert.equal(st.overrides, 1);
+});
+
+test('wrapper_child_fills_its_parent', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(row);
+  const wrapper = (layout) => ({ cls: 'Ink', section: 'S', slots: [], variants: [{ name: 'a', sig: 'si', tree: { t: 'frame', w: 'Ink', comp: 'Ink', sig: 'si', w_: 100, h: 20, layout, c: [{ t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, x: 5, y: 5, c: [txt('x')] }] } }] });
+  const r = await PB.upsertComponent(wrapper(undefined));
+  const kid = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'INSTANCE');
+  assert.deepEqual(kid.constraints, { horizontal: 'STRETCH', vertical: 'STRETCH' });
+  assert.equal(kid.x, 0);
+  const { f: f2, PB: PB2 } = setup();
+  await PB2.upsertComponent(row);
+  const r2 = await PB2.upsertComponent(wrapper({ dir: 'col' }));
+  const kid2 = (await f2.getNodeByIdAsync(r2.id)).findOne((n) => n.type === 'INSTANCE');
+  assert.equal(kid2.layoutSizingHorizontal, 'FILL');
+  assert.equal(kid2.layoutSizingVertical, 'FILL');
+});

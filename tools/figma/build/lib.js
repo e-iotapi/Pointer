@@ -191,18 +191,20 @@ const textKeys = (o) => Object.fromEntries(Object.keys(o).filter((k) => o[k].typ
 // A text's property name is its `prop`, else text, text 2, text 3 in order.
 function propNames(props) { let n = 0; return props.map((p) => p || (++n === 1 ? 'text' : 'text ' + n)); }
 const same = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.01 && Math.abs((a.opacity ?? 1) - (b.opacity ?? 1)) < 0.01;
-// Raw fill, stroke colour and radius differ per placement: set them on the instance. Bound values stay as the main has them.
-function overrides(tc, ic, st) {
-  const raw = (p) => (p && p.hex ? paintFor(p, null) : null);
-  const set = (prop, want) => {
-    const cur = (ic[prop] || [])[0];
-    if (!want || (cur && cur.boundVariables && cur.boundVariables.color)) return;
-    if (cur && cur.type === 'SOLID' && same({ ...cur.color, opacity: cur.opacity }, { ...want.paint.color, opacity: want.paint.opacity })) return;
-    ic[prop] = [want.paint]; st.overrides++;
+// Fill, stroke colour and radius differ per placement: set them on the instance. A bound colour stays bound
+// (a different {v} becomes a bound override); a bound colour in the main is never replaced by a raw one.
+function overrides(tc, ic, st, ctx) {
+  const want = (p) => (p && (p.hex || (p.v && ctx.vars[p.v])) ? paintFor(p, ctx) : null);
+  const set = (prop, w) => {
+    const cur = (ic[prop] || [])[0], curId = cur && cur.boundVariables && cur.boundVariables.color && cur.boundVariables.color.id;
+    if (!w) return;
+    if (w.bound) { if (curId === w.paint.boundVariables.color.id) return; }
+    else if (curId || (cur && cur.type === 'SOLID' && same({ ...cur.color, opacity: cur.opacity }, { ...w.paint.color, opacity: w.paint.opacity }))) return;
+    ic[prop] = [w.paint]; st.overrides++;
   };
   const fillT = tc.t === 'text' ? tc.text && tc.text.color : tc.fill;
-  if (ic.type !== 'SLOT' && ic.type !== 'INSTANCE' || tc.comp) set('fills', raw(fillT));
-  if (tc.stroke && ic.strokes && ic.strokes.length) set('strokes', raw(tc.stroke.c));
+  if (ic.type !== 'SLOT' && ic.type !== 'INSTANCE' || tc.comp) set('fills', want(fillT));
+  if (tc.stroke && ic.strokes && ic.strokes.length) set('strokes', want(tc.stroke.c));
   if (tc.radius && 'topLeftRadius' in ic) {
     const f = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
     tc.radius.forEach((r, i) => { if (typeof r === 'number' && ic[f[i]] !== r && !(ic.boundVariables && ic.boundVariables[f[i]])) { ic[f[i]] = r; st.overrides++; } });
@@ -224,7 +226,7 @@ async function nested(t, node, owners, ctx, st, path) {
 }
 async function nestedPair(tc, ic, owners, ctx, st, path) {
   const bad = (why) => st.nestedMismatch.push(path + ': ' + why);
-  overrides(tc, ic, st);
+  overrides(tc, ic, st, ctx);
   if (tc.t === 'text') {
     if (ic.type !== 'TEXT') return bad('text vs ' + ic.type);
     if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) ic.characters = tc.text.s;
@@ -260,7 +262,7 @@ async function buildInstance(t, comp, parent, ctx, st, expose) {
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
   if (expose) inst.isExposedInstance = true; // its properties show in the parent's sidebar
-  else overrides(t, inst, st);
+  else overrides(t, inst, st, ctx);
   setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
   const groups = slotNodes(t, t.comp, {});
@@ -336,6 +338,13 @@ async function upsertComponent(def) {
     applyStyle(c, v.tree, ctx, st); size(c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), texts: [], keep };
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
+    // a wrapper (one nested instance, same size) must resize with its child
+    const only = c.children.filter((k) => k.type !== 'SLOT');
+    if (only.length === 1 && only[0].type === 'INSTANCE') {
+      const k = only[0];
+      if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
+      else { k.x = 0; k.y = 0; k.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; }
+    }
     for (const f of def.slots || []) if (!opts.slots.has(f)) { opts.slots.add(f); c.appendChild(takeSlot(opts, f)); }
     keep.forEach((x) => x.remove());
     c.description = [def.doc, 'sig:' + v.sig].filter(Boolean).join('\n');
