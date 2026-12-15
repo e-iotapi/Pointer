@@ -82,14 +82,17 @@ const near = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) < 0.6;
 // ---------- same-class chains ----------
 // A component can come as a chain of the same class (AppNav > AppNav > AppNav), one level deeper in dark than in light.
 // A node whose only child is the same class at the same box merges into it: outer identity, inner paint and children.
-const sameBox = (a, b) => near(a.w_, b.w_) && near(a.h, b.h) && near(a.x, b.x) && near(a.y, b.y);
+// Same size, and the child sits at the parent's origin (its own 0,0 or the parent's x,y).
+const sameBox = (a, b) => near(a.w_, b.w_) && near(a.h, b.h) && ((near(b.x, 0) && near(b.y, 0)) || (near(a.x, b.x) && near(a.y, b.y)));
 export function collapseChains(n) {
   const same = (a, b) => a.c?.length === 1 && (b.comp ?? b.w) === (a.comp ?? a.w) && (!b.comp || b.comp === a.comp) && sameBox(a, b);
   while (n.comp && n.c?.length === 1 && same(n, n.c[0])) {
     const k = n.c[0];
     const keep = {};
-    for (const f of ['comp', 'props', 'src', 'slot', 'flex', 'fit', 'w']) if (n[f] !== undefined) keep[f] = n[f];
-    n = { ...k, ...keep };
+    for (const f of ['comp', 'props', 'src', 'slot', 'flex', 'fit', 'w', 'x', 'y']) if (n[f] !== undefined) keep[f] = n[f];
+    const paint = {};
+    for (const f of ['fill', 'gradient', 'stroke', 'shadow', 'radius', 'clip', 'opacity']) if (n[f] !== undefined && k[f] === undefined) paint[f] = n[f];
+    n = { ...k, ...paint, ...keep };
   }
   if (n.c) n = { ...n, c: n.c.map(collapseChains) };
   return n;

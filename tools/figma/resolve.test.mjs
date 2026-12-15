@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
+import { collapseChains, parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
 
 const tokens = loadTokens();
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -371,4 +371,13 @@ test('private_shared_classes_stay_inline_and_pages_skip_gallery_trees', () => {
   const full = frame({ comp: 'Widget', src: 'lib/features/x/w.dart:1', w_: 400, h: 800 });
   const { kit } = runStems(['s_a', 's_b', 'kit_w_0'], (st) => (st === 'kit_w_0' ? [full] : [inner, inner]));
   assert.ok(!kit.some((c) => /RailItem/.test(c.cls)));
+});
+
+test('chain_collapse_keeps_outer_paint_and_relative_child', () => {
+  const inner = frame({ w: 'Pill', x: 0, y: 0, c: [text('x')] });
+  const outer = frame({ comp: 'Pill', w: 'Pill', x: 20, y: 40, stroke: { c: '#17170FFF', w: 1 }, c: [inner] });
+  const c = collapseChains(outer);
+  assert.equal(c.c[0].text.s, 'x');
+  assert.ok(c.stroke);
+  assert.equal(c.x, 20);
 });
