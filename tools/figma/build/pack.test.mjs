@@ -106,3 +106,28 @@ test('missing_sig_is_drawn_raw_and_counted', async () => {
   const l = await PB.lint('Home');
   assert.equal(l.missingIds + l.duplicateIds + l.detached, 0);
 });
+
+const row = { cls: 'Row', section: 'Cards', slots: [], variants: [{ name: 'default', sig: 'sig-row', tree: { t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, layout: { dir: 'row' }, c: [txt('row default')] } }] };
+const nav = { cls: 'Nav', section: 'Cards', slots: [], variants: [{ name: 'default', sig: 'sig-nav', tree: { t: 'frame', w: 'Nav', comp: 'Nav', sig: 'sig-nav', w_: 200, h: 60, layout: { dir: 'col' }, c: [txt('title default'),
+  { t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, c: [txt('row default')] }] } }] };
+const navScreen = (rowChildren) => ({ screen: 'nav', state: 'full', device: 'Phone', title: 'Nav', tree: { t: 'frame', w: 'Scaffold', w_: 390, h: 800, c: [
+  { t: 'frame', w: 'Nav', comp: 'Nav', sig: 'sig-nav', w_: 200, h: 60, c: [txt('Real title'), { t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, c: rowChildren }] }] } });
+
+test('nested_instance_gets_its_text', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(row); await PB.upsertComponent(nav);
+  const st = await PB.placeScreen(navScreen([txt('Real row')]), 'Nav');
+  assert.deepEqual(st.nestedMismatch, []);
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'Nav');
+  const inner = inst.findOne((n) => n.type === 'INSTANCE');
+  assert.equal(inner.findOne((n) => n.type === 'TEXT').characters, 'Real row');
+  assert.equal(inst.children[0].characters, 'Real title');
+});
+
+test('nested_mismatch_is_reported', async () => {
+  const { PB } = setup();
+  await PB.upsertComponent(row); await PB.upsertComponent(nav);
+  const st = await PB.placeScreen(navScreen([txt('a'), txt('b')]), 'Nav');
+  assert.ok(st.nestedMismatch.length >= 1);
+  assert.match(st.nestedMismatch[0], /Row/);
+});

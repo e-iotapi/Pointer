@@ -174,6 +174,49 @@ async function buildIcon(t, parent, ctx, st) {
   return n;
 }
 
+const sigOf = (c) => { const m = c && /(?:^|\n)sig:(\S+)/.exec(c.description || ''); return m && m[1]; };
+const textKeys = (inst) => Object.keys(inst.componentProperties).filter((k) => inst.componentProperties[k].type === 'TEXT');
+// Walk the resolved tree and the instance's own children together; set what differs.
+async function nested(t, node, owners, ctx, st, path) {
+  const exp = [], seen = new Set();
+  for (const c of t.c || []) {
+    const sl = c.slot || [];
+    if (sl.some((s) => s.of === owners[owners.length - 1])) { const f = sl.find((s) => s.of === owners[owners.length - 1]).f; if (!seen.has(f)) { seen.add(f); exp.push(null); } }
+    else if (sl.some((s) => owners.includes(s.of))) continue;
+    else exp.push(c);
+  }
+  const kids = node.children;
+  if (exp.length !== kids.length) st.nestedMismatch.push(`${path}: tree has ${exp.length} nodes, instance has ${kids.length}`);
+  for (let i = 0; i < Math.min(exp.length, kids.length); i++) if (exp[i]) await nestedPair(exp[i], kids[i], owners, ctx, st, path + '/' + (exp[i].w || exp[i].t));
+  for (let i = exp.length; i < kids.length; i++) kids[i].visible = false;
+}
+async function nestedPair(tc, ic, owners, ctx, st, path) {
+  const bad = (why) => st.nestedMismatch.push(path + ': ' + why);
+  if (tc.t === 'text') {
+    if (ic.type !== 'TEXT') return bad('text vs ' + ic.type);
+    if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) ic.characters = tc.text.s;
+  } else if (tc.t === 'icon') {
+    const cp = tc.icon.cp;
+    if (ic.type === 'TEXT') ic.characters = String.fromCodePoint(cp);
+    else if (ic.type === 'INSTANCE') {
+      const comp = [...(await sigIndex(ctx)).values()].find((c) => c.name === 'Icon/' + cp || c.name === 'Icon/' + Number(cp).toString(16));
+      if (!comp) bad('no icon component ' + cp); else if ((await ic.getMainComponentAsync()) !== comp) ic.swapComponent(comp);
+    } else bad('icon vs ' + ic.type);
+  } else if (tc.comp) {
+    if (ic.type !== 'INSTANCE') return bad('component vs ' + ic.type);
+    if (tc.sig && sigOf(await ic.getMainComponentAsync()) !== tc.sig) {
+      const comp = (await sigIndex(ctx)).get(tc.sig);
+      if (comp) ic.swapComponent(comp); else return bad('no component for sig ' + tc.sig);
+    }
+    const keys = textKeys(ic), tx = collectTexts(tc, []), props = {};
+    tx.forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
+    if (tx.length > keys.length) bad(`${tx.length} texts, ${keys.length} properties`);
+    if (Object.keys(props).length) ic.setProperties(props);
+    await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
+  } else if (ic.type === 'TEXT') bad('frame vs TEXT');
+  else await nested(tc, ic, owners, ctx, st, path);
+}
+
 async function buildInstance(t, comp, parent, ctx, st) {
   const inst = comp.createInstance();
   parent.appendChild(inst);
@@ -184,6 +227,7 @@ async function buildInstance(t, comp, parent, ctx, st) {
   const props = {};
   collectTexts(t, []).forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
   if (Object.keys(props).length) inst.setProperties(props);
+  await nested(t, inst, [t.comp], ctx, st, t.comp);
   const groups = slotNodes(t, t.comp, {});
   for (const f of Object.keys(groups)) {
     const slot = inst.findOne((n) => n.type === 'SLOT' && n.name === f);
@@ -222,7 +266,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   fit(n, t, parent, pt);
   return n;
 }
-const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [] });
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 
 async function upsertComponent(def) {

@@ -19,12 +19,15 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     async getInstancesAsync() { return instances.filter((i) => i.mainComponent === this); }
     get componentPropertyDefinitions() { return this.defs; }
     addComponentProperty(name, type, defaultValue) { const k = `${name}#${++seq}`; this.defs[k] = { type, defaultValue }; return k; }
+    swapComponent(c) { this.mainComponent = c; }
     createSlot() { return new N('SLOT'); }
     createInstance() {
       const i = new N('INSTANCE'); i.mainComponent = this;
       const defs = this.parent?.type === 'COMPONENT_SET' ? this.parent.defs : this.defs;
       for (const k in defs) i.componentProperties[k] = { type: defs[k].type, value: defs[k].defaultValue };
-      const copy = (n, to) => { const c = new N(n.type); Object.assign(c, { name: n.name, characters: n.characters, componentPropertyReferences: n.componentPropertyReferences }); to.appendChild(c); n.children.forEach((k) => copy(k, c)); };
+      const copy = (n, to) => {
+        if (n.type === 'INSTANCE') { const c = n.mainComponent.createInstance(); to.appendChild(c); c.name = n.name; for (const k in n.componentProperties) c.componentProperties[k] = { ...n.componentProperties[k] }; return; }
+        const c = new N(n.type); Object.assign(c, { name: n.name, characters: n.characters, componentPropertyReferences: n.componentPropertyReferences }); to.appendChild(c); n.children.forEach((k) => copy(k, c)); };
       this.children.forEach((k) => copy(k, i));
       instances.push(i); return i;
     }
