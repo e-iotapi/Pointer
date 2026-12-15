@@ -7,13 +7,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const SRC = ['lib/shared/widgets', 'lib/shared/calendar', 'lib/shared/layout', 'lib/features', 'lib/admin', 'lib/home_page.dart'];
+const SRC = ['lib/shared', 'lib/features', 'lib/admin', 'lib/home_page.dart'];
 
 function* dartFiles(p) {
   if (statSync(p).isFile()) { yield p; return; }
   for (const e of readdirSync(p).sort()) {
     const f = join(p, e);
-    if (statSync(f).isDirectory()) yield* dartFiles(f);
+    if (statSync(f).isDirectory()) { if (!f.endsWith('lib/shared/theme')) yield* dartFiles(f); }
     else if (e.endsWith('.dart')) yield f;
   }
 }

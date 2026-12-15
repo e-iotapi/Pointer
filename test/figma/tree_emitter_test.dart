@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/features/resources/bookmarks_page.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
@@ -359,6 +360,62 @@ void main() {
     expect(_text(tree, 'Main title')['prop'], 'title');
     expect(_text(tree, 'sub line')['prop'], 'subtitle');
     expect(_text(tree, 'Elsewhere').containsKey('prop'), isFalse);
+  });
+
+  testWidgets('wrapper_keeps_the_inner_component', (t) async {
+    final tree = await _tree(
+      t,
+      const InkCard(eyebrow: 'eb', children: [Text('body')]),
+    );
+    final outer = _all(tree).firstWhere((n) => n['comp'] == 'InkCard');
+    final kids = (outer['c'] as List).cast<Map<String, Object?>>();
+    expect(kids, hasLength(1));
+    final inner = kids.single;
+    expect(inner['comp'], 'AppCard');
+    expect(inner['x'], 0);
+    expect(inner['y'], 0);
+    expect(inner['w_'], outer['w_']);
+    expect(inner['fill'], isNotNull);
+    expect(outer['fill'], isNull);
+    expect(outer['src'], isNotNull);
+    expect(inner['src'], isNotNull);
+    expect(_all(inner).any((n) => (n['text'] as Map?)?['s'] == 'body'), isTrue);
+  });
+
+  testWidgets('page_contains_its_page_frame', (t) async {
+    t.view.physicalSize = const Size(800, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: AppPalette.light.materialTheme,
+        home: const BookmarksPage(),
+      ),
+    );
+    final tree = await figmaTree(t);
+    final page = _all(tree).firstWhere((n) => n['comp'] == 'BookmarksPage');
+    final frame = _all(page).firstWhere((n) => n['comp'] == 'PageFrame');
+    expect(
+      _all(
+        frame,
+      ).any((n) => n['t'] == 'text' && (n['text'] as Map)['s'] == 'Bookmarked'),
+      isTrue,
+    );
+    final note = _all(frame).firstWhere((n) => n['comp'] == 'Note');
+    expect(note['slot'], _s('PageFrame', 'children'));
+    expect(_slotRoot(frame, 'PageFrame', 'header')['comp'], 'PageHeader');
+  });
+
+  testWidgets('slot_mark_lands_on_the_right_level', (t) async {
+    final tree = await _tree(
+      t,
+      const AppCard(child: InkCard(eyebrow: 'eb', children: [Text('x')])),
+    );
+    final ink = _all(tree).firstWhere((n) => n['comp'] == 'InkCard');
+    expect(ink['slot'], _s('AppCard', 'child'));
+    final inner = (ink['c'] as List).cast<Map<String, Object?>>().single;
+    expect(inner['comp'], 'AppCard');
+    expect(inner['slot'], isNull);
   });
 
   test('figma_frames_follow_env', () {

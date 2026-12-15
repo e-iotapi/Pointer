@@ -196,6 +196,14 @@ bool _isLiteral(String? src, String s) {
   return false;
 }
 
+class _Comp {
+  _Comp(this.cls, this.widget, this.src, this.depth);
+  final String cls;
+  final Widget widget;
+  final String? src;
+  final int depth;
+}
+
 /// Element-tree facts, keyed by render object: owning component, slots, text source.
 class _Index {
   _Index(this.comps, this.props, this.texts);
@@ -203,10 +211,12 @@ class _Index {
   final textOwner = <RenderObject, (String, Widget)>{};
   final Map<String, List<String>> comps;
   final Map<String, List<(String, String)>> props;
-  final compWidget = <RenderObject, Widget>{};
-  final compAt = <RenderObject, String>{};
-  final compSrc = <RenderObject, String?>{};
-  final slotAt = <RenderObject, List<Map<String, String>>>{};
+
+  /// Every component whose top render object this is, outermost first.
+  final compsAt = <RenderObject, List<_Comp>>{};
+
+  /// Slot marks with the depth of the passed-in element, to pick the level.
+  final slotAt = <RenderObject, List<(Map<String, String>, int)>>{};
   final classAt = <RenderObject, String>{};
   final textSrcAt = <RenderObject, String?>{};
 
@@ -222,10 +232,10 @@ class _Index {
     var st = stack;
     if (comps.containsKey(name)) {
       final ro = e.renderObject;
-      if (ro != null && !compAt.containsKey(ro)) {
-        compAt[ro] = name;
-        compWidget[ro] = e.widget;
-        compSrc[ro] = _loc(e);
+      if (ro != null) {
+        compsAt
+            .putIfAbsent(ro, () => [])
+            .add(_Comp(name, e.widget, _loc(e), e.depth));
       }
       _markSlots(e, name);
       st = [...stack, name];
@@ -247,7 +257,9 @@ class _Index {
     final ro = e.renderObject;
     if (ro == null) return;
     final l = slotAt.putIfAbsent(ro, () => []);
-    if (!l.any((s) => s['of'] == of && s['f'] == f)) l.add({'of': of, 'f': f});
+    if (!l.any((s) => s.$1['of'] == of && s.$1['f'] == f)) {
+      l.add(({'of': of, 'f': f}, e.depth));
+    }
   }
 
   void _markSlots(Element c, String cls) {
@@ -372,25 +384,84 @@ class _Emitter {
     return out;
   }
 
-  void _mark(RenderObject o, Node n) {
-    final c = ix.compAt[o];
-    if (c != null) {
-      n['comp'] = c;
-      final pr = _props(c, ix.compWidget[o]);
-      if (pr.isNotEmpty) n['props'] = pr;
-      n['src'] = ix.compSrc[o];
-    }
-    final s = ix.slotAt[o];
-    if (s != null) n['slot'] = s;
+  /// The chain level a slot mark belongs on: the outermost component at or
+  /// below the passed-in widget, else the innermost node.
+  int _slotLevel(RenderObject o, int depth) {
+    final ch = ix.compsAt[o] ?? const <_Comp>[];
+    if (ch.isEmpty) return 0;
+    final i = ch.indexWhere((c) => c.depth >= depth);
+    return i < 0 ? ch.length - 1 : i;
+  }
+
+  void _setComp(Node n, _Comp c) {
+    n['comp'] = c.cls;
+    final pr = _props(c.cls, c.widget);
+    if (pr.isNotEmpty) n['props'] = pr;
+    if (c.src != null) n.putIfAbsent('src', () => c.src);
+  }
+
+  void _setSlot(RenderObject o, Node n, int level) {
+    final sl = [
+      for (final (s, d) in ix.slotAt[o] ?? const <(Map<String, String>, int)>[])
+        if (_slotLevel(o, d) == level) s,
+    ];
+    if (sl.isNotEmpty) n['slot'] = sl;
+  }
+
+  void _setFlex(RenderObject o, Node n) {
     final pd = o.parentData;
     if (pd is FlexParentData && (pd.flex ?? 0) > 0) {
       n['flex'] = pd.flex;
       if (pd.fit == FlexFit.loose) n['fit'] = 'loose';
     }
-    if (n['src'] == null) n.remove('src');
+  }
+
+  /// Marks the node that carries this render object's paint: the innermost component.
+  void _mark(RenderObject o, Node n) {
+    final ch = ix.compsAt[o] ?? const <_Comp>[];
+    if (ch.isNotEmpty) _setComp(n, ch.last);
+    _setSlot(o, n, ch.isEmpty ? 0 : ch.length - 1);
+    if (ch.length <= 1) _setFlex(o, n);
+  }
+
+  /// One node per component sharing [o], outermost first, each the only child
+  /// of the one before, at 0,0; [base] is the innermost.
+  Node _wrap(RenderObject o, Node base) {
+    final ch = ix.compsAt[o]!;
+    var cur = base;
+    for (var i = ch.length - 2; i >= 0; i--) {
+      final w = <String, Object?>{
+        't': 'frame',
+        'w': ch[i].cls,
+        'x': cur['x'],
+        'y': cur['y'],
+        'w_': cur['w_'],
+        'h': cur['h'],
+        'c': [cur],
+      };
+      cur['x'] = 0;
+      cur['y'] = 0;
+      _setComp(w, ch[i]);
+      _setSlot(o, w, i);
+      cur = w;
+    }
+    _setFlex(o, cur);
+    return cur;
   }
 
   List<Node> emit(RenderObject o, Offset origin) {
+    final res = _emit(o, origin);
+    final ch = ix.compsAt[o];
+    if (ch != null &&
+        ch.length > 1 &&
+        res.length == 1 &&
+        res.first['comp'] != null) {
+      return [_wrap(o, res.first)];
+    }
+    return res;
+  }
+
+  List<Node> _emit(RenderObject o, Offset origin) {
     if (o is RenderOffstage && o.offstage) return [];
     if (o is RenderOpacity && o.opacity <= 0.001) return [];
     if (o is RenderAnimatedOpacity && o.opacity.value <= 0.001) return [];
@@ -424,7 +495,7 @@ class _Emitter {
             ].map(_n).toList();
     final pd = o.parentData;
     final hasMark =
-        ix.compAt.containsKey(o) ||
+        ix.compsAt.containsKey(o) ||
         ix.slotAt.containsKey(o) ||
         (pd is FlexParentData && (pd.flex ?? 0) > 0);
     final cp =
@@ -443,7 +514,9 @@ class _Emitter {
       final img = cropFor(r);
       if (img != null) {
         if (kids.isEmpty && paint.isEmpty && !hasMark && pad == null) {
-          return [_base(o, r, origin, 'image')..['image'] = img];
+          final im = _base(o, r, origin, 'image')..['image'] = img;
+          _mark(o, im);
+          return [im];
         }
         c.add({
           't': 'image',
