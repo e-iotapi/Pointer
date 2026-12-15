@@ -159,3 +159,46 @@ test('kit_class_without_section_fails', () => {
   const real = JSON.parse(readFileSync(join(HERE, 'design/sections.json'), 'utf8'));
   assert.equal(real.PillButton, 'Buttons & pills');
 });
+
+// Variant names: trees hold one Btn per screen, shaped by `fill` (look) and `props` (options).
+const btn = (props, fill = '#17170FFF') => frame({ comp: 'Btn', ...(props ? { props } : {}), fill, c: [text('x')] });
+const variantsOf = (screens) => {
+  const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ c: screens[st.replace('_light_390', '')] }));
+  const comps = { Btn: [{ file: 'lib/shared/widgets/btn.dart', doc: '', kit: true, slots: [] }] };
+  return resolveAll(dir, { components: comps, sections: { Btn: 'Buttons & pills' } }).kit.find((c) => c.cls === 'Btn').variants;
+};
+
+test('variants_named_by_differing_props', () => {
+  const v = variantsOf({
+    s_a: [btn({ style: 'filled', icon: 'no', big: true })],
+    s_b: [btn({ style: 'outlined', icon: 'no', big: true }, '#FFFFFFFF')],
+    s_c: [btn({ style: 'filled', icon: 'yes', big: true }, '#17170FFF')].map((n) => ({ ...n, c: [text('x'), text('y')] })),
+  });
+  const names = v.map((x) => x.name);
+  assert.ok(names.includes('style=outlined, icon=no'));
+  assert.ok(names.includes('style=filled, icon=yes'));
+  assert.ok(names.includes('style=filled, icon=no'));
+  assert.ok(v.every((x) => !x.name.includes('big')));
+});
+
+test('same_props_different_look_numbered_by_use', () => {
+  const p = { style: 'filled' };
+  const v = variantsOf({ s_a: [btn(p, '#FFFFFFFF')], s_b: [btn(p)], s_c: [btn(p)] });
+  assert.deepEqual(v.map((x) => x.name), ['look=1', 'look=2']);
+  assert.deepEqual(v.map((x) => x.uses), [2, 1]);
+  const none = variantsOf({ s_a: [btn(null, '#FFFFFFFF')], s_b: [btn(null)] });
+  assert.deepEqual(none.map((x) => x.name).sort(), ['look=1', 'look=2']);
+});
+
+test('single_variant_has_no_name', () => {
+  const v = variantsOf({ s_a: [btn({ style: 'filled' })], s_b: [btn({ style: 'filled' })] });
+  assert.equal(v.length, 1);
+  assert.equal(v[0].name, '');
+  assert.equal(v[0].uses, 2);
+  assert.deepEqual(v[0].props, { style: 'filled' });
+});
+
+test('no_screen_names_in_variant_names', () => {
+  const v = variantsOf({ s_stats: [btn({ style: 'a' })], s_more: [btn({ style: 'b' })], s_x: [btn({ style: 'b' }, '#FFFFFFFF')] });
+  for (const x of v) assert.doesNotMatch(x.name, /s_stats|s_more|s_x|#\d/);
+});

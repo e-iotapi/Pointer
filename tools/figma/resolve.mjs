@@ -185,6 +185,31 @@ export function sig(node) {
   return createHash('sha1').update(shape(node, true)).digest('hex');
 }
 
+// ---------- variant names ----------
+// Named by the props that differ between a component's variants, in field order; same props, different
+// look: look=1, look=2 by use. One variant needs no name. Never screen names.
+export function nameVariants(vs) {
+  vs = vs.map((v) => ({ ...v, uses: v.uses.size }));
+  vs.sort((a, b) => b.uses - a.uses); // stable: ties keep first-seen order
+  const keys = [];
+  for (const v of vs) for (const k of Object.keys(v.props)) if (!keys.includes(k)) keys.push(k);
+  const differing = keys.filter((k) => new Set(vs.map((v) => JSON.stringify(v.props[k]))).size > 1);
+  const label = (v) => differing.map((k) => `${k}=${v.props[k]}`).join(', ');
+  const count = new Map();
+  for (const v of vs) count.set(label(v), (count.get(label(v)) ?? 0) + 1);
+  const next = new Map();
+  return vs.map((v) => {
+    const l = label(v);
+    let name = l;
+    if (count.get(l) > 1) {
+      const n = (next.get(l) ?? 0) + 1;
+      next.set(l, n);
+      name = l ? `${l}, look=${n}` : `look=${n}`;
+    }
+    return { name: vs.length === 1 ? '' : name, sig: v.sig, props: v.props, uses: v.uses, tree: v.tree };
+  });
+}
+
 // ---------- whole folder ----------
 const walkAll = (n, f) => { f(n); (n.c ?? []).forEach((c) => walkAll(c, f)); };
 
@@ -228,9 +253,11 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     walkAll(tree, (n) => {
       if (!n.comp) return;
       const e = seen.get(n.comp) ?? { states: new Set(), variants: new Map(), src: n.src };
+      const st = `${g.screen}.${g.state}`;
       if (!/^(kit|tpl)_/.test(g.screen)) e.states.add(`${g.screen}.${g.state}`);
       e.src ??= n.src;
-      if (!e.variants.has(n.sig)) e.variants.set(n.sig, { name: `variant=${tag}#${e.variants.size}`, sig: n.sig, tree: n });
+      if (!e.variants.has(n.sig)) e.variants.set(n.sig, { sig: n.sig, props: n.props ?? {}, uses: new Set(), tree: n });
+      e.variants.get(n.sig).uses.add(st);
       seen.set(n.comp, e);
     });
   }
@@ -246,7 +273,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     if (!kit && e.states.size < 2) continue;
     const file = c?.file ?? (e.src ?? '').split(':')[0];
     const folder = file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
-    list.push({ cls, section: kit ? sections[cls] : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: [...e.variants.values()] });
+    list.push({ cls, section: kit ? sections[cls] : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants([...e.variants.values()]) });
   }
   // leaf components first: a class comes after every class nested in its variants.
   const byCls = new Map(list.map((c) => [c.cls, c]));
