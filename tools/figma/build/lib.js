@@ -88,7 +88,7 @@ async function sigIndex(ctx) {
     await figma.setCurrentPageAsync(page);
     for (const c of page.findAllWithCriteria({ types: ['COMPONENT'] })) {
       const m = /(?:^|\n)sig:(\S+)/.exec(c.description || '');
-      if (m) ctx.sigs.set(m[1], c);
+      if (m) ctx.sigs.set(keyOf(c, m[1]), c);
     }
   }
   await figma.setCurrentPageAsync(prev);
@@ -251,6 +251,9 @@ async function buildIcon(t, parent, ctx, st) {
   return n;
 }
 
+// Two classes can share a structure hash, so a component is found by class and sig together (icons by their own sig).
+const clsOf = (c) => (c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent : c).name.split('/').pop();
+const keyOf = (c, sig) => (/^icon-/.test(sig) ? sig : clsOf(c) + ':' + sig);
 const sigOf = (c) => { const m = c && /(?:^|\n)sig:(\S+)/.exec(c.description || ''); return m && m[1]; };
 // Figma does not keep insertion order in property maps and appends '#id' to keys, so look TEXT keys up by name.
 const textKeys = (o) => Object.fromEntries(Object.keys(o).filter((k) => o[k].type === 'TEXT').map((k) => [k.split('#')[0], k]));
@@ -338,8 +341,9 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     } else bad('icon vs ' + ic.type);
   } else if (tc.comp) {
     if (ic.type !== 'INSTANCE') return bad('component vs ' + ic.type);
-    if (tc.sig && sigOf(await ic.getMainComponentAsync()) !== tc.sig) {
-      const comp = (await sigIndex(ctx)).get(tc.sig);
+    const main = tc.sig && (await ic.getMainComponentAsync());
+    if (tc.sig && !(main && keyOf(main, sigOf(main) || '') === tc.comp + ':' + tc.sig)) {
+      const comp = (await sigIndex(ctx)).get(tc.comp + ':' + tc.sig);
       if (comp) ic.swapComponent(comp); else return bad('no component for sig ' + tc.sig);
     }
     setTexts(tc, ic, st, path);
@@ -405,7 +409,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   }
   let n;
   if (t.comp && t.sig) {
-    const comp = (await sigIndex(ctx)).get(t.sig);
+    const comp = (await sigIndex(ctx)).get(t.comp + ':' + t.sig);
     if (comp) n = await buildInstance(t, comp, parent, ctx, st, opts);
   }
   if (!n && t.t === 'text') n = await buildText(t, parent, ctx, st, opts, pt);
@@ -486,7 +490,7 @@ async function upsertComponent(def) {
     keep.forEach((x) => x.remove());
     const hint = opts.passed.size ? 'Put rows into the card inside it: select the card, then Content.' : '';
     c.description = [hint, def.doc, slotsLine([...opts.slots].length ? def.slots || [] : []), 'sig:' + v.sig].filter(Boolean).join('\n');
-    sigs.set(v.sig, c);
+    sigs.set(def.cls + ':' + v.sig, c);
     texts.push(opts.texts);
   }
   if (!owner) owner = single ? comps[0] : figma.combineAsVariants(comps, page);

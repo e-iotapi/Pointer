@@ -580,3 +580,14 @@ test('unused_slots_and_images_are_not_nested_mismatches', async () => {
   const r = await PB.upsertComponent(outer);
   assert.deepEqual(r.stats.nestedMismatch, []);
 });
+
+test('two_classes_with_one_sig_stay_apart', async () => {
+  const { f, PB } = setup();
+  const mk = (cls, w) => ({ cls, section: 'S', slots: [], variants: [{ name: 'a', sig: 'same', tree: { t: 'frame', w: cls, comp: cls, sig: 'same', w_: w, h: 20, c: [] } }] });
+  await PB.upsertComponent(mk('A', 10));
+  await PB.upsertComponent(mk('B', 30));
+  const inst = (cls, w) => ({ t: 'frame', w: cls, comp: cls, sig: 'same', w_: w, h: 20, c: [] });
+  await PB.placeScreen(scr([inst('A', 10), inst('B', 30)]), 'S');
+  const ms = await Promise.all(f.page('03').findAll((n) => n.type === 'INSTANCE').map((i) => i.getMainComponentAsync()));
+  assert.deepEqual(ms.map((m) => m.name), ['S/A', 'S/B']);
+});
