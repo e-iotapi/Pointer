@@ -137,11 +137,11 @@ test('states_count_screens_not_sizes', () => {
   assert.ok(kitOf(two).some((c) => c.cls === 'EvalRow'));
 });
 
-test('sig_keeps_raw_spacing', () => {
-  const p = (pad, fill) => frame({ comp: 'Card', layout: { dir: 'col', gap: 18, pad: [pad, pad, pad, pad] }, fill });
-  const sg = (pad, fill) => resolvePair(p(pad, fill), p(pad, fill), tokens).tree.sig;
-  assert.notEqual(sg(18, '#123456FF'), sg(20, '#123456FF'));
-  assert.equal(sg(18, '#123456FF'), sg(18.2, '#123456FF'));
+test('pad_and_gap_do_not_split_variants', () => {
+  const p = (pad, gap) => frame({ comp: 'Card', layout: { dir: 'col', gap, pad: [pad, pad, pad, pad] } });
+  const sg = (...a) => resolvePair(p(...a), p(...a), tokens).tree.sig;
+  assert.equal(sg(18, 8), sg(20, 12));
+  assert.equal(sg(18, 71.83), sg(0, 5));
 });
 
 test('raw_colour_and_radius_do_not_split_variants', () => {
@@ -195,12 +195,14 @@ test('variants_named_by_differing_props', () => {
   assert.ok(v.every((x) => !x.name.includes('big')));
 });
 
+// A second text child changes the structure (a look); the fill alone would be an override, not a look.
+const btn2 = (props, extra) => frame({ comp: 'Btn', ...(props ? { props } : {}), fill: '#17170FFF', c: [text('x'), ...(extra ? [F({ t: 'icon', w: 'Icon', icon: { cp: 1, size: 24, color: '#17170FFF' } })] : [])] });
 test('same_props_different_look_numbered_by_use', () => {
   const p = { style: 'filled' };
-  const v = variantsOf({ s_a: [btn(p, '#FFFFFFFF')], s_b: [btn(p)], s_c: [btn(p)] });
-  assert.deepEqual(v.map((x) => x.name), ['look=1', 'look=2']);
+  const v = variantsOf({ s_a: [btn2(p, true)], s_b: [btn2(p)], s_c: [btn2(p)] });
+  assert.deepEqual(v.map((x) => x.name), ['style=filled, look=1', 'style=filled, look=2'].map((n) => n.replace('style=filled, ', '')));
   assert.deepEqual(v.map((x) => x.uses), [2, 1]);
-  const none = variantsOf({ s_a: [btn(null, '#FFFFFFFF')], s_b: [btn(null)] });
+  const none = variantsOf({ s_a: [btn2(null, true)], s_b: [btn2(null)] });
   assert.deepEqual(none.map((x) => x.name).sort(), ['look=1', 'look=2']);
 });
 
@@ -220,32 +222,24 @@ test('no_screen_names_in_variant_names', () => {
 test('all_variants_share_the_same_keys', () => {
   const keys = (v) => v.map((x) => x.name.split(', ').map((p) => p.split('=')[0]).join(','));
   const v = variantsOf({
-    s_a: [btn({ style: 'filled' }, '#FFFFFFFF')], s_b: [btn({ style: 'filled' })], s_c: [btn({ style: 'filled' })],
-    s_d: [btn({ style: 'outlined' }, '#F2F2EFFF')],
+    s_a: [btn2({ style: 'filled' }, true)], s_b: [btn2({ style: 'filled' })], s_c: [btn2({ style: 'filled' })],
+    s_d: [btn2({ style: 'outlined' })],
   });
   assert.equal(new Set(keys(v)).size, 1);
   assert.equal(keys(v)[0], 'style,look');
-  const m = variantsOf({ s_a: [btn({ style: 'filled', icon: 'yes' })], s_b: [btn({ style: 'filled' }, '#FFFFFFFF')] });
+  const m = variantsOf({ s_a: [btn2({ style: 'filled', icon: 'yes' }, true)], s_b: [btn2({ style: 'filled' })] });
   assert.ok(m.every((x) => /icon=/.test(x.name)));
   assert.ok(m.some((x) => x.name.includes('icon=no')));
 });
 
 test('many_variants_listed_in_report', () => {
   const screens = {};
-  for (let i = 0; i < 9; i++) screens[`s_${i}`] = [frame({ comp: 'Btn', layout: { dir: 'row', gap: 10 + i, pad: [0, 0, 0, 0] } })];
+  for (let i = 0; i < 9; i++) screens[`s_${i}`] = [frame({ comp: 'Btn', c: Array.from({ length: i + 1 }, (_, k) => frame({ t: k % 2 ? 'frame' : 'image', c: [text('t' + k)], layout: { dir: k % 2 ? 'row' : 'col' } })).map((x, k) => (k === 0 ? x : frame({ c: [x], layout: { dir: 'row', main: 'm' + k } }))) })];
   const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ w_: 400, h: 800, c: screens[st.replace('_light_390', '')] }));
   resolveAll(dir, { components: { Btn: [{ file: 'x', kit: true, slots: [] }] }, sections: { Btn: 'Buttons & pills' } });
   const rep = JSON.parse(readFileSync(join(dir, 'resolved/report.json'), 'utf8'));
   assert.equal(rep.manyVariants[0].cls, 'Btn');
-  assert.match(rep.manyVariants[0].reason, /without pad\/gap 1/);
-});
-
-test('derived_gap_does_not_split_variants', () => {
-  const nav = (gap, main) => frame({ comp: 'Nav', layout: { dir: 'row', gap, pad: [0, 0, 0, 0], main }, c: [] });
-  const sg = (...a) => resolvePair(nav(...a), nav(...a), tokens).tree.sig;
-  assert.equal(sg(71.83, 'spaceBetween'), sg(24.94, 'spaceBetween'));
-  assert.equal(sg(5.69), sg(27.5 + 0.25));
-  assert.notEqual(sg(8), sg(10));
+  assert.equal(rep.manyVariants[0].variants, 9);
 });
 
 const kitComps = (extra = {}) => ({ AppCard: [{ file: 'lib/shared/widgets/app_card.dart', kit: true, slots: [] }], InkCard: [{ file: 'lib/shared/widgets/ink_card.dart', kit: true, slots: [] }], PageFrame: [{ file: 'lib/shared/widgets/page_header.dart', kit: true, slots: [] }], ...extra });
@@ -298,4 +292,19 @@ test('shared_widgets_are_kit_unless_pages', () => {
   assert.equal(m.kit, true);
   assert.equal(m.section, 'Sheets');
   assert.ok(!kit.some((c) => c.cls === 'ProgrammePickPage'));
+});
+
+test('same_props_outer_colour_merges', () => {
+  const card = (fill) => frame({ comp: 'Btn', props: { style: 'a' }, fill, c: [text('x')] });
+  const v = variantsOf({ s_a: [card('#FFFFFFFF')], s_b: [card('#FFFFFFFF')], s_c: [card('#17170FFF')] });
+  assert.equal(v.length, 1);
+  assert.equal(v[0].uses, 3);
+  assert.equal(v[0].name, '');
+});
+
+test('different_props_never_merge', () => {
+  const card = (props) => frame({ comp: 'Btn', props, fill: '#FFFFFFFF', c: [text('x')] });
+  const v = variantsOf({ s_a: [card({ selected: false })], s_b: [card({ selected: true })] });
+  assert.equal(v.length, 2);
+  assert.deepEqual(v.map((x) => x.name).sort(), ['selected=false', 'selected=true']);
 });

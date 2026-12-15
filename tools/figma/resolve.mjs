@@ -168,21 +168,17 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
 
 // ---------- signatures ----------
 // Own structure only: node types, layout direction and alignment, bound token names, text styles,
-// stroke/shadow presence, pad and gap, nested component classes. Not: raw hex, raw radius, positions,
-// sizes, text, glyphs, or any subtree whose slot names this component. `skip` ({spacing, tokens}) is for diagnosis.
-const r5 = (n) => Math.round(n * 2) / 2;
+// stroke/shadow presence, nested component classes. Not: raw hex, raw radius, pad, gap (a placed instance
+// keeps its own), positions, sizes, text, glyphs, or any subtree whose slot names this component.
+// `skip` is for merging and diagnosis: {tokens} drops all colour/radius tokens, {outer} drops the outer frame's fill and stroke colour.
 const bound = (x) => (x?.v ? x.v : x?.hex ? 'raw' : '');
 export function sig(node, skip = {}) {
   const cls = node.comp;
   const shape = (n, top) => {
     if (!top && n.comp) return `<${n.comp}>`;
     const tok = (x) => (skip.tokens ? '' : bound(x));
-    const sp = (x) => (skip.spacing ? '' : x?.v ?? (typeof x === 'number' ? r5(x) : ''));
-    const s = [n.t, n.layout?.dir ?? '', n.layout?.main ?? '', n.layout?.cross ?? '', tok(n.fill), n.stroke ? 'S' + tok(n.stroke.c) : '', n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
-    // shortcut: a raw gap under spaceBetween, fractional, or over 64 is leftover room, not a design value; drop it.
-    const g = n.layout?.gap;
-    const derived = typeof g === 'number' && (String(n.layout?.main).startsWith('space') || g % 0.5 !== 0 || g > 64);
-    s.push(derived ? '' : sp(g), (n.layout?.pad ?? []).map(sp).join(','));
+    const outer = top && skip.outer;
+    const s = [n.t, n.layout?.dir ?? '', n.layout?.main ?? '', n.layout?.cross ?? '', outer ? '' : tok(n.fill), n.stroke ? 'S' + (outer ? '' : tok(n.stroke.c)) : '', n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
     s.push((n.radius ?? []).map((x) => (skip.tokens ? '' : x?.v ?? '')).join(','));
     const kids = (n.c ?? []).filter((c) => !(c.slot ?? []).some((x) => x.of === cls));
     // A run of identical siblings (rows of a list) counts once: how many there are is data, not design.
@@ -190,6 +186,19 @@ export function sig(node, skip = {}) {
     return `(${s.join('|')}${parts.join('')})`;
   };
   return createHash('sha1').update(shape(node, true)).digest('hex');
+}
+
+// Same options, one variant: merge groups with equal props that differ only in the outer frame's colour token.
+export function mergeSameProps(vs) {
+  const groups = new Map();
+  for (const v of vs) {
+    const k = JSON.stringify(v.props) + sig(v.tree, { outer: true });
+    (groups.get(k) ?? groups.set(k, []).get(k)).push(v);
+  }
+  return [...groups.values()].map((g) => {
+    const best = g.reduce((a, b) => (b.uses.size > a.uses.size ? b : a));
+    return { ...best, uses: new Set(g.flatMap((v) => [...v.uses])) };
+  });
 }
 
 // ---------- variant names ----------
@@ -298,8 +307,9 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
       if (!n.comp) return;
       const e = seen.get(n.comp) ?? { variants: new Map(), src: n.src };
       e.src ??= n.src;
-      if (!e.variants.has(n.sig)) e.variants.set(n.sig, { sig: n.sig, props: n.props ?? {}, uses: new Set(), tree: n });
-      e.variants.get(n.sig).uses.add(`${g.screen}.${g.state}`);
+      const key = n.sig + JSON.stringify(n.props ?? {}); // same look but other options is another variant
+      if (!e.variants.has(key)) e.variants.set(key, { sig: n.sig, props: n.props ?? {}, uses: new Set(), tree: n });
+      e.variants.get(key).uses.add(`${g.screen}.${g.state}`);
       seen.set(n.comp, e);
     });
   }
@@ -315,7 +325,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const section = sections[cls] ?? (file.startsWith('lib/shared/sheets/') ? 'Sheets' : undefined);
     if (kit && !section) throw new Error(`kit class ${cls} has no section in design/sections.json`);
     const folder = file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
-    list.push({ cls, section: kit ? section : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants([...e.variants.values()]) });
+    list.push({ cls, section: kit ? section : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants(mergeSameProps([...e.variants.values()])) });
   }
   // leaf components first: a class comes after every class nested in its variants.
   const byCls = new Map(list.map((c) => [c.cls, c]));
@@ -334,7 +344,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const n = (skip) => new Set(c.variants.map((v) => sig(v.tree, skip))).size;
     const looks = c.variants.filter((v) => /look=/.test(v.name)).length;
     const propKeys = [...new Set(c.variants.flatMap((v) => Object.keys(v.props)))].filter((k) => new Set(c.variants.map((v) => v.props[k] ?? 'no')).size > 1);
-    return { cls: c.cls, variants: c.variants.length, reason: `props differing: ${propKeys.join(', ') || 'none'}; without pad/gap ${n({ spacing: true })}, without colour tokens and radius ${n({ tokens: true })}, without both ${n({ spacing: true, tokens: true })}; ${looks} told apart only by look` };
+    return { cls: c.cls, variants: c.variants.length, reason: `props differing: ${propKeys.join(', ') || 'none'}; without colour tokens and radius ${n({ tokens: true })}; ${looks} told apart only by look` };
   });
   writeFileSync(join(rdir, 'kit.json'), JSON.stringify({ components: out }, null, 1));
   writeFileSync(join(rdir, 'report.json'), JSON.stringify(report, null, 1));
