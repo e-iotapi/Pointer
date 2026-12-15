@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { parseStem, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
+import { parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
 
 const tokens = loadTokens();
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -307,4 +307,18 @@ test('different_props_never_merge', () => {
   const v = variantsOf({ s_a: [card({ selected: false })], s_b: [card({ selected: true })] });
   assert.equal(v.length, 2);
   assert.deepEqual(v.map((x) => x.name).sort(), ['selected=false', 'selected=true']);
+});
+
+test('empty_wrapper_layers_are_removed', () => {
+  const inner = frame({ w: 'Inner', fill: '#FFFFFFFF', c: [text('x')] });
+  const wrap = (c, o = {}) => frame({ w: 'Wrap', layout: { dir: 'col', pad: [0, 0, 0, 0] }, c: [c], ...o });
+  const root = frame({ w_: 400, h: 800, c: [wrap(wrap(inner, { flex: 1 }), { slot: [{ of: 'AppCard', f: 'child' }] })] });
+  const n = removeEmptyWrappers(root);
+  assert.equal(n, 2);
+  assert.equal(root.c[0].w, 'Inner');
+  assert.equal(root.c[0].flex, 1);
+  assert.deepEqual(root.c[0].slot, [{ of: 'AppCard', f: 'child' }]);
+  // padded, painted, resized and page-named wrappers stay
+  const keep = frame({ w_: 400, h: 800, c: [wrap(inner, { layout: { dir: 'col', pad: [4, 4, 4, 4] } }), wrap(inner, { fill: '#FFFFFFFF' }), wrap({ ...inner, w_: 50 }), wrap(inner, { w: 'MorePage' })] });
+  assert.equal(removeEmptyWrappers(keep, new Set(['MorePage'])), 0);
 });

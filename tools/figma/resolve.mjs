@@ -228,6 +228,35 @@ export function nameVariants(vs) {
   });
 }
 
+// ---------- empty wrapper layers ----------
+const zero = (p) => !p || p.every((x) => x === 0);
+const near = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) < 0.6;
+const depthOf = (n) => 1 + Math.max(0, ...(n.c ?? []).map(depthOf));
+// A plain frame with no paint, stroke, shadow, clip or padding whose only child is the same size at the same place
+// adds nothing: the child takes its place and keeps the wrapper's slot, flex and fit. Page frames and components stay.
+export function removeEmptyWrappers(tree, pages = new Set()) {
+  let removed = 0;
+  const empty = (n) => n.t === 'frame' && !n.comp && !pages.has(n.w) && !n.fill && !n.gradient && !n.stroke && !n.shadow?.length && !n.clip && !n.image && zero(n.layout?.pad) && (n.opacity ?? 1) === 1 && n.c?.length === 1;
+  const same = (n, c) => near(n.w_, c.w_) && near(n.h, c.h) && ((near(c.x, 0) && near(c.y, 0)) || (near(c.x, n.x) && near(c.y, n.y)));
+  const fix = (n) => {
+    n.c = n.c?.map((c) => {
+      c = fix(c);
+      while (empty(c) && same(c, c.c[0])) {
+        const k = c.c[0];
+        if (c.slot) k.slot = [...c.slot, ...(k.slot ?? [])];
+        for (const f of ['flex', 'fit']) if (c[f] !== undefined && k[f] === undefined) k[f] = c[f];
+        c = k;
+        removed++;
+      }
+      return c;
+    });
+    if (!n.c) delete n.c;
+    return n;
+  };
+  fix(tree);
+  return removed;
+}
+
 // ---------- whole folder ----------
 const walkAll = (n, f) => { f(n); (n.c ?? []).forEach((c) => walkAll(c, f)); };
 
@@ -246,7 +275,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
 
   const rdir = join(outDir, 'resolved');
   mkdirSync(rdir, { recursive: true });
-  const report = { screens: {}, rawText: [], rawColours: [], ties: 0, mismatch: [] };
+  const report = { screens: {}, rawText: [], rawColours: [], ties: 0, mismatch: [], layersRemoved: 0 };
   const merge = (list, add, keyOf) => {
     for (const a of add) {
       const e = list.find((x) => keyOf(x) === keyOf(a));
@@ -297,6 +326,10 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
   for (const { g, tag, tree } of entries) {
     walkAll(tree, (n) => { if (n.comp && !isComp(n.comp)) { delete n.comp; delete n.sig; delete n.props; } });
     const s = report.screens[g.screen];
+    const before = depthOf(tree);
+    report.layersRemoved += removeEmptyWrappers(tree, pages);
+    s.depthBefore = Math.max(s.depthBefore ?? 0, before);
+    s.depthAfter = Math.max(s.depthAfter ?? 0, depthOf(tree));
     walkAll(tree, (n) => {
       if (!n.comp) return;
       s.comps++;
