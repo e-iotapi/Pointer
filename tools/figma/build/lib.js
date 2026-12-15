@@ -1,7 +1,9 @@
 // Runs inside use_figma as the body of `new Function('figma','data', lib)`.
 // With no data it returns PB; with {kind,data} it runs that batch.
-const FONT_STYLE = { 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold' };
-const MAIN = { start: 'MIN', center: 'CENTER', end: 'MAX', between: 'SPACE_BETWEEN' };
+const FONT_STYLE = { 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold' };
+const FAMILY = { MontserratFull: 'Montserrat' };
+// Figma has no around/evenly: they fall back to SPACE_BETWEEN and are counted (approxJustify).
+const MAIN = { start: 'MIN', center: 'CENTER', end: 'MAX', between: 'SPACE_BETWEEN', spaceBetween: 'SPACE_BETWEEN', spaceAround: 'SPACE_BETWEEN', spaceEvenly: 'SPACE_BETWEEN' };
 const CROSS = { start: 'MIN', center: 'CENTER', end: 'MAX', stretch: 'MIN', baseline: 'BASELINE' };
 const DEFAULT_RE = /^(Frame|Rectangle|Group|Vector|Ellipse|Line|Polygon|Star|Component|Instance|Section|Slice|Boolean)( \d+)?$/;
 const isDefaultName = (n) => DEFAULT_RE.test(n);
@@ -98,6 +100,7 @@ function applyStyle(n, t, ctx, st) {
   n.clipsContent = !!t.clip;
   if (t.opacity != null) n.opacity = t.opacity;
   if (t.layout) {
+    if (t.layout.main === 'spaceAround' || t.layout.main === 'spaceEvenly') st.approxJustify++;
     Object.assign(n, layoutProps(t.layout));
     bindNum(n, 'itemSpacing', t.layout.gap, ctx, st);
     ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((f, i) => bindNum(n, f, (t.layout.pad || [])[i], ctx, st));
@@ -135,13 +138,14 @@ function collectTexts(t, out) {
   return out;
 }
 
-async function buildText(t, parent, ctx, st, opts) {
+async function buildText(t, parent, ctx, st, opts, pt) {
   const tx = t.text, n = figma.createText();
   parent.appendChild(n);
   const style = tx.style && ctx.styles[tx.style];
-  const fam = tx.family || 'Montserrat', fs = FONT_STYLE[tx.weight] || 'Regular';
+  const fam = FAMILY[tx.family] || tx.family || 'Montserrat', fs = FONT_STYLE[tx.weight] || 'Regular';
   if (style) n.fontName = style.fontName;
   else if (await ensureFont(fam, fs)) n.fontName = { family: fam, style: fs };
+  else st.fontFailed.push(fam + ' ' + fs); // stays on the default font, but never silently
   n.characters = tx.s;
   if (style) await n.setTextStyleIdAsync(style.id);
   else {
@@ -151,7 +155,14 @@ async function buildText(t, parent, ctx, st, opts) {
   }
   if (tx.align) n.textAlignHorizontal = String(tx.align).toUpperCase();
   if (tx.color) { const r = paintFor(tx.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
-  if (t.w_ > 0) { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); }
+  if (t.w_ > 0) {
+    const lineH = (tx.size || 14) * (tx.lh && tx.lh < 5 ? tx.lh : 1.3);
+    const col = pt && pt.layout && pt.layout.dir !== 'row', pad = (pt && pt.layout && pt.layout.pad) || [0, 0, 0, 0];
+    const fills = col && (pt.layout.cross === 'stretch' || t.w_ >= pt.w_ - num(pad[1]) - num(pad[3]) - 0.5);
+    // a one-line label that does not fill its parent hugs its content, so a longer override is not cut off
+    if (t.h <= lineH * 1.5 && !fills && !/\n/.test(tx.s)) n.textAutoResize = 'WIDTH_AND_HEIGHT';
+    else { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); }
+  }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
   n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
   if (opts && opts.texts) opts.texts.push(n);
@@ -253,7 +264,7 @@ async function build(t, parent, ctx, st, opts, pt) {
     const comp = (await sigIndex(ctx)).get(t.sig);
     if (comp) n = await buildInstance(t, comp, parent, ctx, st);
   }
-  if (!n && t.t === 'text') n = await buildText(t, parent, ctx, st, opts);
+  if (!n && t.t === 'text') n = await buildText(t, parent, ctx, st, opts, pt);
   else if (!n && t.t === 'icon') n = await buildIcon(t, parent, ctx, st);
   else if (!n && t.t === 'image') {
     n = figma.createRectangle(); parent.appendChild(n); size(n, t);
@@ -268,7 +279,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   fit(n, t, parent, pt);
   return n;
 }
-const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [] });
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 
 async function upsertComponent(def) {
@@ -277,17 +288,21 @@ async function upsertComponent(def) {
   const sigs = await sigIndex(ctx);
   const name = def.section + '/' + def.cls, st = newStats();
   let owner = page.findOne((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === name);
-  const single = def.variants.length === 1, fresh = [], comps = [];
-  for (const v of def.variants) {
-    let c = owner && (owner.type === 'COMPONENT_SET' ? owner.children.find((x) => x.name === v.name) || (single ? owner.children[0] : null) : owner);
-    if (!c) { c = figma.createComponent(); fresh.push(c); }
-    comps.push(c);
-  }
+  const single = def.variants.length === 1, fresh = [], used = new Set();
+  const pool = owner ? (owner.type === 'COMPONENT_SET' ? owner.children : [owner]) : [];
+  // match existing variants by sig first, then (in a set) by name; a lone component serves the first variant if none match
+  const comps = def.variants.map((v) => {
+    const c = pool.find((x) => !used.has(x) && sigOf(x) === v.sig) || (owner && owner.type === 'COMPONENT_SET' ? pool.find((x) => !used.has(x) && x.name === v.name) : null);
+    if (c) used.add(c);
+    return c || null;
+  });
+  if (owner && comps[0] === null && !used.has(pool[0]) && (owner.type === 'COMPONENT' || single)) { comps[0] = pool[0]; used.add(pool[0]); }
+  for (let i = 0; i < comps.length; i++) if (!comps[i]) { comps[i] = figma.createComponent(); fresh.push(comps[i]); }
   const texts = [];
   for (let i = 0; i < comps.length; i++) {
     const c = comps[i], v = def.variants[i];
     clear(c);
-    c.name = single && !owner ? name : (owner && owner.type === 'COMPONENT' ? name : v.name);
+    c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), texts: [] };
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
@@ -345,7 +360,7 @@ async function lint(sectionName) {
   const seen = new Set();
   const visit = async (n) => {
     if (n.type !== 'TEXT' && isDefaultName(n.name)) { r.defaultNames++; r.examples.push(n.name); }
-    for (const f of (Array.isArray(n.fills) ? n.fills : [])) {
+    for (const f of (Array.isArray(n.fills) ? n.fills : []).concat(Array.isArray(n.strokes) ? n.strokes : [])) {
       if (f.visible !== false && (f.type === 'GRADIENT_LINEAR' || (f.type === 'SOLID' && !(f.boundVariables && f.boundVariables.color)))) r.unboundPaints++;
     }
     if (n.type === 'INSTANCE') {
@@ -355,8 +370,11 @@ async function lint(sectionName) {
     }
     for (const c of n.children || []) await visit(c);
   };
+  const prev = figma.currentPage;
   for (const p of ['02', '03']) {
-    const sec = pageByPrefix(p).children.find((n) => n.type === 'SECTION' && n.name === sectionName);
+    const page = pageByPrefix(p);
+    await figma.setCurrentPageAsync(page);
+    const sec = page.children.find((n) => n.type === 'SECTION' && n.name === sectionName);
     if (!sec) continue;
     for (const c of sec.children) {
       await visit(c);
@@ -366,6 +384,7 @@ async function lint(sectionName) {
       }
     }
   }
+  await figma.setCurrentPageAsync(prev);
   r.examples = r.examples.slice(0, 10);
   return r;
 }

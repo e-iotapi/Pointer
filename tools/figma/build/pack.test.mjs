@@ -131,3 +131,71 @@ test('nested_mismatch_is_reported', async () => {
   assert.ok(st.nestedMismatch.length >= 1);
   assert.match(st.nestedMismatch[0], /Row/);
 });
+
+// ---- audit items (2026-12-16)
+const sbRow = (main) => ({ t: 'frame', w: 'Row', w_: 200, h: 40, layout: { dir: 'row', main, cross: 'center', gap: 0, pad: [0, 0, 0, 0] }, c: [] });
+const scr = (c, extra = {}) => ({ screen: 'a', state: 's', device: 'Phone', title: 'A', tree: { t: 'frame', w: 'Root', w_: 300, h: 300, c }, ...extra });
+
+test('flutter_main_axis_names', async () => {
+  const { layoutProps } = load(makeFigma()).pure;
+  assert.equal(layoutProps({ dir: 'row', main: 'spaceBetween' }).primaryAxisAlignItems, 'SPACE_BETWEEN');
+  assert.equal(layoutProps({ dir: 'row', main: 'between' }).primaryAxisAlignItems, 'SPACE_BETWEEN');
+  assert.equal(layoutProps({ dir: 'row', main: 'spaceEvenly' }).primaryAxisAlignItems, 'SPACE_BETWEEN');
+  const { f, PB } = setup();
+  const st = await PB.placeScreen(scr([sbRow('spaceBetween'), sbRow('spaceAround'), sbRow('spaceEvenly')]), 'S');
+  assert.equal(st.approxJustify, 2);
+  assert.equal(f.page('03').findAll((n) => n.name === 'Row')[0].primaryAxisAlignItems, 'SPACE_BETWEEN');
+});
+
+test('raw_text_font_mapping', async () => {
+  const { f, PB } = setup();
+  const t = (family, weight) => ({ t: 'text', w: 'Text', w_: 0, h: 0, text: { s: family + weight, family, size: 12, weight, color: { hex: '#000000FF' } } });
+  const st = await PB.placeScreen(scr([t('MontserratFull', 800), t('Nope', 400)]), 'S');
+  const [a, b] = f.page('03').findAll((n) => n.type === 'TEXT');
+  assert.deepEqual(a.fontName, { family: 'Montserrat', style: 'ExtraBold' });
+  assert.deepEqual(st.fontFailed, ['Nope Regular']);
+  assert.notEqual(b.fontName && b.fontName.family, 'Montserrat');
+});
+
+test('single_component_gains_variants', async () => {
+  const { f, PB } = setup();
+  const def = (variants) => ({ cls: 'Chip', section: 'S', slots: [], variants: variants.map(([name, sig]) => ({ name, sig, tree: { t: 'frame', w: 'Chip', comp: 'Chip', sig, w_: 50, h: 20, c: [txt(name)] } })) });
+  const a = await PB.upsertComponent(def([['k=a', 'sa']]));
+  const b = await PB.upsertComponent(def([['k=a', 'sa'], ['k=b', 'sb']]));
+  assert.equal(b.variantIds.length, 2);
+  assert.equal(new Set(b.variantIds).size, 2);
+  assert.equal(b.variantIds[0], a.variantIds[0]);
+  // a later run: sb moves to the front and is renamed; matched by sig, so ids hold
+  const c = await PB.upsertComponent(def([['k=b2', 'sb'], ['k=a', 'sa'], ['k=c', 'sc']]));
+  assert.equal(c.variantIds[0], b.variantIds[1]);
+  assert.equal(c.variantIds[1], b.variantIds[0]);
+  assert.equal(f.page('02').findAll((n) => n.type === 'COMPONENT_SET').length, 1);
+});
+
+test('lint_loads_pages_and_checks_strokes', async () => {
+  const { f, PB } = setup();
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Boxy', w_: 10, h: 10, stroke: { c: { hex: '#FF0000FF' }, w: 1 } }]), 'S');
+  f.loaded.clear(); f.loaded.add(f.page('00')); await f.setCurrentPageAsync(f.page('00')); // a new call: pages not loaded yet
+  const l = await PB.lint('S');
+  assert.ok(l.unboundPaints >= 1, 'a raw stroke counts');
+});
+
+test('loader_cleans_the_start_page', async () => {
+  const { pngPath, hash } = pack('screens', {}, 'return figma.setCurrentPageAsync(figma.other)');
+  const bytes = new Uint8Array(readFileSync(pngPath));
+  const log = [];
+  const start = { findAll: () => { log.push('start'); return []; } }, other = { findAll: () => { log.push('other'); return []; } };
+  const figma = { currentPage: start, getImageByHash: () => ({ getBytesAsync: async () => bytes }), async setCurrentPageAsync(p) { figma.currentPage = p; } };
+  figma.other = other;
+  await new AsyncFn('figma', loader(hash))(figma);
+  assert.deepEqual(log, ['start']);
+});
+
+test('single_line_text_hugs_its_content', async () => {
+  const { f, PB } = setup();
+  const t = (h) => ({ t: 'text', w: 'Text', w_: 40, h, x: 0, y: 0, text: { s: 'Label', family: 'Montserrat', size: 14, weight: 400, color: { hex: '#000000FF' } } });
+  await PB.placeScreen(scr([t(18), t(60)]), 'S');
+  const [one, many] = f.page('03').findAll((n) => n.type === 'TEXT');
+  assert.equal(one.textAutoResize, 'WIDTH_AND_HEIGHT');
+  assert.equal(many.textAutoResize, 'HEIGHT');
+});

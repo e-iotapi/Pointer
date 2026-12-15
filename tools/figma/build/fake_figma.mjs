@@ -2,12 +2,14 @@
 // Where it guesses at real behaviour, the guess is noted in the report.
 export function makeFigma({ variables = [], styles = [] } = {}) {
   let seq = 0;
+  const loaded = new Set();
   const instances = [];
   class N {
     constructor(type) {
-      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, children: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '' });
+      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, _c: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '' });
       this.defs = {}; this.componentProperties = {};
     }
+    get children() { if (this.type === 'PAGE' && !loaded.has(this)) throw new Error('page not loaded: ' + this.name); return this._c; }
     appendChild(c) { c.parent?.children.splice(c.parent.children.indexOf(c), 1); this.children.push(c); c.parent = this; }
     remove() { this.parent?.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; this.removed = true; }
     findAll(cb) { return this.children.flatMap((c) => [...(cb(c) ? [c] : []), ...c.findAll(cb)]); }
@@ -42,15 +44,16 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
   const pages = ['00 Guide', '01 Foundations', '02 Components', '03 Screens', '05 Design', '06 Notes'].map((n) => { const p = new N('PAGE'); p.name = n; return p; });
   const root = { children: pages };
   const vars = variables.map((n) => ({ id: `V:${n}`, name: n }));
+  loaded.add(pages[0]);
   const figma = {
-    root, currentPage: pages[0], instances, loadedFonts: [],
-    async setCurrentPageAsync(p) { figma.currentPage = p; },
+    root, currentPage: pages[0], loaded, instances, loadedFonts: [],
+    async setCurrentPageAsync(p) { loaded.add(p); figma.currentPage = p; },
     createFrame: () => mk('FRAME'), createText: () => mk('TEXT'), createRectangle: () => mk('RECTANGLE'),
     createComponent: () => mk('COMPONENT'), createSection: () => mk('SECTION'),
-    combineAsVariants(comps, parent) { const s = new N('COMPONENT_SET'); parent.appendChild(s); comps.forEach((c) => s.appendChild(c)); return s; },
-    async loadFontAsync(f) { if (f.family === 'Material Icons') throw new Error('no font'); figma.loadedFonts.push(f); },
+    combineAsVariants(comps, parent) { if (new Set(comps).size !== comps.length) throw new Error('duplicate component in combineAsVariants'); const s = new N('COMPONENT_SET'); parent.appendChild(s); comps.forEach((c) => s.appendChild(c)); return s; },
+    async loadFontAsync(f) { if (!['Montserrat', 'Inter'].includes(f.family) || f.style === 'SemiBold' && f.family === 'Inter') throw new Error('no font ' + f.family); figma.loadedFonts.push(f); },
     async getLocalTextStylesAsync() { return styles; },
-    async getNodeByIdAsync(id) { return pages.flatMap((p) => p.findAll((n) => n.id === id))[0] || null; },
+    async getNodeByIdAsync(id) { return pages.filter((p) => loaded.has(p)).flatMap((p) => p.findAll((n) => n.id === id))[0] || null; },
     variables: {
       async getLocalVariablesAsync() { return vars; },
       setBoundVariableForPaint: (p, f, v) => ({ ...p, boundVariables: { [f]: { id: v.id } } }),
