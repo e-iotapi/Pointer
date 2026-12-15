@@ -381,3 +381,10 @@ test('chain_collapse_keeps_outer_paint_and_relative_child', () => {
   assert.ok(c.stroke);
   assert.equal(c.x, 20);
 });
+
+test('marked_content_is_never_folded_into_its_owner', () => {
+  const inner = frame({ w: 'AppCard', slot: [{ of: 'AppCard', f: 'child' }], c: [text('x')] });
+  const c = collapseChains(frame({ comp: 'AppCard', w: 'AppCard', c: [inner] }));
+  assert.equal(c.c[0].slot[0].f, 'child');
+  assert.equal(c.slot, undefined);
+});

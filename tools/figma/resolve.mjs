@@ -85,7 +85,7 @@ const near = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) < 0.6;
 // Same size, and the child sits at the parent's origin (its own 0,0 or the parent's x,y).
 const sameBox = (a, b) => near(a.w_, b.w_) && near(a.h, b.h) && ((near(b.x, 0) && near(b.y, 0)) || (near(a.x, b.x) && near(a.y, b.y)));
 export function collapseChains(n) {
-  const same = (a, b) => a.c?.length === 1 && (b.comp ?? b.w) === (a.comp ?? a.w) && (!b.comp || b.comp === a.comp) && sameBox(a, b);
+  const same = (a, b) => a.c?.length === 1 && !b.slot?.length && (b.comp ?? b.w) === (a.comp ?? a.w) && (!b.comp || b.comp === a.comp) && sameBox(a, b);
   while (n.comp && n.c?.length === 1 && same(n, n.c[0])) {
     const k = n.c[0];
     const keep = {};
@@ -431,6 +431,13 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     err.missing = missing;
     throw err;
   }
+
+  // A card must never hold its own content mark (collapseChains folding): fail loudly.
+  const own = [];
+  for (const { tag, tree } of entries) walkAll(tree, (n) => {
+    if (n.comp && (n.slot ?? []).some((x) => x.of === n.comp)) own.push(`${tag}: ${n.comp}`);
+  });
+  if (own.length) throw new Error(`${own.length} comp nodes carry a slot mark of their own class:\n${own.slice(0, 20).join('\n')}`);
 
   // Name nodes by the shown name, then write the screen files.
   const shown = new Map(out.map((c) => [c.id, c.cls]));
