@@ -216,9 +216,11 @@ void main() {
   testWidgets('Skip ends the tour and writes seen exactly once', (t) async {
     await begin(t, _forty());
     expect(rig.controller.active, isTrue);
+    expect(tourActive, isTrue);
     await t.tap(find.text('Skip'));
     await _settle(t);
     expect(rig.controller.active, isFalse);
+    expect(tourActive, isFalse);
     expect(find.textContaining('Step 1 of'), findsNothing);
     expect(rig.writes, 1);
     // Replaying and skipping again does not write a second time.
@@ -240,6 +242,7 @@ void main() {
     await t.tap(_btn('Done'));
     await _settle(t);
     expect(rig.controller.active, isFalse);
+    expect(tourActive, isFalse);
     expect(rig.writes, 1);
   });
 

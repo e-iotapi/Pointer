@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/core/platform/install_hint.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 
@@ -51,7 +52,9 @@ class InstallReminder {
   /// said (installed, laptop), or [context] is not the current route (a dialog
   /// or the sign-in flow is on top).
   static Future<void> maybeShow(BuildContext context) async {
-    if (shown || ModalRoute.of(context)?.isCurrent != true) return;
+    // The tour is not a route: wait for it, and show on the next open.
+    if (shown || tourActive || !context.mounted) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
     final env = debugEnv ?? InstallEnv.browser();
     if (_hint(env) == InstallHint.none) return;
     shown = true;

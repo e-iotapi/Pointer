@@ -109,6 +109,7 @@ class TourController extends ChangeNotifier with WidgetsBindingObserver {
     _to = inChapter.last;
     _i = _from;
     _active = true;
+    tourActive = true;
     _busy = true;
     _hole = null;
     _page = TourPage.home;
@@ -335,6 +336,7 @@ class TourController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _end({bool navigate = true}) async {
     if (!_active) return;
     _active = false;
+    tourActive = false;
     _busy = false;
     _gen++;
     WidgetsBinding.instance.removeObserver(this);
@@ -366,6 +368,7 @@ class TourController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (_active) tourActive = false;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

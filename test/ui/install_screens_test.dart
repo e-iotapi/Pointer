@@ -9,6 +9,7 @@ import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/shared/sheets/install_reminder.dart';
 import 'package:cgpa_calculator/features/semester/semester_controller.dart';
 import 'package:cgpa_calculator/features/semester/semester_page.dart';
+import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,11 @@ void main() {
     await loadAppFonts();
     await seedAll();
   });
-  tearDown(() => InstallReminder.debugEnv = null);
+  tearDown(() {
+    InstallReminder.debugEnv = null;
+    InstallReminder.shown = false;
+    tourActive = false;
+  });
 
   InstallEnv env(String ua, {bool ready = false}) => InstallEnv(
     ua: ua,
@@ -180,5 +185,16 @@ void main() {
     );
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Add Pointer to your Home Screen'), findsNothing);
+  });
+
+  testWidgets('no popup while the tour is active; shown stays false', (
+    t,
+  ) async {
+    InstallReminder.debugEnv = env(iphone);
+    tourActive = true;
+    await t.pumpWidget(MaterialApp(home: home()));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Add Pointer to your Home Screen'), findsNothing);
+    expect(InstallReminder.shown, isFalse);
   });
 }
