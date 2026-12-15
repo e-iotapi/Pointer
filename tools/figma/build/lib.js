@@ -65,14 +65,19 @@ async function ensureFont(family, style) {
 const getCtx = async () => CTX || (await context());
 const pageByPrefix = (p) => figma.root.children.find((x) => x.name.startsWith(p));
 
+// Components are found by the `sig:` line of their description, on page 01 (icons) and 02 (the kit).
 async function sigIndex(ctx) {
   if (ctx.sigs) return ctx.sigs;
   const prev = figma.currentPage;
-  await figma.setCurrentPageAsync(pageByPrefix('02'));
   ctx.sigs = new Map();
-  for (const c of figma.currentPage.findAll((n) => n.type === 'COMPONENT')) {
-    const m = /(?:^|\n)sig:(\S+)/.exec(c.description || '');
-    if (m) ctx.sigs.set(m[1], c);
+  for (const p of ['01', '02']) {
+    const page = pageByPrefix(p);
+    if (!page) continue;
+    await figma.setCurrentPageAsync(page);
+    for (const c of page.findAllWithCriteria({ types: ['COMPONENT'] })) {
+      const m = /(?:^|\n)sig:(\S+)/.exec(c.description || '');
+      if (m) ctx.sigs.set(m[1], c);
+    }
   }
   await figma.setCurrentPageAsync(prev);
   return ctx.sigs;
@@ -170,17 +175,13 @@ async function buildText(t, parent, ctx, st, opts, pt) {
 }
 
 async function buildIcon(t, parent, ctx, st) {
-  const cp = t.icon.cp, sigs = await sigIndex(ctx);
-  const comp = [...sigs.values()].find((c) => c.name === 'Icon/' + cp || c.name === 'Icon/' + Number(cp).toString(16));
+  const cp = t.icon.cp, comp = (await sigIndex(ctx)).get('icon-' + cp);
   let n;
-  if (comp) { n = comp.createInstance(); parent.appendChild(n); st.instances++; }
-  else if (await ensureFont('Material Icons', 'Regular')) {
-    n = figma.createText(); parent.appendChild(n);
-    n.fontName = { family: 'Material Icons', style: 'Regular' };
-    n.characters = String.fromCodePoint(cp); n.fontSize = t.icon.size;
-    if (t.icon.color) { const r = paintFor(t.icon.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
-  } else { n = figma.createFrame(); parent.appendChild(n); size(n, t); n.fills = []; st.unlinked++; }
-  n.name = 'icon ' + cp;
+  if (comp) { n = comp.createInstance(); st.instances++; parent.appendChild(n); n.name = 'icon ' + cp; }
+  else { // never a guessed glyph: Flutter's codepoints are not Figma's
+    st.missingIcons.push(cp);
+    n = figma.createFrame(); parent.appendChild(n); size(n, t); n.fills = []; n.name = 'icon ' + cp + ' (missing)';
+  }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
   return n;
 }
@@ -242,10 +243,9 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) ic.characters = tc.text.s;
   } else if (tc.t === 'icon') {
     const cp = tc.icon.cp;
-    if (ic.type === 'TEXT') ic.characters = String.fromCodePoint(cp);
-    else if (ic.type === 'INSTANCE') {
-      const comp = [...(await sigIndex(ctx)).values()].find((c) => c.name === 'Icon/' + cp || c.name === 'Icon/' + Number(cp).toString(16));
-      if (!comp) bad('no icon component ' + cp); else if ((await ic.getMainComponentAsync()) !== comp) ic.swapComponent(comp);
+    if (ic.type === 'INSTANCE') {
+      const comp = (await sigIndex(ctx)).get('icon-' + cp);
+      if (!comp) { st.missingIcons.push(cp); bad('no icon component ' + cp); } else if ((await ic.getMainComponentAsync()) !== comp) ic.swapComponent(comp);
     } else bad('icon vs ' + ic.type);
   } else if (tc.comp) {
     if (ic.type !== 'INSTANCE') return bad('component vs ' + ic.type);
@@ -265,21 +265,36 @@ function setTexts(t, inst, st, path) {
   if (Object.keys(props).length) inst.setProperties(props);
 }
 
-async function buildInstance(t, comp, parent, ctx, st, expose) {
+async function buildInstance(t, comp, parent, ctx, st, opts) {
   const inst = comp.createInstance();
   parent.appendChild(inst);
   inst.name = t.comp || t.w;
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
-  if (expose) inst.isExposedInstance = true; // its properties show in the parent's sidebar
-  else overrides(t, inst, st, ctx);
+  const main = opts && opts.main;
+  if (main) inst.isExposedInstance = true; // its properties show in the parent's sidebar
+  overrides(t, inst, st, ctx);
   setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
   const groups = slotNodes(t, t.comp, {});
   for (const f of Object.keys(groups)) {
-    const slot = inst.findOne((n) => n.type === 'SLOT' && n.name === f);
+    let nodes = groups[f];
+    if (main) { // a wrapper's own sample content is never baked into its main: it is filled on each placed instance
+      nodes.forEach((n) => { const e = (n.slot || []).find((x) => x.of === main); if (e) opts.passed.add(e.f); });
+      nodes = nodes.filter((n) => !(n.slot || []).some((x) => x.of === main));
+    }
+    if (!nodes.length) continue;
+    let slot = inst.findOne((n) => n.type === 'SLOT' && n.name === f);
+    if (!slot) { // a wrapper has no slot of its own (Figma refuses a slot inside a nested slot): use its inner instance's
+      const chain = nodes[0].slot || [], at = chain.findIndex((x) => x.of === t.comp);
+      for (const e of chain.slice(at + 1)) {
+        const nest = inst.findOne((n) => n.type === 'INSTANCE' && n.name === e.of);
+        slot = nest && nest.findOne((n) => n.type === 'SLOT' && n.name === e.f);
+        if (slot) break;
+      }
+    }
     if (!slot) { st.missingSlots.push(t.comp + '.' + f); continue; }
-    for (const c of groups[f]) await build(c, slot, ctx, st, null, t);
+    for (const c of nodes) await build(c, slot, ctx, st, null, t);
   }
   return inst;
 }
@@ -296,13 +311,15 @@ async function build(t, parent, ctx, st, opts, pt) {
   let n;
   if (t.comp && t.sig) {
     const comp = (await sigIndex(ctx)).get(t.sig);
-    if (comp) n = await buildInstance(t, comp, parent, ctx, st, !!(opts && opts.main));
+    if (comp) n = await buildInstance(t, comp, parent, ctx, st, opts);
   }
   if (!n && t.t === 'text') n = await buildText(t, parent, ctx, st, opts, pt);
   else if (!n && t.t === 'icon') n = await buildIcon(t, parent, ctx, st);
   else if (!n && t.t === 'image') {
-    n = figma.createRectangle(); parent.appendChild(n); size(n, t);
-    n.fills = [paintFor({ hex: '#CCCCCCFF' }, ctx).paint]; n.name = 'image'; st.rawPaints++;
+    n = figma.createRectangle(); parent.appendChild(n); size(n, t); n.name = 'image';
+    const hash = ctx.images && ctx.images[t.image];
+    if (hash && figma.getImageByHash(hash)) n.fills = [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }];
+    else { n.fills = [paintFor({ hex: '#CCCCCCFF' }, ctx).paint]; st.rawPaints++; st.missingImages++; }
   } else if (!n) {
     n = figma.createFrame(); parent.appendChild(n);
     applyStyle(n, t, ctx, st); size(n, t);
@@ -313,7 +330,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   fit(n, t, parent, pt);
   return n;
 }
-const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, fontFailed: [] });
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
 function takeSlot(opts, f) {
@@ -346,7 +363,7 @@ async function upsertComponent(def) {
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree);
-    const opts = { main: def.cls, comp: c, slots: new Set(), texts: [], keep };
+    const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep };
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
     // a wrapper (one nested instance, same size) must resize with its child
     const only = c.children.filter((k) => k.type !== 'SLOT');
@@ -355,7 +372,7 @@ async function upsertComponent(def) {
       if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
       else { k.x = 0; k.y = 0; k.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; }
     }
-    for (const f of def.slots || []) if (!opts.slots.has(f)) { opts.slots.add(f); c.appendChild(takeSlot(opts, f)); }
+    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); c.appendChild(takeSlot(opts, f)); }
     keep.forEach((x) => x.remove());
     c.description = [def.doc, 'sig:' + v.sig].filter(Boolean).join('\n');
     sigs.set(v.sig, c);
@@ -455,6 +472,7 @@ async function propagationSelfTest(ids) {
 
 async function run(d) {
   await context();
+  CTX.images = d.data.images || {};
   const out = [];
   if (d.kind === 'kit') for (const c of d.data.components) out.push(await upsertComponent(c));
   else if (d.kind === 'screens') for (const s of d.data.screens) out.push(await placeScreen(s, d.data.section, d.data.page));
@@ -463,5 +481,5 @@ async function run(d) {
   return out;
 }
 
-const PB = { context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName } };
+const PB = { setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName } };
 return data && data.kind ? PB.run(data) : PB;

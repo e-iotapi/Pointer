@@ -309,3 +309,64 @@ test('padding_and_gap_override_on_instance', async () => {
   assert.equal(i.children[0].itemSpacing, 10, 'the nested layer too');
   assert.equal(st.overrides, 3);
 });
+
+// ---- round 3
+const slotMark = (...chain) => ({ slot: chain.map(([of, f]) => ({ of, f })) });
+const acDef = { cls: 'AC', section: 'S', slots: ['child'], variants: [{ name: 'a', sig: 'sA', tree: { t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', w_: 100, h: 80, layout: { dir: 'col' }, c: [txt('hdr'), { t: 'frame', w: 'Slot', ...slotMark(['AC', 'child']), w_: 10, h: 10 }] } }] };
+const rowN = (s, ...chain) => ({ ...txt(s), ...slotMark(...chain) });
+const rgTree = (rows) => ({ t: 'frame', w: 'RG', comp: 'RG', sig: 'sR', w_: 100, h: 80, c: [{ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', w_: 100, h: 80, c: [txt('hdr'), ...rows] }] });
+const rgDef = { cls: 'RG', section: 'S', slots: ['children'], variants: [{ name: 'a', sig: 'sR', tree: rgTree([rowN('sample', ['RG', 'children'], ['AC', 'child'])]) }] };
+
+test('wrapper_slot_is_filled_on_the_placed_instance', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const r = await PB.upsertComponent(rgDef);
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.equal(main.children.filter((n) => n.type === 'SLOT').length, 0, 'the wrapper has no slot of its own');
+  assert.equal(Object.values(main.componentPropertyDefinitions).filter((d) => d.type === 'SLOT').length, 0);
+  assert.equal(main.findAll((n) => n.type === 'TEXT' && n.characters === 'sample').length, 0, 'sample rows are not baked in');
+  const mk = (...rows) => rgTree(rows.map((s) => rowN(s, ['RG', 'children'], ['AC', 'child'])));
+  const st = await PB.placeScreen(scr([mk('row 1', 'row 2')]), 'S');
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'RG');
+  const slot = inst.findOne((n) => n.type === 'SLOT');
+  assert.deepEqual(slot.children.map((c) => c.characters), ['row 1', 'row 2']);
+  assert.deepEqual(st.missingSlots, []);
+  assert.deepEqual(st.nestedMismatch, []);
+});
+
+test('nested_instance_in_a_main_gets_overrides', async () => {
+  const { f, PB } = setup();
+  const inner = { cls: 'In', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sIn', tree: { t: 'frame', w: 'In', comp: 'In', sig: 'sIn', w_: 10, h: 10, fill: { hex: '#FF0000FF' }, c: [] } }] };
+  const outer = { cls: 'Out', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sOut', tree: { t: 'frame', w: 'Out', comp: 'Out', sig: 'sOut', w_: 10, h: 10, c: [{ t: 'frame', w: 'In', comp: 'In', sig: 'sIn', w_: 10, h: 10, fill: { hex: '#0000FFFF' }, c: [] }] } }] };
+  await PB.upsertComponent(inner);
+  const r = await PB.upsertComponent(outer);
+  const kid = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'INSTANCE');
+  assert.deepEqual(kid.fills[0].color, { r: 0, g: 0, b: 1 });
+  assert.equal(r.stats.overrides, 1);
+});
+
+test('icons_are_found_by_sig_on_page_01', async () => {
+  const { f, PB } = setup();
+  await f.setCurrentPageAsync(f.page('01'));
+  const ic = f.createComponent(); ic.name = 'Icon/home'; ic.description = 'Home\nsig:icon-58136';
+  const ic2 = f.createComponent(); ic2.name = 'Icon/other'; ic2.description = 'sig:icon-1';
+  await f.setCurrentPageAsync(f.page('00'));
+  const icon = (cp) => ({ t: 'icon', w: 'Icon', w_: 24, h: 24, icon: { cp, size: 24, color: { v: 'Colour/text' } } });
+  const st = await PB.placeScreen(scr([icon(58136), icon(999)]), 'S');
+  const insts = f.page('03').findAll((n) => n.type === 'INSTANCE');
+  assert.equal(insts.length, 1);
+  assert.equal(insts[0].mainComponent, ic);
+  assert.deepEqual(st.missingIcons, [999]);
+});
+
+test('images_use_the_uploaded_hash', async () => {
+  const { f, PB } = setup();
+  f.images.add('abc123');
+  await PB.setImages({ 'assets/a.png': 'abc123' });
+  const img = (p) => ({ t: 'image', w: 'CustomPaint', w_: 30, h: 30, x: 0, y: 0, image: p });
+  const st = await PB.placeScreen(scr([img('assets/a.png'), img('assets/b.png')]), 'S');
+  const [a, b] = f.page('03').findAll((n) => n.type === 'RECTANGLE');
+  assert.deepEqual(a.fills[0], { type: 'IMAGE', imageHash: 'abc123', scaleMode: 'FILL' });
+  assert.equal(b.fills[0].type, 'SOLID');
+  assert.equal(st.missingImages, 1);
+});

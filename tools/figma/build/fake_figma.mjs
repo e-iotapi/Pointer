@@ -14,6 +14,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     appendChild(c) { c.parent?.children.splice(c.parent.children.indexOf(c), 1); this.children.push(c); c.parent = this; }
     remove() { this.parent?.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; this.removed = true; }
     findAll(cb) { return this.children.flatMap((c) => [...(cb(c) ? [c] : []), ...c.findAll(cb)]); }
+    findAllWithCriteria({ types }) { return this.findAll((n) => types.includes(n.type)); }
     findOne(cb) { return this.findAll(cb)[0] || null; }
     resize(w, h) { this.width = w; this.height = h; }
     setBoundVariable(f, v) { this.boundVariables[f] = { id: v.id }; }
@@ -48,7 +49,8 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
   const vars = variables.map((n) => ({ id: `V:${n}`, name: n }));
   loaded.add(pages[0]);
   const figma = {
-    root, currentPage: pages[0], loaded, instances, loadedFonts: [],
+    root, currentPage: pages[0], loaded, images: new Set(),
+    getImageByHash(h) { return figma.images.has(h) ? { hash: h } : null; }, instances, loadedFonts: [],
     async setCurrentPageAsync(p) { loaded.add(p); figma.currentPage = p; },
     createFrame: () => mk('FRAME'), createText: () => mk('TEXT'), createRectangle: () => mk('RECTANGLE'),
     createComponent: () => mk('COMPONENT'), createSection: () => mk('SECTION'),
