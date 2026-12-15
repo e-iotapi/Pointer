@@ -1,0 +1,350 @@
+// Runs inside use_figma as the body of `new Function('figma','data', lib)`.
+// With no data it returns PB; with {kind,data} it runs that batch.
+const FONT_STYLE = { 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold' };
+const MAIN = { start: 'MIN', center: 'CENTER', end: 'MAX', between: 'SPACE_BETWEEN' };
+const CROSS = { start: 'MIN', center: 'CENTER', end: 'MAX', stretch: 'MIN', baseline: 'BASELINE' };
+const DEFAULT_RE = /^(Frame|Rectangle|Group|Vector|Ellipse|Line|Polygon|Star|Component|Instance|Section|Slice|Boolean)( \d+)?$/;
+const isDefaultName = (n) => DEFAULT_RE.test(n);
+const num = (x) => (typeof x === 'number' ? x : 0);
+let CTX = null;
+
+// `l` is a resolved tree's `layout` object. {v} gaps/pads give 0 here and are bound later.
+function layoutProps(l) {
+  if (!l) return { layoutMode: 'NONE' };
+  const p = l.pad || [0, 0, 0, 0];
+  return {
+    layoutMode: l.dir === 'row' ? 'HORIZONTAL' : 'VERTICAL',
+    primaryAxisAlignItems: MAIN[l.main] || 'MIN',
+    counterAxisAlignItems: CROSS[l.cross] || 'MIN',
+    itemSpacing: num(l.gap),
+    paddingTop: num(p[0]), paddingRight: num(p[1]), paddingBottom: num(p[2]), paddingLeft: num(p[3]),
+  };
+}
+function hexRGBA(h) {
+  h = h.replace('#', '');
+  const g = (i) => parseInt(h.substr(i, 2), 16) / 255;
+  return { r: g(0), g: g(2), b: g(4), a: h.length >= 8 ? g(6) : 1 };
+}
+// -> {paint, bound}. {v} binds to the variable; {hex} stays a raw solid.
+function paintFor(p, ctx) {
+  if (p.v) {
+    const v = ctx.vars[p.v];
+    if (!v) throw new Error('missing variable ' + p.v);
+    const base = { type: 'SOLID', color: { r: 0, g: 0, b: 0 } };
+    return { paint: figma.variables.setBoundVariableForPaint(base, 'color', v), bound: true };
+  }
+  const c = hexRGBA(p.hex);
+  return { paint: { type: 'SOLID', color: { r: c.r, g: c.g, b: c.b }, opacity: c.a }, bound: false };
+}
+function gradientPaint(g) {
+  const a = ((g.angle || 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return {
+    type: 'GRADIENT_LINEAR',
+    gradientStops: g.stops.map(([position, hex]) => ({ position, color: hexRGBA(hex) })),
+    gradientTransform: [[c, s, 0.5 - 0.5 * c - 0.5 * s], [-s, c, 0.5 + 0.5 * s - 0.5 * c]],
+  };
+}
+
+async function context() {
+  const vars = {}, styles = {};
+  for (const v of await figma.variables.getLocalVariablesAsync()) vars[v.name] = v;
+  for (const s of await figma.getLocalTextStylesAsync()) styles[s.name] = s;
+  CTX = { vars, styles, sigs: null, fonts: new Set() };
+  for (const w of Object.keys(FONT_STYLE)) await ensureFont('Montserrat', FONT_STYLE[w]);
+  await ensureFont('Inter', 'Regular');
+  for (const s of Object.values(styles)) await ensureFont(s.fontName.family, s.fontName.style);
+  return CTX;
+}
+async function ensureFont(family, style) {
+  const k = family + '|' + style;
+  if (CTX.fonts.has(k)) return true;
+  try { await figma.loadFontAsync({ family, style }); CTX.fonts.add(k); return true; } catch (e) { return false; }
+}
+const getCtx = async () => CTX || (await context());
+const pageByPrefix = (p) => figma.root.children.find((x) => x.name.startsWith(p));
+
+async function sigIndex(ctx) {
+  if (ctx.sigs) return ctx.sigs;
+  const prev = figma.currentPage;
+  await figma.setCurrentPageAsync(pageByPrefix('02'));
+  ctx.sigs = new Map();
+  for (const c of figma.currentPage.findAll((n) => n.type === 'COMPONENT')) {
+    const m = /(?:^|\n)sig:(\S+)/.exec(c.description || '');
+    if (m) ctx.sigs.set(m[1], c);
+  }
+  await figma.setCurrentPageAsync(prev);
+  return ctx.sigs;
+}
+
+function bindNum(node, field, v, ctx, st) {
+  if (v && typeof v === 'object' && v.v) { if (ctx.vars[v.v]) { node.setBoundVariable(field, ctx.vars[v.v]); st.boundPaints++; } }
+}
+function applyStyle(n, t, ctx, st) {
+  const paints = [];
+  if (t.fill) { const r = paintFor(t.fill, ctx); paints.push(r.paint); r.bound ? st.boundPaints++ : st.rawPaints++; }
+  if (t.gradient) { paints.push(gradientPaint(t.gradient)); st.rawPaints++; }
+  n.fills = paints;
+  n.strokes = [];
+  if (t.stroke) {
+    const r = paintFor(t.stroke.c, ctx);
+    n.strokes = [r.paint]; n.strokeWeight = t.stroke.w; r.bound ? st.boundPaints++ : st.rawPaints++;
+  }
+  if (t.radius) {
+    const f = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
+    t.radius.forEach((r, i) => { n[f[i]] = num(r); bindNum(n, f[i], r, ctx, st); });
+  }
+  if (t.shadow) n.effects = t.shadow.map((s) => ({ type: 'DROP_SHADOW', color: hexRGBA(s.c), offset: { x: s.x, y: s.y }, radius: s.blur, spread: s.spread || 0, visible: true, blendMode: 'NORMAL' }));
+  else n.effects = [];
+  n.clipsContent = !!t.clip;
+  if (t.opacity != null) n.opacity = t.opacity;
+  if (t.layout) {
+    Object.assign(n, layoutProps(t.layout));
+    bindNum(n, 'itemSpacing', t.layout.gap, ctx, st);
+    ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((f, i) => bindNum(n, f, (t.layout.pad || [])[i], ctx, st));
+  } else n.layoutMode = 'NONE';
+}
+const size = (n, t) => { if (t.w_ > 0 && t.h > 0) n.resize(t.w_, t.h); };
+
+// Place a built node in its parent: absolute position, or FILL when it stretches.
+function fit(n, t, parent, pt) {
+  const pl = parent.layoutMode;
+  if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return; }
+  if (!pt || !pt.layout || n.type === 'SLOT') return;
+  const row = pt.layout.dir === 'row', pad = pt.layout.pad || [0, 0, 0, 0];
+  const inner = (row ? pt.h - num(pad[0]) - num(pad[2]) : pt.w_ - num(pad[1]) - num(pad[3]));
+  const mine = row ? t.h : t.w_;
+  if (pt.layout.cross === 'stretch' || (mine > 0 && inner > 0 && mine >= inner - 0.5)) {
+    try { row ? (n.layoutSizingVertical = 'FILL') : (n.layoutSizingHorizontal = 'FILL'); } catch (e) { /* not fillable */ }
+  }
+}
+
+const slotOf = (t, cls) => (t.slot || []).find((s) => s.of === cls);
+function slotNodes(t, cls, out) {
+  for (const c of t.c || []) {
+    const s = slotOf(c, cls);
+    if (s) (out[s.f] = out[s.f] || []).push(c); else slotNodes(c, cls, out);
+  }
+  return out;
+}
+function collectTexts(t, out) {
+  for (const c of t.c || []) {
+    if (c.slot && c.slot.length) continue;
+    if (c.comp) continue; // nested instances keep their defaults
+    if (c.t === 'text') out.push(c); else collectTexts(c, out);
+  }
+  return out;
+}
+
+async function buildText(t, parent, ctx, st, opts) {
+  const tx = t.text, n = figma.createText();
+  parent.appendChild(n);
+  const style = tx.style && ctx.styles[tx.style];
+  const fam = tx.family || 'Montserrat', fs = FONT_STYLE[tx.weight] || 'Regular';
+  if (style) n.fontName = style.fontName;
+  else if (await ensureFont(fam, fs)) n.fontName = { family: fam, style: fs };
+  n.characters = tx.s;
+  if (style) await n.setTextStyleIdAsync(style.id);
+  else {
+    n.fontSize = tx.size;
+    if (tx.ls) n.letterSpacing = { value: tx.ls, unit: 'PIXELS' };
+    if (tx.lh) n.lineHeight = tx.lh < 5 ? { value: tx.lh * 100, unit: 'PERCENT' } : { value: tx.lh, unit: 'PIXELS' };
+  }
+  if (tx.align) n.textAlignHorizontal = String(tx.align).toUpperCase();
+  if (tx.color) { const r = paintFor(tx.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
+  if (t.w_ > 0) { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); }
+  if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
+  n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
+  if (opts && opts.texts) opts.texts.push(n);
+  return n;
+}
+
+async function buildIcon(t, parent, ctx, st) {
+  const cp = t.icon.cp, sigs = await sigIndex(ctx);
+  const comp = [...sigs.values()].find((c) => c.name === 'Icon/' + cp || c.name === 'Icon/' + Number(cp).toString(16));
+  let n;
+  if (comp) { n = comp.createInstance(); parent.appendChild(n); st.instances++; }
+  else if (await ensureFont('Material Icons', 'Regular')) {
+    n = figma.createText(); parent.appendChild(n);
+    n.fontName = { family: 'Material Icons', style: 'Regular' };
+    n.characters = String.fromCodePoint(cp); n.fontSize = t.icon.size;
+    if (t.icon.color) { const r = paintFor(t.icon.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
+  } else { n = figma.createFrame(); parent.appendChild(n); size(n, t); n.fills = []; st.unlinked++; }
+  n.name = 'icon ' + cp;
+  if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
+  return n;
+}
+
+async function buildInstance(t, comp, parent, ctx, st) {
+  const inst = comp.createInstance();
+  parent.appendChild(inst);
+  inst.name = t.comp || t.w;
+  if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
+  st.instances++;
+  const keys = Object.keys(inst.componentProperties).filter((k) => inst.componentProperties[k].type === 'TEXT');
+  const props = {};
+  collectTexts(t, []).forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
+  if (Object.keys(props).length) inst.setProperties(props);
+  const groups = slotNodes(t, t.comp, {});
+  for (const f of Object.keys(groups)) {
+    const slot = inst.findOne((n) => n.type === 'SLOT' && n.name === f);
+    if (!slot) { st.missingSlots.push(t.comp + '.' + f); continue; }
+    for (const c of groups[f]) await build(c, slot, ctx, st, null, t);
+  }
+  return inst;
+}
+
+async function build(t, parent, ctx, st, opts, pt) {
+  st.nodes++;
+  if (opts && opts.main) {
+    const s = slotOf(t, opts.main);
+    if (s) {
+      if (!opts.slots.has(s.f)) { opts.slots.add(s.f); const sl = opts.comp.createSlot(); sl.name = s.f; parent.appendChild(sl); }
+      return null;
+    }
+  }
+  let n;
+  if (t.comp && t.sig) {
+    const comp = (await sigIndex(ctx)).get(t.sig);
+    if (comp) n = await buildInstance(t, comp, parent, ctx, st);
+  }
+  if (!n && t.t === 'text') n = await buildText(t, parent, ctx, st, opts);
+  else if (!n && t.t === 'icon') n = await buildIcon(t, parent, ctx, st);
+  else if (!n && t.t === 'image') {
+    n = figma.createRectangle(); parent.appendChild(n); size(n, t);
+    n.fills = [paintFor({ hex: '#CCCCCCFF' }, ctx).paint]; n.name = 'image'; st.rawPaints++;
+  } else if (!n) {
+    n = figma.createFrame(); parent.appendChild(n);
+    applyStyle(n, t, ctx, st); size(n, t);
+    n.name = t.w || 'Frame';
+    if (t.comp) { n.name += ' (unlinked)'; st.unlinked++; }
+    for (const c of t.c || []) await build(c, n, ctx, st, opts, t);
+  }
+  fit(n, t, parent, pt);
+  return n;
+}
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [] });
+const clear = (n) => { for (const c of [...n.children]) c.remove(); };
+
+async function upsertComponent(def) {
+  const ctx = await getCtx(), page = pageByPrefix('02');
+  await figma.setCurrentPageAsync(page);
+  const sigs = await sigIndex(ctx);
+  const name = def.section + '/' + def.cls, st = newStats();
+  let owner = page.findOne((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === name);
+  const single = def.variants.length === 1, fresh = [], comps = [];
+  for (const v of def.variants) {
+    let c = owner && (owner.type === 'COMPONENT_SET' ? owner.children.find((x) => x.name === v.name) || (single ? owner.children[0] : null) : owner);
+    if (!c) { c = figma.createComponent(); fresh.push(c); }
+    comps.push(c);
+  }
+  const texts = [];
+  for (let i = 0; i < comps.length; i++) {
+    const c = comps[i], v = def.variants[i];
+    clear(c);
+    c.name = single && !owner ? name : (owner && owner.type === 'COMPONENT' ? name : v.name);
+    applyStyle(c, v.tree, ctx, st); size(c, v.tree);
+    const opts = { main: def.cls, comp: c, slots: new Set(), texts: [] };
+    for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
+    for (const f of def.slots || []) if (!opts.slots.has(f)) { const sl = c.createSlot(); sl.name = f; c.appendChild(sl); }
+    c.description = [def.doc, 'sig:' + v.sig].filter(Boolean).join('\n');
+    sigs.set(v.sig, c);
+    texts.push(opts.texts);
+  }
+  if (!owner) owner = single ? comps[0] : figma.combineAsVariants(comps, page);
+  else if (owner.type === 'COMPONENT_SET') fresh.forEach((c) => owner.appendChild(c));
+  else if (!single) owner = figma.combineAsVariants(comps, page);
+  owner.name = name;
+  // TEXT properties live on the set (or the lone component); variants point at them by index.
+  const keysOf = () => Object.keys(owner.componentPropertyDefinitions).filter((k) => owner.componentPropertyDefinitions[k].type === 'TEXT');
+  const most = Math.max(0, ...texts.map((x) => x.length));
+  for (let i = keysOf().length; i < most; i++) {
+    const first = texts.find((x) => x.length > i);
+    owner.addComponentProperty('text' + i, 'TEXT', first[i].characters);
+  }
+  const keys = keysOf();
+  texts.forEach((list) => list.forEach((tn, i) => { tn.componentPropertyReferences = { characters: keys[i] }; }));
+  return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
+}
+
+async function placeScreen(a, sectionName) {
+  const ctx = await getCtx(), page = pageByPrefix('03');
+  await figma.setCurrentPageAsync(page);
+  await sigIndex(ctx);
+  await figma.setCurrentPageAsync(page);
+  let sec = page.children.find((n) => n.type === 'SECTION' && n.name === sectionName);
+  if (!sec) { sec = figma.createSection(); sec.name = sectionName; page.appendChild(sec); }
+  const id = `id: ${a.screen} · state: ${a.state} · device: ${a.device}`;
+  const cands = [...page.children, ...page.children.filter((n) => n.type === 'SECTION').flatMap((s) => s.children)];
+  let fr = cands.find((n) => n.type === 'FRAME' && (n.annotations || []).some((x) => x.label === id));
+  const st = newStats();
+  if (fr) clear(fr);
+  else {
+    fr = figma.createFrame(); sec.appendChild(fr);
+    fr.x = sec.children.filter((c) => c !== fr).reduce((m, c) => Math.max(m, c.x + c.width + 80), 0);
+    fr.y = 0;
+  }
+  fr.name = a.title || `${a.screen} / ${a.state} / ${a.device}`;
+  fr.annotations = [{ label: id }].concat(a.src ? [{ label: 'src: ' + a.src }] : []);
+  applyStyle(fr, a.tree, ctx, st); size(fr, a.tree);
+  for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree);
+  st.frameId = fr.id;
+  return st;
+}
+
+async function lint(sectionName) {
+  const r = { defaultNames: 0, unboundPaints: 0, detached: 0, missingIds: 0, duplicateIds: 0, examples: [] };
+  const seen = new Set();
+  const visit = async (n) => {
+    if (n.type !== 'TEXT' && isDefaultName(n.name)) { r.defaultNames++; r.examples.push(n.name); }
+    for (const f of (Array.isArray(n.fills) ? n.fills : [])) {
+      if (f.visible !== false && (f.type === 'GRADIENT_LINEAR' || (f.type === 'SOLID' && !(f.boundVariables && f.boundVariables.color)))) r.unboundPaints++;
+    }
+    if (n.type === 'INSTANCE') {
+      if (!(await n.getMainComponentAsync())) r.detached++;
+      for (const s of n.findAll((x) => x.type === 'SLOT')) for (const c of s.children) await visit(c);
+      return;
+    }
+    for (const c of n.children || []) await visit(c);
+  };
+  for (const p of ['02', '03']) {
+    const sec = pageByPrefix(p).children.find((n) => n.type === 'SECTION' && n.name === sectionName);
+    if (!sec) continue;
+    for (const c of sec.children) {
+      await visit(c);
+      if (p === '03' && c.type === 'FRAME') {
+        const l = (c.annotations || []).map((x) => x.label).find((x) => x.startsWith('id: '));
+        if (!l) r.missingIds++; else if (seen.has(l)) r.duplicateIds++; else seen.add(l);
+      }
+    }
+  }
+  r.examples = r.examples.slice(0, 10);
+  return r;
+}
+
+async function propagationSelfTest(ids) {
+  let checked = 0, failed = 0;
+  for (const id of ids) {
+    const node = await figma.getNodeByIdAsync(id);
+    if (!node) { failed++; continue; }
+    const mains = node.type === 'COMPONENT_SET' ? node.children : [node];
+    const main = mains.find((m) => m.layoutMode && m.layoutMode !== 'NONE') || mains[0];
+    const field = main.layoutMode && main.layoutMode !== 'NONE' ? 'paddingLeft' : 'cornerRadius';
+    const before = main[field];
+    main[field] = before + 1;
+    for (const inst of await main.getInstancesAsync()) { checked++; if (inst[field] !== before + 1) failed++; }
+    main[field] = before;
+  }
+  return { checked, failed };
+}
+
+async function run(d) {
+  await context();
+  const out = [];
+  if (d.kind === 'kit') for (const c of d.data.components) out.push(await upsertComponent(c));
+  else if (d.kind === 'screens') for (const s of d.data.screens) out.push(await placeScreen(s, d.data.section));
+  else throw new Error('unknown kind ' + d.kind);
+  return out;
+}
+
+const PB = { context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName } };
+return data && data.kind ? PB.run(data) : PB;

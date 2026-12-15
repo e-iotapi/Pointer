@@ -1,0 +1,59 @@
+// A minimal stand-in for the Figma plugin API, only what lib.js touches.
+// Where it guesses at real behaviour, the guess is noted in the report.
+export function makeFigma({ variables = [], styles = [] } = {}) {
+  let seq = 0;
+  const instances = [];
+  class N {
+    constructor(type) {
+      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, children: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '' });
+      this.defs = {}; this.componentProperties = {};
+    }
+    appendChild(c) { c.parent?.children.splice(c.parent.children.indexOf(c), 1); this.children.push(c); c.parent = this; }
+    remove() { this.parent?.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; this.removed = true; }
+    findAll(cb) { return this.children.flatMap((c) => [...(cb(c) ? [c] : []), ...c.findAll(cb)]); }
+    findOne(cb) { return this.findAll(cb)[0] || null; }
+    resize(w, h) { this.width = w; this.height = h; }
+    setBoundVariable(f, v) { this.boundVariables[f] = { id: v.id }; }
+    async setTextStyleIdAsync(id) { this.textStyleId = id; }
+    async getMainComponentAsync() { return this.mainComponent; }
+    async getInstancesAsync() { return instances.filter((i) => i.mainComponent === this); }
+    get componentPropertyDefinitions() { return this.defs; }
+    addComponentProperty(name, type, defaultValue) { const k = `${name}#${++seq}`; this.defs[k] = { type, defaultValue }; return k; }
+    createSlot() { return new N('SLOT'); }
+    createInstance() {
+      const i = new N('INSTANCE'); i.mainComponent = this;
+      const defs = this.parent?.type === 'COMPONENT_SET' ? this.parent.defs : this.defs;
+      for (const k in defs) i.componentProperties[k] = { type: defs[k].type, value: defs[k].defaultValue };
+      const copy = (n, to) => { const c = new N(n.type); Object.assign(c, { name: n.name, characters: n.characters, componentPropertyReferences: n.componentPropertyReferences }); to.appendChild(c); n.children.forEach((k) => copy(k, c)); };
+      this.children.forEach((k) => copy(k, i));
+      instances.push(i); return i;
+    }
+    setProperties(map) {
+      for (const k in map) {
+        this.componentProperties[k].value = map[k];
+        const tn = this.findOne((n) => n.componentPropertyReferences?.characters === k);
+        if (tn) tn.characters = map[k];
+      }
+    }
+  }
+  const pages = ['00 Guide', '01 Foundations', '02 Components', '03 Screens', '05 Design', '06 Notes'].map((n) => { const p = new N('PAGE'); p.name = n; return p; });
+  const root = { children: pages };
+  const vars = variables.map((n) => ({ id: `V:${n}`, name: n }));
+  const figma = {
+    root, currentPage: pages[0], instances, loadedFonts: [],
+    async setCurrentPageAsync(p) { figma.currentPage = p; },
+    createFrame: () => mk('FRAME'), createText: () => mk('TEXT'), createRectangle: () => mk('RECTANGLE'),
+    createComponent: () => mk('COMPONENT'), createSection: () => mk('SECTION'),
+    combineAsVariants(comps, parent) { const s = new N('COMPONENT_SET'); parent.appendChild(s); comps.forEach((c) => s.appendChild(c)); return s; },
+    async loadFontAsync(f) { if (f.family === 'Material Icons') throw new Error('no font'); figma.loadedFonts.push(f); },
+    async getLocalTextStylesAsync() { return styles; },
+    async getNodeByIdAsync(id) { return pages.flatMap((p) => p.findAll((n) => n.id === id))[0] || null; },
+    variables: {
+      async getLocalVariablesAsync() { return vars; },
+      setBoundVariableForPaint: (p, f, v) => ({ ...p, boundVariables: { [f]: { id: v.id } } }),
+    },
+  };
+  function mk(type) { const n = new N(type); figma.currentPage.appendChild(n); return n; }
+  figma.page = (prefix) => pages.find((p) => p.name.startsWith(prefix));
+  return figma;
+}
