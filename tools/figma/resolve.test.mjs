@@ -322,3 +322,16 @@ test('empty_wrapper_layers_are_removed', () => {
   const keep = frame({ w_: 400, h: 800, c: [wrap(inner, { layout: { dir: 'col', pad: [4, 4, 4, 4] } }), wrap(inner, { fill: '#FFFFFFFF' }), wrap({ ...inner, w_: 50 }), wrap(inner, { w: 'MorePage' })] });
   assert.equal(removeEmptyWrappers(keep, new Set(['MorePage'])), 0);
 });
+
+test('same_class_chain_depth_difference_is_not_a_mismatch', () => {
+  const tag = (depth, fill) => {
+    let n = frame({ comp: 'TierTag', fill, c: [text('OWNER')] });
+    for (let i = 1; i < depth; i++) n = frame({ comp: 'TierTag', c: [n] });
+    return n;
+  };
+  const { tree, report } = resolvePair(tag(2, '#17170FFF'), tag(3, '#F4F4EFFF'), tokens);
+  assert.deepEqual(report.mismatch, []);
+  assert.equal(tree.comp, 'TierTag');
+  assert.equal(tree.fill.v, 'Colour/inverse');
+  assert.equal(tree.c[0].text.s, 'OWNER');
+});

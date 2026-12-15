@@ -78,8 +78,26 @@ function pairChildren(lc, dc) {
   return { pairs, extraDark: dc.length - used.size };
 }
 
+const near = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) < 0.6;
+// ---------- same-class chains ----------
+// A component can come as a chain of the same class (AppNav > AppNav > AppNav), one level deeper in dark than in light.
+// A node whose only child is the same class at the same box merges into it: outer identity, inner paint and children.
+const sameBox = (a, b) => near(a.w_, b.w_) && near(a.h, b.h) && near(a.x, b.x) && near(a.y, b.y);
+export function collapseChains(n) {
+  while (n.comp && n.c?.length === 1 && n.c[0].comp === n.comp && sameBox(n, n.c[0])) {
+    const k = n.c[0];
+    const keep = {};
+    for (const f of ['comp', 'props', 'src', 'slot', 'flex', 'fit', 'w']) if (n[f] !== undefined) keep[f] = n[f];
+    n = { ...k, ...keep };
+  }
+  if (n.c) n = { ...n, c: n.c.map(collapseChains) };
+  return n;
+}
+
 // ---------- resolving ----------
 export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
+  light = collapseChains(light);
+  if (dark) dark = collapseChains(dark);
   const L = lookups(tokens);
   const report = { nodes: 0, comps: 0, boundPaints: 0, rawPaints: 0, ties: 0, mismatch: [], rawText: [], rawColours: [] };
   const rawText = new Map(), rawCol = new Map();
@@ -230,7 +248,6 @@ export function nameVariants(vs) {
 
 // ---------- empty wrapper layers ----------
 const zero = (p) => !p || p.every((x) => x === 0);
-const near = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) < 0.6;
 const depthOf = (n) => 1 + Math.max(0, ...(n.c ?? []).map(depthOf));
 // A plain frame with no paint, stroke, shadow, clip or padding whose only child is the same size at the same place
 // adds nothing: the child takes its place and keeps the wrapper's slot, flex and fit. Page frames and components stay.
