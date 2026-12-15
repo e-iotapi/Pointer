@@ -18,7 +18,9 @@ import 'package:cgpa_calculator/core/catalog/course_labels.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/shared/sheets/contribute_prompt.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
+import 'package:cgpa_calculator/features/reviews/gate_ready.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
+import 'package:cgpa_calculator/core/reviews/review_store.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/core/reviews/mine_filter.dart';
 import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
@@ -60,13 +62,6 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowContributePrompt(context, reviews: true);
     });
-    // The saved gate draws the first frame; a changed one lands behind it.
-    if (myCampus case final c?) {
-      refreshGate(c).then((_) async {
-        await recoverMyReviews(c);
-        if (mounted) setState(() {});
-      });
-    }
   }
 
   @override
@@ -158,6 +153,13 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     if (_c.yours) {
       return Loaded<List<Review>>(
         key: ValueKey('mine${_c.loads}'),
+        serverOnly: true,
+        liveReload: false,
+        frame:
+            (body) => PageFrame(
+              header: header,
+              children: [tabs, const SizedBox(height: Space.sm), body],
+            ),
         cacheKey: 'reviews-mine|${myReviewedCourses().join(',')}',
         load:
             () async => [
@@ -251,6 +253,23 @@ class _ReviewsHomeState extends State<ReviewsHome> {
       );
     }
 
+    // The gate loads first, so no stats read fires or unlocked list flashes
+    // before a locked screen replaces it.
+    return GateReady(
+      campus: campus,
+      header: header,
+      above: [tabs, const SizedBox(height: Space.sm)],
+      builder: (_) => _courses(campus, store, header, tabs, p),
+    );
+  }
+
+  Widget _courses(
+    String campus,
+    ReviewStore store,
+    Widget header,
+    Widget tabs,
+    AppPalette p,
+  ) {
     // Board ReviewsLocked: no search, no course rows, only the way out.
     if (myGate(campus) == GateState.locked) {
       return PageFrame(

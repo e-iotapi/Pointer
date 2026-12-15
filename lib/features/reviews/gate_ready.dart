@@ -13,10 +13,14 @@ class GateReady extends StatefulWidget {
     required this.campus,
     required this.header,
     required this.builder,
+    this.above = const [],
   });
   final String campus;
   final Widget header;
   final WidgetBuilder builder;
+
+  /// Drawn between the header and the spinner (a screen's tabs).
+  final List<Widget> above;
 
   @override
   State<GateReady> createState() => _GateReadyState();
@@ -28,7 +32,10 @@ class _GateReadyState extends State<GateReady> {
   @override
   void initState() {
     super.initState();
-    refreshGate(widget.campus).whenComplete(() {
+    () async {
+      await refreshGate(widget.campus);
+      await recoverMyReviews(widget.campus);
+    }().whenComplete(() {
       if (mounted) setState(() => _tried = true);
     });
   }
@@ -39,8 +46,9 @@ class _GateReadyState extends State<GateReady> {
     if (!waiting) return widget.builder(context);
     return PageFrame(
       header: widget.header,
-      children: const [
-        Padding(
+      children: [
+        ...widget.above,
+        const Padding(
           padding: EdgeInsets.all(Space.xxl),
           child: Center(child: CircularProgressIndicator()),
         ),
