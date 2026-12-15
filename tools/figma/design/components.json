@@ -207,6 +207,10 @@
         {
           "name": "vertical",
           "kind": "bool"
+        },
+        {
+          "name": "selectedIndex",
+          "kind": "index"
         }
       ],
       "texts": []
@@ -491,7 +495,15 @@
       "doc": "The Month / Week / Day track (board FlS_Calendar): 44 tall, ink selected.\nNot SegmentedTrack: that one is 40 tall on `mutedTone.fill` with no gap\nand different type weights, so it would change pixels.",
       "kit": false,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "pick",
+          "from": [
+            "tabs"
+          ]
+        }
+      ],
       "texts": []
     }
   ],
@@ -642,6 +654,13 @@
         {
           "name": "equal",
           "kind": "bool"
+        },
+        {
+          "name": "selected",
+          "kind": "pick",
+          "from": [
+            "values"
+          ]
         }
       ],
       "texts": []
@@ -1094,6 +1113,13 @@
         {
           "name": "campus",
           "kind": "set"
+        },
+        {
+          "name": "selected",
+          "kind": "pick",
+          "from": [
+            "only"
+          ]
         }
       ],
       "texts": [
@@ -1351,7 +1377,12 @@
       "doc": "Every grade as a six-column grid of 31 px pills, then Ongoing and Not\nyet as two half-width pills. Tapping the selected one clears it.",
       "kit": false,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "int"
+        }
+      ],
       "texts": []
     }
   ],
@@ -2252,6 +2283,13 @@
         {
           "name": "note",
           "kind": "set"
+        },
+        {
+          "name": "selected",
+          "kind": "pick",
+          "from": [
+            "options"
+          ]
         }
       ],
       "texts": [
@@ -2439,6 +2477,10 @@
         {
           "name": "floatingActionButton",
           "kind": "set"
+        },
+        {
+          "name": "selectedIndex",
+          "kind": "index"
         }
       ],
       "texts": []
@@ -2730,7 +2772,17 @@
       "doc": "Two equal buttons, radius 14, ink selected (§3.7): \"One mark\" / \"Several\nparts\".",
       "kit": true,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "pick",
+          "from": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      ],
       "texts": []
     }
   ],
@@ -2742,7 +2794,15 @@
       "doc": "A tabbed track, 40 tall, radius 20, selected ink over `mutedTone.fill`\n(Roster, ReviewsSearch).",
       "kit": true,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "pick",
+          "from": [
+            "tabs"
+          ]
+        }
+      ],
       "texts": []
     }
   ],
@@ -2777,7 +2837,15 @@
       "doc": "Horizontal strip of semester pills that keeps the selected one in view,\nwith arrow buttons to page through it when it overflows.",
       "kit": false,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "selected",
+          "kind": "pick",
+          "from": [
+            "semesters"
+          ]
+        }
+      ],
       "texts": [
         "selected"
       ]
@@ -3085,7 +3153,12 @@
       "doc": "The overall rating on the review form (board `ReviewWrite` §8.8): five\n48 × 48 buttons spread across the width, the chosen ones mint.",
       "kit": false,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "int"
+        }
+      ],
       "texts": []
     }
   ],
@@ -3097,7 +3170,12 @@
       "doc": "Five stars, tappable when [onChanged] is set.",
       "kit": true,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "int"
+        }
+      ],
       "texts": []
     }
   ],
@@ -4558,6 +4636,13 @@
         {
           "name": "searchHint",
           "kind": "set"
+        },
+        {
+          "name": "selected",
+          "kind": "pick",
+          "from": [
+            "options"
+          ]
         }
       ],
       "texts": [
@@ -5189,6 +5274,10 @@
         {
           "name": "reported",
           "kind": "bool"
+        },
+        {
+          "name": "selected",
+          "kind": "index"
         }
       ],
       "texts": []

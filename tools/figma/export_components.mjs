@@ -54,13 +54,30 @@ for (const s of SRC) {
       const slots = [];
       const props = [];
       const texts = [];
+      const types = new Map();
       for (const b of lines.slice(i, end)) {
         const pf = b.match(/^ {2}final\s+(.+?)\s+([a-zA-Z]\w*)\s*(?:;|=)/);
+        if (pf) types.set(pf[2], pf[1]);
         const kind = pf && propKind(pf[1], pf[2]);
         if (pf && /^String\??$/.test(pf[1])) { texts.push(pf[2]); fields.add(pf[2]); }
         if (kind) { props.push({ name: pf[2], kind }); fields.add(pf[2]); }
         const f = b.match(/^ {2}final\s+(?:Widget|List<Widget>)\??\s+([a-zA-Z]\w*)\s*;/);
         if (f) { slots.push(f[1]); fields.add(f[1]); }
+      }
+      // What is shown or selected: an int `value` (Stars), or a field selected / selectedIndex / value
+      // next to a list of choices (a List field, else two or more `(T, String)` records): `selected=<position>`.
+      const lists = [...types].filter(([, t]) => /^List</.test(t)).map(([n]) => n);
+      const recs = [...types].filter(([, t]) => /^\(T, String\)\??$/.test(t)).map(([n]) => n);
+      const from = lists[0] ? [lists[0]] : recs.length > 1 ? recs : null;
+      for (const f of ['selected', 'selectedIndex', 'value']) {
+        const t = types.get(f);
+        if (!t) continue;
+        if (t === 'int' && !from && f === 'value') props.push({ name: f, kind: 'int' });
+        else if (t === 'int' && from && f !== 'value') props.push({ name: f, kind: 'index' });
+        else if (t !== 'int' && from) props.push({ name: f, kind: 'pick', from });
+        else continue;
+        fields.add(f);
+        for (const n of from ?? []) fields.add(n);
       }
       slots.push(...(EXTRA_SLOTS[m[1]] ?? []));
       (out[m[1]] ??= []).push({

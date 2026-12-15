@@ -5,7 +5,11 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/features/resources/bookmarks_page.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
+import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
+import 'package:cgpa_calculator/shared/widgets/segmented.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/ink_card.dart';
 import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
@@ -346,6 +350,56 @@ void main() {
     expect(pills[1]['props'], containsPair('label', 'no'));
     expect(pills[1]['props'], containsPair('selected', true));
     expect(pills[1]['props'], containsPair('enabled', false));
+  });
+
+  testWidgets('selected_item_is_an_option', (t) async {
+    final tree = await _tree(
+      t,
+      Column(
+        children: [
+          const Stars(value: 3),
+          ChoicePills<int>(
+            values: const [10, 20, 30],
+            selected: 20,
+            label: (v) => '$v',
+            onSelected: (_) {},
+          ),
+          ChoicePills<int>(
+            values: const [10, 20],
+            selected: null,
+            label: (v) => '$v',
+            onSelected: (_) {},
+          ),
+          SegmentedTrack<String>(
+            tabs: const [('a', 'A'), ('b', 'B')],
+            value: 'b',
+            onChanged: (_) {},
+          ),
+          SegmentedPair<String>(
+            a: const ('x', 'X'),
+            b: const ('y', 'Y'),
+            value: 'x',
+            onChanged: (_) {},
+          ),
+          AppNav.pill(
+            destinations: const [
+              NavDestination(icon: Icons.home, label: 'H'),
+              NavDestination(icon: Icons.add, label: 'A'),
+            ],
+            selectedIndex: 1,
+            onSelected: (_) {},
+          ),
+        ],
+      ),
+    );
+    Object? p(String c, [int i = 0]) =>
+        _all(tree).where((n) => n['comp'] == c).toList()[i]['props'];
+    expect(p('Stars'), containsPair('value', 3));
+    expect(p('ChoicePills'), containsPair('selected', 2));
+    expect(p('ChoicePills', 1), containsPair('selected', 'none'));
+    expect(p('SegmentedTrack'), containsPair('selected', 2));
+    expect(p('SegmentedPair'), containsPair('selected', 1));
+    expect(p('AppNav'), containsPair('selected', 2));
   });
 
   testWidgets('text_takes_the_name_of_its_field', (t) async {
