@@ -253,7 +253,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
   const isPage = (n, root) => n.w_ >= root.w_ - 1 && n.h >= root.h - 1 || wrapsPage(n);
 
   // Pass 1: resolve every tree and count where each class appears.
-  const entries = [], pages = new Set(), screensOf = new Map(), perTree = new Map();
+  const srcOf = new Map(), entries = [], pages = new Set(), screensOf = new Map(), perTree = new Map();
   for (const g of groups.values()) {
     const tag = `${g.screen}.${g.state}.${g.device}`;
     if (!g.light) { report.mismatch.push(`${tag}: no light tree`); continue; }
@@ -268,6 +268,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const here = new Map();
     walkAll(tree, (n) => {
       if (!n.comp || info(n.comp)?.kit) return;
+      srcOf.set(n.comp, srcOf.get(n.comp) ?? n.src);
       if (isPage(n, tree)) pages.add(n.comp);
       here.set(n.comp, (here.get(n.comp) ?? 0) + 1);
     });
@@ -277,7 +278,10 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     }
   }
   // Components: the kit, plus other non-page classes on 2+ screens or used 2+ times on one.
-  const isComp = (cls) => !!info(cls)?.kit || (!pages.has(cls) && ((screensOf.get(cls)?.size ?? 0) >= 2 || (perTree.get(cls) ?? 0) >= 2));
+  // Shared widgets (lib/shared) are kit like the listed ones, unless they turn out to be pages.
+  const fileOf = (cls, src) => info(cls)?.file ?? (src ?? srcOf.get(cls) ?? '').split(':')[0];
+  const isShared = (cls, src) => !info(cls)?.kit && fileOf(cls, src).startsWith('lib/shared/') && !pages.has(cls);
+  const isComp = (cls) => !!info(cls)?.kit || isShared(cls) || (!pages.has(cls) && ((screensOf.get(cls)?.size ?? 0) >= 2 || (perTree.get(cls) ?? 0) >= 2));
 
   // Pass 2: everything else is a plain named frame; signatures follow; harvest variants.
   const seen = new Map(); // cls -> {variants:Map<sig,{...}>, src}
@@ -306,11 +310,12 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
   const list = [];
   for (const [cls, e] of seen) {
     const c = info(cls);
-    const kit = !!c?.kit;
-    if (kit && !sections[cls]) throw new Error(`kit class ${cls} has no section in design/sections.json`);
     const file = c?.file ?? (e.src ?? '').split(':')[0];
+    const kit = !!c?.kit || isShared(cls, e.src);
+    const section = sections[cls] ?? (file.startsWith('lib/shared/sheets/') ? 'Sheets' : undefined);
+    if (kit && !section) throw new Error(`kit class ${cls} has no section in design/sections.json`);
     const folder = file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
-    list.push({ cls, section: kit ? sections[cls] : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants([...e.variants.values()]) });
+    list.push({ cls, section: kit ? section : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: nameVariants([...e.variants.values()]) });
   }
   // leaf components first: a class comes after every class nested in its variants.
   const byCls = new Map(list.map((c) => [c.cls, c]));

@@ -289,3 +289,13 @@ test('wrapper_component_contains_the_inner_one', () => {
   assert.ok(names.indexOf('AppCard') < names.indexOf('InkCard'));
   assert.equal(kit.find((c) => c.cls === 'InkCard').variants.length, 1); // inner differences stay inner
 });
+
+test('shared_widgets_are_kit_unless_pages', () => {
+  const sh = (cls, o = {}) => frame({ comp: cls, src: `lib/shared/sheets/${cls}.dart:1`, w_: 100, h: 40, ...o });
+  const full = frame({ comp: 'ProgrammePickPage', src: 'lib/shared/sheets/pick.dart:1', w_: 400, h: 800 });
+  const { kit } = runStems(['s_a'], () => [sh('MoreCard'), full]);
+  const m = kit.find((c) => c.cls === 'MoreCard');
+  assert.equal(m.kit, true);
+  assert.equal(m.section, 'Sheets');
+  assert.ok(!kit.some((c) => c.cls === 'ProgrammePickPage'));
+});
