@@ -112,7 +112,10 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     map.set(key, e);
   };
 
-  const bindColour = (lh, dh, slot, shadowed, path, grade) => {
+  const grades = new Set(Object.keys(tokens.gradeTones?.light ?? {}));
+  // A grade chip prints its grade: the first text inside that is exactly a grade name settles a tie between grade tokens.
+  const printed = (n) => (n.text && grades.has(n.text.s) ? n.text.s : (n.c ?? []).map(printed).find(Boolean));
+  const bindColour = (lh, dh, slot, shadowed, path, grade, node) => {
     lh = norm(lh);
     if (!lh) return undefined;
     dh = norm(dh);
@@ -124,7 +127,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     }
     let pick = cands[0];
     if (cands.length > 1) {
-      const pref = slot === 'frame' ? (shadowed ? ['surfaceRaised', 'inverse'] : ['inverse']) : [...(grade && (slot === 'text' || slot === 'icon') ? [`grade:${grade}:text`] : []), ...(PREF[slot] ?? [])];
+      const pref = slot === 'frame' ? [...(cands.some((c) => c.role.startsWith('grade:')) && node && printed(node) ? [`grade:${printed(node)}:fill`] : []), ...(shadowed ? ['surfaceRaised', 'inverse'] : ['inverse'])] : [...(grade && (slot === 'text' || slot === 'icon') ? [`grade:${grade}:text`] : []), ...(PREF[slot] ?? [])];
       const hit = pref.map((p) => cands.find((c) => c.role === p)).find(Boolean);
       if (hit) pick = hit;
       report.ties++;
@@ -153,7 +156,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     }
     const o = { ...l };
     const shadowed = !!l.shadow?.length;
-    if (l.fill) o.fill = bindColour(l.fill, d?.fill, 'frame', shadowed, where);
+    if (l.fill) o.fill = bindColour(l.fill, d?.fill, 'frame', shadowed, where, undefined, l);
     grade = o.fill?.v?.match(/^Grade\/(.+)\/fill$/)?.[1] ?? grade; // text inside a grade fill belongs to that grade
     if (l.stroke) o.stroke = { ...l.stroke, c: bindColour(l.stroke.c, d?.stroke?.c, 'stroke', false, where) };
     if (l.icon) o.icon = { ...l.icon, color: bindColour(l.icon.color, d?.icon?.color, 'icon', false, where, grade) };

@@ -435,3 +435,14 @@ test('grade_variants_are_named_by_grade', () => {
   const v = resolveAll(dir, { components: comps, sections: { GradeChip: 'Chips' } }).kit.find((c) => c.cls === 'GradeChip').variants;
   assert.deepEqual(v.map((x) => x.name).sort(), ['muted=false, grade=A', 'muted=false, grade=B', 'muted=true, grade=blank']);
 });
+
+test('grade_tie_is_settled_by_the_printed_grade', () => {
+  const t = loadTokens();
+  const hx = (c) => (c.hex + Math.round((c.alpha ?? 1) * 255).toString(16).padStart(2, '0')).toUpperCase();
+  for (const gr of ['C-', 'E', 'NC']) {
+    const mk = (m) => frame({ comp: 'GradeChip', fill: hx(t.gradeTones[m][gr].fill), c: [text(gr, { color: hx(t.gradeTones[m][gr].text) })] });
+    const r = resolvePair(mk('light'), mk('dark'), t).tree;
+    assert.equal(r.fill.v, `Grade/${gr}/fill`);
+    assert.equal(r.c[0].text.color.v, `Grade/${gr}/text`);
+  }
+});
