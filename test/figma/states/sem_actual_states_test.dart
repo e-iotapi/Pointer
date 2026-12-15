@@ -88,7 +88,9 @@ void main() {
       t,
       'sem_actual__empty',
       () => _screen(empty: true),
-      open: (t) async => expect(find.textContaining('No courses in'), findsWidgets),
+      open:
+          (t) async =>
+              expect(find.textContaining('No courses in'), findsWidgets),
     );
     expect(e, isEmpty);
   });

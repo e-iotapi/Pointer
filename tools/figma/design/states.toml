@@ -16,11 +16,11 @@ states = [
   { name = "default", why = "lib/features/stats/stats_page.dart:38 _view starts as progression", stem = "s_stats", rendered = true },
   { name = "degree", why = "lib/features/stats/stats_page.dart:296 Degree tab, batch before the U group (tapped in test/ui/student_screens_test.dart:157)", stem = "s_stats_degree_25", rendered = true },
   { name = "degree_coming_soon", why = "lib/features/stats/stats_page.dart:189 u = batch >= firstUBatch: no tabs, only _DegreeComingSoon", stem = "s_stats_degree_26", rendered = true },
-  { name = "degree_no_discipline", why = "lib/features/stats/widgets/degree_view.dart:43 audit.categories.isEmpty shows 'Choose your discipline in Settings'", stem = "s_stats__degree_no_discipline", rendered = false },
-  { name = "degree_unassigned", why = "lib/features/stats/widgets/degree_view.dart:170 audit.unassigned.isNotEmpty adds the unassigned courses card", stem = "s_stats__degree_unassigned", rendered = false },
-  { name = "minor", why = "lib/features/stats/stats_page.dart:261 a third Minor tab only when a minor is chosen (minor != null)", stem = "s_stats__minor", rendered = false },
-  { name = "minor_no_grades", why = "lib/features/stats/widgets/minor_view.dart:76 gpa == null shows 'no grades yet'", stem = "s_stats__minor_no_grades", rendered = false },
-  { name = "progress_planned", why = "lib/features/stats/widgets/progression_view.dart:138 data.planned.isNotEmpty adds the planned-semesters block (whether the test data has any not checked)", stem = "s_stats__planned", rendered = false },
+  { name = "degree_no_discipline", why = "lib/features/stats/widgets/degree_view.dart:43 audit.categories.isEmpty shows 'Choose your discipline in Settings'", stem = "s_stats__degree_no_discipline", rendered = true },
+  { name = "degree_unassigned", why = "lib/features/stats/widgets/degree_view.dart:170 audit.unassigned.isNotEmpty adds the unassigned courses card", stem = "s_stats__degree_unassigned", rendered = true },
+  { name = "minor", why = "lib/features/stats/stats_page.dart:261 a third Minor tab only when a minor is chosen (minor != null)", stem = "s_stats__minor", rendered = true },
+  { name = "minor_no_grades", why = "lib/features/stats/widgets/minor_view.dart:76 gpa == null shows 'no grades yet'", stem = "s_stats__minor_no_grades", rendered = true },
+  { name = "progress_planned", why = "lib/features/stats/widgets/progression_view.dart:138 data.planned.isNotEmpty adds the planned-semesters block (the default Stats test data already has one planned semester, 4 - 1, so this equals the default)", stem = "s_stats__planned", rendered = true },
 ]
 
 [cal_month]
