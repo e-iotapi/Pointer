@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, copyFileSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { parseStem, resolvePair, sig, loadTokens } from './resolve.mjs';
+import { parseStem, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
 
 const tokens = loadTokens();
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -114,4 +114,48 @@ test('repeated_feature_widget_becomes_component', () => {
   assert.ok(files.includes('s_home.default.Phone.json') && files.includes('report.json'));
   const rep = JSON.parse(readFileSync(join(r, 'report.json'), 'utf8'));
   assert.ok(rep.screens.s_home.boundPaints > 0);
+});
+
+const cliDir = (stems, mk) => {
+  const dir = mkdtempSync(join(tmpdir(), 'resolve-'));
+  mkdirSync(join(dir, 'trees'));
+  for (const s of stems) writeFileSync(join(dir, 'trees', `${s}.json`), JSON.stringify(mk(s)));
+  return dir;
+};
+const sections = join(HERE, 'fixtures/sections.json');
+const compsFx = join(HERE, 'fixtures/components.json');
+const run = (dir) => execFileSync('node', [join(HERE, 'resolve.mjs'), dir, '--components', compsFx, '--sections', sections], { encoding: 'utf8' });
+const feat = () => frame({ comp: 'EvalRow', src: 'lib/features/marks/eval_row.dart:9', c: [] });
+const kitOf = (dir) => JSON.parse(readFileSync(join(dir, 'resolved/kit.json'), 'utf8')).components;
+
+test('states_count_screens_not_sizes', () => {
+  const dir = cliDir(['s_a_light_390', 's_a_light_768', 's_a_light_1280', 'kit_x_light_390', 'tpl_y_light_390'], () => frame({ c: [feat()] }));
+  run(dir);
+  assert.ok(!kitOf(dir).some((c) => c.cls === 'EvalRow'));
+  const two = cliDir(['s_a_light_390', 's_b_light_390'], () => frame({ c: [feat()] }));
+  run(two);
+  assert.ok(kitOf(two).some((c) => c.cls === 'EvalRow'));
+});
+
+test('sig_keeps_raw_spacing_and_colour', () => {
+  const p = (pad, fill) => frame({ comp: 'Card', layout: { dir: 'col', gap: 18, pad: [pad, pad, pad, pad] }, fill });
+  const sg = (pad, fill) => resolvePair(p(pad, fill), p(pad, fill), tokens).tree.sig;
+  assert.notEqual(sg(18, '#123456FF'), sg(20, '#123456FF'));
+  assert.notEqual(sg(18, '#123456FF'), sg(18, '#654321FF'));
+  assert.equal(sg(18, '#123456FF'), sg(18.2, '#123456FF'));
+});
+
+test('report_examples_point_at_source', () => {
+  const l = frame({ src: 'lib/features/a/b.dart:3', c: [frame({ fill: '#123456FF', c: [text('x', { size: 17 })] })] });
+  const { report } = resolvePair(l, l, tokens, 's_a');
+  assert.equal(report.rawColours[0].examples[0], 's_a:lib/features/a/b.dart:3');
+  assert.equal(report.rawText[0].examples[0], 's_a:lib/features/a/b.dart:3');
+});
+
+test('kit_class_without_section_fails', () => {
+  const dir = cliDir(['s_a_light_390'], () => frame({ c: [frame({ comp: 'AppCard' })] }));
+  const components = JSON.parse(readFileSync(compsFx, 'utf8'));
+  assert.throws(() => resolveAll(dir, { components, sections: {} }), /AppCard has no section/);
+  const real = JSON.parse(readFileSync(join(HERE, 'design/sections.json'), 'utf8'));
+  assert.equal(real.PillButton, 'Buttons & pills');
 });

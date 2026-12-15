@@ -79,7 +79,7 @@ function pairChildren(lc, dc) {
 }
 
 // ---------- resolving ----------
-export function resolvePair(light, dark, tokens = loadTokens()) {
+export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
   const L = lookups(tokens);
   const report = { nodes: 0, comps: 0, boundPaints: 0, rawPaints: 0, ties: 0, mismatch: [], rawText: [], rawColours: [] };
   const rawText = new Map(), rawCol = new Map();
@@ -97,7 +97,7 @@ export function resolvePair(light, dark, tokens = loadTokens()) {
     const cands = L.colours.filter((r) => sameByte(r.l, lh) && (dh ? sameByte(r.d, dh) : true));
     if (!cands.length) {
       report.rawPaints++;
-      note(rawCol, lh, { hex: lh }, `${path}`);
+      note(rawCol, lh, { hex: lh }, path);
       return { hex: lh };
     }
     let pick = cands[0];
@@ -120,7 +120,9 @@ export function resolvePair(light, dark, tokens = loadTokens()) {
     return hit ? { v: `Radii/${hit[0]}` } : n;
   };
 
-  const walk = (l, d, path) => {
+  const walk = (l, d, path, up) => {
+    const src = l.src ?? up;
+    const where = `${screen ? screen + ':' : ''}${src ?? path}`;
     report.nodes++;
     if (l.comp) report.comps++;
     if (d && (d.t !== l.t || kindOf(d) !== kindOf(l))) {
@@ -129,15 +131,15 @@ export function resolvePair(light, dark, tokens = loadTokens()) {
     }
     const o = { ...l };
     const shadowed = !!l.shadow?.length;
-    if (l.fill) o.fill = bindColour(l.fill, d?.fill, 'frame', shadowed, path);
-    if (l.stroke) o.stroke = { ...l.stroke, c: bindColour(l.stroke.c, d?.stroke?.c, 'stroke', false, path) };
-    if (l.icon) o.icon = { ...l.icon, color: bindColour(l.icon.color, d?.icon?.color, 'icon', false, path) };
+    if (l.fill) o.fill = bindColour(l.fill, d?.fill, 'frame', shadowed, where);
+    if (l.stroke) o.stroke = { ...l.stroke, c: bindColour(l.stroke.c, d?.stroke?.c, 'stroke', false, where) };
+    if (l.icon) o.icon = { ...l.icon, color: bindColour(l.icon.color, d?.icon?.color, 'icon', false, where) };
     if (l.text) {
-      o.text = { ...l.text, color: bindColour(l.text.color, d?.text?.color, 'text', false, path) };
+      o.text = { ...l.text, color: bindColour(l.text.color, d?.text?.color, 'text', false, where) };
       const t = l.text;
       const s = L.styles.find(([, v]) => L.families.has(t.family) && v.fontSize === t.size && v.fontWeight === t.weight && Math.abs((v.letterSpacing ?? 0) - (t.ls ?? 0)) < 0.011);
       if (s) o.text.style = `Type/${s[0]}`;
-      else note(rawText, `${t.size}/${t.weight}`, { size: t.size, weight: t.weight }, `${l.src ?? path}`);
+      else note(rawText, `${t.size}/${t.weight}`, { size: t.size, weight: t.weight }, where);
     }
     if (l.layout) {
       o.layout = { ...l.layout };
@@ -151,14 +153,14 @@ export function resolvePair(light, dark, tokens = loadTokens()) {
       if (d && extraDark) report.mismatch.push(`${path}+dark`);
       o.c = l.c.map((c, i) => {
         if (d && !pairs[i]) report.mismatch.push(`${path}/c${i}`);
-        return walk(c, pairs[i], `${path}/c${i}`);
+        return walk(c, pairs[i], `${path}/c${i}`, src);
       });
     }
     if (l.comp) o.sig = sig(o);
     return o;
   };
 
-  const tree = walk(light, dark ?? null, 'root');
+  const tree = walk(light, dark ?? null, 'root', undefined);
   report.rawText = [...rawText.values()].sort((a, b) => b.size - a.size || b.weight - a.weight);
   report.rawColours = [...rawCol.values()];
   return { tree, report };
@@ -167,7 +169,8 @@ export function resolvePair(light, dark, tokens = loadTokens()) {
 // ---------- signatures ----------
 // Own structure only: node types, layout.dir, token names, text styles, nested component classes.
 // Ignores text, glyphs, sizes, and any subtree whose slot names this component.
-const tokName = (x) => (x && typeof x === 'object' && x.v ? x.v : x && typeof x === 'object' ? 'raw' : undefined);
+const r5 = (n) => Math.round(n * 2) / 2;
+const tokName = (x) => (x && typeof x === 'object' && x.v ? x.v : x && typeof x === 'object' && x.hex ? x.hex : typeof x === 'number' ? r5(x) : undefined);
 export function sig(node) {
   const cls = node.comp;
   const shape = (n, top) => {
@@ -185,8 +188,9 @@ export function sig(node) {
 // ---------- whole folder ----------
 const walkAll = (n, f) => { f(n); (n.c ?? []).forEach((c) => walkAll(c, f)); };
 
-export function resolveAll(outDir, { tokens = loadTokens(), components } = {}) {
+export function resolveAll(outDir, { tokens = loadTokens(), components, sections } = {}) {
   components ??= loadJson(join(HERE, 'design/components.json'));
+  sections ??= loadJson(join(HERE, 'design/sections.json'));
   const tdir = join(outDir, 'trees');
   const groups = new Map();
   for (const f of readdirSync(tdir).filter((x) => x.endsWith('.json')).sort()) {
@@ -213,7 +217,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components } = {}) {
   for (const g of groups.values()) {
     const tag = `${g.screen}.${g.state}.${g.device}`;
     if (!g.light) { report.mismatch.push(`${tag}: no light tree`); continue; }
-    const { tree, report: r } = resolvePair(g.light, g.dark ?? null, tokens);
+    const { tree, report: r } = resolvePair(g.light, g.dark ?? null, tokens, g.screen);
     writeFileSync(join(rdir, `${tag}.json`), JSON.stringify({ screen: g.screen, state: g.state, device: g.device, tree }));
     const s = (report.screens[g.screen] ??= { nodes: 0, comps: 0, boundPaints: 0, rawPaints: 0 });
     for (const k of Object.keys(s)) s[k] += r[k];
@@ -224,7 +228,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components } = {}) {
     walkAll(tree, (n) => {
       if (!n.comp) return;
       const e = seen.get(n.comp) ?? { states: new Set(), variants: new Map(), src: n.src };
-      e.states.add(tag);
+      if (!/^(kit|tpl)_/.test(g.screen)) e.states.add(`${g.screen}.${g.state}`);
       e.src ??= n.src;
       if (!e.variants.has(n.sig)) e.variants.set(n.sig, { name: `variant=${tag}#${e.variants.size}`, sig: n.sig, tree: n });
       seen.set(n.comp, e);
@@ -238,10 +242,11 @@ export function resolveAll(outDir, { tokens = loadTokens(), components } = {}) {
   for (const [cls, e] of seen) {
     const c = info(cls);
     const kit = !!c?.kit;
+    if (kit && !sections[cls]) throw new Error(`kit class ${cls} has no section in design/sections.json`);
     if (!kit && e.states.size < 2) continue;
     const file = c?.file ?? (e.src ?? '').split(':')[0];
     const folder = file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
-    list.push({ cls, section: kit ? 'Kit' : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: [...e.variants.values()] });
+    list.push({ cls, section: kit ? sections[cls] : `Feature parts/${folder}`, file, doc: c?.doc ?? '', kit, slots: c?.slots ?? [], variants: [...e.variants.values()] });
   }
   // leaf components first: a class comes after every class nested in its variants.
   const byCls = new Map(list.map((c) => [c.cls, c]));
@@ -260,10 +265,10 @@ export function resolveAll(outDir, { tokens = loadTokens(), components } = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [dir, flag, comps] = process.argv.slice(2);
-  if (!dir) { console.error('usage: resolve.mjs <figma_out> [--components file]'); process.exit(2); }
-  const components = flag === '--components' && existsSync(comps) ? loadJson(comps) : undefined;
-  const { report, kit } = resolveAll(dir, { components });
+  const [dir, ...rest] = process.argv.slice(2);
+  const opt = (k) => { const i = rest.indexOf(k); return i >= 0 && existsSync(rest[i + 1]) ? loadJson(rest[i + 1]) : undefined; };
+  if (!dir) { console.error('usage: resolve.mjs <figma_out> [--components file] [--sections file]'); process.exit(2); }
+  const { report, kit } = resolveAll(dir, { components: opt('--components'), sections: opt('--sections') });
   for (const [s, v] of Object.entries(report.screens)) console.log(`${s}: ${v.boundPaints}/${v.boundPaints + v.rawPaints} paints bound`);
   console.log(`kit: ${kit.length} components, rawText: ${report.rawText.length} groups, mismatch: ${report.mismatch.length}`);
 }
