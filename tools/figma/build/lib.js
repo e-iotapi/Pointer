@@ -32,11 +32,19 @@ function paintFor(p, ctx) {
   if (p.v) {
     const v = ctx.vars[p.v];
     if (!v) throw new Error('missing variable ' + p.v);
-    const base = { type: 'SOLID', color: { r: 0, g: 0, b: 0 } };
+    // Figma keeps the colour it is given next to the binding, and does not refresh it on an existing node:
+    // a black base would render black on every re-run. Start from the variable's own value.
+    const base = { type: 'SOLID', color: colorOf(v, ctx) || { r: 0, g: 0, b: 0 } };
     return { paint: figma.variables.setBoundVariableForPaint(base, 'color', v), bound: true };
   }
   const c = hexRGBA(p.hex);
   return { paint: { type: 'SOLID', color: { r: c.r, g: c.g, b: c.b }, opacity: c.a }, bound: false };
+}
+function colorOf(v, ctx, depth = 0) {
+  const val = v.valuesByMode && v.valuesByMode[ctx.defMode[v.variableCollectionId]];
+  if (!val || depth > 8) return null;
+  if (val.type === 'VARIABLE_ALIAS') return ctx.byId[val.id] ? colorOf(ctx.byId[val.id], ctx, depth + 1) : null;
+  return { r: val.r, g: val.g, b: val.b };
 }
 function gradientPaint(g) {
   const a = ((g.angle || 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -49,9 +57,11 @@ function gradientPaint(g) {
 
 async function context() {
   const vars = {}, styles = {};
-  for (const v of await figma.variables.getLocalVariablesAsync()) vars[v.name] = v;
+  const byId = {}, defMode = {};
+  for (const v of await figma.variables.getLocalVariablesAsync()) { vars[v.name] = v; byId[v.id] = v; }
+  for (const c of await figma.variables.getLocalVariableCollectionsAsync()) defMode[c.id] = c.defaultModeId;
   for (const s of await figma.getLocalTextStylesAsync()) styles[s.name] = s;
-  CTX = { vars, styles, sigs: null, fonts: new Set() };
+  CTX = { vars, byId, defMode, styles, sigs: null, fonts: new Set() };
   for (const w of Object.keys(FONT_STYLE)) await ensureFont('Montserrat', FONT_STYLE[w]);
   await ensureFont('Inter', 'Regular');
   for (const s of Object.values(styles)) await ensureFont(s.fontName.family, s.fontName.style);

@@ -370,3 +370,12 @@ test('images_use_the_uploaded_hash', async () => {
   assert.equal(b.fills[0].type, 'SOLID');
   assert.equal(st.missingImages, 1);
 });
+
+test('bound_paint_carries_the_resolved_colour', async () => {
+  const { f, PB } = setup();
+  await PB.placeScreen(scr([]), 'S');
+  await PB.placeScreen({ ...scr([]), tree: { t: 'frame', w: 'Root', w_: 300, h: 300, fill: { v: 'Colour/surface' }, c: [] } }, 'S');
+  const fr = f.page('03').findAll((n) => n.type === 'FRAME')[0];
+  assert.deepEqual(fr.fills[0].color, { r: 0.5, g: 0.5, b: 0.5 }, 'not the black base, which Figma would keep and render');
+  assert.equal(fr.fills[0].boundVariables.color.id, 'V:Colour/surface');
+});

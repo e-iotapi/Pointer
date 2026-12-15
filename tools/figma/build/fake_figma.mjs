@@ -46,7 +46,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
   }
   const pages = ['00 Guide', '01 Foundations', '02 Components', '03 Screens', '05 Design', '06 Notes'].map((n) => { const p = new N('PAGE'); p.name = n; return p; });
   const root = { children: pages };
-  const vars = variables.map((n) => ({ id: `V:${n}`, name: n }));
+  const vars = variables.map((n) => ({ id: `V:${n}`, name: n, variableCollectionId: 'c1', valuesByMode: { m: { r: 0.5, g: 0.5, b: 0.5, a: 1 } } }));
   loaded.add(pages[0]);
   const figma = {
     root, currentPage: pages[0], loaded, images: new Set(),
@@ -60,6 +60,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     async getNodeByIdAsync(id) { return pages.filter((p) => loaded.has(p)).flatMap((p) => p.findAll((n) => n.id === id))[0] || null; },
     variables: {
       async getLocalVariablesAsync() { return vars; },
+      async getLocalVariableCollectionsAsync() { return [{ id: 'c1', defaultModeId: 'm' }]; },
       setBoundVariableForPaint: (p, f, v) => ({ ...p, boundVariables: { [f]: { id: v.id } } }),
     },
   };
