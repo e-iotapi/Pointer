@@ -175,7 +175,9 @@ async function buildIcon(t, parent, ctx, st) {
 }
 
 const sigOf = (c) => { const m = c && /(?:^|\n)sig:(\S+)/.exec(c.description || ''); return m && m[1]; };
-const textKeys = (inst) => Object.keys(inst.componentProperties).filter((k) => inst.componentProperties[k].type === 'TEXT');
+// Figma does not keep insertion order in property maps, so order TEXT keys by the index in their name.
+const keyIdx = (k) => parseInt(k.slice(4), 10);
+const textKeys = (o) => Object.keys(o).filter((k) => o[k].type === 'TEXT').sort((a, b) => keyIdx(a) - keyIdx(b));
 // Walk the resolved tree and the instance's own children together; set what differs.
 async function nested(t, node, owners, ctx, st, path) {
   const exp = [], seen = new Set();
@@ -208,7 +210,7 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
       const comp = (await sigIndex(ctx)).get(tc.sig);
       if (comp) ic.swapComponent(comp); else return bad('no component for sig ' + tc.sig);
     }
-    const keys = textKeys(ic), tx = collectTexts(tc, []), props = {};
+    const keys = textKeys(ic.componentProperties), tx = collectTexts(tc, []), props = {};
     tx.forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
     if (tx.length > keys.length) bad(`${tx.length} texts, ${keys.length} properties`);
     if (Object.keys(props).length) ic.setProperties(props);
@@ -223,7 +225,7 @@ async function buildInstance(t, comp, parent, ctx, st) {
   inst.name = t.comp || t.w;
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
-  const keys = Object.keys(inst.componentProperties).filter((k) => inst.componentProperties[k].type === 'TEXT');
+  const keys = textKeys(inst.componentProperties);
   const props = {};
   collectTexts(t, []).forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
   if (Object.keys(props).length) inst.setProperties(props);
@@ -298,8 +300,11 @@ async function upsertComponent(def) {
   else if (owner.type === 'COMPONENT_SET') fresh.forEach((c) => owner.appendChild(c));
   else if (!single) owner = figma.combineAsVariants(comps, page);
   owner.name = name;
+  let sec = page.children.find((n) => n.type === 'SECTION' && n.name === def.section);
+  if (!sec) { sec = figma.createSection(); sec.name = def.section; }
+  if (owner.parent !== sec) sec.appendChild(owner);
   // TEXT properties live on the set (or the lone component); variants point at them by index.
-  const keysOf = () => Object.keys(owner.componentPropertyDefinitions).filter((k) => owner.componentPropertyDefinitions[k].type === 'TEXT');
+  const keysOf = () => textKeys(owner.componentPropertyDefinitions);
   const most = Math.max(0, ...texts.map((x) => x.length));
   for (let i = keysOf().length; i < most; i++) {
     const first = texts.find((x) => x.length > i);
@@ -310,8 +315,8 @@ async function upsertComponent(def) {
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
 }
 
-async function placeScreen(a, sectionName) {
-  const ctx = await getCtx(), page = pageByPrefix('03');
+async function placeScreen(a, sectionName, pagePrefix = '03') {
+  const ctx = await getCtx(), page = pageByPrefix(pagePrefix);
   await figma.setCurrentPageAsync(page);
   await sigIndex(ctx);
   await figma.setCurrentPageAsync(page);
@@ -385,7 +390,8 @@ async function run(d) {
   await context();
   const out = [];
   if (d.kind === 'kit') for (const c of d.data.components) out.push(await upsertComponent(c));
-  else if (d.kind === 'screens') for (const s of d.data.screens) out.push(await placeScreen(s, d.data.section));
+  else if (d.kind === 'screens') for (const s of d.data.screens) out.push(await placeScreen(s, d.data.section, d.data.page));
+  else if (d.kind === 'call') out.push(await PB[d.data.fn](...d.data.args));
   else throw new Error('unknown kind ' + d.kind);
   return out;
 }
