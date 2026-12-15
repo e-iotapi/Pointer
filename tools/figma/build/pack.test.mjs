@@ -67,7 +67,7 @@ test('update_keeps_component_id', async () => {
   assert.equal(comps.length, 1);
   assert.equal(comps[0].id, a.variantIds[0]);
   assert.equal(comps[0].findOne((n) => n.type === 'TEXT').characters, 'Two');
-  assert.equal(Object.keys(comps[0].componentPropertyDefinitions).length, 1);
+  assert.equal(baseNames(comps[0].componentPropertyDefinitions).length, 1);
   assert.equal(comps[0].boundVariables.itemSpacing.id, 'V:Space/md');
   assert.equal(comps[0].fills[0].boundVariables.color.id, 'V:Colour/surface');
 });
@@ -259,4 +259,13 @@ test('raw_fill_and_radius_become_overrides', async () => {
   const st2 = await PB2.placeScreen(scr([inst({ hex: '#0000FFFF' })]), 'S');
   assert.equal(f2.page('03').findOne((n) => n.type === 'INSTANCE').fills[0].boundVariables.color.id, 'V:Colour/surface');
   assert.equal(st2.overrides, 4);
+});
+
+test('rerun_does_not_pile_up_slot_properties', async () => {
+  const { f, PB } = setup();
+  const r = await PB.upsertComponent(card('One'));
+  await PB.upsertComponent(card('Two'));
+  const comp = await f.getNodeByIdAsync(r.id);
+  assert.equal(Object.values(comp.componentPropertyDefinitions).filter((d) => d.type === 'SLOT').length, 1);
+  assert.equal(comp.findAll((n) => n.type === 'SLOT').length, 1);
 });

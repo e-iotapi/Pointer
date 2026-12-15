@@ -277,7 +277,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   if (opts && opts.main) {
     const s = slotOf(t, opts.main);
     if (s) {
-      if (!opts.slots.has(s.f)) { opts.slots.add(s.f); const sl = opts.comp.createSlot(); sl.name = s.f; parent.appendChild(sl); }
+      if (!opts.slots.has(s.f)) { opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); }
       return null;
     }
   }
@@ -303,6 +303,12 @@ async function build(t, parent, ctx, st, opts, pt) {
 }
 const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
+// A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
+function takeSlot(opts, f) {
+  const sl = opts.keep.get(f) || opts.comp.createSlot();
+  opts.keep.delete(f); sl.name = f;
+  return sl;
+}
 
 async function upsertComponent(def) {
   const ctx = await getCtx(), page = pageByPrefix('02');
@@ -323,12 +329,15 @@ async function upsertComponent(def) {
   const texts = [];
   for (let i = 0; i < comps.length; i++) {
     const c = comps[i], v = def.variants[i];
-    clear(c);
+    const keep = new Map(c.findAll((n) => n.type === 'SLOT').map((x) => [x.name, x]));
+    keep.forEach((x) => c.appendChild(x));
+    for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree);
-    const opts = { main: def.cls, comp: c, slots: new Set(), texts: [] };
+    const opts = { main: def.cls, comp: c, slots: new Set(), texts: [], keep };
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
-    for (const f of def.slots || []) if (!opts.slots.has(f)) { const sl = c.createSlot(); sl.name = f; c.appendChild(sl); }
+    for (const f of def.slots || []) if (!opts.slots.has(f)) { opts.slots.add(f); c.appendChild(takeSlot(opts, f)); }
+    keep.forEach((x) => x.remove());
     c.description = [def.doc, 'sig:' + v.sig].filter(Boolean).join('\n');
     sigs.set(v.sig, c);
     texts.push(opts.texts);

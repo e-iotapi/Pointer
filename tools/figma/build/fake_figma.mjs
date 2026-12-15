@@ -23,7 +23,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     get componentPropertyDefinitions() { return this.defs; }
     addComponentProperty(name, type, defaultValue) { const k = `${name}#${++seq}`; this.defs[k] = { type, defaultValue }; return k; }
     swapComponent(c) { this.mainComponent = c; }
-    createSlot() { return new N('SLOT'); }
+    createSlot() { this.defs['Slot#' + ++seq] = { type: 'SLOT' }; return new N('SLOT'); }
     createInstance() {
       const i = new N('INSTANCE'); i.mainComponent = this;
       for (const k of KEEP) if (this[k] !== undefined) i[k] = structuredClone(this[k]);
