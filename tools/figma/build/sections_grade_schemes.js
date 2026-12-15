@@ -15,12 +15,12 @@ const r1 = await section('Grade tones & medals', async (s) => {
     }
   }
   const mp = panel(s, 'Medals', null);
-  await txt(mp, 'Medals (Medal/<place>/a, b, c, ink)', 'sheetTitle', 'Colour/text', { name: 'Heading' });
+  await txt(mp, 'Medals (Medal/<place>/stop1, stop2, stop3, ink)', 'sheetTitle', 'Colour/text', { name: 'Heading' });
   const mg = wrap(mp, 'Medals row', 20);
   for (const n of ['page1', 'page2', 'page3', 'page4', 'page5', 'card1', 'card2', 'card3', 'card4', 'card5']) {
     const c = box(mg, 'Medal ' + n, { gap: 6, align: 'CENTER' });
     const d = box(c, 'Disc ' + n, { align: 'CENTER' }); d.primaryAxisAlignItems = 'CENTER'; d.resize(64, 64); d.layoutSizingHorizontal = 'FIXED'; d.layoutSizingVertical = 'FIXED'; d.cornerRadius = 32;
-    const ks = ['a', 'b', 'c'].filter((k) => vars.find((v) => v.name === `Medal/${n}/${k}`));
+    const ks = ['stop1', 'stop2', 'stop3'].filter((k) => vars.find((v) => v.name === `Medal/${n}/${k}`));
     const stops = ks.map((k, i) => {
       const v = V(`Medal/${n}/${k}`);
       return { position: ks.length === 3 ? [0, 0.55, 1][i] : i, color: { r: 0, g: 0, b: 0, a: 1 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: v.id } } };
