@@ -47,7 +47,7 @@ states = [
   { name = "owner", why = "lib/admin/admin_home.dart:101 owner = r.owner && !lens: OWNER tag, every tile", stem = "m_admin_home", rendered = true },
   { name = "admin", why = "lib/admin/admin_home.dart:105 can() against admin grants: ADMIN tag, appointments tiles", stem = "m_admin_home_admin", rendered = true },
   { name = "president", why = "lib/admin/admin_home.dart:105 can() against a president grant: department tiles only", stem = "m_admin_home_pres", rendered = true },
-  { name = "cr", why = "lib/admin/admin_home.dart:105 can() against a CR grant (As.cr in test/helpers/fake_seed.dart:114); no admin home test uses it", stem = "m_admin_home__cr", rendered = false },
-  { name = "view_as_role", why = "lib/admin/admin_home.dart:100 owner with viewAs set: lens = true, tier tag and tiles of that role", stem = "m_admin_home__view_as", rendered = false },
-  { name = "roster_loading", why = "lib/admin/admin_home.dart:112 live == null until the roster loads (and after a load error, line 87): rows keep plain subtitles", stem = "m_admin_home__loading", rendered = false },
+  { name = "cr", why = "lib/admin/admin_home.dart:105 can() against a CR grant (As.cr in test/helpers/fake_seed.dart:114); no admin home test used it; drawn by test/figma/states/m_admin_home_states_test.dart (shows the ADMIN tag and a Course tools tile only)", stem = "m_admin_home__cr", rendered = true },
+  { name = "view_as_role", why = "lib/admin/admin_home.dart:100 owner with viewAs set: lens = true, tier tag and tiles of that role", stem = "m_admin_home__view_as", rendered = true },
+  { name = "roster_loading", why = "lib/admin/admin_home.dart:112 live == null until the roster loads (and after a load error, line 87): rows keep plain subtitles", stem = "m_admin_home__loading", rendered = true },
 ]
