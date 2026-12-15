@@ -149,7 +149,7 @@ test.describe('quota journeys', () => {
     await installLocalCanvasKit(page);
     await signInRaw(page, key);
     await expect(page.getByText('More', { exact: true })).toBeVisible({ timeout: 30_000 });
-    test.skip(!(await summary(page)), 'window.pointerPerf not built yet (P0)');
+    expect(await summary(page), 'window.pointerPerf missing: the build has no perf counters (P0)').toBeTruthy();
     await page.waitForTimeout(8000); // the prefetch starts 2 s after the first frame
     await settled(page);
     out['cold start + sign-in (first open on a new device)'] = delta({ reads: 0, writes: 0, by: {} }, await snap(page));
