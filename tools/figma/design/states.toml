@@ -27,10 +27,10 @@ states = [
 states = [
   { name = "default", why = "lib/features/calendar/calendar_page.dart:101 _view starts as month, timetable published, a campus date under Next up", stem = "cal_month", rendered = true },
   { name = "unpublished", why = "lib/features/calendar/sources/notice_source.dart:54 !published && loaded && canLoad: 'Timetable not published yet.'", stem = "cal_unpublished", rendered = true },
-  { name = "timetable_error", why = "lib/features/calendar/sources/notice_source.dart:47 !published && error != null: warning Notice with Try again", stem = "cal_month__error", rendered = false },
-  { name = "courses_added_notice", why = "lib/features/calendar/sources/notice_source.dart:38 n.added: 'We added your courses' Notice with Got it", stem = "cal_month__added", rendered = false },
-  { name = "filter_empty", why = "lib/features/calendar/calendar_page.dart:318 rows.isEmpty under the Events or Evals filter: 'No campus dates here.' or 'Dates you add to parts in Marks show up here.'", stem = "cal_month__filter_empty", rendered = false },
-  { name = "offline", why = "lib/features/calendar/calendar_page.dart:364 OfflineStrip shows while !isOnline (gallery draws the strip alone, the page never)", stem = "cal_month__offline", rendered = false },
+  { name = "timetable_error", why = "lib/features/calendar/sources/notice_source.dart:47 !published && error != null: warning Notice with Try again", stem = "cal_month__error", rendered = true },
+  { name = "courses_added_notice", why = "lib/features/calendar/sources/notice_source.dart:38 n.added: 'We added your courses' Notice with Got it", stem = "cal_month__added", rendered = true },
+  { name = "filter_empty", why = "lib/features/calendar/calendar_page.dart:318 rows.isEmpty under the Events or Evals filter: 'No campus dates here.' or 'Dates you add to parts in Marks show up here.'", stem = "cal_month__filter_empty", rendered = true },
+  { name = "offline", why = "lib/features/calendar/calendar_page.dart:364 OfflineStrip shows while !isOnline (gallery draws the strip alone, the page never)", stem = "cal_month__offline", rendered = true },
 ]
 
 [s_more]
