@@ -53,9 +53,11 @@ for (const s of SRC) {
       }
       const slots = [];
       const props = [];
+      const texts = [];
       for (const b of lines.slice(i, end)) {
         const pf = b.match(/^ {2}final\s+(.+?)\s+([a-zA-Z]\w*)\s*(?:;|=)/);
         const kind = pf && propKind(pf[1], pf[2]);
+        if (pf && /^String\??$/.test(pf[1])) { texts.push(pf[2]); fields.add(pf[2]); }
         if (kind) { props.push({ name: pf[2], kind }); fields.add(pf[2]); }
         const f = b.match(/^ {2}final\s+(?:Widget|List<Widget>)\??\s+([a-zA-Z]\w*)\s*;/);
         if (f) { slots.push(f[1]); fields.add(f[1]); }
@@ -63,7 +65,7 @@ for (const s of SRC) {
       slots.push(...(EXTRA_SLOTS[m[1]] ?? []));
       (out[m[1]] ??= []).push({
         file, start: i + 1, end: end + 1, doc: doc.join('\n'),
-        kit: file.startsWith('lib/shared/widgets/'), slots, props,
+        kit: file.startsWith('lib/shared/widgets/'), slots, props, texts,
       });
     });
   }

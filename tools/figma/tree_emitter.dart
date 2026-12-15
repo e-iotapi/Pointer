@@ -56,7 +56,7 @@ Future<Map<String, Object?>> figmaTree(
     return 'assets/$name';
   }
 
-  final ix = _Index(comps, _loadProps());
+  final ix = _Index(comps, _loadProps(), _loadTexts());
   final root = t.binding.rootElement;
   if (root != null) ix.visit(root, const [], null);
 
@@ -129,6 +129,16 @@ Map<String, List<String>> _loadComps() => {
         }.toList(),
 };
 
+/// Class -> String fields, to name the text that shows them.
+Map<String, List<String>> _loadTexts() => {
+  for (final e in _json().entries)
+    e.key:
+        {
+          for (final d in (e.value as List))
+            ...((d['texts'] as List?) ?? const []).cast<String>(),
+        }.toList(),
+};
+
 /// Class -> option fields (name, kind), the union over same-named classes.
 Map<String, List<(String, String)>> _loadProps() => {
   for (final e in _json().entries)
@@ -188,7 +198,9 @@ bool _isLiteral(String? src, String s) {
 
 /// Element-tree facts, keyed by render object: owning component, slots, text source.
 class _Index {
-  _Index(this.comps, this.props);
+  _Index(this.comps, this.props, this.texts);
+  final Map<String, List<String>> texts;
+  final textOwner = <RenderObject, (String, Widget)>{};
   final Map<String, List<String>> comps;
   final Map<String, List<(String, String)>> props;
   final compWidget = <RenderObject, Widget>{};
@@ -198,7 +210,12 @@ class _Index {
   final classAt = <RenderObject, String>{};
   final textSrcAt = <RenderObject, String?>{};
 
-  void visit(Element e, List<String> stack, String? textSrc) {
+  void visit(
+    Element e,
+    List<String> stack,
+    String? textSrc, [
+    (String, Widget)? own,
+  ]) {
     final name = _name(e.widget);
     var ts = textSrc;
     if (name == 'Text') ts = _loc(e);
@@ -212,13 +229,18 @@ class _Index {
       }
       _markSlots(e, name);
       st = [...stack, name];
+      own = (name, e.widget);
     }
     if (e is RenderObjectElement) {
       final ro = e.renderObject;
       classAt.putIfAbsent(ro, () => st.isEmpty ? name : st.last);
-      if (ro is RenderParagraph) textSrcAt[ro] = ts;
+      if (ro is RenderParagraph) {
+        textSrcAt[ro] = ts;
+        if (own != null) textOwner[ro] = own;
+      }
     }
-    e.visitChildren((c) => visit(c, st, ts));
+    final o = own;
+    e.visitChildren((c) => visit(c, st, ts, o));
   }
 
   void _addSlot(Element e, String of, String f) {
@@ -688,6 +710,16 @@ class _Emitter {
     final src = ix.textSrcAt[p];
     final n = _base(p, r, origin, 'text');
     if (src != null) n['src'] = src;
+    final own = ix.textOwner[p];
+    if (own != null) {
+      for (final f in ix.texts[own.$1] ?? const <String>[]) {
+        final v = componentField(own.$2, f);
+        if (v is String && v.toLowerCase() == plain.toLowerCase()) {
+          n['prop'] = f;
+          break;
+        }
+      }
+    }
     n['text'] = {
       's': plain,
       if (st?.fontFamily != null) 'family': st!.fontFamily,

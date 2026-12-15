@@ -347,6 +347,20 @@ void main() {
     expect(pills[1]['props'], containsPair('enabled', false));
   });
 
+  testWidgets('text_takes_the_name_of_its_field', (t) async {
+    final tree = await _tree(
+      t,
+      CardRow(
+        title: 'Main title',
+        subtitle: 'sub line',
+        trailing: const Text('Elsewhere'),
+      ),
+    );
+    expect(_text(tree, 'Main title')['prop'], 'title');
+    expect(_text(tree, 'sub line')['prop'], 'subtitle');
+    expect(_text(tree, 'Elsewhere').containsKey('prop'), isFalse);
+  });
+
   test('figma_frames_follow_env', () {
     addTearDown(() => debugFigmaOut = null);
     debugFigmaOut = '';
