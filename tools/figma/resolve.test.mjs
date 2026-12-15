@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, copyFileSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { parseStem, resolvePair, sig, loadTokens } from './resolve.mjs';
+
+const tokens = loadTokens();
+const HERE = dirname(fileURLToPath(import.meta.url));
+const F = (o) => ({ x: 0, y: 0, w_: 100, h: 40, ...o });
+const frame = (o = {}) => F({ t: 'frame', w: 'Container', ...o });
+const text = (s, o = {}) => F({ t: 'text', w: 'Text', text: { s, family: 'Montserrat', size: 13, weight: 500, ls: 0, color: '#17170FFF', ...o } });
+
+test('pairs_disambiguate_equal_light_roles', () => {
+  const l = frame({ fill: '#F2F2EFFF' });
+  assert.equal(resolvePair(l, frame({ fill: '#262622FF' }), tokens).tree.fill.v, 'Colour/surfaceSunken');
+  assert.equal(resolvePair(l, frame({ fill: '#0D0D0CFF' }), tokens).tree.fill.v, 'Colour/background');
+});
+
+test('ties_break_by_slot', () => {
+  const l = frame({ fill: '#17170FFF', stroke: { c: '#17170FFF', w: 1 }, c: [text('a')] });
+  const d = frame({ fill: '#F4F4EFFF', stroke: { c: '#F4F4EFFF', w: 1 }, c: [text('a', { color: '#F4F4EFFF' })] });
+  const { tree, report } = resolvePair(l, d, tokens);
+  assert.equal(tree.fill.v, 'Colour/inverse');
+  assert.equal(tree.stroke.c.v, 'Colour/border');
+  assert.equal(tree.c[0].text.color.v, 'Colour/text');
+  assert.ok(report.ties >= 3);
+  const w = resolvePair(frame({ fill: '#FFFFFFFF', shadow: [{ c: '#00000040', x: 0, y: 2, blur: 4, spread: 0 }] }), frame({ fill: '#1C1C1AFF' }), tokens);
+  assert.equal(w.tree.fill.v, 'Colour/surfaceRaised');
+  assert.equal(resolvePair(frame({ fill: '#FFFFFFFF' }), frame({ fill: '#1C1C1AFF' }), tokens).tree.fill.v, 'Colour/surface');
+});
+
+test('parse_stem_both_orders', () => {
+  assert.deepEqual(parseStem('s_stats_light_390'), { screen: 's_stats', state: 'default', mode: 'light', width: 390 });
+  assert.deepEqual(parseStem('sem_dark_actual_768'), { screen: 'sem_actual', state: 'default', mode: 'dark', width: 768 });
+  assert.deepEqual(parseStem('s_stats__empty_dark_1280'), { screen: 's_stats', state: 'empty', mode: 'dark', width: 1280 });
+});
+
+const pill = (label, h) => frame({ comp: 'PillButton', w: 'PillButton', h, layout: { dir: 'row', gap: 8, pad: [0, 16, 0, 16] }, fill: '#1F5C4DFF', radius: [12, 12, 12, 12], c: [text(label)] });
+
+test('sig_ignores_text_and_size', () => {
+  const a = resolvePair(pill('Add', 36), pill('Add', 36), tokens).tree;
+  const b = resolvePair(pill('A label of twenty eight ch', 56), pill('A label of twenty eight ch', 56), tokens).tree;
+  assert.equal(a.sig, b.sig);
+  assert.match(a.sig, /^[0-9a-f]{40}$/);
+});
+
+test('shape_mismatch_falls_back', () => {
+  const kid = (i, fill) => frame({ y: i * 50, fill });
+  const l = frame({ c: [kid(1, '#FFFFFFFF'), kid(2, '#17170FFF')] });
+  const d = frame({ c: [kid(0, '#FF0000FF'), kid(1, '#1C1C1AFF'), kid(2, '#F4F4EFFF')] });
+  const { tree, report } = resolvePair(l, d, tokens);
+  assert.equal(tree.c[0].fill.v, 'Colour/surface');
+  assert.equal(tree.c[1].fill.v, 'Colour/inverse');
+  assert.ok(report.mismatch.length > 0);
+  // a light child with no dark partner binds by light alone and is listed by path
+  const r = resolvePair(frame({ c: [text('x'), frame({ fill: '#17170FFF' })] }), frame({ c: [text('x')] }), tokens);
+  assert.ok(r.report.mismatch.includes('root/c1'));
+  assert.ok(r.tree.c[1].fill.v);
+});
+
+test('slot_content_excluded_from_sig', () => {
+  const card = (slot) => frame({ comp: 'AppCard', fill: '#FFFFFFFF', c: [slot] });
+  const s = (n) => frame({ slot: [{ of: 'AppCard', f: 'child' }], c: Array.from({ length: n }, () => text('hi')) });
+  const a = resolvePair(card(s(1)), card(s(1)), tokens).tree;
+  const b = resolvePair(card(s(3)), card(s(3)), tokens).tree;
+  assert.equal(a.sig, b.sig);
+});
+
+test('slot_content_kept_for_builder', () => {
+  const l = frame({ comp: 'AppCard', c: [frame({ slot: [{ of: 'AppCard', f: 'child' }], c: [text('kept')] })] });
+  const { tree } = resolvePair(l, l, tokens);
+  assert.equal(tree.c[0].c[0].text.s, 'kept');
+  assert.deepEqual(tree.c[0].slot, [{ of: 'AppCard', f: 'child' }]);
+});
+
+test('binds_space_radius_type', () => {
+  const l = frame({ layout: { dir: 'col', gap: 16, pad: [12, 12, 12, 7] }, radius: [12, 12, 12, 12], c: [text('t')] });
+  const { tree } = resolvePair(l, l, tokens);
+  assert.deepEqual(tree.layout.gap, { v: 'Space/lg' });
+  assert.deepEqual(tree.layout.pad.slice(0, 2), [{ v: 'Space/md' }, { v: 'Space/md' }]);
+  assert.equal(tree.layout.pad[3], 7);
+  assert.deepEqual(tree.radius[0], { v: 'Radii/chip' });
+  assert.equal(tree.c[0].text.style, 'Type/button');
+});
+
+test('raw_text_is_reported', () => {
+  const l = frame({ c: [text('odd', { size: 17, weight: 600 }), text('odd2', { size: 17, weight: 600 }), text('ok')] });
+  const { tree, report } = resolvePair(l, l, tokens);
+  assert.equal(tree.c[0].text.style, undefined);
+  assert.equal(tree.c[0].text.size, 17);
+  assert.equal(report.rawText.length, 1);
+  assert.equal(report.rawText[0].count, 2);
+  assert.equal(report.rawText[0].size, 17);
+});
+
+test('repeated_feature_widget_becomes_component', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'resolve-'));
+  mkdirSync(join(dir, 'trees'));
+  for (const f of readdirSync(join(HERE, 'fixtures')).filter((x) => /_(light|dark)_\d+\.json$/.test(x))) copyFileSync(join(HERE, 'fixtures', f), join(dir, 'trees', f));
+  const out = execFileSync('node', [join(HERE, 'resolve.mjs'), dir, '--components', join(HERE, 'fixtures/components.json')], { encoding: 'utf8' });
+  assert.match(out, /s_home: \d+\/\d+ paints bound/);
+  const r = join(dir, 'resolved');
+  const kit = JSON.parse(readFileSync(join(r, 'kit.json'), 'utf8')).components;
+  const row = kit.find((c) => c.cls === 'EvalRow');
+  assert.equal(row.section, 'Feature parts/marks');
+  assert.equal(row.kit, false);
+  assert.ok(!kit.some((c) => c.cls === 'OneOff'));
+  assert.ok(kit.findIndex((c) => c.cls === 'PillButton') < kit.findIndex((c) => c.cls === 'EvalRow'), 'leaf first');
+  assert.equal(kit.find((c) => c.cls === 'AppCard').kit, true);
+  const files = readdirSync(r).sort();
+  assert.ok(files.includes('s_home.default.Phone.json') && files.includes('report.json'));
+  const rep = JSON.parse(readFileSync(join(r, 'report.json'), 'utf8'));
+  assert.ok(rep.screens.s_home.boundPaints > 0);
+});

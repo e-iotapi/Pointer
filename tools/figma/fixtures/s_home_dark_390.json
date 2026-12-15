@@ -1,0 +1,109 @@
+{
+ "x": 0,
+ "y": 0,
+ "w_": 100,
+ "h": 40,
+ "t": "frame",
+ "w": "Page",
+ "fill": "#0D0D0CFF",
+ "c": [
+  {
+   "x": 0,
+   "y": 0,
+   "w_": 100,
+   "h": 40,
+   "t": "frame",
+   "w": "AppCard",
+   "comp": "AppCard",
+   "fill": "#1C1C1AFF",
+   "c": [
+    {
+     "x": 0,
+     "y": 0,
+     "w_": 100,
+     "h": 40,
+     "t": "frame",
+     "w": "Container",
+     "slot": [
+      {
+       "of": "AppCard",
+       "f": "child"
+      }
+     ],
+     "c": [
+      {
+       "x": 0,
+       "y": 0,
+       "w_": 100,
+       "h": 40,
+       "t": "frame",
+       "w": "EvalRow",
+       "comp": "EvalRow",
+       "src": "lib/features/marks/eval_row.dart:9",
+       "fill": "#1C1C1AFF",
+       "c": [
+        {
+         "x": 0,
+         "y": 0,
+         "w_": 100,
+         "h": 40,
+         "t": "text",
+         "w": "Text",
+         "text": {
+          "s": "Quiz",
+          "family": "Montserrat",
+          "size": 13,
+          "weight": 500,
+          "ls": 0,
+          "color": "#F4F4EFFF"
+         }
+        },
+        {
+         "x": 0,
+         "y": 0,
+         "w_": 100,
+         "h": 40,
+         "t": "frame",
+         "w": "PillButton",
+         "comp": "PillButton",
+         "src": "lib/shared/widgets/pill_button.dart:1",
+         "fill": "#CDE8C8FF",
+         "c": [
+          {
+           "x": 0,
+           "y": 0,
+           "w_": 100,
+           "h": 40,
+           "t": "text",
+           "w": "Text",
+           "text": {
+            "s": "Go",
+            "family": "Montserrat",
+            "size": 13,
+            "weight": 500,
+            "ls": 0,
+            "color": "#F4F4EFFF"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "y": 0,
+   "w_": 100,
+   "h": 40,
+   "t": "frame",
+   "w": "OneOff",
+   "comp": "OneOff",
+   "src": "lib/features/marks/one_off.dart:1",
+   "fill": "#1C1C1AFF",
+   "c": []
+  }
+ ]
+}

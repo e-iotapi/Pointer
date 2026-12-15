@@ -1,0 +1,20 @@
+{
+ "PillButton": [
+  {
+   "file": "lib/shared/widgets/pill_button.dart",
+   "doc": "Pill.",
+   "kit": true,
+   "slots": []
+  }
+ ],
+ "AppCard": [
+  {
+   "file": "lib/shared/widgets/app_card.dart",
+   "doc": "Card.",
+   "kit": true,
+   "slots": [
+    "child"
+   ]
+  }
+ ]
+}
