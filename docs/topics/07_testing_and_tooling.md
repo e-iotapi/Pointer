@@ -72,6 +72,12 @@ Tests that try to break Pointer for every kind of user: a persona matrix (`test/
 - `visitAndCheck` in `tools/e2e/specs/helpers.mjs` proves a route renders non-empty text, not that it landed on the right URL, so a redirect passes (debt: TOOL-16).
 - Env vars read by tests and tools: `POINTER_SEED`, `SHOTS_DIR`, `BACKTEST_RUN`, `RULES_JOBS`, `E2E_WORKERS`, `E2E_DATA`, `LIVE_FIXTURES`, `STAGING_PASSWORD`, `POINTER_LANE`, `HEAVY_MIN_GB`, `HEAVY_SETTLE`, `T4_USERS`, `BASE`, `UI_CHECK_DIR`, `UI_CHECK_BASE`.
 
+## Figma export
+- `FIGMA_OUT=<dir>` makes the screen tests also write one JSON tree per render to `<dir>/trees/<stem>.json` (CustomPaint crops in `<dir>/assets/`), through `tools/figma/tree_emitter.dart` called from `recordRender`. Unset, nothing is written and nothing else changes.
+- With it set, `framesFor` and `shoot` draw 390, 768 and 1440 wide (`test/helpers/figma_frames.dart`) and the semester screenshots skip 320.
+- Run: `FIGMA_OUT=build/figma_out tools/qa/heavy.sh flutter test test/ui/student_screens_test.dart test/semester/semester_screenshots_test.dart test/ui/calendar_screens_test.dart test/ui/manager_screens_test.dart test/figma/export_kit_test.dart`. The kit trees (`kit_*`) and the app shell (`tpl_shell_*`) come from `test/figma/export_kit_test.dart`.
+- `tools/figma/export_components.mjs` writes `tools/figma/design/components.json` and `component_fields.g.dart` (the emitter reads slot, option and text fields through the latter); `test/figma/tree_emitter_test.dart` fails when they are stale.
+
 ## Emulators and the test environment
 
 - `tools/test_env/up.sh` starts the Auth and Firestore emulators (`firebase emulators:start --only auth,firestore --project demo-pointer`), installs `tools/test_env`, seeds, prints a `?as=<key>` URL for each account, then runs `flutter run -d web-server --web-port 5000` with `POINTER_ENV=emulator`. It stops the emulators when it exits. `HOST` defaults to `localhost`.
