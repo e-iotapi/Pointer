@@ -1,0 +1,653 @@
+// Walks the settled widget tree of a pumped Flutter test and writes one JSON
+// tree (frames, text, icons, images) that a script rebuilds in Figma. Components
+// listed in design/components.json are marked `comp`; the content passed into
+// them is marked `slot`, found by object identity (docs: bugs/agent_specs/task_figma_2_emitter.md).
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'component_fields.g.dart';
+
+typedef Node = Map<String, Object?>;
+
+/// Writes `$outDir/trees/$stem.json` and `$outDir/assets/$stem-cp<i>.png`.
+Future<void> emitFigmaTree(
+  WidgetTester t, {
+  required String outDir,
+  required String stem,
+}) async {
+  final tree = await figmaTree(t, outDir: outDir, stem: stem);
+  Directory('$outDir/trees').createSync(recursive: true);
+  File('$outDir/trees/$stem.json').writeAsStringSync(jsonEncode(tree));
+}
+
+/// The tree as a map. CustomPaint crops are written only when [outDir] and
+/// [stem] are both given.
+Future<Map<String, Object?>> figmaTree(
+  WidgetTester t, {
+  String? outDir,
+  String? stem,
+}) async {
+  final comps = _loadComps();
+  final dpr = t.view.devicePixelRatio;
+  final size = t.view.physicalSize / dpr;
+  final screen = Offset.zero & size;
+
+  ui.Image? screenImg;
+  if (outDir != null && stem != null) {
+    await t.runAsync(() async {
+      final rb = find.byType(RepaintBoundary);
+      if (rb.evaluate().isNotEmpty) {
+        screenImg = await captureImage(t.element(rb.first));
+      }
+    });
+  }
+  final crops = <(String, Rect)>[];
+  String? cropFor(Rect r) {
+    final c = r.intersect(screen);
+    if (c.width < 2 || c.height < 2 || screenImg == null) return null;
+    final name = '$stem-cp${crops.length}.png';
+    crops.add((name, c));
+    return 'assets/$name';
+  }
+
+  final ix = _Index(comps);
+  final root = t.binding.rootElement;
+  if (root != null) ix.visit(root, const [], null);
+
+  final em = _Emitter(ix, screen, cropFor);
+  final kids = <Node>[];
+  for (final v in t.binding.renderViews) {
+    kids.addAll(em.emit(v, Offset.zero));
+  }
+
+  if (screenImg != null && crops.isNotEmpty) {
+    final dir = Directory('$outDir/assets')..createSync(recursive: true);
+    await t.runAsync(() async {
+      final img = screenImg!;
+      for (final (name, r) in crops) {
+        final src = Rect.fromLTWH(
+          (r.left * dpr).clamp(0, img.width.toDouble()),
+          (r.top * dpr).clamp(0, img.height.toDouble()),
+          (r.width * dpr).clamp(1, img.width - r.left * dpr),
+          (r.height * dpr).clamp(1, img.height - r.top * dpr),
+        );
+        final pw = src.width.round().clamp(1, 4096);
+        final ph = src.height.round().clamp(1, 4096);
+        final rec = ui.PictureRecorder();
+        ui.Canvas(rec).drawImageRect(
+          img,
+          src,
+          Rect.fromLTWH(0, 0, pw.toDouble(), ph.toDouble()),
+          ui.Paint(),
+        );
+        final out = await rec.endRecording().toImage(pw, ph);
+        final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
+        out.dispose();
+        if (bytes != null) {
+          File(
+            '${dir.path}/$name',
+          ).writeAsBytesSync(bytes.buffer.asUint8List());
+        }
+      }
+      img.dispose();
+    });
+  } else {
+    screenImg?.dispose();
+  }
+
+  return {
+    't': 'frame',
+    'w': 'RenderView',
+    'x': 0,
+    'y': 0,
+    'w_': _n(size.width),
+    'h': _n(size.height),
+    if (kids.isNotEmpty) 'c': kids,
+  };
+}
+
+/// Class name -> union of slot field names, from design/components.json.
+Map<String, List<String>> _loadComps() {
+  final j =
+      jsonDecode(File('tools/figma/design/components.json').readAsStringSync())
+          as Map<String, dynamic>;
+  return {
+    for (final e in j.entries)
+      e.key:
+          {
+            for (final d in (e.value as List))
+              ...(d['slots'] as List).cast<String>(),
+          }.toList(),
+  };
+}
+
+String _name(Object o) => o.runtimeType.toString().split('<').first;
+
+num _n(num v) {
+  final r = (v * 100).round() / 100;
+  return r == r.roundToDouble() ? r.round() : r;
+}
+
+String _hex(Color c) {
+  String h(double v) => (v * 255).round().toRadixString(16).padLeft(2, '0');
+  return '#${h(c.r)}${h(c.g)}${h(c.b)}${h(c.a)}'.toUpperCase();
+}
+
+String? _loc(Element e) {
+  try {
+    final j = e.widget.toDiagnosticsNode().toJsonMap(
+      InspectorSerializationDelegate(service: WidgetInspectorService.instance),
+    );
+    final c = j['creationLocation'] as Map?;
+    if (c == null) return null;
+    var f = c['file'] as String;
+    if (f.startsWith('file:')) f = Uri.parse(f).toFilePath();
+    final root = '${Directory.current.path}/';
+    if (f.startsWith(root)) f = f.substring(root.length);
+    return '$f:${c['line']}';
+  } catch (_) {
+    return null;
+  }
+}
+
+final _srcLines = <String, List<String>>{};
+
+bool _isLiteral(String? src, String s) {
+  if (src == null) return false;
+  final i = src.lastIndexOf(':');
+  final file = src.substring(0, i);
+  final line = int.parse(src.substring(i + 1));
+  final lines = _srcLines.putIfAbsent(
+    file,
+    () => File(file).existsSync() ? File(file).readAsLinesSync() : const [],
+  );
+  for (var k = line - 1; k < line + 2 && k < lines.length; k++) {
+    if (lines[k].contains("'$s'") || lines[k].contains('"$s"')) return true;
+  }
+  return false;
+}
+
+/// Element-tree facts, keyed by render object: owning component, slots, text source.
+class _Index {
+  _Index(this.comps);
+  final Map<String, List<String>> comps;
+  final compAt = <RenderObject, String>{};
+  final compSrc = <RenderObject, String?>{};
+  final slotAt = <RenderObject, List<Map<String, String>>>{};
+  final classAt = <RenderObject, String>{};
+  final textSrcAt = <RenderObject, String?>{};
+
+  void visit(Element e, List<String> stack, String? textSrc) {
+    final name = _name(e.widget);
+    var ts = textSrc;
+    if (name == 'Text') ts = _loc(e);
+    var st = stack;
+    if (comps.containsKey(name)) {
+      final ro = e.renderObject;
+      if (ro != null && !compAt.containsKey(ro)) {
+        compAt[ro] = name;
+        compSrc[ro] = _loc(e);
+      }
+      _markSlots(e, name);
+      st = [...stack, name];
+    }
+    if (e is RenderObjectElement) {
+      final ro = e.renderObject;
+      classAt.putIfAbsent(ro, () => st.isEmpty ? name : st.last);
+      if (ro is RenderParagraph) textSrcAt[ro] = ts;
+    }
+    e.visitChildren((c) => visit(c, st, ts));
+  }
+
+  void _addSlot(Element e, String of, String f) {
+    final ro = e.renderObject;
+    if (ro == null) return;
+    final l = slotAt.putIfAbsent(ro, () => []);
+    if (!l.any((s) => s['of'] == of && s['f'] == f)) l.add({'of': of, 'f': f});
+  }
+
+  void _markSlots(Element c, String cls) {
+    if (cls == 'SliverRowGroup') {
+      // The one exception to identity: its rows come from a builder, so the
+      // child of each per-item transparent Material is the row.
+      void dfs(Element x) => x.visitChildren((k) {
+        final w = k.widget;
+        if (w is Material && w.type == MaterialType.transparency) {
+          void find(Element y) => y.visitChildren((z) {
+            if (identical(z.widget, w.child)) {
+              _addSlot(z, cls, 'row');
+            } else {
+              find(z);
+            }
+          });
+          find(k);
+        } else {
+          dfs(k);
+        }
+      });
+      dfs(c);
+      return;
+    }
+    final targets = Map<Object, List<String>>.identity();
+    for (final f in comps[cls]!) {
+      final v = componentField(c.widget, f);
+      if (v is Widget) targets.putIfAbsent(v, () => []).add(f);
+      if (v is List) {
+        for (final i in v) {
+          if (i is Widget) targets.putIfAbsent(i, () => []).add(f);
+        }
+      }
+    }
+    if (targets.isEmpty) return;
+    // First match on a path is the content root; its subtree is not searched.
+    final matches = <(Element, Object)>[];
+    void dfs(Element x) => x.visitChildren((k) {
+      if (targets.containsKey(k.widget)) {
+        matches.add((k, k.widget));
+      } else {
+        dfs(k);
+      }
+    });
+    dfs(c);
+    // A shared const object held k times but found n > k times: the last k are content.
+    for (final obj in targets.keys) {
+      final mine = matches.where((m) => identical(m.$2, obj)).toList();
+      final fs = targets[obj]!;
+      final kept =
+          mine.length > fs.length
+              ? mine.sublist(mine.length - fs.length)
+              : mine;
+      for (var j = 0; j < kept.length; j++) {
+        _addSlot(kept[j].$1, cls, fs[j]);
+      }
+    }
+  }
+}
+
+class _Emitter {
+  _Emitter(this.ix, this.screen, this.cropFor);
+  final _Index ix;
+  final Rect screen;
+  final String? Function(Rect) cropFor;
+
+  Rect? _rect(RenderObject o) {
+    if (!o.attached) return null;
+    if (o is RenderBox) {
+      if (!o.hasSize) return null;
+      return MatrixUtils.transformRect(
+        o.getTransformTo(null),
+        Offset.zero & o.size,
+      );
+    }
+    if (o is RenderSliver) {
+      final g = o.geometry;
+      if (g == null) return null;
+      final c = o.constraints;
+      final v = axisDirectionToAxis(c.axisDirection) == Axis.vertical;
+      final s =
+          v
+              ? Size(c.crossAxisExtent, g.paintExtent)
+              : Size(g.paintExtent, c.crossAxisExtent);
+      return MatrixUtils.transformRect(o.getTransformTo(null), Offset.zero & s);
+    }
+    return null;
+  }
+
+  List<RenderObject> _kids(RenderObject o) {
+    final out = <RenderObject>[];
+    o.visitChildren(out.add);
+    return out;
+  }
+
+  Node _base(RenderObject o, Rect r, Offset origin, String t) => {
+    't': t,
+    'w': ix.classAt[o] ?? _name(o),
+    'x': _n(r.left - origin.dx),
+    'y': _n(r.top - origin.dy),
+    'w_': _n(r.width),
+    'h': _n(r.height),
+  };
+
+  void _mark(RenderObject o, Node n) {
+    final c = ix.compAt[o];
+    if (c != null) {
+      n['comp'] = c;
+      n['src'] = ix.compSrc[o];
+    }
+    final s = ix.slotAt[o];
+    if (s != null) n['slot'] = s;
+    if (n['src'] == null) n.remove('src');
+  }
+
+  List<Node> emit(RenderObject o, Offset origin) {
+    if (o is RenderOffstage && o.offstage) return [];
+    if (o is RenderOpacity && o.opacity <= 0.001) return [];
+    if (o is RenderAnimatedOpacity && o.opacity.value <= 0.001) return [];
+    if (o is RenderIndexedStack) {
+      var k = 0;
+      final out = <Node>[];
+      o.visitChildren((c) {
+        if (k++ == o.index) out.addAll(emit(c, origin));
+      });
+      return out;
+    }
+    final r = _rect(o);
+    if (r != null &&
+        (r.width <= 0.1 || r.height <= 0.1 || !r.overlaps(screen.inflate(4)))) {
+      return [];
+    }
+    if (o is RenderParagraph && r != null) return _paragraph(o, r, origin);
+
+    final kids = _kids(o);
+    final paint = r == null ? <String, Object?>{} : _paint(o, r);
+    final padding =
+        o is RenderPadding ? o.padding.resolve(TextDirection.ltr) : null;
+    final pad =
+        padding == null || padding == EdgeInsets.zero
+            ? null
+            : [
+              padding.top,
+              padding.right,
+              padding.bottom,
+              padding.left,
+            ].map(_n).toList();
+    final hasMark = ix.compAt.containsKey(o) || ix.slotAt.containsKey(o);
+    final cp =
+        o is RenderCustomPaint && !_skipPainter(o.painter) ||
+        o is RenderCustomPaint && !_skipPainter(o.foregroundPainter);
+    final isFlex = o is RenderFlex;
+    if (r == null ||
+        !(paint.isNotEmpty || pad != null || hasMark || isFlex || cp)) {
+      return [for (final c in kids) ...emit(c, origin)];
+    }
+
+    final node = _base(o, r, origin, 'frame')..addAll(paint);
+    _mark(o, node);
+    final c = <Node>[];
+    if (cp) {
+      final img = cropFor(r);
+      if (img != null) {
+        if (kids.isEmpty && paint.isEmpty && !hasMark && pad == null) {
+          return [_base(o, r, origin, 'image')..['image'] = img];
+        }
+        c.add({
+          't': 'image',
+          'w': 'CustomPaint',
+          'x': 0,
+          'y': 0,
+          'w_': _n(r.width),
+          'h': _n(r.height),
+          'image': img,
+        });
+      }
+    }
+    for (final k in kids) {
+      c.addAll(emit(k, r.topLeft));
+    }
+    final layout = <String, Object?>{};
+    if (o is RenderFlex) layout.addAll(_flex(o, c) ?? {});
+    if (pad != null) layout['pad'] = pad;
+    if (layout.isNotEmpty) node['layout'] = layout;
+    if (c.isNotEmpty) node['c'] = c;
+    _absorb(node);
+    return _drop(node);
+  }
+
+  static bool _skipPainter(CustomPainter? p) {
+    if (p == null) return true;
+    final n = p.runtimeType.toString();
+    return const [
+      '_Ink',
+      '_Highlight',
+      '_Splash',
+      '_Scrollbar',
+      '_Cupertino',
+      '_Underline',
+      '_InputBorder',
+      '_Material',
+      '_BoxDecoration',
+      '_ShapeBorder',
+    ].any(n.startsWith);
+  }
+
+  Node? _flex(RenderFlex o, List<Node> k) {
+    if (k.length < 2) return null;
+    final row = o.direction == Axis.horizontal;
+    num s(Node n) => (row ? n['x'] : n['y']) as num;
+    num e(Node n) => s(n) + ((row ? n['w_'] : n['h']) as num);
+    final gaps = <num>[];
+    for (var i = 1; i < k.length; i++) {
+      if (s(k[i]) < e(k[i - 1]) - 1.5) return null;
+      gaps.add(s(k[i]) - e(k[i - 1]));
+    }
+    if (gaps.reduce(math.max) - gaps.reduce(math.min) > 2.5) return null;
+    final gap = gaps.reduce((a, b) => a + b) / gaps.length;
+    return {
+      'dir': row ? 'row' : 'col',
+      if (gap > 0.01) 'gap': _n(gap),
+      if (o.mainAxisAlignment != MainAxisAlignment.start)
+        'main': o.mainAxisAlignment.name,
+      if (o.crossAxisAlignment != CrossAxisAlignment.start)
+        'cross': o.crossAxisAlignment.name,
+    };
+  }
+
+  static const _paintKeys = [
+    'fill',
+    'gradient',
+    'stroke',
+    'shadow',
+    'clip',
+    'opacity',
+    'radius',
+    'comp',
+    'slot',
+    'src',
+  ];
+
+  /// A padding or paint frame with one plain frame inside takes over its layout and children.
+  void _absorb(Node f) {
+    final c = f['c'] as List<Node>?;
+    if (c == null || c.length != 1) return;
+    final ch = c.first;
+    final fl = (f['layout'] as Map<String, Object?>?) ?? {};
+    if (ch['t'] != 'frame' || fl.containsKey('dir')) return;
+    if (_paintKeys.any(ch.containsKey)) return;
+    final cl = (ch['layout'] as Map<String, Object?>?) ?? {};
+    if (cl.containsKey('pad') && fl.containsKey('pad')) return;
+    final p = (fl['pad'] as List?)?.cast<num>() ?? [0, 0, 0, 0];
+    bool near(Object? a, num b) => ((a as num) - b).abs() < 0.5;
+    if (!near(ch['x'], p[3]) || !near(ch['y'], p[0])) return;
+    if (!near(ch['w_'], (f['w_'] as num) - p[1] - p[3]) ||
+        !near(ch['h'], (f['h'] as num) - p[0] - p[2])) {
+      return;
+    }
+    final merged = {...cl, ...fl};
+    if (merged.isNotEmpty) f['layout'] = merged;
+    final gc = (ch['c'] as List<Node>?) ?? [];
+    for (final g in gc) {
+      g['x'] = _n((g['x'] as num) + (ch['x'] as num));
+      g['y'] = _n((g['y'] as num) + (ch['y'] as num));
+    }
+    if (gc.isEmpty) {
+      f.remove('c');
+    } else {
+      f['c'] = gc;
+    }
+  }
+
+  /// Frames that add nothing are replaced by their children.
+  List<Node> _drop(Node f) {
+    final c = (f['c'] as List<Node>?) ?? [];
+    final plain =
+        !_paintKeys.any(f.containsKey) && f['layout'] == null ||
+        c.isEmpty && !_paintKeys.any(f.containsKey);
+    final layout = f['layout'] as Map<String, Object?>?;
+    final noPad = layout == null || !layout.containsKey('pad');
+    if (!(c.isEmpty || c.length == 1) || !plain || !noPad) return [f];
+    for (final g in c) {
+      g['x'] = _n((g['x'] as num) + (f['x'] as num));
+      g['y'] = _n((g['y'] as num) + (f['y'] as num));
+    }
+    return c;
+  }
+
+  Node _paint(RenderObject o, Rect r) {
+    final n = <String, Object?>{};
+    void shadows(List<BoxShadow> l) {
+      if (l.isNotEmpty) {
+        n['shadow'] = [
+          for (final s in l)
+            {
+              'c': _hex(s.color),
+              'x': _n(s.offset.dx),
+              'y': _n(s.offset.dy),
+              'blur': _n(s.blurRadius),
+              'spread': _n(s.spreadRadius),
+            },
+        ];
+      }
+    }
+
+    List<num> rad(BorderRadius b) =>
+        [
+          b.topLeft.x,
+          b.topRight.x,
+          b.bottomRight.x,
+          b.bottomLeft.x,
+        ].map(_n).toList();
+    List<num> circ() => List.filled(4, _n(math.min(r.width, r.height) / 2));
+
+    void deco(BoxDecoration d) {
+      final g = d.gradient;
+      if (g is LinearGradient) {
+        final b = g.begin.resolve(TextDirection.ltr),
+            e = g.end.resolve(TextDirection.ltr);
+        final stops =
+            g.stops ??
+            [
+              for (var i = 0; i < g.colors.length; i++)
+                i / math.max(1, g.colors.length - 1),
+            ];
+        n['gradient'] = {
+          'stops': [
+            for (var i = 0; i < g.colors.length; i++)
+              [_n(stops[i]), _hex(g.colors[i])],
+          ],
+          'angle': _n(math.atan2(e.x - b.x, -(e.y - b.y)) * 180 / math.pi),
+        };
+      } else if (d.color != null && d.color!.a > 0.001) {
+        n['fill'] = _hex(d.color!);
+      }
+      if (d.shape == BoxShape.circle) {
+        n['radius'] = circ();
+      } else if (d.borderRadius != null) {
+        n['radius'] = rad(d.borderRadius!.resolve(TextDirection.ltr));
+      }
+      final b = d.border;
+      if (b is Border &&
+          b.isUniform &&
+          b.top.style == BorderStyle.solid &&
+          b.top.width > 0) {
+        n['stroke'] = {'c': _hex(b.top.color), 'w': _n(b.top.width)};
+      }
+      shadows(d.boxShadow ?? const []);
+    }
+
+    if (o is RenderDecoratedBox && o.decoration is BoxDecoration) {
+      deco(o.decoration as BoxDecoration);
+    } else if (o is RenderDecoratedSliver && o.decoration is BoxDecoration) {
+      deco(o.decoration as BoxDecoration);
+    } else if (o is RenderPhysicalModel) {
+      if (o.color.a > 0.001) n['fill'] = _hex(o.color);
+      if (o.shape == BoxShape.circle) {
+        n['radius'] = circ();
+      } else if (o.borderRadius != null) {
+        n['radius'] = rad(o.borderRadius!.resolve(TextDirection.ltr));
+      }
+      if (o.elevation > 0) {
+        shadows([
+          BoxShadow(
+            color: o.shadowColor.withValues(alpha: 0.14),
+            offset: Offset(0, o.elevation),
+            blurRadius: o.elevation * 2.5,
+          ),
+        ]);
+      }
+    } else if (o is RenderPhysicalShape) {
+      if (o.color.a > 0.001) n['fill'] = _hex(o.color);
+      final cl = o.clipper;
+      final sh = cl is ShapeBorderClipper ? cl.shape : null;
+      if (sh is RoundedRectangleBorder) {
+        n['radius'] = rad(sh.borderRadius.resolve(TextDirection.ltr));
+      } else if (sh is StadiumBorder || sh is CircleBorder) {
+        n['radius'] = circ();
+      }
+      if (o.elevation > 0) {
+        shadows([
+          BoxShadow(
+            color: o.shadowColor.withValues(alpha: 0.14),
+            offset: Offset(0, o.elevation),
+            blurRadius: o.elevation * 2.5,
+          ),
+        ]);
+      }
+    } else if (o.runtimeType.toString() == '_RenderColoredBox') {
+      try {
+        final c = (o as dynamic).color as Color;
+        if (c.a > 0.001) n['fill'] = _hex(c);
+      } catch (_) {}
+    }
+    if (o is RenderClipRRect) {
+      n['clip'] = true;
+      n['radius'] = rad(o.borderRadius.resolve(TextDirection.ltr));
+    } else if (o is RenderClipOval) {
+      n['clip'] = true;
+      n['radius'] = circ();
+    } else if (o is RenderClipRect) {
+      n['clip'] = true;
+    }
+    if (o is RenderOpacity && o.opacity < 0.999) n['opacity'] = _n(o.opacity);
+    return n;
+  }
+
+  List<Node> _paragraph(RenderParagraph p, Rect r, Offset origin) {
+    final plain = p.text.toPlainText();
+    if (plain.isEmpty) return [];
+    final st = p.text.style;
+    if (st?.fontFamily == 'MaterialIcons') {
+      final n = _base(p, r, origin, 'icon')
+        ..['icon'] = {
+          'cp': plain.runes.first,
+          'size': _n(st?.fontSize ?? 24),
+          'color': _hex(st?.color ?? Colors.black),
+        };
+      _mark(p, n);
+      return [n];
+    }
+    final src = ix.textSrcAt[p];
+    final n = _base(p, r, origin, 'text');
+    if (src != null) n['src'] = src;
+    n['text'] = {
+      's': plain,
+      if (st?.fontFamily != null) 'family': st!.fontFamily,
+      if (st?.fontSize != null) 'size': _n(st!.fontSize!),
+      if (st?.fontWeight != null) 'weight': st!.fontWeight!.value,
+      if (st?.letterSpacing != null && st!.letterSpacing != 0)
+        'ls': _n(st.letterSpacing!),
+      if (st?.height != null) 'lh': _n(st!.height!),
+      if (st?.color != null) 'color': _hex(st!.color!),
+      if (p.textAlign != TextAlign.left && p.textAlign != TextAlign.start)
+        'align': p.textAlign.name,
+      if (_isLiteral(src, plain)) 'lit': true,
+    };
+    _mark(p, n);
+    return [n];
+  }
+}

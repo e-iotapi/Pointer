@@ -1,0 +1,280 @@
+import 'dart:io';
+
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/app_card.dart';
+import 'package:cgpa_calculator/shared/widgets/card_row.dart';
+import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
+import 'package:cgpa_calculator/shared/widgets/ink_card.dart';
+import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
+import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../tools/figma/tree_emitter.dart';
+
+Future<Map<String, Object?>> _tree(WidgetTester t, Widget w) async {
+  t.view.physicalSize = const Size(800, 1600);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    MaterialApp(theme: AppPalette.light.materialTheme, home: Scaffold(body: w)),
+  );
+  return figmaTree(t);
+}
+
+Iterable<Map<String, Object?>> _all(Map<String, Object?> n) sync* {
+  yield n;
+  for (final c in (n['c'] as List?) ?? const []) {
+    yield* _all(c as Map<String, Object?>);
+  }
+}
+
+Map<String, Object?> _text(Map<String, Object?> tree, String s) =>
+    _all(tree).firstWhere((n) => (n['text'] as Map?)?['s'] == s);
+
+List<Object?>? _slot(Map<String, Object?> tree, String s) =>
+    _text(tree, s)['slot'] as List<Object?>?;
+
+Map<String, Object?> _slotRoot(
+  Map<String, Object?> tree,
+  String of,
+  String f,
+) => _all(tree).firstWhere(
+  (n) => ((n['slot'] as List?) ?? const []).any(
+    (s) => (s as Map)['of'] == of && s['f'] == f,
+  ),
+);
+
+List<Object?> _s(String of, String f) => [
+  {'of': of, 'f': f},
+];
+
+Widget _helper() => const Row(children: [Text('h1'), Text('h2')]);
+
+void main() {
+  testWidgets('emits_layout_text_icon_and_component', (t) async {
+    final tree = await _tree(
+      t,
+      Column(
+        children: [
+          PillButton(label: 'Add', onPressed: () {}),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF112233),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Row(
+              children: [Icon(Icons.home), SizedBox(width: 8), Text('Hi')],
+            ),
+          ),
+        ],
+      ),
+    );
+    final line =
+        File(
+          'test/figma/tree_emitter_test.dart',
+        ).readAsLinesSync().indexWhere((l) => l.contains("Text('Hi')")) +
+        1;
+    expect(_all(tree).any((n) => n['comp'] == 'PillButton'), isTrue);
+    final box = _all(tree).firstWhere((n) => n['fill'] == '#112233FF');
+    expect(box['radius'], [12, 12, 12, 12]);
+    final layout = box['layout'] as Map;
+    expect(layout['pad'], [16, 16, 16, 16]);
+    expect(layout['dir'], 'row');
+    expect(layout['gap'], 8);
+    final kids = _all(box).toList();
+    expect(
+      kids.any(
+        (n) =>
+            n['t'] == 'icon' &&
+            (n['icon'] as Map)['cp'] == Icons.home.codePoint,
+      ),
+      isTrue,
+    );
+    final hi = _text(box, 'Hi');
+    expect((hi['text'] as Map)['lit'], true);
+    expect(hi['src'], 'test/figma/tree_emitter_test.dart:$line');
+  });
+
+  testWidgets('marks_slots', (t) async {
+    final tree = await _tree(
+      t,
+      SingleChildScrollView(
+        child: Column(
+          children: [
+            AppCard(child: _helper()),
+            CardRow(
+              title: 'T',
+              leading: const Text('lead'),
+              trailing: const Text('trail'),
+              titleBadge: const Text('badge'),
+            ),
+            RowGroup(children: const [Text('r1'), Text('r2')]),
+            const InkCard(eyebrow: 'eb', children: [Text('ink')]),
+          ],
+        ),
+      ),
+    );
+    final h = _all(tree).firstWhere(
+      (n) =>
+          n['t'] == 'frame' &&
+          _all(n).any((m) => (m['text'] as Map?)?['s'] == 'h1') &&
+          ((n['slot'] as List?) ?? []).isNotEmpty,
+    );
+    expect(h['slot'], _s('AppCard', 'child'));
+    expect(_slot(tree, 'lead'), _s('CardRow', 'leading'));
+    expect(_slot(tree, 'trail'), _s('CardRow', 'trailing'));
+    expect(_slot(tree, 'badge'), _s('CardRow', 'titleBadge'));
+    expect(_slot(tree, 'r1'), _s('RowGroup', 'children'));
+    expect(_slot(tree, 'r2'), _s('RowGroup', 'children'));
+    expect(_slot(tree, 'ink'), _s('InkCard', 'children'));
+    // The component's own decoration nodes carry no slot.
+    final card = _all(tree).firstWhere((n) => n['comp'] == 'AppCard');
+    expect(card['slot'], isNull);
+    // RowGroup's internal AppCard holds an internal column; neither swallows the other.
+    final group = _all(tree).firstWhere((n) => n['comp'] == 'RowGroup');
+    expect(
+      _slotRoot(group, 'AppCard', 'child')['slot'],
+      _s('AppCard', 'child'),
+    );
+  });
+
+  testWidgets('shared_const_spacer_is_one_slot_after_internal', (t) async {
+    final tree = await _framed(t, [
+      const SizedBox(height: Space.md),
+      const Text('after'),
+    ]);
+    final spacers =
+        _all(tree)
+            .where(
+              (n) =>
+                  n['h'] == Space.md &&
+                  ((n['slot'] as List?) ?? []).any(
+                    (s) => (s as Map)['of'] == 'PageFrame',
+                  ),
+            )
+            .toList();
+    expect(spacers, hasLength(1));
+    final texts = _all(tree).where((n) => n['t'] == 'text').toList();
+    final after = _text(tree, 'after');
+    final header = _text(tree, 'ti');
+    final y = spacers.single['y'] as num;
+    expect(y, greaterThan(header['y'] as num));
+    expect(y, lessThan(after['y'] as num));
+    expect(texts, isNotEmpty);
+  });
+
+  testWidgets('page_frame_orders_children_around_sliver_group', (t) async {
+    final tree = await _framed(t, [
+      const Text('before'),
+      SliverRowGroup(count: 2, row: (_, i) => Text('row$i')),
+      const Text('after'),
+    ]);
+    final texts =
+        _all(tree)
+            .where((n) => n['t'] == 'text')
+            .map((n) => (n['text'] as Map)['s'])
+            .toList();
+    final order =
+        ['before', 'row0', 'row1', 'after'].map(texts.indexOf).toList();
+    expect(order, [...order]..sort());
+    expect(order.every((i) => i >= 0), isTrue);
+    expect(_all(tree).any((n) => n['comp'] == 'SliverRowGroup'), isTrue);
+    expect(_slot(tree, 'row0'), _s('SliverRowGroup', 'row'));
+    expect(_slot(tree, 'row1'), _s('SliverRowGroup', 'row'));
+    expect(_slot(tree, 'before'), _s('PageFrame', 'children'));
+    expect(_slot(tree, 'after'), _s('PageFrame', 'children'));
+  });
+
+  testWidgets('page_frame_slots_header_children_bottom', (t) async {
+    final tree = await _framed(t, [
+      const Text('a'),
+      if (DateTime.now().year > 2000) const Text('b'),
+    ], bottom: const Text('bot'));
+    expect(_slot(tree, 'a'), _s('PageFrame', 'children'));
+    expect(_slot(tree, 'b'), _s('PageFrame', 'children'));
+    expect(_slot(tree, 'bot'), _s('PageFrame', 'bottom'));
+    expect(_slotRoot(tree, 'PageFrame', 'header')['comp'], 'PageHeader');
+  });
+
+  testWidgets('nested_component_owns_its_insides', (t) async {
+    final tree = await _tree(
+      t,
+      PageHeader(
+        eyebrow: 'e',
+        title: 'ti',
+        back: false,
+        actions: [
+          CircleIconButton(
+            icon: Icons.settings,
+            tooltip: 'x',
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+    final btn = _all(tree).firstWhere((n) => n['comp'] == 'CircleIconButton');
+    expect(btn['slot'], _s('PageHeader', 'actions'));
+    expect(_all(btn).skip(1).where((n) => n['slot'] != null), isEmpty);
+  });
+
+  testWidgets('one_object_held_by_two_components', (t) async {
+    final tree = await _tree(
+      t,
+      NavRow(
+        icon: Icons.home,
+        title: 'n',
+        trailing: const Text('tr'),
+        onTap: () {},
+      ),
+    );
+    expect(_slot(tree, 'tr'), [
+      {'of': 'NavRow', 'f': 'trailing'},
+      {'of': 'CardRow', 'f': 'trailing'},
+    ]);
+  });
+
+  test('components_json_is_fresh', () {
+    final dir = Directory.systemTemp.createTempSync('figma_comp');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final r = Process.runSync('node', [
+      'tools/figma/export_components.mjs',
+      '--out',
+      dir.path,
+    ]);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    for (final f in ['design/components.json', 'component_fields.g.dart']) {
+      expect(
+        File('${dir.path}/$f').readAsStringSync(),
+        File('tools/figma/$f').readAsStringSync(),
+        reason: f,
+      );
+    }
+  });
+}
+
+Future<Map<String, Object?>> _framed(
+  WidgetTester t,
+  List<Widget> children, {
+  Widget? bottom,
+}) async {
+  t.view.physicalSize = const Size(800, 1600);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    MaterialApp(
+      theme: AppPalette.light.materialTheme,
+      home: PageFrame(
+        header: const PageHeader(eyebrow: 'e', title: 'ti', back: false),
+        bottom: bottom,
+        children: children,
+      ),
+    ),
+  );
+  return figmaTree(t);
+}
