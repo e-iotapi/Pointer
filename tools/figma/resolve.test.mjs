@@ -409,3 +409,29 @@ test('same_look_is_one_variant', () => {
   assert.equal(v[0].uses, 4);
   assert.deepEqual(v[0].props, { enabled: true }); // props of the most used
 });
+
+test('grade_text_binds_to_the_grade_of_its_fill', () => {
+  // Grade D text has the same values as Colour/behind; inside a Grade fill the grade's own text role wins.
+  const t = loadTokens();
+  const g = t.gradeTones;
+  const gl = g.light.D, gd = g.dark.D;
+  const hx = (c) => (c.hex + Math.round((c.alpha ?? 1) * 255).toString(16).padStart(2, '0')).toUpperCase();
+  const mk = (p) => frame({ comp: 'GradeChip', fill: hx(p.fill), c: [text('D', { color: hx(p.text) })] });
+  const r = resolvePair(mk(gl), mk(gd), t).tree;
+  assert.equal(r.fill.v, 'Grade/D/fill');
+  assert.equal(r.c[0].text.color.v, 'Grade/D/text');
+});
+
+test('grade_variants_are_named_by_grade', () => {
+  const t = loadTokens();
+  const hx = (c) => (c.hex + Math.round((c.alpha ?? 1) * 255).toString(16).padStart(2, '0')).toUpperCase();
+  const chip = (gr, props) => frame({ comp: 'GradeChip', props, fill: hx(t.gradeTones.light[gr].fill), c: [text('x', { color: hx(t.gradeTones.light[gr].text) })] });
+  const dir = cliDir(['s_a_light_390', 's_a_dark_390'], (st) => {
+    const dark = st.includes('dark');
+    const mkc = (gr, props) => { const c = chip(gr, props); if (dark) { c.fill = hx(t.gradeTones.dark[gr].fill); c.c[0].text.color = hx(t.gradeTones.dark[gr].text); } return c; };
+    return frame({ w_: 400, h: 800, c: [mkc('A', { muted: false }), mkc('B', { muted: false }), mkc('blank', { muted: true })] });
+  });
+  const comps = { GradeChip: [{ file: 'lib/shared/widgets/gc.dart', doc: '', kit: true, slots: [] }] };
+  const v = resolveAll(dir, { components: comps, sections: { GradeChip: 'Chips' } }).kit.find((c) => c.cls === 'GradeChip').variants;
+  assert.deepEqual(v.map((x) => x.name).sort(), ['muted=false, grade=A', 'muted=false, grade=B', 'muted=true, grade=blank']);
+});

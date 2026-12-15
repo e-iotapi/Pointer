@@ -112,7 +112,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     map.set(key, e);
   };
 
-  const bindColour = (lh, dh, slot, shadowed, path) => {
+  const bindColour = (lh, dh, slot, shadowed, path, grade) => {
     lh = norm(lh);
     if (!lh) return undefined;
     dh = norm(dh);
@@ -124,7 +124,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     }
     let pick = cands[0];
     if (cands.length > 1) {
-      const pref = slot === 'frame' ? (shadowed ? ['surfaceRaised', 'inverse'] : ['inverse']) : PREF[slot] ?? [];
+      const pref = slot === 'frame' ? (shadowed ? ['surfaceRaised', 'inverse'] : ['inverse']) : [...(grade && (slot === 'text' || slot === 'icon') ? [`grade:${grade}:text`] : []), ...(PREF[slot] ?? [])];
       const hit = pref.map((p) => cands.find((c) => c.role === p)).find(Boolean);
       if (hit) pick = hit;
       report.ties++;
@@ -142,7 +142,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     return hit ? { v: `Radii/${hit[0]}` } : n;
   };
 
-  const walk = (l, d, path, up) => {
+  const walk = (l, d, path, up, grade) => {
     const src = l.src ?? up;
     const where = `${screen ? screen + ':' : ''}${src ?? path}`;
     report.nodes++;
@@ -154,10 +154,11 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     const o = { ...l };
     const shadowed = !!l.shadow?.length;
     if (l.fill) o.fill = bindColour(l.fill, d?.fill, 'frame', shadowed, where);
+    grade = o.fill?.v?.match(/^Grade\/(.+)\/fill$/)?.[1] ?? grade; // text inside a grade fill belongs to that grade
     if (l.stroke) o.stroke = { ...l.stroke, c: bindColour(l.stroke.c, d?.stroke?.c, 'stroke', false, where) };
-    if (l.icon) o.icon = { ...l.icon, color: bindColour(l.icon.color, d?.icon?.color, 'icon', false, where) };
+    if (l.icon) o.icon = { ...l.icon, color: bindColour(l.icon.color, d?.icon?.color, 'icon', false, where, grade) };
     if (l.text) {
-      o.text = { ...l.text, color: bindColour(l.text.color, d?.text?.color, 'text', false, where) };
+      o.text = { ...l.text, color: bindColour(l.text.color, d?.text?.color, 'text', false, where, grade) };
       const t = l.text;
       const s = L.styles.find(([, v]) => L.families.has(t.family) && v.fontSize === t.size && v.fontWeight === t.weight && Math.abs((v.letterSpacing ?? 0) - (t.ls ?? 0)) < 0.011);
       if (s) o.text.style = `Type/${s[0]}`;
@@ -175,7 +176,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
       if (d && extraDark) report.mismatch.push(`${path}+dark`);
       o.c = l.c.map((c, i) => {
         if (d && !pairs[i]) report.mismatch.push(`${path}/c${i}`);
-        return walk(c, pairs[i], `${path}/c${i}`, src);
+        return walk(c, pairs[i], `${path}/c${i}`, src, grade);
       });
     }
     if (l.comp) o.sig = sig(o);
@@ -241,7 +242,10 @@ export function nameVariants(vs) {
   for (const v of vs) for (const k of Object.keys(v.props)) if (!keys.includes(k)) keys.push(k);
   const val = (v, k) => v.props[k] ?? 'no'; // a prop missing on some nodes reads `no`
   const differing = keys.filter((k) => new Set(vs.map((v) => val(v, k))).size > 1);
-  const label = (v) => differing.map((k) => `${k}=${val(v, k)}`).join(', ');
+  // Variants told apart by a Grade token are named after the grade, not look=N.
+  const grade = (v) => v.tree.fill?.v?.match?.(/^Grade\/(.+)\/fill$/)?.[1];
+  const byGrade = vs.every((v) => grade(v)) && new Set(vs.map(grade)).size > 1;
+  const label = (v) => [...differing.map((k) => `${k}=${val(v, k)}`), ...(byGrade ? [`grade=${grade(v)}`] : [])].join(', ');
   const count = new Map();
   for (const v of vs) count.set(label(v), (count.get(label(v)) ?? 0) + 1);
   const needLook = [...count.values()].some((n) => n > 1); // then every variant carries `look`
