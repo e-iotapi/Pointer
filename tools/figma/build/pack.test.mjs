@@ -289,8 +289,10 @@ test('wrapper_child_fills_its_parent', async () => {
   const wrapper = (layout) => ({ cls: 'Ink', section: 'S', slots: [], variants: [{ name: 'a', sig: 'si', tree: { t: 'frame', w: 'Ink', comp: 'Ink', sig: 'si', w_: 100, h: 20, layout, c: [{ t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, x: 5, y: 5, c: [txt('x')] }] } }] });
   const r = await PB.upsertComponent(wrapper(undefined));
   const kid = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'INSTANCE');
-  assert.deepEqual(kid.constraints, { horizontal: 'STRETCH', vertical: 'STRETCH' });
-  assert.equal(kid.x, 0);
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.equal(main.layoutMode, 'VERTICAL', 'a wrapper without layout stacks its one child');
+  assert.equal(kid.layoutSizingHorizontal, 'FILL');
+  assert.equal(kid.layoutSizingVertical, 'HUG', 'and grows with it');
   const { f: f2, PB: PB2 } = setup();
   await PB2.upsertComponent(row);
   const r2 = await PB2.upsertComponent(wrapper({ dir: 'col' }));
@@ -545,4 +547,26 @@ test('lone_icon_is_not_a_wrapper_and_gets_size_and_colour', async () => {
   assert.equal([i.x, i.y, i.width].join(), '10,10,20');
   assert.equal(i.constraints, undefined);
   assert.equal(i.findOne((n) => n.type === 'VECTOR').fills[0].boundVariables.color.id, 'V:Colour/text');
+});
+
+test('instance_takes_the_tree_size_and_hugs_a_slot', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  await PB.placeScreen(scr([{ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', w_: 60, h: 30, c: [txt('hdr')] }]), 'S');
+  const i = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.equal([i.width, i.height].join(), '60,30');
+  assert.equal(i.layoutSizingVertical, 'HUG');
+});
+
+test('empty_slot_in_a_row_hugs_and_card_child_fills', async () => {
+  const { f, PB } = setup();
+  const rowComp = { cls: 'R2', section: 'S', slots: ['lead'], variants: [{ name: 'a', sig: 'sr2', tree: { t: 'frame', w: 'R2', comp: 'R2', sig: 'sr2', w_: 100, h: 20, layout: { dir: 'row' }, c: [{ t: 'frame', w: 'X', ...slotMark(['R2', 'lead']), w_: 5, h: 5 }, txt('t')] } }] };
+  const r = await PB.upsertComponent(rowComp);
+  const sl = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'SLOT');
+  assert.equal(sl.layoutSizingHorizontal, 'HUG');
+  const card = { cls: 'Cd', section: 'S', slots: ['child'], variants: [{ name: 'a', sig: 'scd', tree: { t: 'frame', w: 'Cd', comp: 'Cd', sig: 'scd', w_: 100, h: 50, layout: { pad: [4, 8, 4, 8] }, c: [{ t: 'frame', w: 'Col', ...slotMark(['Cd', 'child']), w_: 84, h: 40 }] } }] };
+  const c = await f.getNodeByIdAsync((await PB.upsertComponent(card)).id);
+  assert.equal(c.layoutMode, 'VERTICAL');
+  assert.equal(c.counterAxisAlignItems, 'MIN', 'stretch has no Figma twin: the child fills instead');
+  assert.equal(c.findOne((n) => n.type === 'SLOT').layoutSizingHorizontal, 'FILL');
 });

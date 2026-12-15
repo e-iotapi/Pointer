@@ -104,7 +104,9 @@ function fixLayout(t) {
   if (!l || l.dir) return;
   const k = t.c || [];
   if (k.length !== 1) { delete t.layout; return; }
-  t.layout = { ...l, dir: 'row', main: 'center', cross: 'center', gap: 0 };
+  // a child as wide as the box, or a slot, fills it (a card around its content); a narrow child sits in the middle
+  const kid = k[0], fills = (kid.slot && kid.slot.length) || kid.w_ >= t.w_ * 0.85;
+  t.layout = fills ? { ...l, dir: 'col', main: 'start', cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: 'center', cross: 'center', gap: 0 };
 }
 function applyStyle(n, t, ctx, st) {
   fixLayout(t);
@@ -358,6 +360,9 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   st.instances++;
   const main = opts && opts.main;
   if (main) inst.isExposedInstance = true; // its properties show in the parent's sidebar
+  // an instance starts at its main's size: give it the size the tree has, and let it grow with what goes into a slot
+  if (t.w_ > 0 && t.h > 0 && (Math.abs(inst.width - t.w_) > 0.5 || Math.abs(inst.height - t.h) > 0.5)) inst.resize(t.w_, t.h);
+  if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { /* main has no auto layout */ } }
   overrides(t, inst, st, ctx);
   setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
@@ -425,8 +430,10 @@ const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A bare slot stacks nothing: its content would pile up at 0,0. It lays out like the parent it sits in.
 function shapeSlot(sl, parent) {
   sl.fills = []; // a new slot is white
-  sl.layoutMode = parent.layoutMode === 'HORIZONTAL' ? 'HORIZONTAL' : 'VERTICAL';
-  try { sl.layoutSizingHorizontal = 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { /* parent has no auto layout */ }
+  const row = parent.layoutMode === 'HORIZONTAL';
+  sl.layoutMode = row ? 'HORIZONTAL' : 'VERTICAL';
+  // in a row an empty slot takes no room (an icon or a badge goes in); in a column it is as wide as the card
+  try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { /* parent has no auto layout */ }
 }
 function takeSlot(opts, f) {
   const label = slotLabel(opts.fields, f), sl = opts.keep.get(label) || opts.keep.get(f) || opts.comp.createSlot();
@@ -465,7 +472,12 @@ async function upsertComponent(def) {
     if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp) {
       const k = only[0];
       if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
-      else { k.x = 0; k.y = 0; k.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; }
+      else { // as wide as its card, as tall as the content in it
+        c.layoutMode = 'VERTICAL'; c.itemSpacing = 0; c.paddingTop = c.paddingRight = c.paddingBottom = c.paddingLeft = 0;
+        c.primaryAxisSizingMode = 'AUTO'; c.counterAxisSizingMode = 'FIXED';
+        k.layoutSizingHorizontal = 'FILL';
+        try { k.layoutSizingVertical = 'HUG'; } catch (e) { k.layoutSizingVertical = 'FILL'; }
+      }
     }
     for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c); }
     keep.forEach((x) => x.remove());
