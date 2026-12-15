@@ -223,7 +223,7 @@ test('all_variants_share_the_same_keys', () => {
   const keys = (v) => v.map((x) => x.name.split(', ').map((p) => p.split('=')[0]).join(','));
   const v = variantsOf({
     s_a: [btn2({ style: 'filled' }, true)], s_b: [btn2({ style: 'filled' })], s_c: [btn2({ style: 'filled' })],
-    s_d: [btn2({ style: 'outlined' })],
+    s_d: [{ ...btn2({ style: 'outlined' }), stroke: { c: '#17170FFF', w: 1 } }],
   });
   assert.equal(new Set(keys(v)).size, 1);
   assert.equal(keys(v)[0], 'style,look');
@@ -303,7 +303,7 @@ test('same_props_outer_colour_merges', () => {
 });
 
 test('different_props_never_merge', () => {
-  const card = (props) => frame({ comp: 'Btn', props, fill: '#FFFFFFFF', c: [text('x')] });
+  const card = (props) => frame({ comp: 'Btn', props, fill: '#FFFFFFFF', c: [text('x'), ...(props.selected ? [F({ t: 'icon', w: 'Icon', icon: { cp: 1, size: 24, color: '#17170FFF' } })] : [])] });
   const v = variantsOf({ s_a: [card({ selected: false })], s_b: [card({ selected: true })] });
   assert.equal(v.length, 2);
   assert.deepEqual(v.map((x) => x.name).sort(), ['selected=false', 'selected=true']);
@@ -387,4 +387,25 @@ test('marked_content_is_never_folded_into_its_owner', () => {
   const c = collapseChains(frame({ comp: 'AppCard', w: 'AppCard', c: [inner] }));
   assert.equal(c.c[0].slot[0].f, 'child');
   assert.equal(c.slot, undefined);
+});
+
+test('same_props_outer_frame_merges', () => {
+  const sh = [{ c: '#00000040', x: 0, y: 1, blur: 2, spread: 0 }];
+  const b = (o) => frame({ comp: 'Btn', props: { style: 'a' }, fill: '#FFFFFFFF', layout: { dir: 'row', gap: 4, pad: [1, 2, 3, 4], main: 'start', cross: 'center' }, c: [text('x')], ...o });
+  const lay = (o) => ({ dir: 'row', gap: 9, pad: [8, 8, 8, 8], main: 'end', cross: 'start', ...o });
+  const v = variantsOf({
+    s_a: [b({})], s_b: [b({ stroke: { c: '#17170FFF', w: 2 } })], s_c: [b({ shadow: sh })], s_d: [b({ radius: [12, 12, 12, 12] })],
+    s_e: [b({ layout: lay(), clip: true })], s_f: [b({ stroke: { c: '#123456FF', w: 1 }, shadow: sh, radius: [3, 3, 3, 3] })],
+  });
+  assert.equal(v.length, 1);
+  assert.equal(v[0].uses, 6);
+  const other = variantsOf({ s_a: [b({})], s_b: [b({ layout: lay({ dir: 'col' }) })] });
+  assert.equal(other.length, 2); // direction is structure
+});
+
+test('same_look_is_one_variant', () => {
+  const v = variantsOf({ s_a: [btn({ onTap: 'x', enabled: true })], s_b: [btn({ enabled: true })], s_c: [btn({ enabled: false })], s_d: [btn({ enabled: true })] });
+  assert.equal(v.length, 1);
+  assert.equal(v[0].uses, 4);
+  assert.deepEqual(v[0].props, { enabled: true }); // props of the most used
 });

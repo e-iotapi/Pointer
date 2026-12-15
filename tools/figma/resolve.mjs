@@ -192,7 +192,8 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
 // Own structure only: node types, layout direction and alignment, bound token names, text styles,
 // stroke/shadow presence, nested component classes. Not: raw hex, raw radius, pad, gap (a placed instance
 // keeps its own), positions, sizes, text, glyphs, or any subtree whose slot names this component.
-// `skip` is for merging and diagnosis: {tokens} drops all colour/radius tokens, {outer} drops the outer frame's fill and stroke colour.
+// Radius is never in it. `skip` is for merging and diagnosis: {tokens} drops all colour tokens, {outer} drops what the
+// outer frame carries itself: fill, stroke, shadow, alignment.
 const bound = (x) => (x?.v ? x.v : x?.hex ? 'raw' : '');
 export function sig(node, skip = {}) {
   const cls = node.comp;
@@ -200,8 +201,7 @@ export function sig(node, skip = {}) {
     if (!top && n.comp) return `<${n.comp}>`;
     const tok = (x) => (skip.tokens ? '' : bound(x));
     const outer = top && skip.outer;
-    const s = [n.t, n.layout?.dir ?? '', n.layout?.main ?? '', n.layout?.cross ?? '', outer ? '' : tok(n.fill), n.stroke ? 'S' + (outer ? '' : tok(n.stroke.c)) : '', n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
-    s.push((n.radius ?? []).map((x) => (skip.tokens ? '' : x?.v ?? '')).join(','));
+    const s = [n.t, n.layout?.dir ?? '', outer ? '' : n.layout?.main ?? '', outer ? '' : n.layout?.cross ?? '', outer ? '' : tok(n.fill), outer ? '' : n.stroke ? 'S' + tok(n.stroke.c) : '', outer ? '' : n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
     const kids = (n.c ?? []).filter((c) => !(c.slot ?? []).some((x) => x.of === cls));
     // A run of identical siblings (rows of a list) counts once: how many there are is data, not design.
     const parts = kids.map((c) => shape(c, false)).filter((x, i, a) => i === 0 || x !== a[i - 1]);
@@ -210,13 +210,11 @@ export function sig(node, skip = {}) {
   return createHash('sha1').update(shape(node, true)).digest('hex');
 }
 
-// Same options, one variant: merge groups with equal props that differ only in the outer frame's colour token.
-export function mergeSameProps(vs, withRemap = false) {
+// Two folds. Same look, one variant: equal sig, other props -> the props of the most used.
+// Same options, one variant: equal props that differ only in what the outer frame carries.
+const fold = (vs, keyOf) => {
   const groups = new Map();
-  for (const v of vs) {
-    const k = JSON.stringify(v.props) + sig(v.tree, { outer: true });
-    (groups.get(k) ?? groups.set(k, []).get(k)).push(v);
-  }
+  for (const v of vs) (groups.get(keyOf(v)) ?? groups.set(keyOf(v), []).get(keyOf(v))).push(v);
   const remap = new Map();
   const variants = [...groups.values()].map((g) => {
     const best = g.reduce((a, b) => (b.uses.size > a.uses.size ? b : a));
@@ -224,7 +222,13 @@ export function mergeSameProps(vs, withRemap = false) {
     for (const v of g) remap.set(v, m);
     return m;
   });
-  return withRemap ? { variants, remap } : variants;
+  return { variants, remap };
+};
+export function mergeSameProps(vs, withRemap = false) {
+  const a = fold(vs, (v) => v.sig);
+  const b = fold(a.variants, (v) => JSON.stringify(v.props) + sig(v.tree, { outer: true }));
+  const remap = new Map(vs.map((v) => [v, b.remap.get(a.remap.get(v))]));
+  return withRemap ? { variants: b.variants, remap } : b.variants;
 }
 
 // ---------- variant names ----------
