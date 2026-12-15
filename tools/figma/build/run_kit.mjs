@@ -45,11 +45,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const sections = opt('--sections') ? opt('--sections').split(',') : undefined;
   const images = hashImages(out, imagePaths(kit)).map;
   const p = plan(kit, images, { sections, limit: +(opt('--limit') || 120000) });
-  const files = [], put = (name, kind, data) => {
-    const bytes = pngBytes(kind, data), hash = createHash('sha1').update(bytes).digest('hex');
+  const files = [], put = (name, kind, data, withLib) => {
+    const bytes = withLib ? pngBytes(kind, data) : pngBytes(kind, data, ''), hash = createHash('sha1').update(bytes).digest('hex');
     writeFileSync(join(work, name + '.png'), bytes);
     files.push({ name, png: join(work, name + '.png'), hash, bytes: bytes.length });
   };
+  put('lib', 'lib', {}, true); // the script itself: re-upload only this one when lib.js changes
   p.batches.forEach((b, i) => put('batch_' + i, 'kit', { components: b, images }));
   p.arranges.forEach((a, i) => put('arrange_' + i, 'call', { fn: 'arrange', args: [a], images }));
   writeFileSync(join(work, 'plan.json'), JSON.stringify({ files, order: p.names }, null, 1));

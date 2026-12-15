@@ -5,6 +5,7 @@ const FAMILY = { MontserratFull: 'Montserrat' };
 // Figma has no around/evenly: they fall back to SPACE_BETWEEN and are counted (approxJustify).
 const MAIN = { start: 'MIN', center: 'CENTER', end: 'MAX', between: 'SPACE_BETWEEN', spaceBetween: 'SPACE_BETWEEN', spaceAround: 'SPACE_BETWEEN', spaceEvenly: 'SPACE_BETWEEN' };
 const CROSS = { start: 'MIN', center: 'CENTER', end: 'MAX', stretch: 'MIN', baseline: 'BASELINE' };
+const ALIGN = { left: 'LEFT', start: 'LEFT', center: 'CENTER', right: 'RIGHT', end: 'RIGHT', justify: 'JUSTIFIED' };
 const DEFAULT_RE = /^(Frame|Rectangle|Group|Vector|Ellipse|Line|Polygon|Star|Component|Instance|Section|Slice|Boolean)( \d+)?$/;
 const isDefaultName = (n) => DEFAULT_RE.test(n);
 const num = (x) => (typeof x === 'number' ? x : 0);
@@ -212,7 +213,7 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     if (tx.ls) n.letterSpacing = { value: tx.ls, unit: 'PIXELS' };
     if (tx.lh) n.lineHeight = tx.lh < 5 ? { value: tx.lh * 100, unit: 'PERCENT' } : { value: tx.lh, unit: 'PIXELS' };
   }
-  if (tx.align) n.textAlignHorizontal = String(tx.align).toUpperCase();
+  if (tx.align) n.textAlignHorizontal = ALIGN[tx.align] || 'LEFT';
   if (tx.color) { const r = paintFor(tx.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
   if (t.w_ > 0) {
     const lineH = (tx.size || 14) * (tx.lh && tx.lh < 5 ? tx.lh : 1.3);
@@ -316,10 +317,11 @@ async function nested(t, node, owners, ctx, st, path) {
     else if (sl.some((s) => owners.includes(s.of))) continue;
     else exp.push(c);
   }
-  const kids = node.children;
-  if (exp.length !== kids.length) st.nestedMismatch.push(`${path}: tree has ${exp.length} nodes, instance has ${kids.length}`);
-  for (let i = 0; i < Math.min(exp.length, kids.length); i++) if (exp[i]) await nestedPair(exp[i], kids[i], owners, ctx, st, path + '/' + (exp[i].w || exp[i].t));
-  for (let i = exp.length; i < kids.length; i++) kids[i].visible = false;
+  // an instance shows every slot of its component, used or not: pair the tree's nodes with the plain children only
+  const kids = node.children.filter((k) => k.type !== 'SLOT'), want = exp.filter(Boolean);
+  if (want.length !== kids.length) st.nestedMismatch.push(`${path}: tree has ${want.length} nodes, instance has ${kids.length}`);
+  for (let i = 0; i < Math.min(want.length, kids.length); i++) await nestedPair(want[i], kids[i], owners, ctx, st, path + '/' + (want[i].w || want[i].t));
+  for (let i = want.length; i < kids.length; i++) kids[i].visible = false;
 }
 async function nestedPair(tc, ic, owners, ctx, st, path) {
   const bad = (why) => st.nestedMismatch.push(path + ': ' + why);
@@ -342,7 +344,8 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     }
     setTexts(tc, ic, st, path);
     await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
-  } else if (ic.type === 'TEXT') bad('frame vs TEXT');
+  } else if (tc.t === 'image') { if (ic.type !== 'RECTANGLE') bad('image vs ' + ic.type); } // its picture is in the main
+  else if (!ic.children) bad('frame vs ' + ic.type);
   else await nested(tc, ic, owners, ctx, st, path);
 }
 
@@ -359,7 +362,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
   const main = opts && opts.main;
-  if (main) inst.isExposedInstance = true; // its properties show in the parent's sidebar
+  if (main) { try { inst.isExposedInstance = true; } catch (e) { /* nothing to expose in it */ } } // its properties show in the parent's sidebar
   // an instance starts at its main's size: give it the size the tree has, and let it grow with what goes into a slot
   if (t.w_ > 0 && t.h > 0 && (Math.abs(inst.width - t.w_) > 0.5 || Math.abs(inst.height - t.h) > 0.5)) inst.resize(t.w_, t.h);
   if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { /* main has no auto layout */ } }

@@ -570,3 +570,13 @@ test('empty_slot_in_a_row_hugs_and_card_child_fills', async () => {
   assert.equal(c.counterAxisAlignItems, 'MIN', 'stretch has no Figma twin: the child fills instead');
   assert.equal(c.findOne((n) => n.type === 'SLOT').layoutSizingHorizontal, 'FILL');
 });
+
+test('unused_slots_and_images_are_not_nested_mismatches', async () => {
+  const { f, PB } = setup();
+  const img = { t: 'image', w: 'CP', w_: 10, h: 10, image: 'a.png' };
+  const two = { cls: 'Two', section: 'S', slots: ['a', 'b'], variants: [{ name: 'x', sig: 'sT2', tree: { t: 'frame', w: 'Two', comp: 'Two', sig: 'sT2', w_: 100, h: 20, layout: { dir: 'col' }, c: [img, txt('plain'), { t: 'frame', w: 'S1', ...slotMark(['Two', 'a']), w_: 1, h: 1 }] } }] };
+  await PB.upsertComponent(two);
+  const outer = { cls: 'Out2', section: 'S', slots: [], variants: [{ name: 'x', sig: 'sO2', tree: { t: 'frame', w: 'Out2', comp: 'Out2', sig: 'sO2', w_: 100, h: 20, layout: { dir: 'col' }, c: [{ t: 'frame', w: 'Two', comp: 'Two', sig: 'sT2', w_: 100, h: 20, c: [img, txt('plain')] }] } }] };
+  const r = await PB.upsertComponent(outer);
+  assert.deepEqual(r.stats.nestedMismatch, []);
+});
