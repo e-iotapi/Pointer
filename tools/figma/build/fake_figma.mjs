@@ -3,6 +3,7 @@
 export function makeFigma({ variables = [], styles = [] } = {}) {
   let seq = 0;
   const loaded = new Set();
+  const KEEP = ['fills', 'strokes', 'boundVariables', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius', 'layoutMode'];
   const instances = [];
   class N {
     constructor(type) {
@@ -25,11 +26,12 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     createSlot() { return new N('SLOT'); }
     createInstance() {
       const i = new N('INSTANCE'); i.mainComponent = this;
+      for (const k of KEEP) if (this[k] !== undefined) i[k] = structuredClone(this[k]);
       const defs = this.parent?.type === 'COMPONENT_SET' ? this.parent.defs : this.defs;
       for (const k of Object.keys(defs).reverse()) i.componentProperties[k] = { type: defs[k].type, value: defs[k].defaultValue };
       const copy = (n, to) => {
         if (n.type === 'INSTANCE') { const c = n.mainComponent.createInstance(); to.appendChild(c); c.name = n.name; for (const k in n.componentProperties) c.componentProperties[k] = { ...n.componentProperties[k] }; return; }
-        const c = new N(n.type); Object.assign(c, { name: n.name, characters: n.characters, componentPropertyReferences: n.componentPropertyReferences }); to.appendChild(c); n.children.forEach((k) => copy(k, c)); };
+        const c = new N(n.type); Object.assign(c, { name: n.name, characters: n.characters, componentPropertyReferences: n.componentPropertyReferences }); for (const k of KEEP) if (n[k] !== undefined) c[k] = structuredClone(n[k]); to.appendChild(c); n.children.forEach((k) => copy(k, c)); };
       this.children.forEach((k) => copy(k, i));
       instances.push(i); return i;
     }

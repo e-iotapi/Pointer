@@ -199,3 +199,64 @@ test('single_line_text_hugs_its_content', async () => {
   assert.equal(one.textAutoResize, 'WIDTH_AND_HEIGHT');
   assert.equal(many.textAutoResize, 'HEIGHT');
 });
+
+// ---- design review additions
+const ptxt = (s, prop) => ({ ...txt(s), prop });
+const rowDef = (variants) => ({ cls: 'CardRow', section: 'S', slots: [], variants: variants.map(([name, sig, texts]) => ({ name, sig, tree: { t: 'frame', w: 'CardRow', comp: 'CardRow', sig, w_: 100, h: 40, layout: { dir: 'col' }, c: texts } })) });
+const rowInst = (sig, texts) => ({ t: 'frame', w: 'CardRow', comp: 'CardRow', sig, w_: 100, h: 40, c: texts });
+const baseNames = (o) => Object.keys(o).filter((k) => o[k].type === 'TEXT').map((k) => k.split('#')[0]).sort();
+
+test('text_properties_use_prop_names', async () => {
+  const { f, PB } = setup();
+  const def = rowDef([['a', 'sa', [ptxt('Title', 'title'), txt('free one'), txt('free two')]]]);
+  const r = await PB.upsertComponent(def);
+  const comp = await f.getNodeByIdAsync(r.id);
+  assert.deepEqual(baseNames(comp.componentPropertyDefinitions), ['text', 'text 2', 'title']);
+  const keys = Object.keys(comp.componentPropertyDefinitions).sort();
+  await PB.upsertComponent(def); // second run keeps the properties and their ids
+  assert.deepEqual(Object.keys(comp.componentPropertyDefinitions).sort(), keys);
+  const st = await PB.placeScreen(scr([rowInst('sa', [ptxt('Real title', 'title'), txt('one'), txt('two')])]), 'S');
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  const val = (b) => inst.componentProperties[Object.keys(inst.componentProperties).find((k) => k.split('#')[0] === b)].value;
+  assert.deepEqual([val('title'), val('text'), val('text 2')], ['Real title', 'one', 'two']);
+  assert.deepEqual(st.nestedMismatch, []);
+});
+
+test('optional_text_keeps_its_own_property', async () => {
+  const { f, PB } = setup();
+  const r = await PB.upsertComponent(rowDef([
+    ['two', 's2', [ptxt('T', 'title'), ptxt('V', 'value')]],
+    ['three', 's3', [ptxt('T', 'title'), ptxt('S', 'subtitle'), ptxt('V', 'value')]]]));
+  const set = await f.getNodeByIdAsync(r.id);
+  assert.deepEqual(baseNames(set.componentPropertyDefinitions), ['subtitle', 'title', 'value']);
+  await PB.placeScreen(scr([rowInst('s2', [ptxt('Hello', 'title'), ptxt('42', 'value')])]), 'S');
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  const val = (b) => inst.componentProperties[Object.keys(inst.componentProperties).find((k) => k.split('#')[0] === b)].value;
+  assert.equal(val('value'), '42');
+  assert.notEqual(val('subtitle'), '42');
+});
+
+test('nested_instances_are_exposed', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(row); const r = await PB.upsertComponent(nav);
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.equal(main.findOne((n) => n.type === 'INSTANCE').isExposedInstance, true);
+});
+
+test('raw_fill_and_radius_become_overrides', async () => {
+  const { f, PB } = setup();
+  const chip = (fill) => ({ cls: 'Chip', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sc', tree: { t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sc', w_: 50, h: 20, fill, radius: [4, 4, 4, 4], c: [] } }] });
+  await PB.upsertComponent(chip({ hex: '#FF0000FF' }));
+  const inst = (fill) => ({ t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sc', w_: 50, h: 20, fill, radius: [12, 12, 12, 12], c: [] });
+  const st = await PB.placeScreen(scr([inst({ hex: '#0000FFFF' })]), 'S');
+  const i = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.deepEqual(i.fills[0].color, { r: 0, g: 0, b: 1 });
+  assert.equal(i.topLeftRadius, 12);
+  assert.equal(st.overrides, 5);
+  // a bound fill on the main is never replaced by a raw one
+  const { f: f2, PB: PB2 } = setup();
+  await PB2.upsertComponent(chip({ v: 'Colour/surface' }));
+  const st2 = await PB2.placeScreen(scr([inst({ hex: '#0000FFFF' })]), 'S');
+  assert.equal(f2.page('03').findOne((n) => n.type === 'INSTANCE').fills[0].boundVariables.color.id, 'V:Colour/surface');
+  assert.equal(st2.overrides, 4);
+});

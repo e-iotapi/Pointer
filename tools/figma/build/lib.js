@@ -165,7 +165,7 @@ async function buildText(t, parent, ctx, st, opts, pt) {
   }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
   n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
-  if (opts && opts.texts) opts.texts.push(n);
+  if (opts && opts.texts) opts.texts.push({ n, prop: t.prop });
   return n;
 }
 
@@ -186,9 +186,28 @@ async function buildIcon(t, parent, ctx, st) {
 }
 
 const sigOf = (c) => { const m = c && /(?:^|\n)sig:(\S+)/.exec(c.description || ''); return m && m[1]; };
-// Figma does not keep insertion order in property maps, so order TEXT keys by the index in their name.
-const keyIdx = (k) => parseInt(k.slice(4), 10);
-const textKeys = (o) => Object.keys(o).filter((k) => o[k].type === 'TEXT').sort((a, b) => keyIdx(a) - keyIdx(b));
+// Figma does not keep insertion order in property maps and appends '#id' to keys, so look TEXT keys up by name.
+const textKeys = (o) => Object.fromEntries(Object.keys(o).filter((k) => o[k].type === 'TEXT').map((k) => [k.split('#')[0], k]));
+// A text's property name is its `prop`, else text, text 2, text 3 in order.
+function propNames(props) { let n = 0; return props.map((p) => p || (++n === 1 ? 'text' : 'text ' + n)); }
+const same = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.01 && Math.abs((a.opacity ?? 1) - (b.opacity ?? 1)) < 0.01;
+// Raw fill, stroke colour and radius differ per placement: set them on the instance. Bound values stay as the main has them.
+function overrides(tc, ic, st) {
+  const raw = (p) => (p && p.hex ? paintFor(p, null) : null);
+  const set = (prop, want) => {
+    const cur = (ic[prop] || [])[0];
+    if (!want || (cur && cur.boundVariables && cur.boundVariables.color)) return;
+    if (cur && cur.type === 'SOLID' && same({ ...cur.color, opacity: cur.opacity }, { ...want.paint.color, opacity: want.paint.opacity })) return;
+    ic[prop] = [want.paint]; st.overrides++;
+  };
+  const fillT = tc.t === 'text' ? tc.text && tc.text.color : tc.fill;
+  if (ic.type !== 'SLOT' && ic.type !== 'INSTANCE' || tc.comp) set('fills', raw(fillT));
+  if (tc.stroke && ic.strokes && ic.strokes.length) set('strokes', raw(tc.stroke.c));
+  if (tc.radius && 'topLeftRadius' in ic) {
+    const f = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
+    tc.radius.forEach((r, i) => { if (typeof r === 'number' && ic[f[i]] !== r && !(ic.boundVariables && ic.boundVariables[f[i]])) { ic[f[i]] = r; st.overrides++; } });
+  }
+}
 // Walk the resolved tree and the instance's own children together; set what differs.
 async function nested(t, node, owners, ctx, st, path) {
   const exp = [], seen = new Set();
@@ -205,6 +224,7 @@ async function nested(t, node, owners, ctx, st, path) {
 }
 async function nestedPair(tc, ic, owners, ctx, st, path) {
   const bad = (why) => st.nestedMismatch.push(path + ': ' + why);
+  overrides(tc, ic, st);
   if (tc.t === 'text') {
     if (ic.type !== 'TEXT') return bad('text vs ' + ic.type);
     if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) ic.characters = tc.text.s;
@@ -221,25 +241,27 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
       const comp = (await sigIndex(ctx)).get(tc.sig);
       if (comp) ic.swapComponent(comp); else return bad('no component for sig ' + tc.sig);
     }
-    const keys = textKeys(ic.componentProperties), tx = collectTexts(tc, []), props = {};
-    tx.forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
-    if (tx.length > keys.length) bad(`${tx.length} texts, ${keys.length} properties`);
-    if (Object.keys(props).length) ic.setProperties(props);
+    setTexts(tc, ic, st, path);
     await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
   } else if (ic.type === 'TEXT') bad('frame vs TEXT');
   else await nested(tc, ic, owners, ctx, st, path);
 }
 
-async function buildInstance(t, comp, parent, ctx, st) {
+function setTexts(t, inst, st, path) {
+  const keys = textKeys(inst.componentProperties), tx = collectTexts(t, []), names = propNames(tx.map((x) => x.prop)), props = {};
+  tx.forEach((x, i) => { if (keys[names[i]]) props[keys[names[i]]] = x.text.s; else st.nestedMismatch.push(`${path}: no text property "${names[i]}"`); });
+  if (Object.keys(props).length) inst.setProperties(props);
+}
+
+async function buildInstance(t, comp, parent, ctx, st, expose) {
   const inst = comp.createInstance();
   parent.appendChild(inst);
   inst.name = t.comp || t.w;
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
-  const keys = textKeys(inst.componentProperties);
-  const props = {};
-  collectTexts(t, []).forEach((x, i) => { if (keys[i]) props[keys[i]] = x.text.s; });
-  if (Object.keys(props).length) inst.setProperties(props);
+  if (expose) inst.isExposedInstance = true; // its properties show in the parent's sidebar
+  else overrides(t, inst, st);
+  setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
   const groups = slotNodes(t, t.comp, {});
   for (const f of Object.keys(groups)) {
@@ -262,7 +284,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   let n;
   if (t.comp && t.sig) {
     const comp = (await sigIndex(ctx)).get(t.sig);
-    if (comp) n = await buildInstance(t, comp, parent, ctx, st);
+    if (comp) n = await buildInstance(t, comp, parent, ctx, st, !!(opts && opts.main));
   }
   if (!n && t.t === 'text') n = await buildText(t, parent, ctx, st, opts, pt);
   else if (!n && t.t === 'icon') n = await buildIcon(t, parent, ctx, st);
@@ -279,7 +301,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   fit(n, t, parent, pt);
   return n;
 }
-const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, fontFailed: [] });
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 
 async function upsertComponent(def) {
@@ -318,15 +340,13 @@ async function upsertComponent(def) {
   let sec = page.children.find((n) => n.type === 'SECTION' && n.name === def.section);
   if (!sec) { sec = figma.createSection(); sec.name = def.section; }
   if (owner.parent !== sec) sec.appendChild(owner);
-  // TEXT properties live on the set (or the lone component); variants point at them by index.
-  const keysOf = () => textKeys(owner.componentPropertyDefinitions);
-  const most = Math.max(0, ...texts.map((x) => x.length));
-  for (let i = keysOf().length; i < most; i++) {
-    const first = texts.find((x) => x.length > i);
-    owner.addComponentProperty('text' + i, 'TEXT', first[i].characters);
-  }
-  const keys = keysOf();
-  texts.forEach((list) => list.forEach((tn, i) => { tn.componentPropertyReferences = { characters: keys[i] }; }));
+  // TEXT properties live on the set (or the lone component), by name; a name shared by several variants is one property.
+  const existing = textKeys(owner.componentPropertyDefinitions);
+  const named = texts.map((list) => propNames(list.map((x) => x.prop)));
+  named.forEach((names, v) => names.forEach((nm, i) => {
+    if (!existing[nm]) existing[nm] = owner.addComponentProperty(nm, 'TEXT', texts[v][i].n.characters);
+  }));
+  texts.forEach((list, v) => list.forEach((x, i) => { x.n.componentPropertyReferences = { characters: existing[named[v][i]] }; }));
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
 }
 
