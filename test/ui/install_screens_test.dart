@@ -119,36 +119,37 @@ void main() {
   // contrast check noisy, so they stay out of ui_check):
   //   DRAW=<dir> flutter test test/ui/install_screens_test.dart
   final draw = Platform.environment['DRAW'];
-  if (draw != null)
-    for (final (name, ua, size) in [
+  for (final (name, ua, size) in [
+    if (draw != null) ...[
       ('install_home_phone', iphone, const Size(390, 844)),
       ('install_home_ipad', ipadAsMac, const Size(820, 1180)),
-    ]) {
-      testWidgets(name, (t) async {
-        InstallReminder.debugEnv = env(ua);
-        await renderScreen(
-          t,
-          name,
-          home,
-          tall: size.height,
-          frames: [('${size.width.toInt()}', size, 1)],
-          open: (t) async {
-            final c = t.element(find.byType(Navigator).first);
-            final dark = Theme.of(c).brightness == Brightness.dark;
-            final box =
-                t.renderObject(find.byType(RepaintBoundary).first)
-                    as RenderRepaintBoundary;
-            await t.runAsync(() async {
-              final img = await box.toImage(pixelRatio: 2);
-              final png = await img.toByteData(format: ui.ImageByteFormat.png);
-              File(
-                '$draw/${name}_${dark ? 'dark' : 'light'}_${size.width.toInt()}.png',
-              ).writeAsBytesSync(png!.buffer.asUint8List());
-            });
-          },
-        );
-      });
-    }
+    ],
+  ]) {
+    testWidgets(name, (t) async {
+      InstallReminder.debugEnv = env(ua);
+      await renderScreen(
+        t,
+        name,
+        home,
+        tall: size.height,
+        frames: [('${size.width.toInt()}', size, 1)],
+        open: (t) async {
+          final c = t.element(find.byType(Navigator).first);
+          final dark = Theme.of(c).brightness == Brightness.dark;
+          final box =
+              t.renderObject(find.byType(RepaintBoundary).first)
+                  as RenderRepaintBoundary;
+          await t.runAsync(() async {
+            final img = await box.toImage(pixelRatio: 2);
+            final png = await img.toByteData(format: ui.ImageByteFormat.png);
+            File(
+              '$draw/${name}_${dark ? 'dark' : 'light'}_${size.width.toInt()}.png',
+            ).writeAsBytesSync(png!.buffer.asUint8List());
+          });
+        },
+      );
+    });
+  }
 
   testWidgets('Home shows the popup by itself after about 600 ms, once', (
     t,
