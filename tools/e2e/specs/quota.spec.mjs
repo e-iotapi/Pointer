@@ -10,7 +10,8 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { goto, installLocalCanvasKit, signIn, settled } from './helpers.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { goto, installLocalCanvasKit, signIn, signInRaw, settled } from './helpers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const MORE_ROWS = ['Representatives', 'Course reviews', 'Resources'];
@@ -88,3 +89,111 @@ test.describe('quota', () => {
     expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(budget.user_daily_writes_target);
   });
 });
+
+// ---- Per-journey counts (QUOTA-12) -----------------------------------------
+// Each journey is the counter delta of one action inside one app open (client
+// side navigation, so the in-memory counters survive). Prints a JSON table and
+// writes it to out/quota_journeys_<account>.json (untracked). Needs E2E_WORKERS=1, because
+// it finds a professor id through the demo-pointer emulator's REST API.
+const BEARER = { Authorization: 'Bearer owner' };
+const NAMES_EXTRA = ['sync.push.read', 'sync.push.write'];
+
+async function snap(page) {
+  return page.evaluate((extra) => {
+    const p = window.pointerPerf;
+    const names = [...Object.keys(JSON.parse(p.timings())), ...extra];
+    const by = {};
+    for (const n of names) by[n] = [p.reads(n), p.writes(n)];
+    const s = p.summary();
+    return { reads: s.reads, writes: s.writes, by };
+  }, NAMES_EXTRA);
+}
+
+function delta(a, b) {
+  const by = {};
+  for (const [n, [r, w]] of Object.entries(b.by)) {
+    const [r0, w0] = a.by[n] ?? [0, 0];
+    if (r - r0 || w - w0) by[n] = `${r - r0}r ${w - w0}w`;
+  }
+  return { reads: b.reads - a.reads, writes: b.writes - a.writes, by };
+}
+
+/// Client-side route change (no reload): the router listens to popstate.
+async function navTo(page, route) {
+  await page.evaluate((r) => {
+    history.pushState(null, '', r);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, route);
+  await page.waitForTimeout(3500); // reads land; no spinner wait, a review progress bar is a progressbar too
+}
+
+async function firstProfessorId(page) {
+  const r = await page.request.get(
+    `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}/v1/projects/demo-pointer/databases/(default)/documents/professors?pageSize=1`,
+    { headers: BEARER },
+  );
+  return (await r.json()).documents[0].name.split('/').pop();
+}
+
+test.describe('quota journeys', () => {
+  test.describe.configure({ timeout: 300_000, mode: 'serial' });
+  // student_full is gated (Reviews locked); gateExempt reads the real Reviews data.
+  for (const key of ['student_full', 'gateExempt'])
+  test(`per-journey reads and writes as ${key}`, async ({ page }) => {
+    const out = {};
+    const run = async (name, fn) => {
+      const a = await snap(page);
+      await fn();
+      out[name] = delta(a, await snap(page));
+    };
+    await installLocalCanvasKit(page);
+    await signInRaw(page, key);
+    await expect(page.getByText('More', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(8000); // the prefetch starts 2 s after the first frame
+    await settled(page);
+    out['cold start + sign-in (first open on a new device)'] = delta({ reads: 0, writes: 0, by: {} }, await snap(page));
+
+    const prof = await firstProfessorId(page);
+    await run('Reviews home (first open)', () => navTo(page, '/more/reviews'));
+    await run('a course (EEE F311, first open)', () => navTo(page, '/more/reviews/EEE F311'));
+    await run('a professor (first open)', () => navTo(page, `/more/reviews/professor/${prof}`));
+    await run('same course again, marker unmoved', async () => {
+      await navTo(page, '/more');
+      await navTo(page, '/more/reviews/EEE F311');
+    });
+    await run('Representatives (first open)', () => navTo(page, '/more/representatives'));
+    await run('Resources home', () => navTo(page, '/more/resources'));
+    await run('Resources course page', () => navTo(page, '/more/resources/EEE F311'));
+    await run('Marks course page (EEE F311)', () => navTo(page, '/course/EEE F311'));
+    await run('Contributor pages', async () => {
+      await navTo(page, '/more/contribute');
+      await navTo(page, '/more/contribute/add');
+    });
+
+    // a sync push: change a personal value and wait out the 30 s debounce
+    await run('sync push (one change)', async () => {
+      await navTo(page, '/settings');
+      await page.getByRole('button', { name: /Dark/ }).click(); // theme is in the synced settingsBox
+      await page.waitForTimeout(35_000); // the push debounce is 30 s
+    });
+
+    // warm reopens: fresh page load, saved data and markers in place
+    const totals = {};
+    for (const name of ['warm reopen 1 (nothing changed)', 'warm reopen 2']) {
+      await page.goto(`/?as=${key}`);
+      await settled(page);
+      await dismissNudgeIfAny(page);
+      await page.waitForTimeout(8000);
+      totals[name] = delta({ reads: 0, writes: 0, by: {} }, await snap(page));
+    }
+    Object.assign(out, totals);
+    console.log(`QUOTA_JOURNEYS ${key} ` + JSON.stringify(out, null, 1));
+    mkdirSync('out', { recursive: true });
+    writeFileSync(`out/quota_journeys_${key}.json`, JSON.stringify(out, null, 1));
+  });
+});
+
+async function dismissNudgeIfAny(page) {
+  const later = page.getByRole('button', { name: 'Not now' });
+  await later.first().waitFor({ timeout: 1500 }).then(() => later.first().click()).catch(() => {});
+}

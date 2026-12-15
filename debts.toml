@@ -98,6 +98,11 @@ what = "A stranger forging pokes costs the victim extra role reads on top of the
 where = "server/src/hub.ts:129"
 target = "budget doc states the victim cost"
 [[debts]]
+id = "QUOTA-14"
+what = "A course's reviews page and the review form read the offering with no cache: 1 read per open even when the marker is unmoved."
+where = "lib/features/reviews/course_reviews_controller.dart:77"
+target = "go through refreshOffering"
+[[debts]]
 id = "UI-03"
 what = "minor_progress.dart computes grade points itself and forecast.withPlanned derives a tally without calling tally."
 where = "lib/core/grading/minor_progress.dart:190"
