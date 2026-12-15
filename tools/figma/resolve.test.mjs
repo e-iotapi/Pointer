@@ -326,7 +326,8 @@ test('empty_wrapper_layers_are_removed', () => {
 test('same_class_chain_depth_difference_is_not_a_mismatch', () => {
   const tag = (depth, fill) => {
     let n = frame({ comp: 'TierTag', fill, c: [text('OWNER')] });
-    for (let i = 1; i < depth; i++) n = frame({ comp: 'TierTag', c: [n] });
+    for (let i = 1; i < depth; i++) n = frame({ w: 'TierTag', c: [n] }); // inner levels carry the class in `w` only
+    n = frame({ comp: 'TierTag', w: 'TierTag', c: [n] });
     return n;
   };
   const { tree, report } = resolvePair(tag(2, '#17170FFF'), tag(3, '#F4F4EFFF'), tokens);

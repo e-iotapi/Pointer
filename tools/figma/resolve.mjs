@@ -84,7 +84,8 @@ const near = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) < 0.6;
 // A node whose only child is the same class at the same box merges into it: outer identity, inner paint and children.
 const sameBox = (a, b) => near(a.w_, b.w_) && near(a.h, b.h) && near(a.x, b.x) && near(a.y, b.y);
 export function collapseChains(n) {
-  while (n.comp && n.c?.length === 1 && n.c[0].comp === n.comp && sameBox(n, n.c[0])) {
+  const same = (a, b) => a.c?.length === 1 && (b.comp ?? b.w) === (a.comp ?? a.w) && (!b.comp || b.comp === a.comp) && sameBox(a, b);
+  while (n.comp && n.c?.length === 1 && same(n, n.c[0])) {
     const k = n.c[0];
     const keep = {};
     for (const f of ['comp', 'props', 'src', 'slot', 'flex', 'fit', 'w']) if (n[f] !== undefined) keep[f] = n[f];
