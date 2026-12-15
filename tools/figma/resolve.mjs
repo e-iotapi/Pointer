@@ -167,18 +167,20 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
 }
 
 // ---------- signatures ----------
-// Own structure only: node types, layout.dir, token names, text styles, nested component classes.
-// Ignores text, glyphs, sizes, and any subtree whose slot names this component.
+// Own structure only: node types, layout direction and alignment, bound token names, text styles,
+// stroke/shadow presence, pad and gap, nested component classes. Not: raw hex, raw radius, positions,
+// sizes, text, glyphs, or any subtree whose slot names this component. `skip` ({spacing, tokens}) is for diagnosis.
 const r5 = (n) => Math.round(n * 2) / 2;
-const tokName = (x) => (x && typeof x === 'object' && x.v ? x.v : x && typeof x === 'object' && x.hex ? x.hex : typeof x === 'number' ? r5(x) : undefined);
-export function sig(node) {
+const bound = (x) => (x?.v ? x.v : x?.hex ? 'raw' : '');
+export function sig(node, skip = {}) {
   const cls = node.comp;
   const shape = (n, top) => {
     if (!top && n.comp) return `<${n.comp}>`;
-    const s = [n.t, n.layout?.dir ?? '', tokName(n.fill) ?? '', tokName(n.stroke?.c) ?? '', tokName(n.text?.color) ?? '', tokName(n.icon?.color) ?? '', n.text ? n.text.style ?? 'rawtext' : ''];
-    for (const k of ['gap']) s.push(tokName(n.layout?.[k]) ?? '');
-    s.push((n.layout?.pad ?? []).map((p) => tokName(p) ?? '').join(','));
-    s.push((n.radius ?? []).map((p) => tokName(p) ?? '').join(','));
+    const tok = (x) => (skip.tokens ? '' : bound(x));
+    const sp = (x) => (skip.spacing ? '' : x?.v ?? (typeof x === 'number' ? r5(x) : ''));
+    const s = [n.t, n.layout?.dir ?? '', n.layout?.main ?? '', n.layout?.cross ?? '', tok(n.fill), n.stroke ? 'S' + tok(n.stroke.c) : '', n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
+    s.push(sp(n.layout?.gap), (n.layout?.pad ?? []).map(sp).join(','));
+    s.push((n.radius ?? []).map((x) => (skip.tokens ? '' : x?.v ?? '')).join(','));
     const kids = (n.c ?? []).filter((c) => !(c.slot ?? []).some((x) => x.of === cls));
     return `(${s.join('|')}${kids.map((c) => shape(c, false)).join('')})`;
   };
@@ -193,15 +195,17 @@ export function nameVariants(vs) {
   vs.sort((a, b) => b.uses - a.uses); // stable: ties keep first-seen order
   const keys = [];
   for (const v of vs) for (const k of Object.keys(v.props)) if (!keys.includes(k)) keys.push(k);
-  const differing = keys.filter((k) => new Set(vs.map((v) => JSON.stringify(v.props[k]))).size > 1);
-  const label = (v) => differing.map((k) => `${k}=${v.props[k]}`).join(', ');
+  const val = (v, k) => v.props[k] ?? 'no'; // a prop missing on some nodes reads `no`
+  const differing = keys.filter((k) => new Set(vs.map((v) => val(v, k))).size > 1);
+  const label = (v) => differing.map((k) => `${k}=${val(v, k)}`).join(', ');
   const count = new Map();
   for (const v of vs) count.set(label(v), (count.get(label(v)) ?? 0) + 1);
+  const needLook = [...count.values()].some((n) => n > 1); // then every variant carries `look`
   const next = new Map();
   return vs.map((v) => {
     const l = label(v);
     let name = l;
-    if (count.get(l) > 1) {
+    if (needLook) {
       const n = (next.get(l) ?? 0) + 1;
       next.set(l, n);
       name = l ? `${l}, look=${n}` : `look=${n}`;
@@ -286,6 +290,13 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
   };
   list.sort((a, b) => a.cls.localeCompare(b.cls)).forEach(visit);
 
+  // Components with more than 8 variants, and what splits them: how many would remain without each ingredient.
+  report.manyVariants = out.filter((c) => c.variants.length > 8).map((c) => {
+    const n = (skip) => new Set(c.variants.map((v) => sig(v.tree, skip))).size;
+    const looks = c.variants.filter((v) => /look=/.test(v.name)).length;
+    const propKeys = [...new Set(c.variants.flatMap((v) => Object.keys(v.props)))].filter((k) => new Set(c.variants.map((v) => v.props[k] ?? 'no')).size > 1);
+    return { cls: c.cls, variants: c.variants.length, reason: `props differing: ${propKeys.join(', ') || 'none'}; without pad/gap ${n({ spacing: true })}, without colour tokens and radius ${n({ tokens: true })}, without both ${n({ spacing: true, tokens: true })}; ${looks} told apart only by look` };
+  });
   writeFileSync(join(rdir, 'kit.json'), JSON.stringify({ components: out }, null, 1));
   writeFileSync(join(rdir, 'report.json'), JSON.stringify(report, null, 1));
   return { report, kit: out };

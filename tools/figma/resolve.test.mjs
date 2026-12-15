@@ -137,12 +137,26 @@ test('states_count_screens_not_sizes', () => {
   assert.ok(kitOf(two).some((c) => c.cls === 'EvalRow'));
 });
 
-test('sig_keeps_raw_spacing_and_colour', () => {
+test('sig_keeps_raw_spacing', () => {
   const p = (pad, fill) => frame({ comp: 'Card', layout: { dir: 'col', gap: 18, pad: [pad, pad, pad, pad] }, fill });
   const sg = (pad, fill) => resolvePair(p(pad, fill), p(pad, fill), tokens).tree.sig;
   assert.notEqual(sg(18, '#123456FF'), sg(20, '#123456FF'));
-  assert.notEqual(sg(18, '#123456FF'), sg(18, '#654321FF'));
   assert.equal(sg(18, '#123456FF'), sg(18.2, '#123456FF'));
+});
+
+test('raw_colour_and_radius_do_not_split_variants', () => {
+  const p = (fill, r, sc) => frame({ comp: 'Card', fill, radius: [r, r, r, r], ...(sc ? { stroke: { c: sc, w: 1 } } : {}) });
+  const sg = (...a) => resolvePair(p(...a), p(...a), tokens).tree.sig;
+  assert.equal(sg('#123456FF', 17), sg('#654321FF', 9));
+  assert.equal(sg('#123456FF', 17, '#111111FF'), sg('#123456FF', 17, '#222222FF'));
+});
+
+test('bound_colour_still_splits_variants', () => {
+  const sg = (l, d, extra = {}) => resolvePair(frame({ comp: 'Card', fill: l, ...extra }), frame({ comp: 'Card', fill: d }), tokens).tree.sig;
+  assert.notEqual(sg('#FFFFFFFF', '#1C1C1AFF'), sg('#F2F2EFFF', '#262622FF')); // surface vs surfaceSunken
+  assert.notEqual(sg('#123456FF', '#123456FF'), sg('#FFFFFFFF', '#1C1C1AFF')); // raw vs bound
+  assert.notEqual(sg('#123456FF', '#123456FF'), sg('#123456FF', '#123456FF', { stroke: { c: '#123456FF', w: 1 } }));
+  assert.notEqual(sg('#123456FF', '#123456FF'), sg('#123456FF', '#123456FF', { shadow: [{ c: '#00000040', x: 0, y: 1, blur: 2, spread: 0 }] }));
 });
 
 test('report_examples_point_at_source', () => {
@@ -201,4 +215,27 @@ test('single_variant_has_no_name', () => {
 test('no_screen_names_in_variant_names', () => {
   const v = variantsOf({ s_stats: [btn({ style: 'a' })], s_more: [btn({ style: 'b' })], s_x: [btn({ style: 'b' }, '#FFFFFFFF')] });
   for (const x of v) assert.doesNotMatch(x.name, /s_stats|s_more|s_x|#\d/);
+});
+
+test('all_variants_share_the_same_keys', () => {
+  const keys = (v) => v.map((x) => x.name.split(', ').map((p) => p.split('=')[0]).join(','));
+  const v = variantsOf({
+    s_a: [btn({ style: 'filled' }, '#FFFFFFFF')], s_b: [btn({ style: 'filled' })], s_c: [btn({ style: 'filled' })],
+    s_d: [btn({ style: 'outlined' }, '#F2F2EFFF')],
+  });
+  assert.equal(new Set(keys(v)).size, 1);
+  assert.equal(keys(v)[0], 'style,look');
+  const m = variantsOf({ s_a: [btn({ style: 'filled', icon: 'yes' })], s_b: [btn({ style: 'filled' }, '#FFFFFFFF')] });
+  assert.ok(m.every((x) => /icon=/.test(x.name)));
+  assert.ok(m.some((x) => x.name.includes('icon=no')));
+});
+
+test('many_variants_listed_in_report', () => {
+  const screens = {};
+  for (let i = 0; i < 9; i++) screens[`s_${i}`] = [frame({ comp: 'Btn', layout: { dir: 'row', gap: 100 + i, pad: [0, 0, 0, 0] } })];
+  const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ c: screens[st.replace('_light_390', '')] }));
+  resolveAll(dir, { components: { Btn: [{ file: 'x', kit: true, slots: [] }] }, sections: { Btn: 'Buttons & pills' } });
+  const rep = JSON.parse(readFileSync(join(dir, 'resolved/report.json'), 'utf8'));
+  assert.equal(rep.manyVariants[0].cls, 'Btn');
+  assert.match(rep.manyVariants[0].reason, /without pad\/gap 1/);
 });
