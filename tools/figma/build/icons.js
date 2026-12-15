@@ -30,10 +30,13 @@ for (const [name, cp, d] of ICONS) {
     for (const k of [...c.children]) k.remove();
     for (const k of [...f.children]) c.appendChild(k);
     f.remove(); out.updated.push(name);
+    const cell = c.parent, lab = cell.findOne((n) => n.type === 'TEXT');
+    cell.name = 'Cell ' + name; lab.name = 'Label ' + name; if (lab.characters !== name) lab.characters = name;
   }
   c.name = 'Icon/' + name; c.description = `Material icon ${name}.\nsig:icon-${cp}`;
   c.fills = []; c.clipsContent = true; c.resize(24, 24);
   for (const v of c.findAll((n) => 'fills' in n && n.type !== 'COMPONENT')) v.fills = fillV('Colour/text');
   out.ids[name] = c.id;
 }
+[...grid.children].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).forEach((cell, i) => grid.insertChild(i, cell));
 return { created: out.created.length, updated: out.updated.length, ids: out.ids, section: s.id, grid: grid.id };

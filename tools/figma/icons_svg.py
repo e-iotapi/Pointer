@@ -19,6 +19,14 @@ def flutter_root():
     return os.path.dirname(os.path.dirname(os.path.realpath(exe)))
 
 
+def icon_names(src):
+    """codepoint -> name from icons.dart; an entry may span lines (matchTextDirection)."""
+    names = {}
+    for m in re.finditer(r"static const IconData (\w+) = IconData\(\s*0x([0-9a-fA-F]+)", src):
+        names.setdefault(int(m.group(2), 16), m.group(1))
+    return names
+
+
 def codepoints(folder):
     found = set()
 
@@ -41,9 +49,7 @@ def main(trees, out):
     font = TTFont(os.path.join(root, 'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))
     with open(os.path.join(root, 'packages/flutter/lib/src/material/icons.dart')) as fh:
         src = fh.read()
-    names = {}
-    for m in re.finditer(r"static const IconData (\w+) = IconData\(0x([0-9a-fA-F]+)", src):
-        names.setdefault(int(m.group(2), 16), m.group(1))
+    names = icon_names(src)
     cmap, gs, em = font.getBestCmap(), font.getGlyphSet(), font['head'].unitsPerEm
     s = 24 / em
     os.makedirs(out, exist_ok=True)
