@@ -127,6 +127,10 @@ const size = (n, t) => { if (t.w_ > 0 && t.h > 0) n.resize(t.w_, t.h); };
 function fit(n, t, parent, pt) {
   const pl = parent.layoutMode;
   if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return; }
+  // rows placed in a vertical slot fill its width
+  if (parent.type === 'SLOT' && pl === 'VERTICAL') { try { n.layoutSizingHorizontal = 'FILL'; } catch (e) { /* not fillable */ } }
+  // an Expanded or Flexible-tight child fills its parent's main axis
+  if (t.flex && t.fit !== 'loose' && pt && pt.layout) { try { pt.layout.dir === 'row' ? (n.layoutSizingHorizontal = 'FILL') : (n.layoutSizingVertical = 'FILL'); } catch (e) { /* not fillable */ } }
   if (!pt || !pt.layout || n.type === 'SLOT') return;
   const row = pt.layout.dir === 'row', pad = pt.layout.pad || [0, 0, 0, 0];
   const inner = (row ? pt.h - num(pad[0]) - num(pad[2]) : pt.w_ - num(pad[1]) - num(pad[3]));
@@ -137,12 +141,40 @@ function fit(n, t, parent, pt) {
 }
 
 const slotOf = (t, cls) => (t.slot || []).find((s) => s.of === cls);
-function slotNodes(t, cls, out) {
+// A slot's name is decided here only: one slot is `Content`, several are the field name in words (`titleBadge` -> `Title badge`).
+// The code name stays in the component's description: `slots:Content=child` (more: `slots:A=a,B=b`).
+const slotLabel = (fields, f) => (fields.length === 1 ? 'Content' : f.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (c) => c.toUpperCase()));
+const slotsLine = (fields) => (fields.length ? 'slots:' + fields.map((f) => slotLabel(fields, f) + '=' + f).join(',') : '');
+const labelsOf = (comp) => { const m = /(?:^|\n)slots:(.*)/.exec((comp && comp.description) || ''); return Object.fromEntries((m ? m[1].split(',') : []).map((p) => p.split('=').reverse())); };
+// true when an INSTANCE lies between n and root: its slots belong to the instance and cannot be moved or filled from here
+const viaInstance = (n, root) => { for (let p = n.parent; p && p !== root; p = p.parent) if (p.type === 'INSTANCE') return true; return false; };
+const ownSlots = (root) => root.findAll((n) => n.type === 'SLOT' && !viaInstance(n, root));
+const ownSlot = (inst, name) => ownSlots(inst).find((n) => n.name === name) || null;
+async function slotIn(inst, f) { const m = await inst.getMainComponentAsync(); return ownSlot(inst, labelsOf(m)[f] || f); }
+// Rows marked for `cls`, by field. `carrier` is the topmost node (below t) that carries a mark of a component nested in t,
+// so rows behind an in-between layer (RowGroup > AppCard > Column > rows) travel with their Column.
+// (marks of the owners above t are not nested components: they are left out)
+const marksAfter = (n, cls, outer) => (n.slot || []).filter((x) => x.of !== cls && !(outer && outer.has(x.of)));
+function slotTargets(t, cls, out, carrier, outer = new Set((t.slot || []).map((x) => x.of))) {
   for (const c of t.c || []) {
-    const s = slotOf(c, cls);
-    if (s) (out[s.f] = out[s.f] || []).push(c); else slotNodes(c, cls, out);
+    const own = slotOf(c, cls), car = carrier || (marksAfter(c, cls, outer).length ? c : null);
+    if (own) (out[own.f] = out[own.f] || []).push({ node: c, carrier: car }); else slotTargets(c, cls, out, car, outer);
   }
   return out;
+}
+const isDivider = (n) => n.comp === 'CardDivider' || n.w === 'CardDivider';
+const hasContent = (n) => n.t === 'text' || n.t === 'icon' || n.t === 'image' || (n.comp && !isDivider(n)) || (n.c || []).some(hasContent);
+// A main component never keeps the sample rows (nor the dividers between them). Nothing but layout left: null.
+function stripMain(n, main, passed) {
+  const s = slotOf(n, main);
+  if (s) { passed.add(s.f); return null; }
+  if (!n.c) return n;
+  const r = n.c.map((k) => stripMain(k, main, passed));
+  if (r.every((k, i) => k === n.c[i])) return n;
+  let c = r.filter(Boolean);
+  if (r.some((k) => !k)) c = c.filter((k) => !isDivider(k));
+  const out = { ...n, c };
+  return hasContent(out) ? out : null;
 }
 function collectTexts(t, out) {
   for (const c of t.c || []) {
@@ -245,7 +277,10 @@ function overrides(tc, ic, st, ctx) {
       if (r && typeof r === 'object') {
         const variable = ctx.vars[r.v], cur = ic.boundVariables && ic.boundVariables[f[i]];
         if (variable && !(cur && cur.id === variable.id)) { ic.setBoundVariable(f[i], variable); st.overrides++; }
-      } else if (typeof r === 'number' && ic[f[i]] !== r && !(ic.boundVariables && ic.boundVariables[f[i]])) { ic[f[i]] = r; st.overrides++; }
+      } else if (typeof r === 'number' && ic[f[i]] !== r) {
+        if (ic.boundVariables && ic.boundVariables[f[i]]) ic.setBoundVariable(f[i], null); // a raw radius beats a bound one
+        ic[f[i]] = r; st.overrides++;
+      }
     });
   }
 }
@@ -304,25 +339,27 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   overrides(t, inst, st, ctx);
   setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
-  const groups = slotNodes(t, t.comp, {});
+  const groups = slotTargets(t, t.comp, {}), cleared = new Set();
   for (const f of Object.keys(groups)) {
-    let nodes = groups[f];
-    if (main) { // a wrapper's own sample content is never baked into its main: it is filled on each placed instance
-      nodes.forEach((n) => { const e = (n.slot || []).find((x) => x.of === main); if (e) opts.passed.add(e.f); });
-      nodes = nodes.filter((n) => !(n.slot || []).some((x) => x.of === main));
-    }
-    if (!nodes.length) continue;
-    let slot = inst.findOne((n) => n.type === 'SLOT' && n.name === f);
-    if (!slot) { // a wrapper has no slot of its own (Figma refuses a slot inside a nested slot): use its inner instance's
-      const chain = nodes[0].slot || [], at = chain.findIndex((x) => x.of === t.comp);
-      for (const e of chain.slice(at + 1)) {
-        const nest = inst.findOne((n) => n.type === 'INSTANCE' && n.name === e.of);
-        slot = nest && nest.findOne((n) => n.type === 'SLOT' && n.name === e.f);
-        if (slot) break;
+    const done = new Set();
+    for (const it of groups[f]) {
+      const whole = it.carrier || it.node;
+      if (done.has(whole)) continue;
+      done.add(whole);
+      const target = main ? stripMain(whole, main, opts.passed) : whole;
+      if (!target) continue;
+      let slot = await slotIn(inst, f);
+      if (!slot) { // a wrapper has no slot of its own (Figma refuses a slot inside a nested slot): use its inner instance's
+        for (const e of marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of)))) {
+          const nest = inst.findOne((n) => n.type === 'INSTANCE' && n.name === e.of);
+          slot = nest && (await slotIn(nest, e.f));
+          if (slot) break;
+        }
+        if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); }
       }
+      if (!slot) { st.missingSlots.push(t.comp + '.' + f); continue; }
+      await build(target, slot, ctx, st, null, t);
     }
-    if (!slot) { st.missingSlots.push(t.comp + '.' + f); continue; }
-    for (const c of nodes) await build(c, slot, ctx, st, null, t);
   }
   return inst;
 }
@@ -367,8 +404,8 @@ function shapeSlot(sl, parent) {
   try { sl.layoutSizingHorizontal = 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { /* parent has no auto layout */ }
 }
 function takeSlot(opts, f) {
-  const sl = opts.keep.get(f) || opts.comp.createSlot();
-  opts.keep.delete(f); sl.name = f;
+  const label = slotLabel(opts.fields, f), sl = opts.keep.get(label) || opts.keep.get(f) || opts.comp.createSlot();
+  opts.keep.delete(label); opts.keep.delete(f); sl.name = label;
   return sl;
 }
 
@@ -391,12 +428,12 @@ async function upsertComponent(def) {
   const texts = [];
   for (let i = 0; i < comps.length; i++) {
     const c = comps[i], v = def.variants[i];
-    const keep = new Map(c.findAll((n) => n.type === 'SLOT').map((x) => [x.name, x]));
+    const keep = new Map(ownSlots(c).map((x) => [x.name, x]));
     keep.forEach((x) => c.appendChild(x));
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree);
-    const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep };
+    const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
     // a wrapper (one nested instance, same size) must resize with its child
     const only = c.children.filter((k) => k.type !== 'SLOT');
@@ -407,7 +444,8 @@ async function upsertComponent(def) {
     }
     for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c); }
     keep.forEach((x) => x.remove());
-    c.description = [def.doc, 'sig:' + v.sig].filter(Boolean).join('\n');
+    const hint = opts.passed.size ? 'Put rows into the card inside it: select the card, then Content.' : '';
+    c.description = [hint, def.doc, slotsLine([...opts.slots].length ? def.slots || [] : []), 'sig:' + v.sig].filter(Boolean).join('\n');
     sigs.set(v.sig, c);
     texts.push(opts.texts);
   }

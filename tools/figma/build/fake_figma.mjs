@@ -11,13 +11,16 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
       this.defs = {}; this.componentProperties = {};
     }
     get children() { if (this.type === 'PAGE' && !loaded.has(this)) throw new Error('page not loaded: ' + this.name); return this._c; }
-    appendChild(c) { c.parent?.children.splice(c.parent.children.indexOf(c), 1); this.children.push(c); c.parent = this; }
+    appendChild(c) {
+      // Figma refuses to move a slot out of an instance
+      if (c.type === 'SLOT') for (let p = c.parent; p; p = p.parent) if (p.type === 'INSTANCE') throw new Error('cannot move a slot that lives inside an instance');
+      c.parent?.children.splice(c.parent.children.indexOf(c), 1); this.children.push(c); c.parent = this; }
     remove() { this.parent?.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; this.removed = true; }
     findAll(cb) { return this.children.flatMap((c) => [...(cb(c) ? [c] : []), ...c.findAll(cb)]); }
     findAllWithCriteria({ types }) { return this.findAll((n) => types.includes(n.type)); }
     findOne(cb) { return this.findAll(cb)[0] || null; }
     resize(w, h) { this.width = w; this.height = h; }
-    setBoundVariable(f, v) { this.boundVariables[f] = { id: v.id }; }
+    setBoundVariable(f, v) { if (v) this.boundVariables[f] = { id: v.id }; else delete this.boundVariables[f]; }
     async setTextStyleIdAsync(id) { this.textStyleId = id; }
     async getMainComponentAsync() { return this.mainComponent; }
     async getInstancesAsync() { return instances.filter((i) => i.mainComponent === this); }

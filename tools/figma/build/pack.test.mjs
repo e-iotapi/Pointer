@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, cpSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pack, packBatches, loader } from './pack.mjs';
 import { makeFigma } from './fake_figma.mjs';
 
@@ -88,7 +90,7 @@ test('slot_content_goes_in_slot', async () => {
   await PB.upsertComponent(card('One'));
   const st = await PB.placeScreen(screen(), 'Home');
   const inst = f.page('03').findOne((n) => n.type === 'INSTANCE');
-  const slot = inst.findOne((n) => n.type === 'SLOT' && n.name === 'child');
+  const slot = inst.findOne((n) => n.type === 'SLOT' && n.name === 'Content');
   assert.equal(slot.children.length, 1);
   assert.equal(slot.children[0].characters, 'inside');
   assert.equal(inst.componentProperties[Object.keys(inst.componentProperties)[0]].value, 'Hello');
@@ -407,4 +409,115 @@ test('slot_stacks_its_content', async () => {
   const r = await PB.upsertComponent(card('One'));
   const slot = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'SLOT');
   assert.equal(slot.layoutMode, 'VERTICAL');
+});
+
+// ---- 7c: script fixes
+const cdiv = { t: 'frame', w: 'CardDivider', comp: 'CardDivider', sig: 'sD', w_: 100, h: 1, c: [] };
+const colOf = (rows) => ({ t: 'frame', w: 'Column', w_: 100, h: 80, layout: { dir: 'col', gap: 0, pad: [0, 0, 0, 0] }, ...slotMark(['AC', 'child']), c: rows });
+const rgTree2 = (rows) => ({ t: 'frame', w: 'RG', comp: 'RG', sig: 'sR', w_: 100, h: 80, c: [{ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', w_: 100, h: 80, c: [txt('hdr'), colOf(rows.flatMap((s, i) => (i ? [cdiv] : []).concat([rowN(s, ['RG', 'children'])])))] }] });
+const rgDef2 = { cls: 'RG', section: 'S', slots: ['children'], variants: [{ name: 'a', sig: 'sR', tree: rgTree2(['sample 1', 'sample 2']) }] };
+
+test('rows_behind_a_column_reach_the_inner_slot', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const r = await PB.upsertComponent(rgDef2);
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.equal(main.findAll((n) => n.type === 'TEXT' && /sample/.test(n.characters)).length, 0, 'no sample rows in the main');
+  assert.equal(main.findAll((n) => /^CardDivider/.test(n.name)).length, 0, 'no dividers in the main');
+  assert.equal(main.children.filter((n) => n.type === 'SLOT').length, 0, 'no stray slot beside the card');
+  assert.ok(main.description.startsWith('Put rows into the card inside it: select the card, then Content.'));
+  const st = await PB.placeScreen(scr([rgTree2(['row 1', 'row 2', 'row 3'])]), 'S');
+  const slot = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'RG').findOne((n) => n.type === 'SLOT');
+  assert.equal(slot.name, 'Content');
+  assert.deepEqual(slot.findAll((n) => n.type === 'TEXT').map((n) => n.characters), ['row 1', 'row 2', 'row 3']);
+  assert.equal(slot.findAll((n) => /^CardDivider/.test(n.name)).length, 2, 'dividers travel with the column');
+  assert.deepEqual(st.missingSlots, []);
+  assert.deepEqual(st.nestedMismatch, []);
+});
+
+test('main_keeps_real_fixed_content_behind_the_column', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const tree = rgTree2(['s1']);
+  tree.c[0].c[1].c.unshift(txt('Fixed title'));
+  const r = await PB.upsertComponent({ ...rgDef2, variants: [{ name: 'a', sig: 'sR', tree }] });
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.equal(main.findAll((n) => n.type === 'TEXT' && n.characters === 'Fixed title').length, 1);
+  assert.equal(main.findAll((n) => n.type === 'TEXT' && n.characters === 's1').length, 0);
+});
+
+test('rebuilding_a_wrapper_does_not_touch_nested_slots', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const r1 = await PB.upsertComponent(rgDef2);
+  const r2 = await PB.upsertComponent(rgDef2);
+  assert.equal(r1.id, r2.id);
+  const main = await f.getNodeByIdAsync(r2.id);
+  assert.equal(main.findAll((n) => n.type === 'SLOT').length, 1, 'only the nested instance slot');
+  // a component with a slot of its own is rebuilt too
+  const a1 = await PB.upsertComponent(acDef), a2 = await PB.upsertComponent(acDef);
+  assert.equal(a1.id, a2.id);
+});
+
+test('slot_names_are_words', async () => {
+  const { f, PB } = setup();
+  const two = { cls: 'Two', section: 'S', slots: ['titleBadge', 'child'], variants: [{ name: 'a', sig: 'sT', tree: { t: 'frame', w: 'Two', comp: 'Two', sig: 'sT', w_: 100, h: 80, layout: { dir: 'col' }, c: [{ t: 'frame', w: 'S1', ...slotMark(['Two', 'titleBadge']), w_: 1, h: 1 }, { t: 'frame', w: 'S2', ...slotMark(['Two', 'child']), w_: 1, h: 1 }] } }] };
+  const r = await PB.upsertComponent(two);
+  const names = (await f.getNodeByIdAsync(r.id)).children.filter((n) => n.type === 'SLOT').map((n) => n.name).sort();
+  assert.deepEqual(names, ['Child', 'Title badge']);
+  assert.match((await f.getNodeByIdAsync(r.id)).description, /(^|\n)slots:Title badge=titleBadge,Child=child/);
+  const one = await PB.upsertComponent(acDef);
+  assert.equal((await f.getNodeByIdAsync(one.id)).findOne((n) => n.type === 'SLOT').name, 'Content');
+  assert.match((await f.getNodeByIdAsync(one.id)).description, /(^|\n)slots:Content=child/);
+});
+
+test('flex_children_and_slot_rows_fill', async () => {
+  const { f, PB } = setup();
+  const kid = (extra) => ({ t: 'frame', w: 'K', w_: 20, h: 20, c: [], ...extra });
+  const tree = { t: 'frame', w: 'Root', w_: 300, h: 300, layout: { dir: 'row', gap: 0, pad: [0, 0, 0, 0] }, c: [kid({ flex: 1 }), kid({ flex: 1, fit: 'loose' }), kid({})] };
+  await PB.placeScreen({ screen: 'a', state: 's', device: 'Phone', title: 'A', tree }, 'S');
+  const [a, b, c] = f.page('03').findOne((n) => n.name === 'A').children;
+  assert.equal(a.layoutSizingHorizontal, 'FILL');
+  assert.equal(b.layoutSizingHorizontal, undefined, 'Flexible loose keeps its size');
+  assert.equal(c.layoutSizingHorizontal, undefined);
+  // rows in a vertical slot fill its width
+  await PB.upsertComponent(acDef);
+  await PB.upsertComponent(rgDef2);
+  const st = await PB.placeScreen(scr([rgTree2(['row 1'])]), 'S');
+  assert.deepEqual(st.missingSlots, []);
+  const row = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'RG').findOne((n) => n.type === 'SLOT').findOne((n) => n.type === 'TEXT');
+  assert.equal(row.parent.layoutSizingHorizontal, 'FILL');
+});
+
+test('raw_radius_overrides_a_bound_one', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent({ cls: 'Chip', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sc', tree: { t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sc', w_: 50, h: 20, radius: [{ v: 'Radii/card' }, { v: 'Radii/card' }, { v: 'Radii/card' }, { v: 'Radii/card' }], c: [] } }] });
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sc', w_: 50, h: 20, radius: [12, 12, 12, 12], c: [] }]), 'S');
+  const i = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.equal(i.topLeftRadius, 12);
+  assert.equal(i.boundVariables.topLeftRadius, undefined, 'unbound first');
+});
+
+// Real trees: the five screens with the most grouped cards place with no missing slot (skipped when build/figma_final is absent).
+const FINAL = new URL('../../../build/figma_final/trees', import.meta.url);
+test('five_trial_screens_leave_no_missing_slot', { skip: !existsSync(FINAL), timeout: 300000 }, async () => {
+  const { resolveAll } = await import('../resolve.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'figma-final-'));
+  cpSync(FINAL, join(dir, 'trees'), { recursive: true });
+  const { kit } = resolveAll(dir);
+  const files = readdirSync(join(dir, 'resolved')).filter((x) => /\.default\.Phone\.json$/.test(x) && x !== 'kit.json');
+  const groups = (t) => { let n = 0; const w = (x) => { if (x.comp === 'RowGroup' || x.comp === 'InkCard' || x.comp === 'SliverRowGroup') n++; (x.c || []).forEach(w); }; w(t); return n; };
+  const screens = files.map((x) => JSON.parse(readFileSync(join(dir, 'resolved', x), 'utf8'))).sort((a, b) => groups(b.tree) - groups(a.tree)).slice(0, 5);
+  const has = (t, c) => t.comp === c || (t.c || []).some((x) => has(x, c));
+  const sliver = files.map((x) => JSON.parse(readFileSync(join(dir, 'resolved', x), 'utf8'))).find((x) => has(x.tree, 'SliverRowGroup'));
+  if (sliver && !screens.includes(sliver)) screens.push(sliver);
+  assert.ok(groups(screens[0].tree) > 0);
+  const names = new Set();
+  const walk = (x) => { for (const p of [x.fill, x.stroke && x.stroke.c, x.text && x.text.color, x.icon && x.icon.color]) if (p && p.v) names.add(p.v); for (const r of [...(x.radius || []), x.layout && x.layout.gap, ...((x.layout && x.layout.pad) || [])]) if (r && r.v) names.add(r.v); (x.c || []).forEach(walk); };
+  kit.forEach((c) => c.variants.forEach((v) => walk(v.tree))); screens.forEach((s) => walk(s.tree));
+  const f = makeFigma({ variables: [...names] }), PB = load(f);
+  for (const c of kit) await PB.upsertComponent(c);
+  const bad = [];
+  for (const s of screens) { const st = await PB.placeScreen({ screen: s.screen, state: s.state, device: s.device, title: s.screen, tree: s.tree }, 'T'); bad.push(...st.missingSlots.map((m) => s.screen + ': ' + m)); }
+  assert.deepEqual(bad, []);
 });
