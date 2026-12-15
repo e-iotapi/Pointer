@@ -67,7 +67,7 @@ void main() {
     });
   });
 
-  group('InstallReminder', () {
+  group('InstallReminder popup', () {
     var prompts = 0;
     var ready = false;
     var disposed = 0;
@@ -80,6 +80,7 @@ void main() {
       promptReady: () => ready,
       prompt: () {
         prompts++;
+        ready = false; // index.html consumes the event synchronously
         return true;
       },
       listen: (run) {
@@ -88,14 +89,34 @@ void main() {
       },
     );
 
-    Future<void> show(WidgetTester t, InstallEnv e) async {
+    /// A stand-in for Home: [open] is what its 600 ms timer calls.
+    Future<void> home(WidgetTester t, InstallEnv e, {Size? size}) async {
       InstallReminder.debugEnv = e;
+      if (size != null) {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+      }
       await t.pumpWidget(
         MaterialApp(
           theme: AppPalette.light.materialTheme,
-          home: const Scaffold(body: InstallReminder()),
+          home: Builder(
+            builder:
+                (c) => Scaffold(
+                  body: TextButton(
+                    key: const ValueKey('open'),
+                    onPressed: () => InstallReminder.maybeShow(c),
+                    child: const Text('Home'),
+                  ),
+                ),
+          ),
         ),
       );
+    }
+
+    Future<void> open(WidgetTester t) async {
+      await t.tap(find.byKey(const ValueKey('open')), warnIfMissed: false);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
     }
 
     setUp(() {
@@ -103,116 +124,143 @@ void main() {
       disposed = 0;
       ready = false;
       fire = null;
-      InstallReminder.dismissed = false;
+      InstallReminder.shown = false;
     });
-    tearDown(() => InstallReminder.debugEnv = null);
+    tearDown(() {
+      InstallReminder.debugEnv = null;
+      InstallReminder.shown = false;
+    });
 
-    final card = find.textContaining('Add Pointer to your Home Screen');
+    final popup = find.text('Add Pointer to your Home Screen');
 
-    testWidgets('iPhone: three steps, no Install button', (t) async {
-      await show(t, env(iphone));
-      expect(card, findsOneWidget);
+    testWidgets('iPhone: a dialog with three steps, no Install button', (
+      t,
+    ) async {
+      await home(t, env(iphone));
+      await open(t);
+      expect(popup, findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Tap Share'), findsOneWidget);
-      expect(find.text('Tap “Add to Home Screen”'), findsOneWidget);
       expect(find.text('Tap Add'), findsOneWidget);
       expect(find.text('Install'), findsNothing);
     });
 
-    testWidgets('hidden when installed', (t) async {
-      await show(t, env(iphone, standalone: true));
-      expect(card, findsNothing);
+    testWidgets('iPad (a Mac with touch): the same popup, centred', (t) async {
+      addTearDown(t.view.reset);
+      await home(t, env(ipadAsMac), size: const Size(1640, 2360));
+      await open(t);
+      expect(popup, findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
     });
 
-    testWidgets('hidden on a laptop', (t) async {
-      await show(t, env(windows));
-      expect(card, findsNothing);
+    testWidgets('hidden when installed or on a laptop', (t) async {
+      await home(t, env(iphone, standalone: true));
+      await open(t);
+      expect(popup, findsNothing);
+      await home(t, env(windows));
+      await open(t);
+      expect(popup, findsNothing);
     });
 
-    testWidgets('Not now hides it for the visit, and it returns next open', (
+    testWidgets('Not now closes it; Home asking again does not reopen it', (
       t,
     ) async {
-      await show(t, env(iphone));
+      await home(t, env(iphone));
+      await open(t);
       await t.tap(find.text('Not now'));
       await t.pump();
-      expect(card, findsNothing);
-      // The same visit, Home rebuilt: still hidden.
-      await show(t, env(iphone));
-      expect(card, findsNothing);
-      // A new open starts with the flag clear.
-      InstallReminder.dismissed = false;
-      await t.pumpWidget(const SizedBox());
-      await show(t, env(iphone));
-      expect(card, findsOneWidget);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(popup, findsNothing);
+      await open(t);
+      expect(popup, findsNothing);
+      // A new open of the app starts clear.
+      InstallReminder.shown = false;
+      await open(t);
+      expect(popup, findsOneWidget);
     });
 
-    testWidgets('Android: Install button calls the prompt', (t) async {
-      ready = true;
-      await show(t, env(pixel));
-      expect(find.text('Install'), findsOneWidget);
-      await t.tap(find.text('Install'));
-      expect(prompts, 1);
+    testWidgets('a tap outside closes it for the visit', (t) async {
+      await home(t, env(iphone));
+      await open(t);
+      await t.tapAt(const Offset(5, 5));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(popup, findsNothing);
+      await open(t);
+      expect(popup, findsNothing);
     });
 
-    testWidgets('Install spends the prompt: the card shows the menu steps', (
+    testWidgets('never over another dialog', (t) async {
+      await home(t, env(iphone));
+      late BuildContext c;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (b) {
+              c = b;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+      InstallReminder.debugEnv = env(iphone);
+      showDialog<void>(context: c, builder: (_) => const AlertDialog());
+      await t.pump();
+      await InstallReminder.maybeShow(c);
+      await t.pump();
+      expect(popup, findsNothing);
+      expect(InstallReminder.shown, isFalse);
+    });
+
+    testWidgets('Android: Install calls the prompt, then the menu steps', (
       t,
     ) async {
       ready = true;
-      InstallReminder.debugEnv = InstallEnv(
-        ua: pixel,
-        touch: true,
-        standalone: false,
-        promptReady: () => ready,
-        prompt: () {
-          prompts++;
-          ready = false; // index.html consumes the event synchronously
-          return true;
-        },
-        listen: (_) => () {},
-      );
-      await t.pumpWidget(
-        MaterialApp(
-          theme: AppPalette.light.materialTheme,
-          home: const Scaffold(body: InstallReminder()),
-        ),
-      );
+      await home(t, env(pixel));
+      await open(t);
       await t.tap(find.text('Install'));
       await t.pump();
+      expect(prompts, 1);
       expect(find.text('Install'), findsNothing);
       expect(find.text('Tap “Install app”'), findsOneWidget);
+      expect(popup, findsOneWidget);
     });
 
-    testWidgets('in-app browser: short card, no steps, Not now', (t) async {
-      await show(t, env('$iphone Instagram 300'));
+    testWidgets('in-app browser: the open-in-browser line, no steps', (
+      t,
+    ) async {
+      await home(t, env('$iphone Instagram 300'));
+      await open(t);
       expect(find.textContaining('Open Pointer in Safari'), findsOneWidget);
       expect(find.text('Tap Share'), findsNothing);
       expect(find.text('Install'), findsNothing);
       expect(find.text('Not now'), findsOneWidget);
     });
 
-    testWidgets('disposing the card stops the listeners', (t) async {
-      await show(t, env(iphone));
+    testWidgets('closing the popup stops the listeners', (t) async {
+      await home(t, env(iphone));
+      await open(t);
       expect(disposed, 0);
-      await t.pumpWidget(const SizedBox());
+      await t.tap(find.text('Not now'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
       expect(disposed, 1);
     });
 
-    testWidgets('Android with no prompt: menu steps', (t) async {
-      await show(t, env(pixel));
-      expect(find.text('Install'), findsNothing);
-      expect(find.text('Tap “Install app”'), findsOneWidget);
-    });
-
-    testWidgets('a prompt arriving late adds the button; install hides it', (
+    testWidgets('a prompt arriving late adds the button; install closes it', (
       t,
     ) async {
-      await show(t, env(pixel));
+      await home(t, env(pixel));
+      await open(t);
+      expect(find.text('Install'), findsNothing);
       ready = true;
       fire!(false);
       await t.pump();
       expect(find.text('Install'), findsOneWidget);
       fire!(true);
       await t.pump();
-      expect(card, findsNothing);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(popup, findsNothing);
     });
   });
 }

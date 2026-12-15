@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -95,9 +96,21 @@ class SemesterView extends StatefulWidget {
 class _SemesterViewState extends State<SemesterView> {
   final _pull = ValueNotifier<double>(0);
   int _pullSession = 0;
+  Timer? _install;
+
+  @override
+  void initState() {
+    super.initState();
+    // The install popup, once Home has drawn (once per visit, see there).
+    _install = Timer(
+      const Duration(milliseconds: 600),
+      () => InstallReminder.maybeShow(context),
+    );
+  }
 
   @override
   void dispose() {
+    _install?.cancel();
     _pull.dispose();
     super.dispose();
   }
@@ -259,12 +272,7 @@ class _SemesterViewState extends State<SemesterView> {
               Space.sm,
             ),
             sliver: SliverList.list(
-              children: [
-                const InstallReminder(),
-                _header(),
-                const SizedBox(height: 15),
-                _editorial(),
-              ],
+              children: [_header(), const SizedBox(height: 15), _editorial()],
             ),
           ),
           if (pinned)

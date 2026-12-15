@@ -70,6 +70,7 @@ Future<List<String>> renderScreen(
   Future<void> Function(WidgetTester t)? open,
   AppStyle style = AppStyle.standard,
   AppScheme scheme = AppScheme.mint,
+  List<Frame>? frames,
 }) async {
   final errors = <String>[];
   final old = FlutterError.onError;
@@ -83,7 +84,7 @@ Future<List<String>> renderScreen(
           style == AppStyle.standard
               ? palette.materialTheme
               : palette.materialTheme.copyWith(extensions: [palette, style]);
-      for (final (label, size, scale) in framesFor(tall)) {
+      for (final (label, size, scale) in frames ?? framesFor(tall)) {
         if (scale != 1 && palette.isDark) continue;
         final before = errors.length;
         roleStore = RoleStore(db, me: who.email, myName: who.name);
