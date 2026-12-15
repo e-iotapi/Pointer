@@ -110,6 +110,19 @@ function parseGradeTones(src, mapName) {
   return out;
 }
 
+// Medal(colors, ink, [stops]) lists; the boards draw them at 135 degrees. No stops means an even spread.
+function parseMedals(src, name) {
+  const m = src.match(new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\n\\];`));
+  if (!m) throw new Error(`${name} not found`);
+  const out = [];
+  for (const hit of m[1].matchAll(/Medal\(\s*\[([^\]]*)\]\s*,\s*Color\((0x[0-9A-Fa-f]{8})\)(?:\s*,\s*\[([^\]]*)\])?\s*,?\s*\)/g)) {
+    const colors = [...hit[1].matchAll(/0x[0-9A-Fa-f]{8}/g)].map((c) => argbToCss(c[0]));
+    const stops = hit[3] ? hit[3].split(',').map(Number) : colors.map((_, i) => i / (colors.length - 1));
+    out.push({ stops: colors.map((c, i) => [stops[i], c]), ink: argbToCss(hit[2]), angle: 135 });
+  }
+  return out;
+}
+
 function parseSchemes(src) {
   const schemes = {};
   for (const m of src.matchAll(/static\s+const\s+(\w+)\s*=\s*AppScheme\(([\s\S]*?)\n\s*\);/g)) {
@@ -156,6 +169,7 @@ const result = {
     light: parseGradeTones(paletteSrc, '_lightTones'),
     dark: parseGradeTones(paletteSrc, '_darkTones'),
   },
+  medals: { page: parseMedals(paletteSrc, 'pageMedals'), card: parseMedals(paletteSrc, 'cardMedals') },
   schemes: parseSchemes(schemeSrc),
   styles: {
     standard: {
