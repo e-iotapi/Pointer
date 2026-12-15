@@ -3,7 +3,7 @@
 export function makeFigma({ variables = [], styles = [] } = {}) {
   let seq = 0;
   const loaded = new Set();
-  const KEEP = ['fills', 'strokes', 'boundVariables', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius', 'layoutMode'];
+  const KEEP = ['fills', 'strokes', 'boundVariables', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius', 'layoutMode', 'itemSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
   const instances = [];
   class N {
     constructor(type) {

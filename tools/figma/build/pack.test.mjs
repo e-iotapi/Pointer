@@ -296,3 +296,16 @@ test('wrapper_child_fills_its_parent', async () => {
   assert.equal(kid2.layoutSizingHorizontal, 'FILL');
   assert.equal(kid2.layoutSizingVertical, 'FILL');
 });
+
+test('padding_and_gap_override_on_instance', async () => {
+  const { f, PB } = setup();
+  const box = (gap, pad, innerGap) => ({ t: 'frame', w: 'Box', comp: 'Box', sig: 'sb', w_: 100, h: 60, layout: { dir: 'col', gap, pad }, c: [{ t: 'frame', w: 'Inner', w_: 50, h: 20, layout: { dir: 'row', gap: innerGap, pad: [0, 0, 0, 0] }, c: [] }] });
+  await PB.upsertComponent({ cls: 'Box', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sb', tree: box(4, [8, 8, 8, 8], 2) }] });
+  const st = await PB.placeScreen(scr([box({ v: 'Space/md' }, [16, 8, 8, 8], 10)]), 'S');
+  const i = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.equal(i.boundVariables.itemSpacing.id, 'V:Space/md');
+  assert.equal(i.paddingTop, 16);
+  assert.equal(i.paddingLeft, 8);
+  assert.equal(i.children[0].itemSpacing, 10, 'the nested layer too');
+  assert.equal(st.overrides, 3);
+});

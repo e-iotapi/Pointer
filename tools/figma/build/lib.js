@@ -205,6 +205,16 @@ function overrides(tc, ic, st, ctx) {
   const fillT = tc.t === 'text' ? tc.text && tc.text.color : tc.fill;
   if (ic.type !== 'SLOT' && ic.type !== 'INSTANCE' || tc.comp) set('fills', want(fillT));
   if (tc.stroke && ic.strokes && ic.strokes.length) set('strokes', want(tc.stroke.c));
+  if (tc.layout && ic.layoutMode && ic.layoutMode !== 'NONE') {
+    // pad and gap are per placement too; Figma lets an instance (and its nested layers) override them
+    const pad = tc.layout.pad || [];
+    [['itemSpacing', tc.layout.gap], ['paddingTop', pad[0]], ['paddingRight', pad[1]], ['paddingBottom', pad[2]], ['paddingLeft', pad[3]]].forEach(([field, v]) => {
+      if (v && typeof v === 'object') {
+        const variable = ctx.vars[v.v], cur = ic.boundVariables && ic.boundVariables[field];
+        if (variable && !(cur && cur.id === variable.id)) { ic.setBoundVariable(field, variable); st.overrides++; }
+      } else if (typeof v === 'number' && ic[field] !== v) { ic[field] = v; st.overrides++; }
+    });
+  }
   if (tc.radius && 'topLeftRadius' in ic) {
     const f = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'];
     tc.radius.forEach((r, i) => { if (typeof r === 'number' && ic[f[i]] !== r && !(ic.boundVariables && ic.boundVariables[f[i]])) { ic[f[i]] = r; st.overrides++; } });
