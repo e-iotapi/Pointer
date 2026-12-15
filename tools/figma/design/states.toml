@@ -6,9 +6,9 @@
 [sem_actual]
 states = [
   { name = "default", why = "lib/features/semester/semester_page.dart:306 courses listed; includes a long title (FIN F414) that ellipsises", stem = "sem_actual", rendered = true },
-  { name = "empty", why = "lib/features/semester/semester_page.dart:347 _single && d.courses.isEmpty draws the add card 'No courses in <sem> yet' (pumped in test/semester/semester_test.dart:364, not exported)", stem = "sem_actual__empty", rendered = false },
-  { name = "short_viewport", why = "lib/features/semester/semester_page.dart:237 pinned = maxHeight < 600 false: the GPA strip scrolls instead of sticking", stem = "sem_actual__short", rendered = false },
-  { name = "pull_to_clear", why = "lib/features/semester/semester_page.dart:361 pulled past -80 shows 'Hold to clear grades'", stem = "sem_actual__pull", rendered = false },
+  { name = "empty", why = "lib/features/semester/semester_page.dart:347 _single && d.courses.isEmpty draws the add card 'No courses in <sem> yet' (pumped in test/semester/semester_test.dart:364, not exported)", stem = "sem_actual__empty", rendered = true },
+  { name = "short_viewport", why = "lib/features/semester/semester_page.dart:237 pinned = maxHeight < 600 false: the GPA strip scrolls instead of sticking", stem = "sem_actual__short", rendered = true },
+  { name = "pull_to_clear", why = "lib/features/semester/semester_page.dart:361 pulled past -80 shows 'Hold to clear grades'", stem = "sem_actual__pull", rendered = true },
 ]
 
 [s_stats]
