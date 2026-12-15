@@ -179,10 +179,15 @@ export function sig(node, skip = {}) {
     const tok = (x) => (skip.tokens ? '' : bound(x));
     const sp = (x) => (skip.spacing ? '' : x?.v ?? (typeof x === 'number' ? r5(x) : ''));
     const s = [n.t, n.layout?.dir ?? '', n.layout?.main ?? '', n.layout?.cross ?? '', tok(n.fill), n.stroke ? 'S' + tok(n.stroke.c) : '', n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
-    s.push(sp(n.layout?.gap), (n.layout?.pad ?? []).map(sp).join(','));
+    // shortcut: a raw gap under spaceBetween, fractional, or over 64 is leftover room, not a design value; drop it.
+    const g = n.layout?.gap;
+    const derived = typeof g === 'number' && (String(n.layout?.main).startsWith('space') || g % 0.5 !== 0 || g > 64);
+    s.push(derived ? '' : sp(g), (n.layout?.pad ?? []).map(sp).join(','));
     s.push((n.radius ?? []).map((x) => (skip.tokens ? '' : x?.v ?? '')).join(','));
     const kids = (n.c ?? []).filter((c) => !(c.slot ?? []).some((x) => x.of === cls));
-    return `(${s.join('|')}${kids.map((c) => shape(c, false)).join('')})`;
+    // A run of identical siblings (rows of a list) counts once: how many there are is data, not design.
+    const parts = kids.map((c) => shape(c, false)).filter((x, i, a) => i === 0 || x !== a[i - 1]);
+    return `(${s.join('|')}${parts.join('')})`;
   };
   return createHash('sha1').update(shape(node, true)).digest('hex');
 }

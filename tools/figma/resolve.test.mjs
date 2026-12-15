@@ -186,7 +186,7 @@ test('variants_named_by_differing_props', () => {
   const v = variantsOf({
     s_a: [btn({ style: 'filled', icon: 'no', big: true })],
     s_b: [btn({ style: 'outlined', icon: 'no', big: true }, '#FFFFFFFF')],
-    s_c: [btn({ style: 'filled', icon: 'yes', big: true }, '#17170FFF')].map((n) => ({ ...n, c: [text('x'), text('y')] })),
+    s_c: [btn({ style: 'filled', icon: 'yes', big: true }, '#17170FFF')].map((n) => ({ ...n, c: [text('x'), F({ t: 'icon', w: 'Icon', icon: { cp: 1, size: 24, color: '#17170FFF' } })] })),
   });
   const names = v.map((x) => x.name);
   assert.ok(names.includes('style=outlined, icon=no'));
@@ -232,10 +232,18 @@ test('all_variants_share_the_same_keys', () => {
 
 test('many_variants_listed_in_report', () => {
   const screens = {};
-  for (let i = 0; i < 9; i++) screens[`s_${i}`] = [frame({ comp: 'Btn', layout: { dir: 'row', gap: 100 + i, pad: [0, 0, 0, 0] } })];
+  for (let i = 0; i < 9; i++) screens[`s_${i}`] = [frame({ comp: 'Btn', layout: { dir: 'row', gap: 10 + i, pad: [0, 0, 0, 0] } })];
   const dir = cliDir(Object.keys(screens).map((s) => `${s}_light_390`), (st) => frame({ c: screens[st.replace('_light_390', '')] }));
   resolveAll(dir, { components: { Btn: [{ file: 'x', kit: true, slots: [] }] }, sections: { Btn: 'Buttons & pills' } });
   const rep = JSON.parse(readFileSync(join(dir, 'resolved/report.json'), 'utf8'));
   assert.equal(rep.manyVariants[0].cls, 'Btn');
   assert.match(rep.manyVariants[0].reason, /without pad\/gap 1/);
+});
+
+test('derived_gap_does_not_split_variants', () => {
+  const nav = (gap, main) => frame({ comp: 'Nav', layout: { dir: 'row', gap, pad: [0, 0, 0, 0], main }, c: [] });
+  const sg = (...a) => resolvePair(nav(...a), nav(...a), tokens).tree.sig;
+  assert.equal(sg(71.83, 'spaceBetween'), sg(24.94, 'spaceBetween'));
+  assert.equal(sg(5.69), sg(27.5 + 0.25));
+  assert.notEqual(sg(8), sg(10));
 });
