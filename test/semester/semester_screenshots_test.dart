@@ -70,7 +70,7 @@ void main() {
         ('1440', Size(1440, 900)),
       ]) {
         // A Figma export draws the three device widths, not the narrow 320.
-        if (name == '320' && _out == null) continue;
+        if (name == '320' && _out == null && figmaOut != null) continue;
         testWidgets('${palette.name} ${mode.name} $name', skip: _out == null && figmaOut == null, (
           t,
         ) async {
