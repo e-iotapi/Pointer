@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { goto, installLocalCanvasKit, signIn, signInRaw, settled } from './helpers.mjs';
+import { goto, installLocalCanvasKit, signIn, signInRaw, settled, workerProject } from './helpers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const MORE_ROWS = ['Representatives', 'Course reviews', 'Resources'];
@@ -93,8 +93,8 @@ test.describe('quota', () => {
 // ---- Per-journey counts (QUOTA-12) -----------------------------------------
 // Each journey is the counter delta of one action inside one app open (client
 // side navigation, so the in-memory counters survive). Prints a JSON table and
-// writes it to out/quota_journeys_<account>.json (untracked). Needs E2E_WORKERS=1, because
-// it finds a professor id through the demo-pointer emulator's REST API.
+// writes it to out/quota_journeys_<account>.json (untracked). It finds a professor id through
+// the emulator's REST API, in the project of the worker running the test.
 const BEARER = { Authorization: 'Bearer owner' };
 const NAMES_EXTRA = ['sync.push.read', 'sync.push.write'];
 
@@ -129,7 +129,7 @@ async function navTo(page, route) {
 
 async function firstProfessorId(page) {
   const r = await page.request.get(
-    `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}/v1/projects/demo-pointer/databases/(default)/documents/professors?pageSize=1`,
+    `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}/v1/projects/${workerProject(test.info().parallelIndex) ?? 'demo-pointer'}/databases/(default)/documents/professors?pageSize=1`,
     { headers: BEARER },
   );
   return (await r.json()).documents[0].name.split('/').pop();
@@ -149,6 +149,7 @@ test.describe('quota journeys', () => {
     await installLocalCanvasKit(page);
     await signInRaw(page, key);
     await expect(page.getByText('More', { exact: true })).toBeVisible({ timeout: 30_000 });
+    test.skip(!(await summary(page)), 'window.pointerPerf not built yet (P0)');
     await page.waitForTimeout(8000); // the prefetch starts 2 s after the first frame
     await settled(page);
     out['cold start + sign-in (first open on a new device)'] = delta({ reads: 0, writes: 0, by: {} }, await snap(page));

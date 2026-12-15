@@ -101,7 +101,12 @@ target = "budget doc states the victim cost"
 id = "QUOTA-14"
 what = "A course's reviews page and the review form read the offering with no cache: 1 read per open even when the marker is unmoved."
 where = "lib/features/reviews/course_reviews_controller.dart:77"
-target = "go through refreshOffering"
+target = "a cache-first offering read (cachedOffering, lib/core/storage/offerings.dart:60, same freshness rule as refreshOffering) that never calls applyOfficial for a course the student only browses (refreshOffering writes official components into the synced marks and triggers Sync.push)"
+[[debts]]
+id = "QUOTA-15"
+what = "A campus with no v.resources marker yet reads resources.version on every open: _load has no maxAge fallback when the marker is null."
+where = "lib/core/resources/resource_store.dart:138"
+target = "fall back to a maxAge when the head has no resources marker"
 [[debts]]
 id = "UI-03"
 what = "minor_progress.dart computes grade points itself and forecast.withPlanned derives a tally without calling tally."

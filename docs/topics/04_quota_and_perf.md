@@ -99,22 +99,58 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 
 ## Measuring
 
-- `tools/e2e/specs/quota.spec.mjs` counts reads and writes per journey on the seeded emulator. It runs only through `e2e.yml` or by hand, not in a tier (one worker for the journeys: `E2E_WORKERS=1 npm test -- quota -g journeys`). It reads the budget from `pointer.toml` and writes nothing tracked.
+- `tools/e2e/specs/quota.spec.mjs` counts reads and writes per journey on the seeded emulator. It runs only through `e2e.yml` or by hand, not in a tier (the journeys: `npm test -- quota -g journeys`). It reads the budget from `pointer.toml` and writes nothing tracked.
 - `POINTER_PERF=true` turns on read, write and timing counters (needs `isTestEnv`). `POINTER_FRAMES=true` collects frame timing.
 - `tools/e2e/perf_run.mjs` measures staging load and has no caller (debt: TOOL-19). It reports first frame, first interaction, "fully loaded" (the page defines `window.__pointerTiersDone`, which `loadTiers` calls after the last tier; the script turns it into `performance.mark('tiers-done')`), a warm repeat load, and an offline load (`OFFLINE_CTL` switches the app's own server off, because `?as=` sign-in needs the localhost auth emulator), each with "screens opened without error". Steps 7 and 8 dismiss the Contributor dialog and tap a row only if the seed has one.
-- Measured 2026-12-15 on pointer-dev 8b36bb57 (seeded emulator, `quota.spec.mjs` "quota journeys", reads / writes by journey; the gated `student_full` and the ungated `gateExempt` where they differ):
+- Measured 2026-12-15 on pointer-dev 8b36bb57 (seeded emulator, `quota.spec.mjs` "quota journeys", reads / writes by journey, from `Perf.time` counters; the gated `student_full` and the ungated `gateExempt` where they differ). C is the courses a student takes (3 low, 5 high).
 
 | Journey | Reads / writes |
 |---|---|
-| Cold start on a new device | 10-12 / 0 (offerings = courses taken, roles 2, catalog 1, sync pull 1, resources 1, public contact 1) |
-| Warm reopen, nothing changed | 1 / 0 (`resources.version`; the seed head has no resources marker, so likely 0 in production) |
-| Reviews home / a course / a professor | 1 (gated: 2) / 5 / 2 |
+| Cold start on a new device | 10-12 / 0 = sync pull 1, owner 1, grants 1, catalog 1, offerings C (4-6), `resources.version` 1, public contact 1 |
+| Warm reopen, nothing changed | 1 / 0 (`resources.version`, a seed artifact, see below) |
+| Reviews home / a course / a professor | 1 (gated: 2, `mine` only) / 5 / 2 (gated: course and professor 0, the screen is locked) |
 | Same course, marker unmoved | 1 (expected 0: `course_reviews_controller.dart:77` and `review_form.dart:83` read the offering with no cache) (debt: QUOTA-14) |
 | Representatives / Resources home / Resources course | 1-2 / 1 / 1 |
-| Marks course page / Contributor pages | 1 / 0 |
+| Marks course page | 1 |
+| Contributor pages | not counted (raw reads, see below), not 0 |
 | Sync push | 0 / 1 (the first push from a device 1 / 1) |
 
-  Per user a day, from these and the spec's assumptions (`spec_load_on_open.md` section 5): normal day (2 opens) 11-14 reads, exam eve (4 opens) 15-19. Against Spark's 50k: 3,000 users 35k-51k with the Worker's 2k-8k, 8,000 users 128k-160k. Floors: the counters miss raw reads (gate, prefs pull, head, professor lists, timetable), the emulator reads the head from Firestore, and the live socket is not exercised (debt: QUOTA-12).
+  - Not a count of everything. The counters see only reads wrapped in `Perf.time`. The prefs pull (`prefs_store.dart:127`, once a day per device) is not in any measured row: it was added by hand below, never counted.
+  - Uncounted raw `.get()` reads, so they are not taken for zeros (checked in code at origin/pointer-dev). Bounds are estimates from the code's `maxAge`, not measurements; "unknown" where the code gives none.
+
+| Read | Where | Bound |
+|---|---|---|
+| Prefs pull | `prefs_store.dart:127` | 1 a day per device (code: 24 h guard); added by hand |
+| Review gate | `gate_store.dart:26` | 1 when its marker moves, else at most 1 per 3 h (`gateMaxAge`), only on Reviews screens |
+| Campus head | `heads.dart:121` | production: Worker, 0 app reads; Firestore fallback when the Worker fails, at most 1 per 6 h per device; unknown how often it falls back |
+| Timetable | Worker-served | 0 app reads; the fallback is unknown |
+| Contributor request, requests, log | `contributor_store.dart:197,290,332` | 1 each per 5 or 10 min under a moved marker, so a handful per Contributor visit |
+| Contributor usernames | `contributor_store.dart:257` | 1 per distinct email a day |
+| My contributor (grant + contributors doc) | `contributor_store.dart:494,496` | 2 per 10 min |
+| Leaderboard | `leaderboard_store.dart:24` | 1 per 10 min under a moved marker (cold start does not read it) |
+| My links | `resource_store.dart:693` | 1 per 5 min (cold start does not read `contribute:mine`) |
+| Activity | `activity_store.dart:45` | 1 a day per campus |
+| Professor's taught courses | `professor_store.dart:115` | 1 a day per professor opened (query: 1 read per matching offering doc, so more than 1) |
+
+  - Contributor pages are therefore "not counted", an estimate of 6-10 reads per visit from the code (me 2, requests, log, leaderboard, mine, request, usernames). The population that visits is unknown.
+  - `resources.version` on every open is a seed artifact. `tools/test_env/seed.mjs` `NEW_MARKERS` lacks `resources`, so the head marker is null and `resource_store.dart:138` misses. In production `_bump()` (`resource_store.dart:217`) sets the marker, so a warm reopen is probably 0 (unverified). Caveat: a campus with no `v.resources` yet reads it on every open, because `_load` has no `maxAge` fallback when the marker is null (debt: QUOTA-15).
+  - The Resources course row hit a cached directory only because Representatives ran first. `student_full`'s Resources home absorbed the delayed 30 s `sync.push` (1 read, 1 write), so that row reads 2 / 1 there.
+
+  Per user a day (assumptions: `spec_load_on_open.md` section 5). Rows used, per open:
+  - First open of the day, returning device: sync pull 1 + offerings C + `resources.version` 1 + prefs pull 1 (by hand) + weekly items spread over 7 days ((roles 2 + public contact 1) / 7 = 0.4). That is 6.4 (C=3) or 8.4 (C=5). The catalog (1) and the first owner, grants reads happen once per device and are not in a daily open.
+  - Later open: 1 (the artifact; 0 in production).
+  - Reviews session: home 1 + `mine` 1 + C courses x 4 + one professor page 2, minus the course rows already in `mine`: 4 + 4C = 16 (C=3) or 24 (C=5). A gated student reads 2.
+  - Representatives 2 (gated, upper bound), resource course page 1, Marks course page 1 per course, Contributor pages not counted.
+
+| Day | Per user, C=3 | Per user, C=5 | Campus reads | + Worker | Against Spark's 50k |
+|---|---|---|---|---|---|
+| Normal: 3,000 users, 2 opens, Reviews 10%, Representatives 10%, resource course 30%, Marks 20% x C | 6.4 + 1 + 1.6 + 0.2 + 0.3 + 0.6 = 10.1 | 8.4 + 1 + 2.4 + 0.2 + 0.3 + 1.0 = 13.3 | 3,000 x 10.1 = 30.3k; 3,000 x 13.3 = 39.9k | + 2k = 32k; + 8k = 48k | 64% to 96% |
+| Exam eve: 8,000 users, 4 opens, Reviews 20%, Representatives 20%, resource course 30%, Marks 20% x C | 6.4 + 3 + 3.2 + 0.4 + 0.3 + 0.6 = 13.9 | 8.4 + 3 + 4.8 + 0.4 + 0.3 + 1.0 = 17.9 | 8,000 x 13.9 = 111k; 8,000 x 17.9 = 143k | + 8k = 119k; + 8k = 151k | 238% to 302%: does not fit |
+
+  - Normal day is 10-13 reads a user, 32k-48k a day. Exam eve is 14-18, 119k-151k.
+  - Production likely drops the `resources.version` artifact: 1 less per open, so about 2 less on a normal day and 4 on exam eve (8-11 and 10-14; not measured).
+  - Uncounted reads can break 50k on a normal day. The high end is 48k, so 2k more reads is enough: for example 300 contributors (10% of 3,000) at 2 visits x 6-10 reads is 3.6k-6k alone, and professor, activity and gate reads add more. The low end (32k) keeps 18k of room. Exam eve is over the limit either way. Writes are about 1 a day per user (one push per burst): 3,000 to 8,000 against 20k, fits; review and other user writes are not in the journeys.
+  - Other floors: the emulator reads the head from Firestore (production does not), the live socket is not exercised, and a first open of the day on a returning device was built from the cold start minus the one-time items, not run (debt: QUOTA-12).
 
 ## Performance facts in the code
 
