@@ -36,10 +36,10 @@ states = [
 [s_more]
 states = [
   { name = "default", why = "lib/features/more/more_page.dart:93 Representatives card plus the module entries, campus footer", stem = "s_more", rendered = true },
-  { name = "contribute_applied", why = "lib/features/contribute/contribute_module.dart:64 visible when ContribState is applied or approved; applied reads 'Your application is with your president' (line 72)", stem = "s_more__contribute_applied", rendered = false },
-  { name = "contribute_approved", why = "lib/features/contribute/contribute_module.dart:64 visible when approved; subtitle 'Add links and see where they stand' (line 76)", stem = "s_more__contribute_approved", rendered = false },
-  { name = "pushed_with_back", why = "lib/features/more/more_page.dart:79 canPop shows the back button (opened from a route, not the tab)", stem = "s_more__pushed", rendered = false },
-  { name = "no_campus", why = "lib/features/more/more_page.dart:113 campus == null hides the 'Everything here is for' footer", stem = "s_more__no_campus", rendered = false },
+  { name = "contribute_applied", why = "lib/features/contribute/contribute_module.dart:64 visible when ContribState is applied or approved; applied reads 'Your application is with your president' (line 72)", stem = "s_more__contribute_applied", rendered = true },
+  { name = "contribute_approved", why = "lib/features/contribute/contribute_module.dart:64 visible when approved; subtitle 'Add links and see where they stand' (line 76)", stem = "s_more__contribute_approved", rendered = true },
+  { name = "pushed_with_back", why = "lib/features/more/more_page.dart:79 canPop shows the back button (opened from a route, not the tab)", stem = "s_more__pushed", rendered = true },
+  { name = "no_campus", why = "lib/features/more/more_page.dart:113 campus == null hides the 'Everything here is for' footer", stem = "s_more__no_campus", rendered = true },
 ]
 
 [m_admin_home]
