@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../agent_toolchains/ui_check/ui_checks.dart';
+import '../helpers/figma_frames.dart';
 import '../helpers/fonts.dart';
 
 final _out = Platform.environment['SHOTS_DIR'];
@@ -54,7 +55,7 @@ final _offshoot = OffshootScore([
 
 void main() {
   setUpAll(() async {
-    if (_out != null) await loadAppFonts();
+    if (_out != null || figmaOut != null) await loadAppFonts();
   });
   for (final palette in [AppPalette.light, AppPalette.dark]) {
     for (final mode in [
@@ -68,7 +69,9 @@ void main() {
         ('768', Size(768, 1024)),
         ('1440', Size(1440, 900)),
       ]) {
-        testWidgets('${palette.name} ${mode.name} $name', skip: _out == null, (
+        // A Figma export draws the three device widths, not the narrow 320.
+        if (name == '320' && _out == null) continue;
+        testWidgets('${palette.name} ${mode.name} $name', skip: _out == null && figmaOut == null, (
           t,
         ) async {
           t.view.physicalSize = size * 2;
@@ -160,7 +163,7 @@ void main() {
           expect(t.takeException(), isNull);
           await recordRender(
             t,
-            _out!,
+            _out,
             'sem_${palette.name.toLowerCase()}_${mode.name}_$name',
             const [],
           );

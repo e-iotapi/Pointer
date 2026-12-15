@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tools/figma/tree_emitter.dart';
+import '../helpers/fake_data.dart' show framesFor;
+import '../helpers/figma_frames.dart';
 
 Future<Map<String, Object?>> _tree(WidgetTester t, Widget w) async {
   t.view.physicalSize = const Size(800, 1600);
@@ -237,6 +239,26 @@ void main() {
       {'of': 'NavRow', 'f': 'trailing'},
       {'of': 'CardRow', 'f': 'trailing'},
     ]);
+  });
+
+  test('figma_frames_follow_env', () {
+    addTearDown(() => debugFigmaOut = null);
+    debugFigmaOut = '';
+    expect(figmaOut, isNull);
+    expect(figmaFrames(844), isNull);
+    expect(framesFor(844).map((f) => f.$1), ['390', '320', '320x1.5']);
+    debugFigmaOut = 'build/x';
+    expect(figmaOut, 'build/x');
+    final f = figmaFrames(1500)!;
+    expect(f.map((e) => e.$1), ['390', '768', '1440']);
+    expect(f.map((e) => e.$2), [
+      const Size(390, 1500),
+      const Size(768, 1500),
+      const Size(1440, 1500),
+    ]);
+    expect(figmaFrames(600)!.map((e) => e.$2.height), [600, 1024, 900]);
+    expect(f.every((e) => e.$3 == 1), isTrue);
+    expect(framesFor(1500).map((e) => e.$1), ['390', '768', '1440']);
   });
 
   test('components_json_is_fresh', () {

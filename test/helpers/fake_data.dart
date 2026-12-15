@@ -24,6 +24,7 @@ import 'package:hive_ce/hive.dart';
 import '../../agent_toolchains/ui_check/ui_checks.dart';
 export 'fake_seed.dart';
 import 'fake_seed.dart';
+import 'figma_frames.dart';
 
 /// Fills the device and one shared fake Firestore. Call once from
 /// `setUpAll`, which runs in real time: seeding inside a widget test's fake
@@ -51,7 +52,9 @@ typedef Frame = (String label, Size size, double scale);
 
 /// 390 at the board's height, 320 × 640, and 320 at 150% text (light only);
 /// 200% is not checked (docs/topics/07_testing_and_tooling.md).
-List<Frame> framesFor(double tall) => [
+List<Frame> framesFor(double tall) =>
+    figmaFrames(tall) ??
+    [
   ('390', Size(390, tall), 1),
   ('320', const Size(320, 640), 1),
   ('320x1.5', const Size(320, 640), 1.5),
@@ -116,7 +119,7 @@ Future<List<String>> renderScreen(
         final ex = t.takeException();
         if (ex != null) errors.add('$label: ${'$ex'.split('\n').first}');
         final out = shotsOut;
-        if (out != null) {
+        if (out != null || figmaOut != null) {
           final mode = palette.isDark ? 'dark' : 'light';
           await recordRender(
             t,

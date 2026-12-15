@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../agent_toolchains/ui_check/ui_checks.dart';
+import 'figma_frames.dart';
 
 /// Where screenshot tests write PNGs; null skips them.
 final shotsDir = Platform.environment['SHOTS_DIR'];
@@ -25,8 +26,12 @@ Future<void> shoot(
   double textScale = 1,
   Future<void> Function(WidgetTester t)? after,
 }) async {
+  // A Figma export draws the three device widths instead of [sizes].
+  final frames =
+      figmaFrames(sizes.first.$2.height) ??
+      [for (final (l, s) in sizes) (l, s, textScale)];
   for (final palette in [AppPalette.light, AppPalette.dark]) {
-    for (final (label, size) in sizes) {
+    for (final (label, size, scale) in frames) {
       t.view.physicalSize = size * 2;
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
@@ -39,7 +44,7 @@ Future<void> shoot(
                 (c, child) => MediaQuery(
                   data: MediaQuery.of(
                     c,
-                  ).copyWith(textScaler: TextScaler.linear(textScale)),
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
                   child: child!,
                 ),
             home: screen(),
@@ -50,7 +55,7 @@ Future<void> shoot(
       if (after != null) await after(t);
       expect(t.takeException(), isNull, reason: '$name $label');
       final out = shotsDir;
-      if (out == null) continue;
+      if (out == null && figmaOut == null) continue;
       final mode = palette.isDark ? 'dark' : 'light';
       await recordRender(t, out, '${name}_${mode}_$label', const []);
     }

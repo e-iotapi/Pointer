@@ -21,6 +21,8 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import '../../test/helpers/figma_frames.dart';
+import '../../tools/figma/tree_emitter.dart';
 import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -54,13 +56,17 @@ const hugging = <Type>[
 const _stretchShare = 0.8;
 
 /// Writes `<dir>/<stem>.png` (the first RepaintBoundary) and `<dir>/<stem>.json`
-/// holding this frame's layout [errors] and its [uiIssues].
+/// holding this frame's layout [errors] and its [uiIssues]; both only when
+/// [dir] is set. With `FIGMA_OUT` set it also writes the frame's Figma tree.
 Future<void> recordRender(
   WidgetTester t,
-  String dir,
+  String? dir,
   String stem,
   List<String> errors,
 ) async {
+  final fo = figmaOut;
+  if (fo != null) await emitFigmaTree(t, outDir: fo, stem: stem);
+  if (dir == null) return;
   await t.runAsync(() async {
     final img = await captureImage(
       t.element(find.byType(RepaintBoundary).first),
