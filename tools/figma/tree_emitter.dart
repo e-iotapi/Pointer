@@ -56,7 +56,7 @@ Future<Map<String, Object?>> figmaTree(
     return 'assets/$name';
   }
 
-  final ix = _Index(comps);
+  final ix = _Index(comps, _loadProps());
   final root = t.binding.rootElement;
   if (root != null) ix.visit(root, const [], null);
 
@@ -116,19 +116,29 @@ Future<Map<String, Object?>> figmaTree(
 }
 
 /// Class name -> union of slot field names, from design/components.json.
-Map<String, List<String>> _loadComps() {
-  final j =
-      jsonDecode(File('tools/figma/design/components.json').readAsStringSync())
-          as Map<String, dynamic>;
-  return {
-    for (final e in j.entries)
-      e.key:
-          {
-            for (final d in (e.value as List))
-              ...(d['slots'] as List).cast<String>(),
-          }.toList(),
-  };
-}
+Map<String, dynamic> _json() =>
+    jsonDecode(File('tools/figma/design/components.json').readAsStringSync())
+        as Map<String, dynamic>;
+
+Map<String, List<String>> _loadComps() => {
+  for (final e in _json().entries)
+    e.key:
+        {
+          for (final d in (e.value as List))
+            ...(d['slots'] as List).cast<String>(),
+        }.toList(),
+};
+
+/// Class -> option fields (name, kind), the union over same-named classes.
+Map<String, List<(String, String)>> _loadProps() => {
+  for (final e in _json().entries)
+    e.key:
+        {
+          for (final d in (e.value as List))
+            for (final p in (d['props'] as List? ?? const []))
+              p['name'] as String: p['kind'] as String,
+        }.entries.map((p) => (p.key, p.value)).toList(),
+};
 
 String _name(Object o) => o.runtimeType.toString().split('<').first;
 
@@ -178,8 +188,10 @@ bool _isLiteral(String? src, String s) {
 
 /// Element-tree facts, keyed by render object: owning component, slots, text source.
 class _Index {
-  _Index(this.comps);
+  _Index(this.comps, this.props);
   final Map<String, List<String>> comps;
+  final Map<String, List<(String, String)>> props;
+  final compWidget = <RenderObject, Widget>{};
   final compAt = <RenderObject, String>{};
   final compSrc = <RenderObject, String?>{};
   final slotAt = <RenderObject, List<Map<String, String>>>{};
@@ -195,6 +207,7 @@ class _Index {
       final ro = e.renderObject;
       if (ro != null && !compAt.containsKey(ro)) {
         compAt[ro] = name;
+        compWidget[ro] = e.widget;
         compSrc[ro] = _loc(e);
       }
       _markSlots(e, name);
@@ -317,14 +330,41 @@ class _Emitter {
     'h': _n(r.height),
   };
 
+  /// The options the caller chose, read from the widget's own fields.
+  Map<String, Object?> _props(String cls, Widget? w) {
+    final out = <String, Object?>{};
+    if (w == null) return out;
+    for (final (name, kind) in ix.props[cls] ?? const <(String, String)>[]) {
+      final v = componentField(w, name);
+      switch (kind) {
+        case 'enum':
+          if (v is Enum) out[name] = v.name;
+        case 'bool':
+          if (v is bool) out[name] = v;
+        case 'set':
+          out[name] = v == null ? 'no' : 'yes';
+        case 'enabled':
+          out['enabled'] = (out['enabled'] as bool? ?? false) || v != null;
+      }
+    }
+    return out;
+  }
+
   void _mark(RenderObject o, Node n) {
     final c = ix.compAt[o];
     if (c != null) {
       n['comp'] = c;
+      final pr = _props(c, ix.compWidget[o]);
+      if (pr.isNotEmpty) n['props'] = pr;
       n['src'] = ix.compSrc[o];
     }
     final s = ix.slotAt[o];
     if (s != null) n['slot'] = s;
+    final pd = o.parentData;
+    if (pd is FlexParentData && (pd.flex ?? 0) > 0) {
+      n['flex'] = pd.flex;
+      if (pd.fit == FlexFit.loose) n['fit'] = 'loose';
+    }
     if (n['src'] == null) n.remove('src');
   }
 
@@ -360,7 +400,11 @@ class _Emitter {
               padding.bottom,
               padding.left,
             ].map(_n).toList();
-    final hasMark = ix.compAt.containsKey(o) || ix.slotAt.containsKey(o);
+    final pd = o.parentData;
+    final hasMark =
+        ix.compAt.containsKey(o) ||
+        ix.slotAt.containsKey(o) ||
+        (pd is FlexParentData && (pd.flex ?? 0) > 0);
     final cp =
         o is RenderCustomPaint && !_skipPainter(o.painter) ||
         o is RenderCustomPaint && !_skipPainter(o.foregroundPainter);
@@ -420,7 +464,6 @@ class _Emitter {
   }
 
   Node? _flex(RenderFlex o, List<Node> k) {
-    if (k.length < 2) return null;
     final row = o.direction == Axis.horizontal;
     num s(Node n) => (row ? n['x'] : n['y']) as num;
     num e(Node n) => s(n) + ((row ? n['w_'] : n['h']) as num);
@@ -429,8 +472,11 @@ class _Emitter {
       if (s(k[i]) < e(k[i - 1]) - 1.5) return null;
       gaps.add(s(k[i]) - e(k[i - 1]));
     }
-    if (gaps.reduce(math.max) - gaps.reduce(math.min) > 2.5) return null;
-    final gap = gaps.reduce((a, b) => a + b) / gaps.length;
+    if (gaps.isNotEmpty &&
+        gaps.reduce(math.max) - gaps.reduce(math.min) > 2.5) {
+      return null;
+    }
+    final gap = gaps.isEmpty ? 0 : gaps.reduce((a, b) => a + b) / gaps.length;
     return {
       'dir': row ? 'row' : 'col',
       if (gap > 0.01) 'gap': _n(gap),
@@ -587,6 +633,11 @@ class _Emitter {
       if (o.color.a > 0.001) n['fill'] = _hex(o.color);
       final cl = o.clipper;
       final sh = cl is ShapeBorderClipper ? cl.shape : null;
+      if (sh is OutlinedBorder &&
+          sh.side.style != BorderStyle.none &&
+          sh.side.width > 0) {
+        n['stroke'] = {'c': _hex(sh.side.color), 'w': _n(sh.side.width)};
+      }
       if (sh is RoundedRectangleBorder) {
         n['radius'] = rad(sh.borderRadius.resolve(TextDirection.ltr));
       } else if (sh is StadiumBorder || sh is CircleBorder) {

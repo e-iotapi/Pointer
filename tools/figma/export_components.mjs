@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const SRC = ['lib/shared/widgets', 'lib/shared/calendar', 'lib/features', 'lib/admin', 'lib/home_page.dart'];
+const SRC = ['lib/shared/widgets', 'lib/shared/calendar', 'lib/shared/layout', 'lib/features', 'lib/admin', 'lib/home_page.dart'];
 
 function* dartFiles(p) {
   if (statSync(p).isFile()) { yield p; return; }
@@ -18,6 +18,23 @@ function* dartFiles(p) {
   }
 }
 
+// Builder-fed content the field scan cannot see; the emitter special-cases it.
+const EXTRA_SLOTS = { SliverRowGroup: ['row'] };
+const enums = new Set();
+for (const abs of dartFiles(resolve(ROOT, 'lib'))) {
+  for (const m of readFileSync(abs, 'utf8').matchAll(/^enum\s+(\w+)/gm)) enums.add(m[1]);
+}
+// What a caller chose, as the Figma tree names it: enum, bool, set (a nullable
+// String, IconData or Widget) and enabled (a nullable onTap / onPressed).
+function propKind(type, name) {
+  const nullable = type.endsWith('?');
+  const base = nullable ? type.slice(0, -1) : type;
+  if (nullable && (name === 'onTap' || name === 'onPressed')) return 'enabled';
+  if (enums.has(base)) return 'enum';
+  if (base === 'bool') return 'bool';
+  if (nullable && ['String', 'IconData', 'Widget'].includes(base)) return 'set';
+  return null;
+}
 const out = {};
 const fields = new Set();
 for (const s of SRC) {
@@ -35,13 +52,18 @@ for (const s of SRC) {
         if (lines[k].trim().startsWith('///')) doc.unshift(lines[k].replace(/^\s*\/\/\/ ?/, ''));
       }
       const slots = [];
+      const props = [];
       for (const b of lines.slice(i, end)) {
+        const pf = b.match(/^ {2}final\s+(.+?)\s+([a-zA-Z]\w*)\s*(?:;|=)/);
+        const kind = pf && propKind(pf[1], pf[2]);
+        if (kind) { props.push({ name: pf[2], kind }); fields.add(pf[2]); }
         const f = b.match(/^ {2}final\s+(?:Widget|List<Widget>)\??\s+([a-zA-Z]\w*)\s*;/);
         if (f) { slots.push(f[1]); fields.add(f[1]); }
       }
+      slots.push(...(EXTRA_SLOTS[m[1]] ?? []));
       (out[m[1]] ??= []).push({
         file, start: i + 1, end: end + 1, doc: doc.join('\n'),
-        kit: file.startsWith('lib/shared/widgets/'), slots,
+        kit: file.startsWith('lib/shared/widgets/'), slots, props,
       });
     });
   }

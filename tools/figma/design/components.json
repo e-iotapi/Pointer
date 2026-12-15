@@ -6,7 +6,13 @@
       "end": 78,
       "doc": "The sheet that adds a course to a semester, from the catalogue or by hand.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "profile",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "AddEvaluativePage": [
@@ -16,7 +22,17 @@
       "end": 56,
       "doc": "Add or edit one evaluative: a single mark, or several parts of which all\nor the best N count.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "weighted",
+          "kind": "bool"
+        },
+        {
+          "name": "existingKey",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "AddPage": [
@@ -26,7 +42,13 @@
       "end": 35,
       "doc": "Board `ContributeAdd`: one batch of links for a department or a course.\nA student's batch waits for approval as one entry; staff publish at once.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "course",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "AddSheet": [
@@ -36,7 +58,13 @@
       "end": 46,
       "doc": "Add a course (published, or any catalogue course whose times the student\ntypes: its pick has no sections) or an event of the student's own. Pops a\n[CoursePick] or a [CalendarCustom].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "today",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "AdminGrant": [
@@ -46,7 +74,8 @@
       "end": 93,
       "doc": "Board `AdminGrant`: appoint by address. Only someone who has signed in\ncan be appointed; campus is read from the address, never picked; one\nscope per grant (§4, §16.3 fix 12).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AdminHome": [
@@ -56,7 +85,8 @@
       "end": 55,
       "doc": "Board `AdminHome` (§10.2): tier and scope on an ink card, then the\nsections this person can reach, each row with a live subtitle.\nPublishing and ownership are owner only (§4).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AdminPeople": [
@@ -66,7 +96,8 @@
       "end": 227,
       "doc": "Board `AdminPeople`: every grant, filtered by campus or expiring soon;\ntap one for that person's recent edits and the revoke button.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AdminSchemeEditorPage": [
@@ -76,7 +107,8 @@
       "end": 80,
       "doc": "The eval structure editor (§13.2, §13.3): components, weights, parts and\nbest-N rules for one course's offering this term. Ids stay put across\nrenames, so students' marks stay pinned (§5).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AmberPill": [
@@ -86,7 +118,13 @@
       "end": 36,
       "doc": "An outlined amber pill, 34 tall: the quiet answer to a report.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "AppCard": [
@@ -98,6 +136,16 @@
       "kit": true,
       "slots": [
         "child"
+      ],
+      "props": [
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        },
+        {
+          "name": "clip",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -110,6 +158,16 @@
       "kit": true,
       "slots": [
         "content"
+      ],
+      "props": [
+        {
+          "name": "body",
+          "kind": "set"
+        },
+        {
+          "name": "content",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -120,7 +178,13 @@
       "end": 181,
       "doc": "The app's primary navigation: a floating pill along the bottom on narrow\nwindows, a left rail on wide ones.\n\nOn the pill (boards `Main`, `More`) the selected destination is a mint\npill with its icon and label; the others are 50px round icon buttons whose\nlabel is their tooltip and screen-reader name (44px under [narrowWidth]).\nWhen the selected label cannot fit (200% text, a long profile name) the\npill drops to its icon rather than squeezing the others. The rail has\nroom, so it always shows every label.\n\nDeliberately not a [BottomNavigationBar]: that silently switches to\n`shifting` at four items, which drops the background colour and hides\nunselected labels.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "vertical",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "AppTextField": [
@@ -130,7 +194,33 @@
       "end": 152,
       "doc": "A filled input on the palette's surface. [label] is announced to screen\nreaders even when [hint] shows instead of it.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "hint",
+          "kind": "set"
+        },
+        {
+          "name": "number",
+          "kind": "bool"
+        },
+        {
+          "name": "dense",
+          "kind": "bool"
+        },
+        {
+          "name": "suffix",
+          "kind": "set"
+        },
+        {
+          "name": "labelAbove",
+          "kind": "bool"
+        },
+        {
+          "name": "error",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "ApplicationsPage": [
@@ -140,7 +230,8 @@
       "end": 559,
       "doc": "Controls › Contributors › Applications: who applied, in the chosen scope.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ApplyPage": [
@@ -150,7 +241,8 @@
       "end": 24,
       "doc": "Board `ContributorApply`: the rules up front, a username, Apply. On\nsuccess the same screen turns into [PendingPage].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AuditLogPage": [
@@ -160,7 +252,8 @@
       "end": 11,
       "doc": "Board `AuditLog`: who did what, with names and emails, filterable by\nperson and by course. Presidents see their own campus (§4).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AuditTile": [
@@ -170,7 +263,8 @@
       "end": 334,
       "doc": "One audit-log entry as a row: who did what, and when.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "AverageSourcesPage": [
@@ -180,7 +274,8 @@
       "end": 255,
       "doc": "Board `AverageSources`: every average in play for one course and where\nit comes from. Read-only; a row opens where that number is typed.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "BookmarksPage": [
@@ -190,7 +285,8 @@
       "end": 52,
       "doc": "Every link bookmarked on this device, newest first.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "BottomAction": [
@@ -202,6 +298,12 @@
       "kit": true,
       "slots": [
         "child"
+      ],
+      "props": [
+        {
+          "name": "caption",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -212,7 +314,13 @@
       "end": 190,
       "doc": "A one-line field whose box is drawn by a fixed-height container, not by\nthe TextField's border: a TextField's outline hugs its text (web most of\nall), so boxes beside pills and selectors came out shorter. The label is\nthe placeholder and stays announced; [error] shows under the box.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "errorOutline",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "BulkResourcesPage": [
@@ -222,7 +330,8 @@
       "end": 39,
       "doc": "Many links at once for one department: upload, preview, confirm, write.\nNothing is written until the preview is confirmed; links go one at a time\nthrough the same path as Add a link, and the page says which landed if it\nstops.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "BulkUploadDropPage": [
@@ -232,7 +341,8 @@
       "end": 157,
       "doc": "The file or paste drop zone for [campus], then the preview page.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "BulkUploadPage": [
@@ -242,7 +352,8 @@
       "end": 36,
       "doc": "Preview, confirm, write (§13.2, §16.3 fix 11). Nothing is written until\nthe preview is confirmed; the write goes five courses a batch and says\nwhich landed if it stops.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CalSheet": [
@@ -255,6 +366,16 @@
       "slots": [
         "children",
         "footer"
+      ],
+      "props": [
+        {
+          "name": "subtitle",
+          "kind": "set"
+        },
+        {
+          "name": "footer",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -265,7 +386,17 @@
       "end": 198,
       "doc": "The board's sheet and dialog button: a stadium, [height] tall, 14/700.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        },
+        {
+          "name": "tone",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "CalendarPage": [
@@ -275,7 +406,13 @@
       "end": 89,
       "doc": "Month, Week and Day over the published timetable, the student's own\nchanges and every dated part entered in Marks.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "campus",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "CalendarTabs": [
@@ -285,7 +422,8 @@
       "end": 63,
       "doc": "The Month / Week / Day track (board FlS_Calendar): 44 tall, ink selected.\nNot SegmentedTrack: that one is 40 tall on `mutedTone.fill` with no gap\nand different type weights, so it would change pixels.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CampusPickPage": [
@@ -295,7 +433,8 @@
       "end": 114,
       "doc": "A pushed list of campuses; copy of the programme picker. Saves the pick\non this device and pops with it.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CampusPills": [
@@ -305,7 +444,8 @@
       "end": 50,
       "doc": "The four campuses as equal pills (the board's short \"Hyd\"), as the Open as\npickers draw them.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CampusRow": [
@@ -315,7 +455,13 @@
       "end": 116,
       "doc": "Board FlS_Calendar: an academic-calendar date in Next up. [open] shows the\nwhole title.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "open",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "CardDivider": [
@@ -325,7 +471,8 @@
       "end": 17,
       "doc": "A hairline between rows in a card, inset 13 (§3.13 `.hr`).",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CardRow": [
@@ -339,6 +486,28 @@
         "leading",
         "trailing",
         "titleBadge"
+      ],
+      "props": [
+        {
+          "name": "leading",
+          "kind": "set"
+        },
+        {
+          "name": "subtitle",
+          "kind": "set"
+        },
+        {
+          "name": "trailing",
+          "kind": "set"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        },
+        {
+          "name": "titleBadge",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -349,7 +518,13 @@
       "end": 130,
       "doc": "The \"counts as\" menu: the discipline's categories plus [value].",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "bordered",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "CgpaChart": [
@@ -359,7 +534,8 @@
       "end": 65,
       "doc": "Running CGPA by semester: actual, forecast and the target line.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ChoicePills": [
@@ -369,7 +545,17 @@
       "end": 110,
       "doc": "A row of choices, one selected, flexing to the width.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "small",
+          "kind": "bool"
+        },
+        {
+          "name": "equal",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "CircleIconButton": [
@@ -379,7 +565,17 @@
       "end": 60,
       "doc": "Round header action (analytics, settings…). [tooltip] doubles as the\nscreen-reader label.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "filled",
+          "kind": "bool"
+        },
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "ClassSheet": [
@@ -389,7 +585,13 @@
       "end": 275,
       "doc": "One class, one exam or one event: details and what can be done to it.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "canOpenCourse",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "CodeBadge": [
@@ -399,7 +601,13 @@
       "end": 52,
       "doc": "A course/degree code chip (§3.14): \"A7\", \"B3\", the empty dashed slot.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "tone",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "CompactField": [
@@ -409,7 +617,21 @@
       "end": 379,
       "doc": "The value grid on Edit evaluative (§3.19): 36 tall, radius 11. An\nofficial value becomes a mint-wash box with a small \"OFFICIAL\" tag.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "hint",
+          "kind": "set"
+        },
+        {
+          "name": "official",
+          "kind": "bool"
+        },
+        {
+          "name": "error",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "CompulsoryPickPage": [
@@ -419,7 +641,8 @@
       "end": 82,
       "doc": "Board `CompulsoryPick`: the electives the student has taken, last\nsemester's ticked; each opens its stars, would-take answer, grade and\nmarks here, and Post N reviews sends them all. Unlocks when enough are in.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ConfirmDialog": [
@@ -429,7 +652,13 @@
       "end": 58,
       "doc": "A titled dialog with a body and a confirm and cancel button.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "danger",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ContribLinksPage": [
@@ -439,7 +668,8 @@
       "end": 722,
       "doc": "Controls › Contributors › Links: the links waiting, with course and type\nfilters and a search.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ContribListPage": [
@@ -449,7 +679,8 @@
       "end": 1000,
       "doc": "Controls › Contributors › Contributors: who holds the role, with Revoke.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ContribLogPage": [
@@ -459,7 +690,8 @@
       "end": 1132,
       "doc": "Controls › Contributors › Activity log: the contributor log, like the\naudit log but by username.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ContributePage": [
@@ -469,7 +701,8 @@
       "end": 33,
       "doc": "Board `Contribute`: my links with their state, and Add links. Staff\npublish at once, so they get the button and no states.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ContributorsPage": [
@@ -479,7 +712,8 @@
       "end": 334,
       "doc": "Controls › Tools › Contributors: the hub. One card, one row per page.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CopyProfileButton": [
@@ -489,7 +723,8 @@
       "end": 45,
       "doc": "The round copy button on the Expected profile (board `Expected`): an\nicon only, named by its tooltip. It stays up for as long as the profile\nis open, and asks before copying every [from] grade over the [to] grades.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CountBadge": [
@@ -499,7 +734,13 @@
       "end": 43,
       "doc": "A small count or state pill (T3.7): \"3 pending\", \"ON\", \"12\".",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "tone",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "CountPill": [
@@ -509,7 +750,13 @@
       "end": 51,
       "doc": "Board 3.6: the selected count pill is mint.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "selected",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "CourseResources": [
@@ -519,7 +766,8 @@
       "end": 713,
       "doc": "`CrHome`'s course resources: the course's links, Add, Pick from the\ndepartment, and one pulsing amber row while any is reported.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CourseReviewsPage": [
@@ -529,7 +777,13 @@
       "end": 47,
       "doc": "Boards `CourseReviews`, `CourseReviewsNoMatch`: one course on the\nstudent's campus, filtered by professor (by default whoever teaches it\nnow, §10.3), year, semester and text; the stats follow the filters.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "professorId",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "CourseRow": [
@@ -539,7 +793,17 @@
       "end": 167,
       "doc": "One course. The title takes whatever width is left and ellipsizes; the\ncredits badge and grade chips never shrink.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "mode",
+          "kind": "enum"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "CourseSetupPage": [
@@ -549,7 +813,8 @@
       "end": 34,
       "doc": "How a course is marked, what it is shown out of, and the class average.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CourseToolsPage": [
@@ -559,7 +824,8 @@
       "end": 29,
       "doc": "Board `Rl_CourseTools`: Controls › Course tools. Campus pills, then the\ndepartment and course screens a president or CR uses, professor merge and\nthe JSON bulk upload. Nothing here sets Open as; saves are the signed-in\nperson's and logged with their name.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "CrHome": [
@@ -569,7 +835,8 @@
       "end": 279,
       "doc": "Board `CrHome`: one course, as its CR keeps it this term (§13.3).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "DashedOutline": [
@@ -581,7 +848,8 @@
       "kit": true,
       "slots": [
         "child"
-      ]
+      ],
+      "props": []
     }
   ],
   "DegreeSetupPage": [
@@ -591,7 +859,13 @@
       "end": 71,
       "doc": "The one-time setup: campus, batch and degree, then the starting courses.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "email",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "DegreeView": [
@@ -601,7 +875,8 @@
       "end": 187,
       "doc": "The degree audit: credits earned overall, then one card per requirement,\neach opening to its courses, and any courses in none.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "DeptCourses": [
@@ -611,7 +886,8 @@
       "end": 59,
       "doc": "Board `DeptCourses`: the department's courses this term, each opening the\neval structure editor, and the JSON bulk upload (§13.2).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "DeptHome": [
@@ -621,7 +897,13 @@
       "end": 305,
       "doc": "Board `DeptHome`: a president's department on their campus.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "hideReviews",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "DeptProfessors": [
@@ -631,7 +913,8 @@
       "end": 168,
       "doc": "Board `DeptProfessors`: one entry per person, reused every term. Add\nopens `ProfessorAdd`, which does the searching for duplicates; removed\nprofessors are listed last and keep their reviews.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "DeptResources": [
@@ -641,7 +924,13 @@
       "end": 374,
       "doc": "Boards `DeptResources` and `DeptResourcesReported`: the department's\nlinks, its courses' links, and every open report (§16.3 fix 17). A CR\nopens it filtered to their course.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "course",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "DeptReviews": [
@@ -651,7 +940,8 @@
       "end": 35,
       "doc": "Board `DeptReviews`: a president moderates their department's reviews on\ntheir campus. Hide-only, with a reason, and every change is logged\n(§10.3); nothing is ever edited or deleted by staff.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "DeptSheet": [
@@ -661,7 +951,17 @@
       "end": 890,
       "doc": "Every department, the chosen one ticked.\nThe shared department list ([deptBranches]) as a sheet: a row per\nbranch, so ELEC shows as its four branches. Pops the [Branch].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "gen",
+          "kind": "bool"
+        },
+        {
+          "name": "campus",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "DivergedCard": [
@@ -671,7 +971,8 @@
       "end": 278,
       "doc": "Board `Diverged`: the YOURS line while anything is detached, and, only\nwhen the official scheme changed since, the amber card with Review and\nKeep mine.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "DropZone": [
@@ -681,7 +982,8 @@
       "end": 109,
       "doc": "Choose a file or Paste, for a bulk JSON upload.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "EditCourseSheet": [
@@ -691,7 +993,13 @@
       "end": 73,
       "doc": "The sheet that edits one course in a semester.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "profile",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "EditPage": [
@@ -701,7 +1009,8 @@
       "end": 24,
       "doc": "Board `ContributeEdit`: change the name or the link of one of my links.\nNo delete: a president removes a link.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "EntryRow": [
@@ -711,7 +1020,17 @@
       "end": 235,
       "doc": "One dated eval in Next up. [soon] (\"Today\", \"3 days\") replaces [trailing]\nwhen set; [sub] is the line under the label.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "soon",
+          "kind": "set"
+        },
+        {
+          "name": "first",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ErpImportPage": [
@@ -721,7 +1040,13 @@
       "end": 41,
       "doc": "Import from the ERP performance sheet: step 2 of setup, and the page the\nSettings row opens. One implementation for both.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "installable",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "EvaluativeCard": [
@@ -731,7 +1056,21 @@
       "end": 235,
       "doc": "One evaluative, as a compact row (board `Marks`): name, a line saying how\nmany parts it has and its published class average, the counting rule,\nits weight and what it gives. A group with a dropped part lists its parts,\nthe dropped ones greyed. Not graded yet: dashed and faded, \"not yet\".\nEvery card carries a Duplicate button (kept at the user's request; the\nboard has none).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "weighted",
+          "kind": "bool"
+        },
+        {
+          "name": "showAverage",
+          "kind": "bool"
+        },
+        {
+          "name": "tag",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "FieldLabel": [
@@ -741,7 +1080,8 @@
       "end": 396,
       "doc": "Upper-case section label (\"STRUCTURE\").",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "FieldSection": [
@@ -753,6 +1093,12 @@
       "kit": false,
       "slots": [
         "child"
+      ],
+      "props": [
+        {
+          "name": "note",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -763,7 +1109,8 @@
       "end": 637,
       "doc": "The sheet for one unreadable row: the raw text and why, then the fields a parsed section has.\n\nThe edit screen reuses it for a live section: [fix] is null, [lockCourse] fixes the course,\n[secondary] is the second button (null hides it) and [strict] bounds times to 06:00 to 22:00.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "GateReady": [
@@ -776,7 +1123,8 @@
       "slots": [
         "header",
         "above"
-      ]
+      ],
+      "props": []
     }
   ],
   "GateSwitchPage": [
@@ -786,7 +1134,8 @@
       "end": 35,
       "doc": "Board `CompulsorySwitch`: the review gate's own page, opened from\nControls › Reviews (owners and admins only; admins on their own campus).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "GateSwitchRow": [
@@ -796,7 +1145,8 @@
       "end": 45,
       "doc": "The switch for a campus. Switching on asks first (`SwitchOn`); off does\nnot.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "GradeChip": [
@@ -806,7 +1156,13 @@
       "end": 39,
       "doc": "A letter grade in its tone. Never shrinks, so a long title beside it\nellipsizes instead of pushing it off screen.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "muted",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "GradeGrid": [
@@ -816,7 +1172,8 @@
       "end": 100,
       "doc": "Every grade as a six-column grid of 31 px pills, then Ongoing and Not\nyet as two half-width pills. Tapping the selected one clears it.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "GradeMenu": [
@@ -826,7 +1183,8 @@
       "end": 253,
       "doc": "The board's card: a 4-column grid of grades, the four codes that are not\ngrades under a hairline with their rule, then Ongoing and \"Not graded\nyet\".",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "GradeScrubber": [
@@ -838,6 +1196,12 @@
       "kit": false,
       "slots": [
         "child"
+      ],
+      "props": [
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
       ]
     }
   ],
@@ -848,7 +1212,25 @@
       "end": 198,
       "doc": "One grant as a card: tier, scope pills, name and email, and a line.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "line",
+          "kind": "set"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        },
+        {
+          "name": "phone",
+          "kind": "set"
+        },
+        {
+          "name": "showPhone",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "IconDialog": [
@@ -858,7 +1240,13 @@
       "end": 142,
       "doc": "The board's confirm dialog: a tinted icon tile, a title, a few lines, then\na 52-tall [primary] pill and (when [secondary] is given) an outlined one.\nPops true for [primary] and false for [secondary].",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "secondary",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "IconTile": [
@@ -868,7 +1256,8 @@
       "end": 39,
       "doc": "A row's leading icon on a 34 px rounded tile; amber for an action that\nneeds care (Hand over).",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ImportPreview": [
@@ -878,7 +1267,13 @@
       "end": 208,
       "doc": "The list of what an [ImportPlan] will change, shown before it is applied.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "newNeeds",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "InkCard": [
@@ -890,6 +1285,12 @@
       "kit": true,
       "slots": [
         "children"
+      ],
+      "props": [
+        {
+          "name": "text",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -903,7 +1304,8 @@
       "slots": [
         "label",
         "trailing"
-      ]
+      ],
+      "props": []
     }
   ],
   "LeaderRow": [
@@ -913,7 +1315,13 @@
       "end": 260,
       "doc": "A row from 6th down on the leaderboard page; mine is filled.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "me",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "LeaderboardCard": [
@@ -923,7 +1331,8 @@
       "end": 685,
       "doc": "More's bigger card: the top five and where I stand.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "LeaderboardNameCard": [
@@ -933,7 +1342,8 @@
       "end": 20,
       "doc": "Staff links earn +4 too, but the leaderboard lists usernames only: until\nthey claim one, Controls and Your department offer it (owner,\n2026-10-06). Hidden for a non-BITS account and once a name is held.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "LeaderboardPage": [
@@ -943,7 +1353,8 @@
       "end": 376,
       "doc": "Board `Leaderboard`: everyone with points on the campus, highest first.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "LockedReviews": [
@@ -953,7 +1364,8 @@
       "end": 210,
       "doc": "Board `PfForcedLocked`: the mint banner with the progress bar (no count)\nand the way out, then the reviews that count so far. Drawn in place of\nevery list of reviews while the gate is [GateState.locked]. [onBack] runs\nwhen the student returns from the electives page.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ManagerHomeHeader": [
@@ -963,7 +1375,8 @@
       "end": 167,
       "doc": "The header of a manager home (Controls, Your department; §10.1 item 3):\neyebrow and a 27/800 title, with Back to Pointer on the right.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MarkTimeSheet": [
@@ -973,7 +1386,13 @@
       "end": 341,
       "doc": "Give a date from Marks a start and end on the calendar page: pops\n`(s: , e: )` (a [MarkTime]), `'clear'` to go back to all day, or `'open'`\nfor the course.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "canOpenCourse",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "MarksPage": [
@@ -983,7 +1402,8 @@
       "end": 58,
       "doc": "One course's marks: the running total, each evaluative, and the class\ncomparison when the user has entered one.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MedalRow": [
@@ -993,7 +1413,13 @@
       "end": 159,
       "doc": "A top-five row of the leaderboard page: the medal's gradient and stars.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "me",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "MiniChip": [
@@ -1003,7 +1429,13 @@
       "end": 51,
       "doc": "A 20 tall chip for a fact about a row: filled, or dashed for something\nnot there yet (\"No scheme yet\", \"no avg\").",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "dashed",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "MinorList": [
@@ -1013,7 +1445,8 @@
       "end": 199,
       "doc": "Every minor, one card each.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MinorPanel": [
@@ -1023,7 +1456,8 @@
       "end": 127,
       "doc": "The minor view of the offshoot tab: the minors to choose from, or the\nchosen one's courses and where each stands.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MinorView": [
@@ -1033,7 +1467,8 @@
       "end": 101,
       "doc": "The minor's requirements, one card each, for the Degree page's Minor tab.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MonthGrid": [
@@ -1043,7 +1478,8 @@
       "end": 144,
       "doc": "The month grid: [dated] days get a dot, [next] (the soonest eval) is ringed\nwhile nothing is [selected]. Taps go to [onSelect].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MorePage": [
@@ -1053,7 +1489,8 @@
       "end": 38,
       "doc": "Board `More`: the bottom bar's fifth item, holding what is not a grade\nprofile (§12). Representatives lives here, not as a destination.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "MyHomePage": [
@@ -1063,7 +1500,8 @@
       "end": 71,
       "doc": "The home screen: the course list, SGPA and CGPA.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "NameEmail": [
@@ -1073,7 +1511,8 @@
       "end": 97,
       "doc": "\"f20230456@goa\" — the part before the domain, for the Audit log.\nA name, then its email in the short campus form (`f20190001@goa`); the\nname keeps up to 60% of the row (N5).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "NavRow": [
@@ -1085,6 +1524,24 @@
       "kit": true,
       "slots": [
         "trailing"
+      ],
+      "props": [
+        {
+          "name": "subtitle",
+          "kind": "set"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        },
+        {
+          "name": "trailing",
+          "kind": "set"
+        },
+        {
+          "name": "accent",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -1095,7 +1552,8 @@
       "end": 46,
       "doc": "What a server-only screen (reviews, resources, a course page) shows when\nit is offline and has no saved copy: says so plainly and offers Try again.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "NotFoundPage": [
@@ -1105,7 +1563,8 @@
       "end": 41,
       "doc": "The router's `errorBuilder` (T3.4): a plain, on-brand page for a bad\nlink, never the exception's own text.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "Note": [
@@ -1115,7 +1574,8 @@
       "end": 23,
       "doc": "A small muted paragraph under a group.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "Notice": [
@@ -1125,7 +1585,13 @@
       "end": 53,
       "doc": "The amber notice card (§3.10): an icon, then text with a bold key\nphrase. Marks' inline notice moved here.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "warning",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "OfflineStrip": [
@@ -1135,7 +1601,13 @@
       "end": 22,
       "doc": "Shown only while offline: says plainly that work is saved locally and\nwhether anything is waiting to sync. Offline already works; this only\nsurfaces it.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "forceOffline",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "OffshootPanel": [
@@ -1145,7 +1617,8 @@
       "end": 165,
       "doc": "The offshoot tab below the header: the total, the /50 or /60 toggle and\nthe six courses, each tickable. Purely presentational.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "OffshootTab": [
@@ -1158,6 +1631,12 @@
       "slots": [
         "offshoot",
         "minor"
+      ],
+      "props": [
+        {
+          "name": "showMinor",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -1168,7 +1647,8 @@
       "end": 219,
       "doc": "Board `RolePick`: an owner opens Pointer as any role (§16.3 fix 1). It\nchanges what they see, not what they can do: the database still sees the\nowner, and every save is theirs.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "OutlinedPill": [
@@ -1178,7 +1658,17 @@
       "end": 56,
       "doc": "An outlined stadium button, 42 tall, 1.5 px ink border (§3.22).",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        },
+        {
+          "name": "trailing",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "OwnerSetupPage": [
@@ -1188,7 +1678,13 @@
       "end": 33,
       "doc": "Owner setup (§10.21): campus and batch for a non-BITS owner.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "email",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "OwnersPage": [
@@ -1198,7 +1694,8 @@
       "end": 10,
       "doc": "Board `Owners`: add an owner by any verified Google address, or remove\none. Nobody removes themselves, so there is always one left (§4).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PageFrame": [
@@ -1212,6 +1709,12 @@
         "header",
         "children",
         "bottom"
+      ],
+      "props": [
+        {
+          "name": "bottom",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -1224,6 +1727,20 @@
       "kit": true,
       "slots": [
         "actions"
+      ],
+      "props": [
+        {
+          "name": "leading",
+          "kind": "bool"
+        },
+        {
+          "name": "close",
+          "kind": "bool"
+        },
+        {
+          "name": "back",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -1234,7 +1751,8 @@
       "end": 97,
       "doc": "\"Application sent\": what happens next, and the president to ask.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PersonPage": [
@@ -1244,7 +1762,8 @@
       "end": 319,
       "doc": "One person's grant, their recent edits from the audit log, and revoke\nbeside them (§4: removal does not undo what they wrote).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PillButton": [
@@ -1254,7 +1773,33 @@
       "end": 103,
       "doc": "Stadium-shaped button: semester pills, sort, export, mode toggles.\n\nSelected pills are filled with the palette's inverse colour; the rest are\noutlined.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "label",
+          "kind": "set"
+        },
+        {
+          "name": "icon",
+          "kind": "set"
+        },
+        {
+          "name": "semanticLabel",
+          "kind": "set"
+        },
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        },
+        {
+          "name": "selected",
+          "kind": "bool"
+        },
+        {
+          "name": "expand",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "PillField": [
@@ -1264,7 +1809,8 @@
       "end": 313,
       "doc": "A number box shaped like a `CountPill` (38 tall, stadium, outline), for a\nvalue typed in a row of pills.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PointerMark": [
@@ -1274,7 +1820,8 @@
       "end": 16,
       "doc": "The Tassel mark (logo concept 04), flat and single-colour.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PresidentContact": [
@@ -1284,7 +1831,8 @@
       "end": 44,
       "doc": "The department president (and secretary) of [dept] on [campus], with the\nEmail / WhatsApp / Call pills each chose to show.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PrimaryButton": [
@@ -1294,7 +1842,21 @@
       "end": 456,
       "doc": "Full-width dark action button (\"Save evaluative\").",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        },
+        {
+          "name": "icon",
+          "kind": "set"
+        },
+        {
+          "name": "tall",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ProfessorAdd": [
@@ -1304,7 +1866,8 @@
       "end": 455,
       "doc": "Board `ProfessorAdd`: a name, the professor it may duplicate, Add. Pops\nwith that professor's name when it is tapped (the list then shows it).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ProfessorMerge": [
@@ -1314,7 +1877,8 @@
       "end": 570,
       "doc": "Board `ProfessorMerge`: pick the one to keep; the other becomes an alias\npointing at it (§16.3 fix 7). No unmerge.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ProfessorReviewsPage": [
@@ -1324,7 +1888,8 @@
       "end": 195,
       "doc": "One professor, reached from Reviews search: every course they are\nrecorded as teaching on the student's campus, with their reviews for\neach. Merged duplicates count as the survivor (§10.1).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ProgressionView": [
@@ -1334,7 +1899,8 @@
       "end": 286,
       "doc": "Chart, the average needed for the target, and a slider per future\nsemester.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PublicContactPage": [
@@ -1344,7 +1910,8 @@
       "end": 9,
       "doc": "The owners' page for the public contact shown on empty pages to students.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PublishPage": [
@@ -1354,7 +1921,8 @@
       "end": 35,
       "doc": "Board `Publish`: the drafts as a diff in CGPA terms — credit changes\nfirst, with a second confirm — then Publish (§11). It names courses,\nnever a headcount.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "PulsingTab": [
@@ -1364,7 +1932,13 @@
       "end": 92,
       "doc": "A tab label that turns amber and pulses while anything is reported\n(§16.3 fix 17). Only a ring layer and the dot animate, by transform and\nopacity; the pill itself never rebuilds per tick (docs/topics/05_ui_and_routing.md).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "active",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ReasonSheet": [
@@ -1374,7 +1948,13 @@
       "end": 73,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "subtitle",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "RepresentativesPage": [
@@ -1384,7 +1964,8 @@
       "end": 40,
       "doc": "Board `Representatives` (§13.5): the department president and the CR of\neach course the student is taking, with only what each chose to show.\nA course with no CR offers \"Volunteer\" (§16.3 fix 16).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ResourceCoursePage": [
@@ -1394,7 +1975,8 @@
       "end": 34,
       "doc": "Board `ResourceCourse`: one course's links, its CR's contact pills and\nAdd a link for staff.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ResourceCoursesPage": [
@@ -1404,7 +1986,8 @@
       "end": 31,
       "doc": "Board `ResourceCourses`: any course by code or name (no degree barrier),\nor with the box empty this semester's courses, or All.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ResourceDegreePage": [
@@ -1414,7 +1997,8 @@
       "end": 194,
       "doc": "Board `ResourceDegree`: one degree's department and this semester's course\nlinks, the body the Resources page had before it became a hub.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ResourcesEmpty": [
@@ -1424,7 +2008,8 @@
       "end": 304,
       "doc": "Board `ResourcesEmpty` (§10.5): who can fix an empty department, with the\npublic contact when it is switched on.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ResourcesPage": [
@@ -1434,7 +2019,27 @@
       "end": 34,
       "doc": "Board `Resources` (§10.4): a card per degree, then Course resources.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
+    }
+  ],
+  "ResponsiveScaffold": [
+    {
+      "file": "lib/shared/layout/responsive.dart",
+      "start": 13,
+      "end": 94,
+      "doc": "Page frame for every top-level screen: safe-area insets, the nav in the\nright place for the width, and the body width capped on big monitors.\n\nBelow [Breakpoints.expanded] the nav is a pill along the bottom; at and\nabove it, a rail on the left. The breakpoint is read from the window's\nconstraints, not from the device.",
+      "kit": false,
+      "slots": [
+        "body",
+        "floatingActionButton"
+      ],
+      "props": [
+        {
+          "name": "floatingActionButton",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "RetiredTag": [
@@ -1444,7 +2049,8 @@
       "end": 32,
       "doc": "\"Retired\", beside a course the catalogue no longer offers. The word\ncarries it; the outline only sets it apart from the title.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ReviewFormPage": [
@@ -1454,7 +2060,8 @@
       "end": 163,
       "doc": "Boards `ReviewWrite` and `ReviewEdit`: the term and professor come from\nthe student's grades; the professor is picked from the course's\ndepartment, that term's offering's first, never typed (§10.3, fix\n5). Posted without a name or id; editable later, never deleted (fix 6).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ReviewTick": [
@@ -1464,7 +2071,13 @@
       "end": 24,
       "doc": "The board's 22-square tick: ink with a check when [on], a ring when not.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "on",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ReviewTile": [
@@ -1476,6 +2089,24 @@
       "kit": false,
       "slots": [
         "footer"
+      ],
+      "props": [
+        {
+          "name": "professor",
+          "kind": "set"
+        },
+        {
+          "name": "showCourse",
+          "kind": "bool"
+        },
+        {
+          "name": "showGrade",
+          "kind": "bool"
+        },
+        {
+          "name": "footer",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -1486,7 +2117,13 @@
       "end": 51,
       "doc": "Boards `ReviewsSearch` and `YourReviews`: any course by code or name,\nyour courses this semester, the campus's most reviewed, and your own.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "yours",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ReviewsToolsPage": [
@@ -1496,7 +2133,8 @@
       "end": 28,
       "doc": "Board `Rl_Reviews`: Controls › Reviews. Campus pills, then one group:\nreview moderation (department, then its queue) and the compulsory-reviews\nswitch page for the picked campus, with its ON/OFF state.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "RoleEditor": [
@@ -1506,7 +2144,8 @@
       "end": 218,
       "doc": "Board `Rl_RoleEditor` (a custom role: name, scope, term, permissions) and\n`Rl_RoleBuiltin` (admin, president or CR: owners tick, admins set the\nPresident and CR terms). [id] is `admin`, `president`, `cr`, a custom\nrole's id, or `new`.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "RoleStrip": [
@@ -1518,7 +2157,8 @@
       "kit": false,
       "slots": [
         "child"
-      ]
+      ],
+      "props": []
     }
   ],
   "RoleSwitchPage": [
@@ -1528,7 +2168,8 @@
       "end": 176,
       "doc": "Board `RoleSwitch`: a president or CR picks the role Pointer works in\n(§16.3 fix 15). It is really them — every save is theirs and logged. The\nchoice stays on this device; a lapsed grant drops back to Student.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "RolesPage": [
@@ -1538,7 +2179,8 @@
       "end": 189,
       "doc": "Board `Rl_Roles` (Controls › Roles): the owner's fixed role, the built-in\nadmin, president and CR, then the custom roles, each with its holders.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "RosterPage": [
@@ -1548,7 +2190,13 @@
       "end": 43,
       "doc": "Board `Roster`: every grant on the campus with name and email, for\nowners, admins and presidents (§4). Presidents see their own campus plus\nwho appoints on every campus.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "initialVolunteers",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "RowGroup": [
@@ -1560,7 +2208,8 @@
       "kit": true,
       "slots": [
         "children"
-      ]
+      ],
+      "props": []
     }
   ],
   "SchemeEditorPage": [
@@ -1570,7 +2219,8 @@
       "end": 30,
       "doc": "Board `Divergence` (§5.4): the course's components, weights and class\naverages typeable in place. The first change to an official value asks\nonce per component before it becomes the student's.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ScopeChip": [
@@ -1580,7 +2230,17 @@
       "end": 48,
       "doc": "A campus or scope pill; [muted] for the second, grey one.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "muted",
+          "kind": "bool"
+        },
+        {
+          "name": "icon",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "ScopePills": [
@@ -1590,7 +2250,13 @@
       "end": 33,
       "doc": "Every maintainer screen wears its scope in the header (§13): a campus\npill and a department or course pill.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "scope",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "SearchBox": [
@@ -1602,6 +2268,12 @@
       "kit": true,
       "slots": [
         "trailing"
+      ],
+      "props": [
+        {
+          "name": "trailing",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -1612,7 +2284,8 @@
       "end": 21,
       "doc": "\"PEOPLE\", \"OWNER ONLY\": the small caps above a group.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SegmentedPair": [
@@ -1622,7 +2295,8 @@
       "end": 73,
       "doc": "Two equal buttons, radius 14, ink selected (§3.7): \"One mark\" / \"Several\nparts\".",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SegmentedTrack": [
@@ -1632,7 +2306,8 @@
       "end": 133,
       "doc": "A tabbed track, 40 tall, radius 20, selected ink over `mutedTone.fill`\n(Roster, ReviewsSearch).",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SelectRow": [
@@ -1642,7 +2317,17 @@
       "end": 63,
       "doc": "A 44-tall select: the choice and a chevron, opening a sheet (not a\nMaterial dropdown).",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        },
+        {
+          "name": "placeholder",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "SemesterPills": [
@@ -1652,7 +2337,8 @@
       "end": 23,
       "doc": "Horizontal strip of semester pills that keeps the selected one in view,\nwith arrow buttons to page through it when it overflows.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SemesterView": [
@@ -1664,6 +2350,16 @@
       "kit": false,
       "slots": [
         "offshoot"
+      ],
+      "props": [
+        {
+          "name": "offshoot",
+          "kind": "set"
+        },
+        {
+          "name": "slideFromRight",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -1674,7 +2370,8 @@
       "end": 46,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SettingsView": [
@@ -1684,7 +2381,41 @@
       "end": 509,
       "doc": "Settings, board `Settings`. Stateless: the page owns every action.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "isDark",
+          "kind": "bool"
+        },
+        {
+          "name": "campus",
+          "kind": "set"
+        },
+        {
+          "name": "onBeta",
+          "kind": "bool"
+        },
+        {
+          "name": "betaFailed",
+          "kind": "bool"
+        },
+        {
+          "name": "installed",
+          "kind": "bool"
+        },
+        {
+          "name": "workingAs",
+          "kind": "set"
+        },
+        {
+          "name": "contactSummary",
+          "kind": "set"
+        },
+        {
+          "name": "campusLabel",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "SheetButton": [
@@ -1694,7 +2425,13 @@
       "end": 51,
       "doc": "The 52-tall pill of a board sheet or dialog: outlined, ink, or [fill]\nwith [fg] text (the red Revoke / Send).",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "ink",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "SignInView": [
@@ -1704,7 +2441,13 @@
       "end": 250,
       "doc": "The sign-in screen: what Pointer does, and one button.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "busy",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "SiteAnalytics": [
@@ -1714,7 +2457,8 @@
       "end": 454,
       "doc": "Owners only (§4, \"Publishing, analytics\"): Controls' structure over the\nsampled day docs and exact people counts (docs/topics/04_quota_and_perf.md). Rows of\nnumbers, no charts; about 40 reads an open.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SliverRowGroup": [
@@ -1724,7 +2468,10 @@
       "end": 60,
       "doc": "A long card of rows that builds only the rows on screen (docs/topics/05_ui_and_routing.md):\nthe same rounded `surface` card and inset hairlines as `RowGroup`, as a\nsliver. `PageFrame` places it among its children as it is; elsewhere put\nit in a `CustomScrollView`. Keep `RowGroup` for groups under about 12\nrows.",
       "kit": true,
-      "slots": []
+      "slots": [
+        "row"
+      ],
+      "props": []
     }
   ],
   "SortPills": [
@@ -1734,7 +2481,13 @@
       "end": 441,
       "doc": "The sort row: four equal pills on the board, wrapping once text is large.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "StarPicker": [
@@ -1744,7 +2497,8 @@
       "end": 52,
       "doc": "The overall rating on the review form (board `ReviewWrite` §8.8): five\n48 × 48 buttons spread across the width, the chosen ones mint.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "Stars": [
@@ -1754,7 +2508,8 @@
       "end": 35,
       "doc": "Five stars, tappable when [onChanged] is set.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "StatCard": [
@@ -1764,7 +2519,25 @@
       "end": 93,
       "doc": "A labelled headline number, e.g. SGPA 9.17 · 24 credits.\n\n[hero] fills it with the accent; use it for at most one card per screen.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "caption",
+          "kind": "set"
+        },
+        {
+          "name": "hero",
+          "kind": "bool"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        },
+        {
+          "name": "tapHint",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "StatsBody": [
@@ -1778,6 +2551,12 @@
         "children",
         "footer",
         "pinned"
+      ],
+      "props": [
+        {
+          "name": "pinned",
+          "kind": "set"
+        }
       ]
     }
   ],
@@ -1788,7 +2567,17 @@
       "end": 197,
       "doc": "The summary card (boards `ProfessorReviews`, `Reviews`): the average of\nfive with stars, how many would take it, and a mint bar of that share.\nWhite, and the right column scales down rather than overflow (N27).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "note",
+          "kind": "set"
+        },
+        {
+          "name": "label",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "StatsFooter": [
@@ -1800,6 +2589,12 @@
       "kit": false,
       "slots": [
         "trailing"
+      ],
+      "props": [
+        {
+          "name": "emphasis",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -1810,7 +2605,8 @@
       "end": 35,
       "doc": "Stats: where the CGPA is heading, and how much of the degree is done.\nReads the Actual profile only.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "StatsScreen": [
@@ -1820,7 +2616,13 @@
       "end": 316,
       "doc": "The presentational half of [StatsPage].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "view",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "Succession": [
@@ -1830,7 +2632,8 @@
       "end": 151,
       "doc": "Board `Succession` (§13.4), steps one and two: name the next president,\nthen read what happens on which date. A handover already running shows\nhere instead, cancellable until the overlap ends.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "SuccessionConfirm": [
@@ -1840,7 +2643,13 @@
       "end": 474,
       "doc": "Board `SuccessionConfirm` (§13.4), step three: the department code is\ntyped, not tapped — it cannot be undone from inside the app once the\noverlap ends.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "secretary",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "TagBadge": [
@@ -1850,7 +2659,13 @@
       "end": 51,
       "doc": "A source or state tag (`.tier`, `.src`, §3.9): \"OFFICIAL\", \"YOURS\",\n\"UPDATED\", \"FROM PARTS\", \"DROPPED\".",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "tone",
+          "kind": "enum"
+        }
+      ]
     }
   ],
   "TakenBy": [
@@ -1860,7 +2675,8 @@
       "end": 898,
       "doc": "`CrHome`'s \"Taken by, this term\": picked from the department's list,\nnever typed (§13.3). Up to two professors.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "TakenByRow": [
@@ -1870,7 +2686,8 @@
       "end": 29,
       "doc": "Board `Marks`' \"Taken by\" row (docs/topics/03_roles_and_rules.md): who teaches it\nthis term, read-only — if it is wrong, the CR fixes it once for everyone.\nWhere nobody is set yet, it says so rather than disappearing.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "TextLink": [
@@ -1880,7 +2697,13 @@
       "end": 30,
       "doc": "An underlined text action with a 44 px target.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "TierTag": [
@@ -1890,7 +2713,17 @@
       "end": 64,
       "doc": "OWNER, ADMIN, PRESIDENT, CR.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "plain",
+          "kind": "bool"
+        },
+        {
+          "name": "strong",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "TimetableEdit": [
@@ -1900,7 +2733,8 @@
       "end": 93,
       "doc": "`/admin/timetable/edit?campus=goa&sem=2026-1`. [store], [tool] and [publish] are Firestore,\nthe re-pack bridge and the batch write; tests pass doubles.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "TimetableHome": [
@@ -1910,7 +2744,8 @@
       "end": 32,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "TimetableUpload": [
@@ -1920,7 +2755,8 @@
       "end": 78,
       "doc": "`/admin/timetable/upload?campus=goa`. [read], [tool], [store] and [publish] are the browser\nbridge, the PDF reader, Firestore and the batch write; tests pass doubles.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "TimetableView": [
@@ -1930,7 +2766,17 @@
       "end": 85,
       "doc": "One published semester, read-only: a search over its courses, each opening to its sections.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "live",
+          "kind": "bool"
+        },
+        {
+          "name": "fresh",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "TimetableViewPage": [
@@ -1940,7 +2786,13 @@
       "end": 216,
       "doc": "`/admin/timetable/view?campus=goa&sem=2025-2`: one semester, read-only.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "live",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "TimingsSheet": [
@@ -1950,7 +2802,8 @@
       "end": 37,
       "doc": "Change the times of one section for this student only: one row per\npublished slot, saved together. [TimingsSheet.own] is the same sheet for a\ncourse the timetable lacks: the student types each weekly time (pops a\n`List<OwnTime>`).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "TourOverlay": [
@@ -1960,7 +2813,8 @@
       "end": 15,
       "doc": "The tour's whole screen: a dim scrim with a hole over the highlighted\ncontrol, and the step card. It sits in the root Navigator overlay and\nswallows every touch, so nothing under it can be tapped or scrolled while\nthe tour runs (TM-6/K15). The hole is shown, not live: a sheet opened\nthrough it would open beneath the scrim.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "UploadCard": [
@@ -1970,7 +2824,8 @@
       "end": 137,
       "doc": "The EXTRACTION PROMPT card: Copy, what it is for, and a quoted preview\nthat Show opens.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "UseOfficialButton": [
@@ -1980,7 +2835,8 @@
       "end": 315,
       "doc": "\"Use the official Mid Semester\": discards what the student made theirs.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ViewAsCoursePage": [
@@ -1990,7 +2846,13 @@
       "end": 478,
       "doc": "Board `ViewAsCourse`: which of this term's offerings to open as its CR,\neach with its professors and CR count; the last opened on top.\n\nWith [tools] it opens the CR's course screen without setting [viewAs],\nstarting on [campus].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "tools",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "ViewAsDeptPage": [
@@ -2000,7 +2862,8 @@
       "end": 355,
       "doc": "Board `ViewAsDept`: which department to open as its president; the last\nopened sits on top. ELEC has a row per programme, since each has its own\npresidents, and every row opens the ELEC they manage together.\n\nWith [tools] (Controls › Course tools, or Reviews with [reviews]) it opens\nthe department's own screen without setting [viewAs], starting on\n[campus].",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "ViewAsRolePage": [
@@ -2010,7 +2873,8 @@
       "end": 334,
       "doc": "Board `Rl_OpenAs`, Custom role ›: the owner's custom roles by name and\nscope. A pick opens Controls as that role's holder, at the role's own\nscope.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "VolunteersTab": [
@@ -2020,7 +2884,8 @@
       "end": 74,
       "doc": "Roster › Volunteers (§16.3 fix 16): open CR offers in a department, by\ncourse. Copy a message for the course's WhatsApp group, appoint, or\ndismiss.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "WeekView": [
@@ -2030,7 +2895,8 @@
       "end": 97,
       "doc": "The Week and Day views: a time axis, one column per date, the all-day\nstrips on top. Day is the same widget with one date.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_AppointerRow": [
@@ -2040,7 +2906,13 @@
       "end": 281,
       "doc": "An owner or admin: tier tag, name and email, what they do, and the\nstaff phone on the right.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "phone",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_AppsBody": [
@@ -2050,7 +2922,8 @@
       "end": 570,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Badge": [
@@ -2060,7 +2933,13 @@
       "end": 316,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "best",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Bar": [
@@ -2070,7 +2949,8 @@
       "end": 571,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_BatchCard": [
@@ -2080,7 +2960,13 @@
       "end": 1473,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "off",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Cap": [
@@ -2090,7 +2976,8 @@
       "end": 233,
       "doc": "The small upper-case caption above a field or a card (board `.lbl`).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/admin/approvals.dart",
@@ -2098,7 +2985,8 @@
       "end": 236,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Card": [
@@ -2108,7 +2996,13 @@
       "end": 598,
       "doc": "One elective: the tick, name and where it was taken, and when ticked its\nstars, would-take answer, grade and marks (board `PfForcedPick`).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "on",
+          "kind": "bool"
+        }
+      ]
     },
     {
       "file": "lib/admin/approvals.dart",
@@ -2118,7 +3012,8 @@
       "kit": false,
       "slots": [
         "children"
-      ]
+      ],
+      "props": []
     }
   ],
   "_CardButton": [
@@ -2128,7 +3023,8 @@
       "end": 148,
       "doc": "The 44 tall outlined pill on a card (\"Copy email\").",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_CardRow": [
@@ -2138,7 +3034,13 @@
       "end": 448,
       "doc": "One compact row of More's card: a medal for the top five, mine in green.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "me",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_CategoryCard": [
@@ -2148,7 +3050,8 @@
       "end": 221,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Check": [
@@ -2158,7 +3061,13 @@
       "end": 356,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "ticked",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Chip": [
@@ -2168,7 +3077,13 @@
       "end": 227,
       "doc": "A 20 tall chip: the term, the professor, or (mint) the course.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "ink",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Choice": [
@@ -2178,7 +3093,21 @@
       "end": 633,
       "doc": "Outlined or filled 44px button, two to a row.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "icon",
+          "kind": "set"
+        },
+        {
+          "name": "on",
+          "kind": "bool"
+        },
+        {
+          "name": "danger",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_ChooseZone": [
@@ -2188,7 +3117,17 @@
       "end": 616,
       "doc": "The dashed area that opens the file picker.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "busy",
+          "kind": "bool"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "_ClaimRow": [
@@ -2198,7 +3137,8 @@
       "end": 376,
       "doc": "A GEN-prefix core course the president may claim.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ClassAverage": [
@@ -2208,7 +3148,8 @@
       "end": 683,
       "doc": "The published course average, unlabelled; opens where every average\ncomes from (§8).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/features/marks/widgets/evaluative_card.dart",
@@ -2216,7 +3157,8 @@
       "end": 293,
       "doc": "\"class avg 14.20 / 25\", or \"no class avg yet\", and how far ahead or\nbehind you are against the average in play.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_CodeTile": [
@@ -2226,7 +3168,13 @@
       "end": 226,
       "doc": "A 30 × 24 code tile: the first degree mint, the second ink with mint text.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "second",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_ContactPill": [
@@ -2236,7 +3184,8 @@
       "end": 466,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ContributorRow": [
@@ -2246,7 +3195,13 @@
       "end": 1534,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "off",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_CourseAverage": [
@@ -2256,7 +3211,8 @@
       "end": 13,
       "doc": "`CrHome`'s COURSE AVERAGE: the CR types it on the course's scale (0 to\n\"Graded out of\", see offering_scale.dart) once it is out; it is stored in\ncourse units on this term's offering, with the scheme it belongs to.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_CoursePicker": [
@@ -2266,7 +3222,17 @@
       "end": 264,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "dept",
+          "kind": "set"
+        },
+        {
+          "name": "picked",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_CourseRow": [
@@ -2276,7 +3242,13 @@
       "end": 589,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "noCr",
+          "kind": "bool"
+        }
+      ]
     },
     {
       "file": "lib/features/reviews/professor_reviews.dart",
@@ -2284,7 +3256,8 @@
       "end": 248,
       "doc": "A 64 px row: the course on one line over its terms and review count.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/admin/maintain_courses.dart",
@@ -2292,7 +3265,17 @@
       "end": 344,
       "doc": "One course: code and title, then 20 tall chips for its scheme and CR.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "cr",
+          "kind": "set"
+        },
+        {
+          "name": "claimed",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_CourseTile": [
@@ -2302,7 +3285,17 @@
       "end": 332,
       "doc": "One of the six courses. Counted rows are outlined solid; the rest are\ndimmed with a dashed outline and say in words why they do not count.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "counted",
+          "kind": "bool"
+        },
+        {
+          "name": "reason",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_CrCard": [
@@ -2312,7 +3305,8 @@
       "end": 658,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_CrContact": [
@@ -2322,7 +3316,8 @@
       "end": 218,
       "doc": "The course's CR and the contact pills they chose to show.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_CreditBadge": [
@@ -2332,7 +3327,8 @@
       "end": 219,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_DateChip": [
@@ -2342,7 +3338,13 @@
       "end": 1032,
       "doc": "A compact date field: \"8 Sep\", or \"Date\"; set, a × clears it.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "date",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_DegreeComingSoon": [
@@ -2352,7 +3354,8 @@
       "end": 340,
       "doc": "The U group follows a new degree policy the Senate has not published;\nuntil it does, their Degree view says so instead of measuring them\nagainst the old one.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_DraftSheet": [
@@ -2362,7 +3365,8 @@
       "end": 387,
       "doc": "One course's identity edit. Ids never change (§2): a corrected code is a\nnew course plus a retirement.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Duo": [
@@ -2372,7 +3376,8 @@
       "end": 1358,
       "doc": "Two equal 42-tall pills: the refusal outlined, the approval in ink.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Field": [
@@ -2384,7 +3389,26 @@
       "kit": false,
       "slots": [
         "child"
+      ],
+      "props": [
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
       ]
+    }
+  ],
+  "_FloatingPill": [
+    {
+      "file": "lib/shared/layout/responsive.dart",
+      "start": 99,
+      "end": 144,
+      "doc": "The pill, inset from the edges and the home indicator, over a fade to\n[fade]. The fade is a plain gradient — no blur, no layer — and ignores\ntaps, so the content under it stays reachable.",
+      "kit": false,
+      "slots": [
+        "child"
+      ],
+      "props": []
     }
   ],
   "_FlyingSparkles": [
@@ -2396,7 +3420,8 @@
       "kit": false,
       "slots": [
         "child"
-      ]
+      ],
+      "props": []
     }
   ],
   "_GradingChoice": [
@@ -2406,7 +3431,13 @@
       "end": 360,
       "doc": "A two-line choice, 46 tall: ink when selected, outlined otherwise.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "selected",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Group": [
@@ -2418,7 +3449,8 @@
       "kit": false,
       "slots": [
         "items"
-      ]
+      ],
+      "props": []
     }
   ],
   "_Head": [
@@ -2428,7 +3460,8 @@
       "end": 113,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/admin/approvals.dart",
@@ -2436,7 +3469,13 @@
       "end": 1301,
       "doc": "The name, a muted line under it, and an optional tag at the right.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "tag",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_HeroButton": [
@@ -2446,7 +3485,8 @@
       "end": 287,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_HitRow": [
@@ -2456,7 +3496,21 @@
       "end": 868,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "rated",
+          "kind": "bool"
+        },
+        {
+          "name": "picked",
+          "kind": "bool"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "_HowItWorks": [
@@ -2466,7 +3520,8 @@
       "end": 304,
       "doc": "The rules card: what a contributor signs up for.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_IconItem": [
@@ -2476,7 +3531,8 @@
       "end": 220,
       "doc": "An unselected destination on the pill: a round icon button.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Input": [
@@ -2486,7 +3542,13 @@
       "end": 306,
       "doc": "A compact number box; commits on submit or when focus leaves.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "hint",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_InstallStrip": [
@@ -2496,7 +3558,8 @@
       "end": 393,
       "doc": "Keep Pointer on the home screen: one tap where the browser can prompt,\nits own steps where it cannot. A dark card in either theme, so its text\ncolours are fixed.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Labelled": [
@@ -2508,7 +3571,8 @@
       "kit": false,
       "slots": [
         "child"
-      ]
+      ],
+      "props": []
     }
   ],
   "_LinksBody": [
@@ -2518,7 +3582,8 @@
       "end": 738,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ListBody": [
@@ -2528,7 +3593,8 @@
       "end": 1011,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_LogBody": [
@@ -2538,7 +3604,8 @@
       "end": 1217,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Members": [
@@ -2548,7 +3615,8 @@
       "end": 546,
       "doc": "An opened requirement's courses, each with what it counts as.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ModCard": [
@@ -2558,7 +3626,13 @@
       "end": 388,
       "doc": "One review as a moderator sees it: chips, reports, rating, the text, and\nKeep / Hide (or Unhide) as 32 tall pills.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "disabled",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_MyLink": [
@@ -2568,7 +3642,17 @@
       "end": 403,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "state",
+          "kind": "enum"
+        },
+        {
+          "name": "direct",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_NeedCard": [
@@ -2578,7 +3662,13 @@
       "end": 177,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "fraction",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Note": [
@@ -2588,7 +3678,8 @@
       "end": 34,
       "doc": "A small muted line.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_NowLine": [
@@ -2598,7 +3689,8 @@
       "end": 424,
       "doc": "The \"now\" line across the grid, a dot on the axis and NOW beside it; ticks\non its own timer so the grid around it never rebuilds.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_PartLine": [
@@ -2608,7 +3700,17 @@
       "end": 398,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "counted",
+          "kind": "bool"
+        },
+        {
+          "name": "dropped",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_PickerFrame": [
@@ -2620,7 +3722,8 @@
       "kit": false,
       "slots": [
         "children"
-      ]
+      ],
+      "props": []
     }
   ],
   "_Pill": [
@@ -2630,7 +3733,8 @@
       "end": 219,
       "doc": "A 54 px ink stadium.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/features/setup/degree_setup_page.dart",
@@ -2638,7 +3742,17 @@
       "end": 586,
       "doc": "A choice pill; [onTap] null draws it dashed and disabled.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "selected",
+          "kind": "bool"
+        },
+        {
+          "name": "onTap",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "_PlanCard": [
@@ -2648,7 +3762,8 @@
       "end": 425,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_PointsCard": [
@@ -2658,7 +3773,13 @@
       "end": 255,
       "doc": "The mint card on top: my points, my place and my username.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "username",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_President": [
@@ -2668,7 +3789,8 @@
       "end": 423,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ProgrammeRow": [
@@ -2678,7 +3800,17 @@
       "end": 692,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "code",
+          "kind": "set"
+        },
+        {
+          "name": "first",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_RailItem": [
@@ -2688,7 +3820,17 @@
       "end": 381,
       "doc": "A destination on the left rail: icon over label, mint when selected.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "selected",
+          "kind": "bool"
+        },
+        {
+          "name": "onMint",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_ReadRow": [
@@ -2698,7 +3840,13 @@
       "end": 378,
       "doc": "The confirm row: a 22 px box and the sentence, 44 tall to tap.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "value",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_ReasonButton": [
@@ -2708,7 +3856,13 @@
       "end": 216,
       "doc": "A 44 tall, radius 14, left-aligned reason with a radio dot; ink when on.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "on",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_ReasonDialog": [
@@ -2718,7 +3872,8 @@
       "end": 397,
       "doc": "Asks why a review is hidden. Owns its field, so it outlives the closing\nanimation.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ReportSheet": [
@@ -2728,7 +3883,8 @@
       "end": 46,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_RequestCard": [
@@ -2738,7 +3894,13 @@
       "end": 1399,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "off",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Resized": [
@@ -2750,7 +3912,8 @@
       "kit": false,
       "slots": [
         "child"
-      ]
+      ],
+      "props": []
     }
   ],
   "_ResourceCard": [
@@ -2760,7 +3923,21 @@
       "end": 292,
       "doc": "The More tab's card, with a degree code or an icon in the tile.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "code",
+          "kind": "set"
+        },
+        {
+          "name": "second",
+          "kind": "bool"
+        },
+        {
+          "name": "icon",
+          "kind": "set"
+        }
+      ]
     }
   ],
   "_RevokeDialog": [
@@ -2770,7 +3947,8 @@
       "end": 1557,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_RightNow": [
@@ -2780,7 +3958,8 @@
       "end": 430,
       "doc": "The mint card: entered → shown, and the factor.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_RoleForm": [
@@ -2790,7 +3969,8 @@
       "end": 236,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_RolledUp": [
@@ -2802,6 +3982,12 @@
       "kit": false,
       "slots": [
         "child"
+      ],
+      "props": [
+        {
+          "name": "on",
+          "kind": "bool"
+        }
       ]
     }
   ],
@@ -2812,7 +3998,8 @@
       "end": 329,
       "doc": "The ink card that says how course links roll up.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Rows": [
@@ -2822,7 +4009,8 @@
       "end": 503,
       "doc": "Board rows (§8.4): one-line title, small stars and the take-it line, a\nchevron; no leading icon.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/admin/admin_home.dart",
@@ -2830,7 +4018,8 @@
       "end": 437,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ScopePage": [
@@ -2840,7 +4029,8 @@
       "end": 387,
       "doc": "A page of the Contributors tools: its header, the Campus and Department\ndropdowns (only what I may approve; disabled when there is one choice),\nthen [body] for the chosen scope. [campus] and [dept] pin the start.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ScrollArrow": [
@@ -2850,7 +4040,17 @@
       "end": 191,
       "doc": "A 30px outlined circle with a chevron, dimmed at the end of the strip.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "left",
+          "kind": "bool"
+        },
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "_Section": [
@@ -2860,7 +4060,8 @@
       "end": 302,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_SectionLabel": [
@@ -2870,7 +4071,8 @@
       "end": 529,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_SelectedPill": [
@@ -2880,7 +4082,8 @@
       "end": 308,
       "doc": "The selected destination on the pill: mint, icon and label side by side.",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ShareRow": [
@@ -2890,7 +4093,17 @@
       "end": 498,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "note",
+          "kind": "set"
+        },
+        {
+          "name": "total",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_SheetCircle": [
@@ -2900,7 +4113,8 @@
       "end": 913,
       "doc": "A 34 px circle with a 44 px hit area, for the sheet's Close and Back.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_SlotRow": [
@@ -2910,7 +4124,8 @@
       "end": 369,
       "doc": "One course of the minor: its code (or the alternatives), title, and a\nchip with the grade, \"Planned\" or a dash.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_SmallPill": [
@@ -2920,7 +4135,8 @@
       "end": 255,
       "doc": "A 32 tall outlined pill with a 44 px hit area (Owners' Remove, N16).",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Step": [
@@ -2930,7 +4146,13 @@
       "end": 140,
       "doc": "One step of a timeline: a numbered disc (mint, or ink for the last), a\nbold lead and the rest.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "ink",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_StepBox": [
@@ -2940,7 +4162,13 @@
       "end": 951,
       "doc": "The credits stepper's − and + : 42 px white boxes.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "onPressed",
+          "kind": "enabled"
+        }
+      ]
     }
   ],
   "_StepCard": [
@@ -2950,7 +4178,8 @@
       "end": 224,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Summary": [
@@ -2960,7 +4189,8 @@
       "end": 263,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     },
     {
       "file": "lib/admin/dept_reviews.dart",
@@ -2968,7 +4198,8 @@
       "end": 284,
       "doc": "The department's reviews on this campus at a glance: count, average and\nhow many would take the course, with a bar.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Tabs": [
@@ -2978,7 +4209,13 @@
       "end": 198,
       "doc": "Department Resources' tabs: equal pills that ease between states. The\nlast one is Reported; while anything is reported it is amber with a\npulsing dot, and amber-filled when selected.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "reported",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Tag": [
@@ -2988,7 +4225,13 @@
       "end": 189,
       "doc": "The branch beside a name.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "small",
+          "kind": "bool"
+        }
+      ]
     },
     {
       "file": "lib/features/marks/widgets/evaluative_card.dart",
@@ -2996,7 +4239,8 @@
       "end": 424,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_TestAccountSheet": [
@@ -3006,7 +4250,8 @@
       "end": 22,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_TitleBlock": [
@@ -3016,7 +4261,13 @@
       "end": 145,
       "doc": "",
       "kit": true,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "leading",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_Total": [
@@ -3026,7 +4277,13 @@
       "end": 571,
       "doc": "",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "grade",
+          "kind": "set"
+        }
+      ]
     },
     {
       "file": "lib/features/offshoot/offshoot_panel.dart",
@@ -3034,7 +4291,8 @@
       "end": 242,
       "doc": "The hero card: total, a bar to the maximum, and what went into it.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_TwoTwoPill": [
@@ -3044,7 +4302,8 @@
       "end": 628,
       "doc": "The \"2+2\" pill: dashed, always tappable, never selectable — tapping it\nonly reveals the notice that it is still being built.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_Unassigned": [
@@ -3054,7 +4313,8 @@
       "end": 366,
       "doc": "Courses that count toward the degree but toward no requirement, to be\nassigned. Shown only when there are some.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ],
   "_ValueChip": [
@@ -3064,7 +4324,13 @@
       "end": 363,
       "doc": "A value before (struck, red-brown) or after (mint) a change.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": [
+        {
+          "name": "was",
+          "kind": "bool"
+        }
+      ]
     }
   ],
   "_VersusBar": [
@@ -3074,7 +4340,8 @@
       "end": 641,
       "doc": "Board `Marks`: your share of what is graded as a bar, with a tick where\nthe class average falls.",
       "kit": false,
-      "slots": []
+      "slots": [],
+      "props": []
     }
   ]
 }

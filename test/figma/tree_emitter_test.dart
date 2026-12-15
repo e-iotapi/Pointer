@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -239,6 +240,111 @@ void main() {
       {'of': 'NavRow', 'f': 'trailing'},
       {'of': 'CardRow', 'f': 'trailing'},
     ]);
+  });
+
+  testWidgets('outlined_shape_side_becomes_stroke', (t) async {
+    final tree = await _tree(
+      t,
+      Column(
+        children: [
+          PillButton(label: 'Plain', onPressed: () {}),
+          PillButton(label: 'Sel', selected: true, onPressed: () {}),
+        ],
+      ),
+    );
+    final plain = _all(tree).firstWhere((n) => n['comp'] == 'PillButton');
+    final strokes = _all(plain).where((n) => n['stroke'] != null);
+    expect(strokes, isNotEmpty);
+    expect((strokes.first['stroke'] as Map)['w'], 1);
+  });
+
+  testWidgets('expanded_and_flexible_record_flex', (t) async {
+    final tree = await _tree(
+      t,
+      const SizedBox(
+        width: 300,
+        child: Row(
+          children: [
+            Expanded(child: Text('ex')),
+            Flexible(flex: 2, child: Text('fl')),
+            Expanded(
+              flex: 3,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: Color(0xFF010203)),
+                child: SizedBox(height: 10),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(_text(tree, 'ex')['flex'], 1);
+    expect(_text(tree, 'ex')['fit'], isNull);
+    expect(_text(tree, 'fl')['flex'], 2);
+    expect(_text(tree, 'fl')['fit'], 'loose');
+    final box = _all(tree).firstWhere((n) => n['fill'] == '#010203FF');
+    expect(box['flex'], 3);
+  });
+
+  testWidgets('single_child_flex_keeps_layout', (t) async {
+    final tree = await _tree(
+      t,
+      Container(
+        color: const Color(0xFF445566),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [Text('solo')],
+        ),
+      ),
+    );
+    final box = _all(tree).firstWhere((n) => n['fill'] == '#445566FF');
+    final l = box['layout'] as Map;
+    expect(l['dir'], 'col');
+    expect(l['main'], 'center');
+  });
+
+  test('components_json_lists_scaffold_and_sliver_row', () {
+    final j =
+        jsonDecode(
+              File('tools/figma/design/components.json').readAsStringSync(),
+            )
+            as Map;
+    expect(
+      ((j['ResponsiveScaffold'] as List).first as Map)['slots'],
+      contains('body'),
+    );
+    expect(((j['SliverRowGroup'] as List).first as Map)['slots'], ['row']);
+  });
+
+  testWidgets('comp_records_its_options', (t) async {
+    final tree = await _tree(
+      t,
+      Column(
+        children: [
+          PillButton(label: 'Add', onPressed: () {}),
+          const PillButton.icon(
+            icon: Icons.add,
+            semanticLabel: 'add',
+            onPressed: null,
+            selected: true,
+          ),
+        ],
+      ),
+    );
+    final pills = _all(tree).where((n) => n['comp'] == 'PillButton').toList();
+    expect(pills, hasLength(2));
+    expect(pills[0]['props'], {
+      'label': 'yes',
+      'icon': 'no',
+      'semanticLabel': 'no',
+      'selected': false,
+      'expand': false,
+      'enabled': true,
+    });
+    expect(pills[1]['props'], containsPair('icon', 'yes'));
+    expect(pills[1]['props'], containsPair('label', 'no'));
+    expect(pills[1]['props'], containsPair('selected', true));
+    expect(pills[1]['props'], containsPair('enabled', false));
   });
 
   test('figma_frames_follow_env', () {
