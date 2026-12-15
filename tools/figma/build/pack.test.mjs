@@ -521,3 +521,28 @@ test('five_trial_screens_leave_no_missing_slot', { skip: !existsSync(FINAL), tim
   for (const s of screens) { const st = await PB.placeScreen({ screen: s.screen, state: s.state, device: s.device, title: s.screen, tree: s.tree }, 'T'); bad.push(...st.missingSlots.map((m) => s.screen + ': ' + m)); }
   assert.deepEqual(bad, []);
 });
+
+test('padded_container_without_dir_centres_its_child', async () => {
+  const { f, PB } = setup();
+  const pill = (x) => ({ cls: 'P', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sp', tree: { t: 'frame', w: 'P', comp: 'P', sig: 'sp', w_: 200, h: 40, layout: { pad: [0, 10, 0, 10] }, c: [{ ...txt('hi'), x, y: 12, w_: 20, h: 16 }] } }] });
+  const r = await PB.upsertComponent(pill(90));
+  const m = await f.getNodeByIdAsync(r.id);
+  assert.equal(m.layoutMode, 'HORIZONTAL');
+  assert.equal(m.primaryAxisAlignItems, 'CENTER');
+  assert.equal(m.counterAxisAlignItems, 'CENTER');
+  const r2 = await PB.upsertComponent({ ...pill(0), cls: 'Q', variants: [{ ...pill(0).variants[0], sig: 'sq' }] });
+  assert.equal((await f.getNodeByIdAsync(r2.id)).primaryAxisAlignItems, 'CENTER', 'always centred, also where the exported x is 0');
+});
+
+test('lone_icon_is_not_a_wrapper_and_gets_size_and_colour', async () => {
+  const { f, PB } = setup();
+  await f.setCurrentPageAsync(f.page('01'));
+  const ic = f.createComponent(); ic.name = 'Icon/home'; ic.description = 'sig:icon-7'; ic.width = 24;
+  const vec = f.createRectangle(); ic.appendChild(vec); vec.type = 'VECTOR';
+  await f.setCurrentPageAsync(f.page('00'));
+  const r = await PB.upsertComponent({ cls: 'Btn', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sb', tree: { t: 'frame', w: 'Btn', comp: 'Btn', sig: 'sb', w_: 40, h: 40, c: [{ t: 'icon', w: 'Btn', x: 10, y: 10, w_: 20, h: 20, icon: { cp: 7, size: 20, color: { v: 'Colour/text' } } }] } }] });
+  const i = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'INSTANCE');
+  assert.equal([i.x, i.y, i.width].join(), '10,10,20');
+  assert.equal(i.constraints, undefined);
+  assert.equal(i.findOne((n) => n.type === 'VECTOR').fills[0].boundVariables.color.id, 'V:Colour/text');
+});

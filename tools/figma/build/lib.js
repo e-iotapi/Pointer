@@ -97,7 +97,17 @@ async function sigIndex(ctx) {
 function bindNum(node, field, v, ctx, st) {
   if (v && typeof v === 'object' && v.v) { if (ctx.vars[v.v]) { node.setBoundVariable(field, ctx.vars[v.v]); st.boundPaints++; } }
 }
+// The exporter gives a padded Container a `layout` with no `dir`: its one child is placed by x,y. One child: a row,
+// centred both ways (a Center inside a Container: the gallery shows it so even where the exported x is 0). Several (a Stack): free placement, no auto layout.
+function fixLayout(t) {
+  const l = t.layout;
+  if (!l || l.dir) return;
+  const k = t.c || [];
+  if (k.length !== 1) { delete t.layout; return; }
+  t.layout = { ...l, dir: 'row', main: 'center', cross: 'center', gap: 0 };
+}
 function applyStyle(n, t, ctx, st) {
+  fixLayout(t);
   const paints = [];
   if (t.fill) { const r = paintFor(t.fill, ctx); paints.push(r.paint); r.bound ? st.boundPaints++ : st.rawPaints++; }
   if (t.gradient) { paints.push(gradientPaint(t.gradient)); st.rawPaints++; }
@@ -216,10 +226,20 @@ async function buildText(t, parent, ctx, st, opts, pt) {
   return n;
 }
 
+// An icon's colour is set on its vector layers (an override on the instance).
+function iconColour(n, c, ctx, st) {
+  if (!c || (c.v && !ctx.vars[c.v])) return;
+  const r = paintFor(c, ctx);
+  for (const v of n.findAll((x) => x.type === 'VECTOR' || x.type === 'BOOLEAN_OPERATION' || x.type === 'ELLIPSE' || x.type === 'RECTANGLE' || x.type === 'STAR' || x.type === 'POLYGON')) { v.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
+}
 async function buildIcon(t, parent, ctx, st) {
   const cp = t.icon.cp, comp = (await sigIndex(ctx)).get('icon-' + cp);
   let n;
-  if (comp) { n = comp.createInstance(); st.instances++; parent.appendChild(n); n.name = 'icon ' + cp; }
+  if (comp) {
+    n = comp.createInstance(); st.instances++; parent.appendChild(n); n.name = 'icon ' + cp;
+    if (t.w_ > 0 && Math.abs(n.width - t.w_) > 0.5) n.resize(t.w_, t.h || t.w_);
+    iconColour(n, t.icon.color, ctx, st);
+  }
   else { // never a guessed glyph: Flutter's codepoints are not Figma's
     st.missingIcons.push(cp);
     n = figma.createFrame(); parent.appendChild(n); size(n, t); n.fills = []; n.name = 'icon ' + cp + ' (missing)';
@@ -237,6 +257,7 @@ const same = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b 
 // Fill, stroke colour and radius differ per placement: set them on the instance. A bound colour stays bound
 // (a different {v} becomes a bound override); a bound colour in the main is never replaced by a raw one.
 function overrides(tc, ic, st, ctx) {
+  fixLayout(tc);
   const want = (p) => (p && (p.hex || (p.v && ctx.vars[p.v])) ? paintFor(p, ctx) : null);
   const set = (prop, w) => {
     const cur = (ic[prop] || [])[0], curId = cur && cur.boundVariables && cur.boundVariables.color && cur.boundVariables.color.id;
@@ -309,6 +330,7 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     if (ic.type === 'INSTANCE') {
       const comp = (await sigIndex(ctx)).get('icon-' + cp);
       if (!comp) { st.missingIcons.push(cp); bad('no icon component ' + cp); } else if ((await ic.getMainComponentAsync()) !== comp) ic.swapComponent(comp);
+      if (comp) iconColour(ic, tc.icon.color, ctx, st);
     } else bad('icon vs ' + ic.type);
   } else if (tc.comp) {
     if (ic.type !== 'INSTANCE') return bad('component vs ' + ic.type);
@@ -388,6 +410,8 @@ async function build(t, parent, ctx, st, opts, pt) {
   } else if (!n) {
     n = figma.createFrame(); parent.appendChild(n);
     applyStyle(n, t, ctx, st); size(n, t);
+    // a row whose label is a text property must grow with a longer label
+    if (opts && t.layout && t.layout.dir === 'row' && (t.c || []).some((k) => k.t === 'text' && k.prop)) n.primaryAxisSizingMode = 'AUTO';
     n.name = t.w || 'Frame';
     if (t.comp) { n.name += ' (unlinked)'; st.unlinked++; }
     for (const c of t.c || []) await build(c, n, ctx, st, opts, t);
@@ -400,6 +424,7 @@ const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
 // A bare slot stacks nothing: its content would pile up at 0,0. It lays out like the parent it sits in.
 function shapeSlot(sl, parent) {
+  sl.fills = []; // a new slot is white
   sl.layoutMode = parent.layoutMode === 'HORIZONTAL' ? 'HORIZONTAL' : 'VERTICAL';
   try { sl.layoutSizingHorizontal = 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { /* parent has no auto layout */ }
 }
@@ -437,7 +462,7 @@ async function upsertComponent(def) {
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
     // a wrapper (one nested instance, same size) must resize with its child
     const only = c.children.filter((k) => k.type !== 'SLOT');
-    if (only.length === 1 && only[0].type === 'INSTANCE') {
+    if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp) {
       const k = only[0];
       if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
       else { k.x = 0; k.y = 0; k.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; }
@@ -489,6 +514,84 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree);
   st.frameId = fr.id;
   return st;
+}
+
+
+// ---- page 02 layout: a tidy grid per section, label and one-line description above each set, an example beside slot widgets
+const ROW_W = 2000, GAP_SETS = 80, MARGIN = 48;
+async function mkLabel(parent, s, style, colour, ctx, width) {
+  const n = figma.createText(); parent.appendChild(n);
+  const st = ctx.styles[style];
+  n.fontName = st ? st.fontName : { family: 'Montserrat', style: 'Regular' };
+  n.characters = s;
+  if (st) await n.setTextStyleIdAsync(st.id);
+  n.fills = [paintFor({ v: colour }, ctx).paint];
+  if (width) { n.textAutoResize = 'HEIGHT'; n.resize(width, n.height || 20); }
+  n.name = '· ' + s.slice(0, 30);
+  return n;
+}
+function gridVariants(set, maxW = 1100, gap = 24, pad = 24) {
+  let x = pad, y = pad, rowH = 0, right = 0;
+  for (const v of set.children) {
+    if (x > pad && x + v.width > maxW) { x = pad; y += rowH + gap; rowH = 0; }
+    v.x = x; v.y = y; x += v.width + gap; rowH = Math.max(rowH, v.height); right = Math.max(right, x - gap);
+  }
+  set.resize(right + pad, y + rowH + pad);
+}
+// a = {section, intro, items:[{cls, doc, example?: tree}]}. Helper nodes ('· ', 'Example: ') are redrawn, components stay.
+async function arrange(a) {
+  const ctx = await getCtx();
+  await sigIndex(ctx);
+  const page = pageByPrefix('02');
+  await figma.setCurrentPageAsync(page);
+  const sec = page.children.find((n) => n.type === 'SECTION' && n.name === a.section), st = newStats(), missing = [];
+  if (!sec) throw new Error('no section ' + a.section);
+  for (const c of [...sec.children]) if (c.name.startsWith('· ') || c.name.startsWith('Example: ')) c.remove();
+  const t1 = await mkLabel(sec, a.section, 'Type/title', 'Colour/text', ctx); t1.x = MARGIN; t1.y = 40;
+  const t2 = await mkLabel(sec, a.intro, 'Type/body', 'Colour/textMuted', ctx, 1500); t2.x = MARGIN; t2.y = 84;
+  let x = MARGIN, y = 84 + t2.height + 60, rowH = 0, right = 0;
+  const placed = [];
+  for (const it of a.items) {
+    const owner = sec.children.find((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === a.section + '/' + it.cls);
+    if (!owner) { missing.push(it.cls); continue; }
+    if (owner.type === 'COMPONENT_SET') gridVariants(owner);
+    let ex = null;
+    if (it.example) { ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
+    const cw = Math.max(420, owner.width + (ex ? 60 + ex.width : 0));
+    if (x > MARGIN && x + cw > ROW_W) { x = MARGIN; y += rowH + GAP_SETS; rowH = 0; }
+    const lab = await mkLabel(sec, it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;
+    const doc = await mkLabel(sec, it.doc || ' ', 'Type/caption', 'Colour/textMuted', ctx, Math.max(360, Math.min(cw, 640))); doc.x = x; doc.y = y + lab.height + 4;
+    const top = doc.y + doc.height + 16;
+    owner.x = x; owner.y = top;
+    if (ex) { ex.x = x + owner.width + 60; ex.y = top; }
+    rowH = Math.max(rowH, top - y + Math.max(owner.height, ex ? ex.height : 0));
+    right = Math.max(right, x + cw);
+    x += cw + GAP_SETS;
+    placed.push(owner.id);
+  }
+  sec.fills = [paintFor({ v: 'Colour/background' }, ctx).paint];
+  sec.resizeWithoutConstraints(Math.max(right, ROW_W) + MARGIN, y + rowH + 60);
+  return { id: sec.id, placed: placed.length, missing, unlinked: st.unlinked, missingSlots: st.missingSlots, missingIcons: st.missingIcons, nestedMismatch: st.nestedMismatch, fontFailed: st.fontFailed, w: sec.width, h: sec.height };
+}
+// Sections one under the other, in the given order.
+async function stack(names) {
+  const page = pageByPrefix('02');
+  await figma.setCurrentPageAsync(page);
+  let y = 0; const out = [];
+  for (const nm of names) {
+    const sec = page.children.find((n) => n.type === 'SECTION' && n.name === nm);
+    if (!sec) { out.push(nm + ': missing'); continue; }
+    sec.x = 0; sec.y = y; y += sec.height + 200; out.push(sec.id);
+  }
+  return out;
+}
+// The rectangles upload_assets leaves on the page: top-level nodes carrying one of these image hashes.
+async function removeCarriers(hashes) {
+  const page = pageByPrefix('02');
+  await figma.setCurrentPageAsync(page);
+  const gone = page.children.filter((n) => n.type !== 'SECTION' && Array.isArray(n.fills) && n.fills.some((f) => f.type === 'IMAGE' && hashes.includes(f.imageHash)));
+  gone.forEach((n) => n.remove());
+  return gone.length;
 }
 
 async function lint(sectionName) {
@@ -552,5 +655,5 @@ async function run(d) {
   return out;
 }
 
-const PB = { setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName } };
+const PB = { arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName } };
 return data && data.kind ? PB.run(data) : PB;
