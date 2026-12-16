@@ -445,6 +445,31 @@ class _Emitter {
     if (ch.length <= 1) _setFlex(o, n);
   }
 
+  /// `hug`: the axes on which the box was free to choose its size: the
+  /// constraint was loose there and the box stayed under the maximum.
+  void _hug(RenderObject o, Node n) {
+    if (o is! RenderBox || !o.hasSize || o.constraints is! BoxConstraints) {
+      return;
+    }
+    final c = o.constraints;
+    final w = c.minWidth < 0.5 && o.size.width < c.maxWidth - 0.5;
+    final h = c.minHeight < 0.5 && o.size.height < c.maxHeight - 0.5;
+    if (w || h) n['hug'] = '${w ? 'w' : ''}${h ? 'h' : ''}';
+  }
+
+  /// `maxW`: a ConstrainedBox with a maximum width that its content fills up
+  /// to that width (PageFrame's column). The box itself paints nothing, so the
+  /// mark goes on the one node that comes out of it.
+  void _maxW(RenderObject o, List<Node> res) {
+    if (o is! RenderConstrainedBox || !o.hasSize || res.length != 1) return;
+    final mw = o.additionalConstraints.maxWidth;
+    final avail = o.constraints.maxWidth;
+    if (!mw.isFinite || !avail.isFinite || o.size.width < math.min(mw, avail) - 0.5) return;
+    if (((res.first['w_'] as num) - o.size.width).abs() < 0.5) {
+      res.first['maxW'] = _n(mw);
+    }
+  }
+
   /// One node per component sharing [o], outermost first, each the only child
   /// of the one before, at 0,0; [base] is the innermost.
   Node _wrap(RenderObject o, Node base) {
@@ -472,6 +497,7 @@ class _Emitter {
 
   List<Node> emit(RenderObject o, Offset origin) {
     final res = _emit(o, origin);
+    _maxW(o, res);
     final ch = ix.compsAt[o];
     if (ch != null &&
         ch.length > 1 &&
@@ -530,6 +556,7 @@ class _Emitter {
 
     final node = _base(o, r, origin, 'frame')..addAll(paint);
     _mark(o, node);
+    _hug(o, node);
     final c = <Node>[];
     if (cp) {
       final img = cropFor(r);

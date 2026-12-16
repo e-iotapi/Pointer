@@ -64,6 +64,55 @@ List<Object?> _s(String of, String f) => [
 Widget _helper() => const Row(children: [Text('h1'), Text('h2')]);
 
 void main() {
+  testWidgets('hug_marks_axes_the_box_chose_itself', (t) async {
+    final tree = await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              color: const Color(0xFF112233),
+              child: const SizedBox(width: 40, height: 20),
+            ),
+            Container(
+              color: const Color(0xFF445566),
+              child: const SizedBox(width: 60, height: 20),
+            ),
+            const SizedBox(
+              width: 100,
+              height: 50,
+              child: ColoredBox(color: Color(0xFF778899)),
+            ),
+          ],
+        ),
+      ),
+    );
+    final a = _all(tree).firstWhere((n) => n['fill'] == '#112233FF');
+    expect(a['hug'], 'wh');
+    final fixed = _all(tree).firstWhere((n) => n['fill'] == '#778899FF');
+    expect(fixed.containsKey('hug'), isFalse);
+  });
+
+  testWidgets('max_width_box_marks_maxW', (t) async {
+    final tree = await _tree(
+      t,
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: const ColoredBox(
+            color: Color(0xFF112233),
+            child: SizedBox(width: double.infinity, height: 50),
+          ),
+        ),
+      ),
+    );
+    final n = _all(tree).firstWhere((n) => n['fill'] == '#112233FF');
+    expect(n['maxW'], 300);
+    expect(n['w_'], 300);
+  });
+
   testWidgets('emits_layout_text_icon_and_component', (t) async {
     final tree = await _tree(
       t,
