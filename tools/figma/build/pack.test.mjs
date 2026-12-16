@@ -801,3 +801,14 @@ test('a slot instance that was not hugging keeps its height as a minimum', async
   assert.equal(a.minHeight, 500);
   assert.equal(b.minHeight, undefined);
 });
+
+test('content a wrapper puts in its inner slot is set on every placed copy', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const wTree = (s) => ({ t: 'frame', w: 'W', comp: 'W', sig: 'sW', w_: 100, h: 80, c: [{ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', w_: 100, h: 80, c: [txt('hdr'), rowN(s, ['AC', 'child'])] }] });
+  await PB.upsertComponent({ cls: 'W', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sW', tree: wTree('first') }] });
+  const st = await PB.placeScreen(scr([wTree('first'), wTree('second')]), 'S');
+  const shown = f.page('03').findAll((n) => n.type === 'INSTANCE' && n.name === 'W').map((i) => i.findOne((n) => n.type === 'SLOT').children.map((c) => c.characters));
+  assert.deepEqual(shown, [['first'], ['second']]);
+  assert.deepEqual(st.missingSlots, []);
+});

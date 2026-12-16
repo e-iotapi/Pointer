@@ -426,6 +426,15 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     }
     setTexts(tc, ic, st, path);
     await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
+    // content the outer widget passed into this inner component's slot (a row inside its own card): it is this placement's, not the main's sample
+    const groups = slotTargets(tc, tc.comp, {});
+    for (const f of Object.keys(groups)) {
+      const slot = await slotIn(ic, f);
+      if (!slot) { st.missingSlots.push(path + '.' + f); continue; }
+      for (const k of [...slot.children]) k.remove();
+      const done = new Set();
+      for (const it of groups[f]) { const whole = it.carrier || it.node; if (done.has(whole)) continue; done.add(whole); await build(whole, slot, ctx, st, null, tc); }
+    }
   } else if (tc.t === 'image') { if (ic.type !== 'RECTANGLE') bad('image vs ' + ic.type); } // its picture is in the main
   else if (!ic.children) bad('frame vs ' + ic.type);
   else await nested(tc, ic, owners, ctx, st, path);
