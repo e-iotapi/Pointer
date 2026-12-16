@@ -55,8 +55,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     files.push({ name, png: join(work, name + '.png'), hash, bytes: bytes.length });
   };
   put('lib', 'lib', {}, true); // the script itself: re-upload only this one when lib.js changes
+  put('lint', 'call', { fn: 'lint', args: [] }); // checks every section; run it after the last batch
   p.batches.forEach((b, i) => put('batch_' + i, 'kit', { components: b, images }));
   p.arranges.forEach((a, i) => put('arrange_' + i, 'call', { fn: 'arrange', args: [a], images }));
-  writeFileSync(join(work, 'plan.json'), JSON.stringify({ files, order: p.names }, null, 1));
-  console.log(JSON.stringify({ files, order: p.names }, null, 1));
+  const order = p.names.map((n) => p.arranges.find((a) => a.section === n).label || n); // sections are named by label on the page
+  writeFileSync(join(work, 'plan.json'), JSON.stringify({ files, order }, null, 1));
+  console.log(JSON.stringify({ files, order }, null, 1));
 }

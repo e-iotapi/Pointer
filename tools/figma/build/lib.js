@@ -78,6 +78,7 @@ async function ensureFont(family, style) {
   try { await figma.loadFontAsync({ family, style }); CTX.fonts.add(k); return true; } catch (e) { return false; }
 }
 const getCtx = async () => CTX || (await context());
+const secBy = (page, ...names) => page.children.find((n) => n.type === 'SECTION' && names.includes(n.name));
 const pageByPrefix = (p) => figma.root.children.find((x) => x.name.startsWith(p));
 
 // Components are found by the `sig:` line of their description, on page 01 (icons) and 02 (the kit).
@@ -721,8 +722,10 @@ async function upsertComponent(def) {
   else if (owner.type === 'COMPONENT_SET') fresh.forEach((c) => owner.appendChild(c));
   else if (!single) owner = figma.combineAsVariants(comps, page);
   owner.name = name;
-  let sec = page.children.find((n) => n.type === 'SECTION' && n.name === def.section);
-  if (!sec) { sec = figma.createSection(); sec.name = def.section; }
+  // the layer list shows the label ("Admin: roster"), never the file name; the section is found by either, so its id stays
+  let sec = secBy(page, def.section, def.label);
+  if (!sec) sec = figma.createSection();
+  sec.name = def.label || def.section;
   if (owner.parent !== sec) sec.appendChild(owner);
   // TEXT properties live on the set (or the lone component), by name; a name shared by several variants is one property.
   // only the texts the matcher lists in textProps become properties; every other text is a plain layer with its own text per variant
@@ -796,7 +799,7 @@ async function arrange(a) {
   await sigIndex(ctx);
   const page = pageByPrefix('02');
   await figma.setCurrentPageAsync(page);
-  const sec = page.children.find((n) => n.type === 'SECTION' && n.name === a.section), st = newStats(), missing = [];
+  const sec = secBy(page, a.section, a.label), st = newStats(), missing = [];
   if (!sec) throw new Error('no section ' + a.section);
   for (const c of [...sec.children]) if (c.name.startsWith('· ') || c.name.startsWith('Example: ')) c.remove();
   const t1 = await mkLabel(sec, a.label || a.section, 'Type/title', 'Colour/text', ctx); t1.x = MARGIN; t1.y = 40;
@@ -825,6 +828,7 @@ async function arrange(a) {
     x += cw + GAP_SETS;
     placed.push(owner.id);
   }
+  sec.name = a.label || a.section;
   sec.fills = [paintFor({ v: 'Colour/background' }, ctx).paint];
   sec.resizeWithoutConstraints(Math.max(right, ROW_W) + MARGIN, y + rowH + 60);
   return { id: sec.id, placed: placed.length, missing, unlinked: st.unlinked, missingSlots: st.missingSlots, missingIcons: st.missingIcons, nestedMismatch: st.nestedMismatch, fontFailed: st.fontFailed, refused: st.refused, w: sec.width, h: sec.height };
@@ -835,7 +839,7 @@ async function stack(names) {
   await figma.setCurrentPageAsync(page);
   let y = 0; const out = [];
   for (const nm of names) {
-    const sec = page.children.find((n) => n.type === 'SECTION' && n.name === nm);
+    const sec = secBy(page, nm);
     if (!sec) { out.push(nm + ': missing'); continue; }
     sec.x = 0; sec.y = y; y += sec.height + 200; out.push(sec.id);
   }
@@ -850,6 +854,7 @@ async function removeCarriers(hashes) {
   return gone.length;
 }
 
+// no name: every section of both pages
 async function lint(sectionName) {
   const r = { defaultNames: 0, unboundPaints: 0, detached: 0, missingIds: 0, duplicateIds: 0, examples: [] };
   const seen = new Set();
@@ -869,13 +874,13 @@ async function lint(sectionName) {
   for (const p of ['02', '03']) {
     const page = pageByPrefix(p);
     await figma.setCurrentPageAsync(page);
-    const sec = page.children.find((n) => n.type === 'SECTION' && n.name === sectionName);
-    if (!sec) continue;
-    for (const c of sec.children) {
-      await visit(c);
-      if (p === '03' && c.type === 'FRAME') {
-        const l = (c.annotations || []).map((x) => x.label).find((x) => x.startsWith('id: '));
-        if (!l) r.missingIds++; else if (seen.has(l)) r.duplicateIds++; else seen.add(l);
+    for (const sec of page.children.filter((n) => n.type === 'SECTION' && (!sectionName || n.name === sectionName))) {
+      for (const c of sec.children) {
+        await visit(c);
+        if (p === '03' && c.type === 'FRAME') {
+          const l = (c.annotations || []).map((x) => x.label).find((x) => x.startsWith('id: '));
+          if (!l) r.missingIds++; else if (seen.has(l)) r.duplicateIds++; else seen.add(l);
+        }
       }
     }
   }

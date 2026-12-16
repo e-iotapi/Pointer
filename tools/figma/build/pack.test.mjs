@@ -180,6 +180,7 @@ test('lint_loads_pages_and_checks_strokes', async () => {
   f.loaded.clear(); f.loaded.add(f.page('00')); await f.setCurrentPageAsync(f.page('00')); // a new call: pages not loaded yet
   const l = await PB.lint('S');
   assert.ok(l.unboundPaints >= 1, 'a raw stroke counts');
+  assert.ok((await PB.lint()).unboundPaints >= 1, 'no name: every section is checked');
 });
 
 test('loader_cleans_the_start_page', async () => {
@@ -675,6 +676,9 @@ test('arrange_titles_section_by_label_and_items_by_class', async () => {
   const titles = sec.children.filter((n) => n.type === 'TEXT').map((n) => n.characters);
   assert.ok(titles.includes('Admin: roster') && titles.includes('Roster') && !titles.some((t) => /Feature parts/.test(t)), titles.join('|'));
   assert.deepEqual(r.missing, []);
+  assert.equal(sec.name, 'Admin: roster');
+  await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', intro: 'i', items: [] }); // a second draw finds it by label, no second section
+  assert.equal(f.page('02').findAll((n) => n.type === 'SECTION').length, 1);
 });
 
 test('real_file_section_titles_and_order', { skip: !existsSync(FINAL), timeout: 300000 }, async () => {
