@@ -42,7 +42,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     setRangeFills(a, b, v) { (this.ranges ||= []).push(['fills', a, b, v]); }
     get componentPropertyDefinitions() { return this.defs; }
     addComponentProperty(name, type, defaultValue) { const k = `${name}#${++seq}`; this.defs[k] = { type, defaultValue }; return k; }
-    swapComponent(c) { this.mainComponent = c; }
+    swapComponent(c) { this.mainComponent = c; for (const k of KEEP) if (c[k] !== undefined) this[k] = structuredClone(c[k]); } // Figma: a swap drops the overrides of the layout
     createSlot() { this.defs['Slot#' + ++seq] = { type: 'SLOT' }; return new N('SLOT'); }
     createInstance() {
       const i = new N('INSTANCE'); i.mainComponent = this;

@@ -573,8 +573,10 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     const main = tc.sig && (await ic.getMainComponentAsync());
     if (tc.sig && !(main && keyOf(main, sigOf(main) || '') === tc.comp + ':' + tc.sig)) {
       const comp = (await sigIndex(ctx)).get(tc.comp + ':' + tc.sig);
-      if (comp) ic.swapComponent(comp); else return bad('no component for sig ' + tc.sig);
+      if (comp) { ic.swapComponent(comp); overrides(tc, ic, st, ctx); } else return bad('no component for sig ' + tc.sig); // a swap resets the overrides: put them back
     }
+    // a component that is one picture (Bar) takes this placement's size: a card wider than the sample's gets a wider bar
+    if (tc.t === 'image' && ic.layoutPositioning !== 'ABSOLUTE' && tc.w_ > 0 && tc.h > 0 && (Math.abs(ic.width - tc.w_) > 0.5 || Math.abs(ic.height - tc.h) > 0.5)) ic.resize(tc.w_, tc.h);
     await setTexts(tc, ic, st, path, ctx);
     await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
     // content the outer widget passed into this inner component's slot (a row inside its own card): it is this placement's, not the main's sample

@@ -1203,3 +1203,26 @@ test('L14 a slot hidden by an older draw shows again when the variant uses it', 
   const b = await PB.upsertComponent(acDef);
   assert.equal((await f.getNodeByIdAsync(b.id)).findOne((n) => n.type === 'SLOT').visible, true);
 });
+
+test('A a nested version swap keeps the placement padding', async () => {
+  const { f, PB } = setup();
+  const card = (sig, w) => ({ t: 'frame', w: 'Cd', comp: 'Cd', sig, w_: 200, h: 40, layout: { dir: 'row', pad: [5, 5, 5, 5] }, c: [txt('x')], ...w });
+  await PB.upsertComponent({ cls: 'Cd', section: 'S', slots: [], variants: [{ name: 'v=a', sig: 'ca', tree: card('ca') }, { name: 'v=b', sig: 'cb', tree: card('cb') }] });
+  await PB.upsertComponent({ cls: 'Rw', section: 'S', slots: [], variants: [{ name: 'a', sig: 'rw', tree: { t: 'frame', w: 'Rw', comp: 'Rw', sig: 'rw', w_: 200, h: 40, layout: { dir: 'col' }, c: [{ ...card('ca'), x: 0, y: 0 }] } }] });
+  const placed = { t: 'frame', w: 'Rw', comp: 'Rw', sig: 'rw', x: 0, y: 0, w_: 200, h: 40, layout: { dir: 'col' }, c: [{ ...card('cb', { layout: { dir: 'row', pad: [9, 9, 9, 9] } }), x: 0, y: 0 }] };
+  await PB.placeScreen(scr([placed]), 'S');
+  const inner = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'Cd');
+  assert.deepEqual([inner.paddingLeft, inner.paddingTop], [9, 9]);
+});
+
+test('B a one-picture component takes the placement width, and its picture fills it', async () => {
+  const { f, PB } = setup();
+  const bar = (w) => ({ t: 'image', w: 'Bar', comp: 'Bar', sig: 'sb', x: 0, y: 0, w_: w, h: 5, image: 'a.png' });
+  await PB.upsertComponent({ cls: 'Bar', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sb', tree: bar(322) }] });
+  await PB.upsertComponent({ cls: 'Cc', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sc', tree: { t: 'frame', w: 'Cc', comp: 'Cc', sig: 'sc', w_: 350, h: 40, layout: { dir: 'col' }, c: [bar(322)] } }] });
+  const placed = { t: 'frame', w: 'Cc', comp: 'Cc', sig: 'sc', x: 0, y: 0, w_: 680, h: 40, layout: { dir: 'col' }, c: [bar(652)] };
+  await PB.placeScreen(scr([placed]), 'S');
+  const b = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'Bar');
+  assert.deepEqual([b.width, b.children[0].width], [652, 652]);
+});
+
