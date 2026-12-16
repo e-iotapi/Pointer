@@ -873,7 +873,7 @@ void main() {
           Material(
             color: const Color(0xFFEEEEEE),
             shape: const StadiumBorder(),
-            child: InkWell(onTap: () {}, customBorder: const StadiumBorder(), child: Container(height: 36, width: 60)),
+            child: InkWell(onTap: () {}, customBorder: const StadiumBorder(), child: const SizedBox(height: 36, width: 60)),
           ),
           Container(
             height: 32, width: 60,
