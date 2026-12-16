@@ -26,7 +26,7 @@ Future<void> emitFigmaTree(
   File('$outDir/trees/$stem.json').writeAsStringSync(jsonEncode(tree));
 }
 
-/// The tree as a map. CustomPaint crops are written only when [outDir] and
+/// The tree as a map. CustomPaint pictures are written only when [outDir] and
 /// [stem] are both given.
 Future<Map<String, Object?>> figmaTree(
   WidgetTester t, {
@@ -38,21 +38,14 @@ Future<Map<String, Object?>> figmaTree(
   final size = t.view.physicalSize / dpr;
   final screen = Offset.zero & size;
 
-  ui.Image? screenImg;
-  if (outDir != null && stem != null) {
-    await t.runAsync(() async {
-      final rb = find.byType(RepaintBoundary);
-      if (rb.evaluate().isNotEmpty) {
-        screenImg = await captureImage(t.element(rb.first));
-      }
-    });
-  }
-  final crops = <(String, Rect)>[];
-  String? cropFor(Rect r) {
-    final c = r.intersect(screen);
-    if (c.width < 2 || c.height < 2 || screenImg == null) return null;
-    final name = '$stem-cp${crops.length}.png';
-    crops.add((name, c));
+  // Painter pictures: each painter paints alone, on a transparent ground.
+  final jobs = <(String, CustomPainter, Size)>[];
+  String? paintFor(CustomPainter p, Size s) {
+    if (outDir == null || stem == null || s.width < 2 || s.height < 2) {
+      return null;
+    }
+    final name = '$stem-cp${jobs.length}.png';
+    jobs.add((name, p, s));
     return 'assets/$name';
   }
 
@@ -60,48 +53,33 @@ Future<Map<String, Object?>> figmaTree(
   final root = t.binding.rootElement;
   if (root != null) ix.visit(root, const [], null);
 
-  final em = _Emitter(ix, screen, cropFor);
+  final em = _Emitter(ix, screen, paintFor);
   final kids = <Node>[];
   for (final v in t.binding.renderViews) {
     kids.addAll(em.emit(v, Offset.zero));
   }
 
-  if (screenImg != null && crops.isNotEmpty) {
+  if (jobs.isNotEmpty) {
     final dir = Directory('$outDir/assets')..createSync(recursive: true);
     await t.runAsync(() async {
-      final img = screenImg!;
-      final k = img.width / size.width; // pixels per logical px of the capture
-      for (final (name, r) in crops) {
-        final left = (r.left * k).clamp(0, img.width - 1.0).toDouble();
-        final top = (r.top * k).clamp(0, img.height - 1.0).toDouble();
-        final src = Rect.fromLTWH(
-          left,
-          top,
-          (r.width * k).clamp(1, math.max(1, img.width - left)).toDouble(),
-          (r.height * k).clamp(1, math.max(1, img.height - top)).toDouble(),
-        );
-        final pw = src.width.round().clamp(1, 4096);
-        final ph = src.height.round().clamp(1, 4096);
-        final rec = ui.PictureRecorder();
-        ui.Canvas(rec).drawImageRect(
-          img,
-          src,
-          Rect.fromLTWH(0, 0, pw.toDouble(), ph.toDouble()),
-          ui.Paint(),
-        );
-        final out = await rec.endRecording().toImage(pw, ph);
-        final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
-        out.dispose();
-        if (bytes != null) {
-          File(
-            '${dir.path}/$name',
-          ).writeAsBytesSync(bytes.buffer.asUint8List());
+      for (final (name, painter, size) in jobs) {
+        final pw = (size.width * dpr).round().clamp(1, 4096);
+        final ph = (size.height * dpr).round().clamp(1, 4096);
+        try {
+          final rec = ui.PictureRecorder();
+          final canvas = ui.Canvas(rec)..scale(pw / size.width, ph / size.height);
+          painter.paint(canvas, size);
+          final out = await rec.endRecording().toImage(pw, ph);
+          final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
+          out.dispose();
+          if (bytes != null) {
+            File('${dir.path}/$name').writeAsBytesSync(bytes.buffer.asUint8List());
+          }
+        } catch (e) {
+          stderr.writeln('figma: painter ${painter.runtimeType} not drawn: $e');
         }
       }
-      img.dispose();
     });
-  } else {
-    screenImg?.dispose();
   }
 
   return {
@@ -331,10 +309,10 @@ class _Index {
 }
 
 class _Emitter {
-  _Emitter(this.ix, this.screen, this.cropFor);
+  _Emitter(this.ix, this.screen, this.paintFor);
   final _Index ix;
   final Rect screen;
-  final String? Function(Rect) cropFor;
+  final String? Function(CustomPainter, Size) paintFor;
 
   Rect? _rect(RenderObject o) {
     if (!o.attached) return null;
@@ -567,9 +545,13 @@ class _Emitter {
         ix.compsAt.containsKey(o) ||
         ix.slotAt.containsKey(o) ||
         (pd is FlexParentData && (pd.flex ?? 0) > 0);
-    final cp =
-        o is RenderCustomPaint && !_skipPainter(o.painter) ||
-        o is RenderCustomPaint && !_skipPainter(o.foregroundPainter);
+    final back =
+        o is RenderCustomPaint && !_skipPainter(o.painter) ? o.painter : null;
+    final front =
+        o is RenderCustomPaint && !_skipPainter(o.foregroundPainter)
+            ? o.foregroundPainter
+            : null;
+    final cp = back != null || front != null;
     final isFlex = o is RenderFlex;
     if (r == null ||
         !(paint.isNotEmpty || pad != null || hasMark || isFlex || cp)) {
@@ -580,28 +562,32 @@ class _Emitter {
     _mark(o, node);
     _hug(o, node);
     final c = <Node>[];
-    if (cp) {
-      final img = cropFor(r);
-      if (img != null) {
-        if (kids.isEmpty && paint.isEmpty && !hasMark && pad == null) {
-          final im = _base(o, r, origin, 'image')..['image'] = img;
-          _mark(o, im);
-          return [im];
-        }
-        c.add({
-          't': 'image',
-          'w': 'CustomPaint',
-          'x': 0,
-          'y': 0,
-          'w_': _n(r.width),
-          'h': _n(r.height),
-          'image': img,
-        });
-      }
+    Node? picture(CustomPainter? p) {
+      final img = p == null ? null : paintFor(p, (o as RenderBox).size);
+      if (img == null) return null;
+      return {
+        't': 'image',
+        'w': 'CustomPaint',
+        'x': 0,
+        'y': 0,
+        'w_': _n(r.width),
+        'h': _n(r.height),
+        'image': img,
+      };
     }
+
+        final behind = picture(back), ahead = picture(front);
+    final one = (behind == null) != (ahead == null) ? (behind ?? ahead) : null;
+    if (one != null && kids.isEmpty && paint.isEmpty && !hasMark && pad == null) {
+      final im = _base(o, r, origin, 'image')..['image'] = one['image'];
+      _mark(o, im);
+      return [im];
+    }
+    if (behind != null) c.add(behind);
     for (final k in kids) {
       c.addAll(emit(k, r.topLeft));
     }
+    if (ahead != null) c.add(ahead);
     final layout = <String, Object?>{};
     if (o is RenderFlex) layout.addAll(_flex(o, c) ?? {});
     if (pad != null) layout['pad'] = pad;
@@ -984,6 +970,7 @@ class _Emitter {
         if (p.maxLines == null) 'maxLines': 1,
         'ellipsis': true,
       },
+      if (p.maxLines != null && p.didExceedMaxLines) 'cut': true,
       if (_spans(p) case final sp?) 'spans': sp,
     };
     _mark(p, n);

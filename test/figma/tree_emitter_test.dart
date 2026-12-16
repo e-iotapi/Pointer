@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -62,6 +63,18 @@ List<Object?> _s(String of, String f) => [
 ];
 
 Widget _helper() => const Row(children: [Text('h1'), Text('h2')]);
+
+class _Dots extends CustomPainter {
+  _Dots(this.c);
+  final Color c;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width / 2, size.height), Paint()..color = c);
+  }
+
+  @override
+  bool shouldRepaint(_Dots o) => false;
+}
 
 void main() {
   testWidgets('hairline_and_gradient_direction', (t) async {
@@ -324,7 +337,8 @@ void main() {
     expect(text('one')['lines'], 1);
     expect(text('one').containsKey('maxLines'), isFalse);
     final m = text('Modelling');
-    expect([m['lines'], m['maxLines'], m['ellipsis']], [1, 1, true]);
+    expect([m['lines'], m['maxLines'], m['ellipsis'], m['cut']], [1, 1, true, true]);
+    expect(text('one').containsKey('cut'), isFalse);
     expect(text('wrapping')['lines'], 6);
     final r = text('a ');
     expect(r['s'], 'a 10\uFFFCz');
@@ -335,6 +349,51 @@ void main() {
       {'s': 'z'},
     ]);
     expect(text('one').containsKey('spans'), isFalse);
+  });
+
+  testWidgets('painter_picture_holds_only_the_painter', (t) async {
+    t.view.physicalSize = const Size(200, 200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: CustomPaint(
+            size: const Size(40, 20),
+            painter: _Dots(const Color(0xFFFF0000)),
+            foregroundPainter: _Dots(const Color(0xFF0000FF)),
+            child: const SizedBox(width: 40, height: 20, child: ColoredBox(color: Color(0xFF00FF00))),
+          ),
+        ),
+      ),
+    );
+    final dir = Directory.systemTemp.createTempSync('fig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final tree = await figmaTree(t, outDir: dir.path, stem: 'pp');
+    final imgs = _all(tree).where((n) => n['t'] == 'image').toList();
+    expect(imgs.length, 2);
+    // Order: painter, then the child's green fill, then the foreground painter.
+    final order = [
+      for (final n in _all(tree))
+        if (n['t'] == 'image') 'img' else if (n['fill'] == '#00FF00FF') 'green',
+    ];
+    expect(order, ['img', 'green', 'img']);
+    Future<List<int>> px(String asset, int x, int y) async {
+      final bytes = File('${dir.path}/$asset').readAsBytesSync();
+      return (await t.runAsync(() async {
+        final f = await (await ui.instantiateImageCodec(bytes)).getNextFrame();
+        expect([f.image.width, f.image.height], [40, 20]);
+        final bd = (await f.image.toByteData())!;
+        final i = (y * f.image.width + x) * 4;
+        return [for (var k = 0; k < 4; k++) bd.getUint8(i + k)];
+      }))!;
+    }
+    // Painted half is the painter's colour, the other half is transparent: no green, no ground.
+    expect(await px(imgs[0]['image'] as String, 5, 5), [255, 0, 0, 255]);
+    expect((await px(imgs[0]['image'] as String, 30, 5))[3], 0);
+    expect(await px(imgs[1]['image'] as String, 5, 5), [0, 0, 255, 255]);
   });
 
   testWidgets('max_width_box_marks_maxW', (t) async {
