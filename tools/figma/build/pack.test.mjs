@@ -1010,3 +1010,13 @@ test('an empty slot is 56 high and the card round it hugs', async () => {
   assert.equal(rg.layoutSizingVertical, 'HUG', 'the 700 px of the sample screen is gone');
   assert.equal(rg.findOne((n) => n.type === 'INSTANCE').layoutSizingVertical, 'HUG');
 });
+
+test('versions stand in one column: wide ones alone, small ones side by side', async () => {
+  const { PB } = setup();
+  const mk = (n, w) => ({ type: 'COMPONENT', width: w, height: 40, x: -24, y: 451, name: n });
+  const kids = [mk('a', 400), mk('b', 100), mk('c', 100), mk('d', 350)];
+  const fake = { children: kids, resizeWithoutConstraints(w, h) { this.size = [w, h]; } };
+  PB.pure.gridVariants(fake);
+  assert.deepEqual(kids.map((k) => [k.x, k.y]), [[24, 24], [24, 88], [148, 88], [24, 152]]);
+  assert.deepEqual(fake.size, [448, 216]);
+});

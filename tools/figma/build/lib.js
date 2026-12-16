@@ -802,13 +802,19 @@ async function mkLabel(parent, s, style, colour, ctx, width) {
   n.name = '· ' + s.slice(0, 30);
   return n;
 }
-function gridVariants(set, maxW = 1100, gap = 24, pad = 24) {
-  let x = pad, y = pad, rowH = 0, right = 0;
+// Versions in a set: one in each row when wider than 300, small ones side by side. The set is resized first (without constraints, so
+// nothing is dragged along), then every version gets its place.
+function gridVariants(set, maxW = 1100, gap = 24, pad = 24, small = 300) {
+  let x = pad, y = pad, rowH = 0, right = 0, lone = false;
+  const at = [];
   for (const v of set.children) {
-    if (x > pad && x + v.width > maxW) { x = pad; y += rowH + gap; rowH = 0; }
-    v.x = x; v.y = y; x += v.width + gap; rowH = Math.max(rowH, v.height); right = Math.max(right, x - gap);
+    const big = v.width > small;
+    if (x > pad && (big || lone || x + v.width > maxW)) { x = pad; y += rowH + gap; rowH = 0; }
+    lone = big;
+    at.push([v, x, y]); x += v.width + gap; rowH = Math.max(rowH, v.height); right = Math.max(right, x - gap);
   }
-  set.resize(right + pad, y + rowH + pad);
+  set.resizeWithoutConstraints(right + pad, y + rowH + pad);
+  for (const [v, vx, vy] of at) { v.x = vx; v.y = vy; }
 }
 // a = {section, label?, intro, items:[{cls, doc, example?: tree}]}. Helper nodes ('· ', 'Example: ') are redrawn, components stay.
 async function arrange(a) {
@@ -944,5 +950,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName, gradientPaint } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint } };
 return data && data.kind ? PB.run(data) : PB;
