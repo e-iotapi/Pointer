@@ -186,7 +186,7 @@ function offsetKids(t, ctx) {
   const k = t.c || [];
   if (!k.some((c) => !c.abs && !c.spacer && Number.isFinite(c.x) && c.x > 0.6 && !c.slot) || !k.some((c) => Math.abs(num(c.x)) < 0.6 && c.w_ > t.w_ - 0.6)) return; // a mix: some at the edge, some inside
   t.c = k.map((c) => {
-    if (c.abs || c.spacer || c.slot || !Number.isFinite(c.x) || !(c.x > 0.6) || !(c.w_ > 0) || t.w_ - c.x - c.w_ < -0.6) return c;
+    if (c.t !== 'frame' || c.abs || c.spacer || c.slot || !Number.isFinite(c.x) || !(c.x > 0.6) || !(c.w_ > 0) || t.w_ - c.x - c.w_ < -0.6) return c;
     const w = { t: 'frame', w: 'Offset', x: 0, y: c.y, w_: t.w_, h: c.h, hug: 'h', layout: { dir: 'col', cross: 'stretch', gap: 0, pad: [0, Math.max(0, t.w_ - c.x - c.w_), 0, c.x] }, c: [{ ...c, x: c.x, y: 0 }] };
     for (const f of Object.keys(c)) if (f[0] === '_') w[f] = c[f];
     return w;
