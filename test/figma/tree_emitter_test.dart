@@ -235,6 +235,27 @@ void main() {
     expect(n['hug'], 'wh');
   });
 
+  testWidgets('pill_nav_is_not_sized_by_its_content', (t) async {
+    final tree = await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: AppNav.pill(
+          destinations: const [
+            NavDestination(icon: Icons.home, label: 'Home'),
+            NavDestination(icon: Icons.person, label: 'Me'),
+            NavDestination(icon: Icons.add, label: 'Add'),
+          ],
+          selectedIndex: 0,
+          onSelected: (_) {},
+        ),
+      ),
+    );
+    final n = _all(tree).firstWhere((n) => n['comp'] == 'AppNav');
+    expect([n['w_'], n['h']], [420, 66]);
+    expect(n.containsKey('hug'), isFalse);
+  });
+
   testWidgets('flex_always_has_a_direction_and_the_true_gaps', (t) async {
     Widget box(double w, [Color c = const Color(0xFF112233)]) =>
         SizedBox(width: w, height: 10, child: ColoredBox(color: c));

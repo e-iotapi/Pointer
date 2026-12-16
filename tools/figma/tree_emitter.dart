@@ -454,9 +454,13 @@ class _Emitter {
     }
     var c = o.constraints;
     RenderObject x = o;
-    while (x is RenderProxyBox && x.child != null) {
+    // A Padding of 0 passes the constraints on unchanged (Container adds one around its child).
+    while ((x is RenderProxyBox && x.child != null) ||
+        (x is RenderPadding &&
+            x.child != null &&
+            x.padding == EdgeInsets.zero)) {
       if (x is RenderConstrainedBox) c = x.additionalConstraints.enforce(c);
-      x = x.child!;
+      x = x is RenderPadding ? x.child! : (x as RenderProxyBox).child!;
     }
     final w = c.maxWidth - c.minWidth > 0.5 && o.size.width < c.maxWidth - 0.5;
     final h =
