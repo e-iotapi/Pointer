@@ -158,3 +158,18 @@ test('sharesRow: equal boxes that span the row share it; unequal or short ones d
   const uneq = { w_: 604, c: [f(0, 100), f(110, 480)] };
   assert.equal(sharesRow(uneq.c[0], uneq), false);
 });
+
+test('D-F layout rules: offset children get a wrapper, a first child offset is the start padding, centred children centre the row', () => {
+  const { offsetKids, startPad, inferCross } = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(makeFigma({ variables: [] })).pure;
+  const ctx = { inScreen: true, vars: {}, defMode: {} };
+  const col = { t: 'frame', w_: 390, h: 300, layout: { dir: 'col', gaps: [0, 0] }, c: [{ t: 'frame', x: 20, y: 0, w_: 350, h: 50, c: [] }, { t: 'frame', x: 0, y: 50, w_: 390, h: 50, c: [] }, { t: 'frame', x: 20, y: 100, w_: 350, h: 50, c: [] }] };
+  const col2 = { ...col, c: col.c.map((c) => ({ ...c })) };
+  offsetKids(col, ctx);
+  assert.equal(col.c.length, 3); assert.equal(col.c[0].w, 'Offset'); assert.deepEqual(col.c[0].layout.pad, [0, 20, 0, 20]); assert.equal(col.c[1].w, undefined); assert.equal(col.c[2].w, 'Offset');
+  offsetKids(col2, { ...ctx, inScreen: false }); assert.equal(col2.c[0].w, undefined); // mains are left alone
+  const row = { t: 'frame', w_: 330, h: 38, layout: { dir: 'row', gap: 15 }, c: [{ x: 7.57, y: 3, w_: 32, h: 32 }, { x: 54.7, y: 3, w_: 32, h: 32 }] };
+  startPad(row, ctx); assert.equal(row.layout.pad[3], 7.57);
+  const wrap = { t: 'frame', w_: 350, h: 34, layout: { dir: 'row' }, c: [{ y: 6.5, h: 21, w_: 70 }, { y: 0, h: 34, w_: 200 }] };
+  inferCross(wrap); assert.equal(wrap.layout.cross, 'center');
+  const top = { t: 'frame', w_: 350, h: 34, layout: { dir: 'row' }, c: [{ y: 0, h: 21, w_: 70 }] }; inferCross(top); assert.equal(top.layout.cross, undefined);
+});

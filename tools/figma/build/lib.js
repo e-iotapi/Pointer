@@ -176,6 +176,37 @@ function inferExpanded(t) {
     if (nx ? Math.abs(nx.x - end - g) < 0.6 : Math.abs(t.w_ - num(pad[1]) - end) < 0.6) c.flex = 1;
   });
 }
+// D. A column without padding whose children stand at other offsets than its start padding (ScrollContent: children at x 20, one at x 0 with its own padding):
+// such a child gets a plain wrapper that fills the column, with the offsets as padding. Screens only: the mains of page 02 stay as they are.
+function offsetKids(t, ctx) {
+  const l = t.layout;
+  if (!ctx || !ctx.inScreen || t.t !== 'frame' || !l || l.dir !== 'col' || l.wrap || (l.cross && l.cross !== 'start' && l.cross !== 'stretch' && l.cross !== 'center')) return;
+  const pad = l.pad || [0, 0, 0, 0];
+  if (pn(pad[1], ctx) || pn(pad[3], ctx)) return; // the column has its own side padding
+  const k = t.c || [];
+  if (!k.some((c) => !c.abs && !c.spacer && Number.isFinite(c.x) && c.x > 0.6 && !c.slot) || !k.some((c) => Math.abs(num(c.x)) < 0.6 && c.w_ > t.w_ - 0.6)) return; // a mix: some at the edge, some inside
+  t.c = k.map((c) => {
+    if (c.abs || c.spacer || c.slot || !Number.isFinite(c.x) || !(c.x > 0.6) || !(c.w_ > 0) || t.w_ - c.x - c.w_ < -0.6) return c;
+    const w = { t: 'frame', w: 'Offset', x: 0, y: c.y, w_: t.w_, h: c.h, hug: 'h', layout: { dir: 'col', cross: 'stretch', gap: 0, pad: [0, Math.max(0, t.w_ - c.x - c.w_), 0, c.x] }, c: [{ ...c, x: c.x, y: 0 }] };
+    for (const f of Object.keys(c)) if (f[0] === '_') w[f] = c[f];
+    return w;
+  });
+}
+// E. A row (column) at its start whose first child stands inside: that offset is the start padding (MonthGrid: circles at x 7.57).
+function startPad(t, ctx) {
+  const l = t.layout, k = (t.c || []).filter((c) => !c.abs);
+  if (!l || !l.dir || l.wrap || !k.length || (l.main && l.main !== 'start') || k.some((c) => c.spacer)) return;
+  const row = l.dir === 'row', pad = l.pad ? l.pad.slice() : [0, 0, 0, 0], [i, pos] = row ? [3, 'x'] : [0, 'y'];
+  if (pn(pad[i], ctx) || k.some((c) => c.flex) || !Number.isFinite(k[0][pos]) || !(k[0][pos] > 0.6)) return;
+  if (Math.abs(k[0][pos] - Math.min(...k.map((c) => c[pos]))) > 0.6) return;
+  pad[i] = k[0][pos]; l.pad = pad;
+}
+// F. A row whose children all centre on the row's middle (a text 21 high in 34): cross-axis centre.
+function inferCross(t) {
+  const l = t.layout, k = (t.c || []).filter((c) => !c.abs && !c.spacer);
+  if (!l || l.dir !== 'row' || (l.cross && l.cross !== 'start') || !k.length || !(t.h > 0)) return;
+  if (k.every((c) => Number.isFinite(c.y) && c.h >= 0 && Math.abs(c.y + c.h / 2 - t.h / 2) < 0.6) && k.some((c) => c.h < t.h - 1)) l.cross = 'center';
+}
 function fixLayout(t, ctx) {
   if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
   overlay(t);
@@ -187,6 +218,9 @@ function fixLayout(t, ctx) {
   }
   stackColumn(t);
   inferExpanded(t);
+  offsetKids(t, ctx);
+  startPad(t, ctx);
+  inferCross(t);
   addSpacers(t);
   hugPad(t, ctx);
   const l = t.layout;
@@ -875,7 +909,8 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   fr.annotations = [{ label: a.id }, { label: `at: ${a.x},${a.y}` }];
   applyStyle(fr, a.tree, ctx, st); size(fr, a.tree);
   prep(a.tree, null); st.root = fr; reg(st, fr, a.tree);
-  for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree);
+  ctx.inScreen = true;
+  try { for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree); } finally { ctx.inScreen = false; }
   // the frame is the app's size, fixed and clipped, whatever its content asked for
   if (fr.layoutMode && fr.layoutMode !== 'NONE') { fr.primaryAxisSizingMode = 'FIXED'; fr.counterAxisSizingMode = 'FIXED'; }
   fr.resize(a.tree.w_, a.tree.h); fr.clipsContent = true;
@@ -1068,5 +1103,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, startPad, inferCross } };
 return data && data.kind ? PB.run(data) : PB;
