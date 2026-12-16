@@ -649,7 +649,7 @@ async function build(t, parent, ctx, st, opts, pt) {
     const s = slotOf(t, opts.main);
     if (s) {
       if (!opts.slots.has(s.f)) {
-        opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent, st, t);
+        opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent, st, t); sl.visible = true; // a kept slot of an older draw may still be hidden
         if (t.flex && t.fit !== 'loose' && pt && pt.layout && pt.layout.dir === 'row') { try { sl.layoutSizingHorizontal = 'FILL'; } catch (e) { refuse(st, 'FILL (slot)', t, e); } }
         // a small slot keeps its sample (CardRow's icon, chevron) so a fresh component looks right; a big one stays empty, at least 48 high
         for (const k of [...sl.children]) k.remove();

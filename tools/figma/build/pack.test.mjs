@@ -614,7 +614,7 @@ test('unused_slot_is_hidden_and_a_filled_one_shows', async () => {
   const two = { cls: 'Two3', section: 'S', slots: ['a', 'b'], variants: [{ name: 'x', sig: 'sT3', tree: { t: 'frame', w: 'Two3', comp: 'Two3', sig: 'sT3', w_: 100, h: 20, layout: { dir: 'row' }, c: [{ t: 'frame', w: 'S1', ...slotMark(['Two3', 'a']), w_: 1, h: 1 }] } }] };
   const r = await PB.upsertComponent(two);
   const sl = (await f.getNodeByIdAsync(r.id)).findAll((n) => n.type === 'SLOT');
-  assert.deepEqual(sl.map((n) => [n.name, n.visible]), [['A', undefined], ['B', false]]);
+  assert.deepEqual(sl.map((n) => [n.name, n.visible]), [['A', true], ['B', false]]);
 });
 
 test('texts_outside_textProps_keep_their_own_text', async () => {
@@ -1193,4 +1193,13 @@ test('L13 a short left text in a wider box keeps the box and fills when its neig
   await PB.placeScreen(scr([{ t: 'frame', w: 'Fld2', w_: 324, h: 40, layout: { dir: 'row', pad: [0, 14, 0, 14] }, c: [t2] }]), 'S');
   const b = f.page('03').findOne((x) => x.name === 'Fld2');
   assert.equal(b.primaryAxisAlignItems, 'MIN', 'a text near the start stays at the start');
+});
+
+test('L14 a slot hidden by an older draw shows again when the variant uses it', async () => {
+  const { f, PB } = setup();
+  const none = JSON.parse(JSON.stringify(acDef)); none.variants[0].tree.c = [txt('hdr')];
+  const a = await PB.upsertComponent(none);
+  assert.equal((await f.getNodeByIdAsync(a.id)).findOne((n) => n.type === 'SLOT').visible, false);
+  const b = await PB.upsertComponent(acDef);
+  assert.equal((await f.getNodeByIdAsync(b.id)).findOne((n) => n.type === 'SLOT').visible, true);
 });
