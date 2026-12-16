@@ -136,8 +136,22 @@ function applyStyle(n, t, ctx, st) {
 }
 const size = (n, t) => { if (t.w_ > 0 && t.h > 0) n.resize(t.w_, t.h); };
 
+// `hug` (w, h, wh): the app let the box choose that size; `maxW`: it fills its parent up to that width and is centred.
+function hugIt(n, t) {
+  const h = t.hug || '';
+  try {
+    if (/w/.test(h)) n.layoutSizingHorizontal = 'HUG';
+    if (/h/.test(h)) n.layoutSizingVertical = 'HUG';
+    if (t.maxW) { n.layoutSizingHorizontal = 'FILL'; n.maxWidth = t.maxW; }
+  } catch (e) { /* the node has no auto layout to hug with */ }
+}
+
 // Place a built node in its parent: absolute position, or FILL when it stretches.
 function fit(n, t, parent, pt) {
+  fit0(n, t, parent, pt);
+  hugIt(n, t);
+}
+function fit0(n, t, parent, pt) {
   const pl = parent.layoutMode;
   if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return; }
   // rows placed in a vertical slot fill its width
@@ -395,8 +409,8 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
           slot = nest && (await slotIn(nest, e.f));
           if (slot) break;
         }
-        if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); }
       }
+      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); } // the sample goes, the real content comes
       if (!slot) { st.missingSlots.push(t.comp + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
       slot.visible = true;
       await build(target, slot, ctx, st, null, t);
@@ -413,6 +427,10 @@ async function build(t, parent, ctx, st, opts, pt) {
       if (!opts.slots.has(s.f)) {
         opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent);
         if (t.flex && t.fit !== 'loose' && pt && pt.layout && pt.layout.dir === 'row') { try { sl.layoutSizingHorizontal = 'FILL'; } catch (e) { /* not fillable */ } }
+        // a small slot keeps its sample (CardRow's icon, chevron) so a fresh component looks right; a big one stays empty, at least 48 high
+        for (const k of [...sl.children]) k.remove();
+        if (t.t !== 'frame' || (t.h <= 40 && t.w_ <= 120)) await build(t, sl, ctx, st, null, pt);
+        else { try { sl.minHeight = 48; } catch (e) { /* no minimum on this node */ } }
       }
       return null;
     }
@@ -481,7 +499,7 @@ async function upsertComponent(def) {
     keep.forEach((x) => c.appendChild(x));
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
-    applyStyle(c, v.tree, ctx, st); size(c, v.tree);
+    applyStyle(c, v.tree, ctx, st); size(c, v.tree); hugIt(c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };
     for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
     // a wrapper (one nested instance, same size) must resize with its child

@@ -619,3 +619,24 @@ test('one_line_text_that_fills_a_column_still_hugs_when_left_aligned', async () 
   await PB.placeScreen(scr([col]), 'S');
   assert.equal(f.page('03').findOne((n) => n.type === 'TEXT').textAutoResize, 'WIDTH_AND_HEIGHT');
 });
+
+test('hug_and_maxW_set_the_sizing', async () => {
+  const { f, PB } = setup();
+  const kid = (extra) => ({ t: 'frame', w: 'K', x: 0, y: 0, w_: 280, h: 20, layout: { dir: 'row' }, ...extra, c: [txt('3')] });
+  await PB.placeScreen(scr([{ t: 'frame', w: 'P', x: 0, y: 0, w_: 390, h: 200, layout: { dir: 'col' }, c: [kid({ hug: 'wh' }), kid({ maxW: 640 })] }]), 'S');
+  const [a, b] = f.page('03').findAll((n) => n.type === 'FRAME' && n.name === 'K');
+  assert.deepEqual([a.layoutSizingHorizontal, a.layoutSizingVertical], ['HUG', 'HUG']);
+  assert.deepEqual([b.layoutSizingHorizontal, b.maxWidth], ['FILL', 640]);
+});
+
+test('small_own_slot_keeps_a_sample_that_a_placed_instance_replaces', async () => {
+  const { f, PB } = setup();
+  const sample = (s) => ({ ...txt(s), ...slotMark(['Chip', 'lead']), x: 0, y: 0, w_: 20, h: 16 });
+  const chip = (s) => ({ t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sc', x: 0, y: 0, w_: 100, h: 20, layout: { dir: 'row' }, c: [sample(s)] });
+  const r = await PB.upsertComponent({ cls: 'Chip', section: 'S', slots: ['lead'], variants: [{ name: 'v', sig: 'sc', tree: chip('sample') }] });
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.equal(main.findOne((n) => n.type === 'SLOT').children[0].characters, 'sample');
+  await PB.placeScreen(scr([chip('real')]), 'S');
+  const sl = f.page('03').findOne((n) => n.type === 'SLOT');
+  assert.deepEqual(sl.children.map((c) => c.characters), ['real']);
+});
