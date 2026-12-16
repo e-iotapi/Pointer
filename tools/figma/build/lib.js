@@ -636,6 +636,7 @@ const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
 // A bare slot stacks nothing: its content would pile up at 0,0. It lays out like the parent it sits in.
 function shapeSlot(sl, parent, st, t) {
+  try { sl.minHeight = null; } catch (e) { /* a new slot has none */ } // a kept slot from an older draw may still carry the old 48 px minimum
   sl.fills = []; // a new slot is white
   const row = parent.layoutMode === 'HORIZONTAL';
   sl.layoutMode = row ? 'HORIZONTAL' : 'VERTICAL';
