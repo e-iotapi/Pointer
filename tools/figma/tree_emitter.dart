@@ -221,6 +221,9 @@ class _Index {
   /// Slot marks with the depth of the passed-in element, to pick the level.
   final slotAt = <RenderObject, List<(Map<String, String>, int)>>{};
   final classAt = <RenderObject, String>{};
+
+  /// The decoration an InputDecorator paints itself (fill, border), by render object.
+  final decoAt = <RenderObject, InputDecoration>{};
   final textSrcAt = <RenderObject, String?>{};
 
   void visit(
@@ -233,6 +236,10 @@ class _Index {
     var ts = textSrc;
     if (name == 'Text') ts = _loc(e);
     var st = stack;
+    if (e.widget is InputDecorator) {
+      final ro = e.renderObject;
+      if (ro != null) decoAt[ro] = (e.widget as InputDecorator).decoration;
+    }
     if (comps.containsKey(name)) {
       final ro = e.renderObject;
       if (ro != null) {
@@ -540,6 +547,7 @@ class _Emitter {
               padding.bottom,
               padding.left,
             ].map(_n).toList();
+    final deco = ix.decoAt[o];
     final pd = o.parentData;
     final hasMark =
         ix.compsAt.containsKey(o) ||
@@ -583,6 +591,10 @@ class _Emitter {
     final layout = <String, Object?>{};
     if (o is RenderFlex) layout.addAll(_flex(o, c) ?? {});
     if (pad != null) layout['pad'] = pad;
+    final dpad = deco?.contentPadding?.resolve(TextDirection.ltr);
+    if (dpad != null && dpad != EdgeInsets.zero && pad == null) {
+      layout['pad'] = [dpad.top, dpad.right, dpad.bottom, dpad.left].map(_n).toList();
+    }
     if (layout.isNotEmpty) node['layout'] = layout;
     if (c.isNotEmpty) node['c'] = c;
     _absorb(node);
@@ -800,6 +812,20 @@ class _Emitter {
         final c = (o as dynamic).color as Color;
         if (c.a > 0.001) n['fill'] = _hex(c);
       } catch (_) {}
+    }
+    final d = ix.decoAt[o];
+    if (d != null) {
+      // A text field has no box widget: the InputDecorator paints its own fill and border.
+      if (d.filled == true && d.fillColor != null && d.fillColor!.a > 0.001) {
+        n['fill'] = _hex(d.fillColor!);
+      }
+      final b = d.enabledBorder ?? d.border;
+      if (b is OutlineInputBorder) {
+        n['radius'] = rad(b.borderRadius.resolve(TextDirection.ltr));
+        if (b.borderSide.style == BorderStyle.solid && b.borderSide.width > 0) {
+          n['stroke'] = {'c': _hex(b.borderSide.color), 'w': _n(b.borderSide.width)};
+        }
+      }
     }
     if (o is RenderClipRRect) {
       n['clip'] = true;

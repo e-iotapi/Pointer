@@ -64,6 +64,31 @@ List<Object?> _s(String of, String f) => [
 Widget _helper() => const Row(children: [Text('h1'), Text('h2')]);
 
 void main() {
+  testWidgets('text_field_frame_gets_fill_border_and_padding', (t) async {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Color(0xFFAA0000), width: 2),
+    );
+    final tree = await _tree(
+      t,
+      TextField(
+        decoration: InputDecoration(
+          hintText: 'hint here',
+          filled: true,
+          fillColor: const Color(0xFF123456),
+          enabledBorder: border,
+          border: border,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        ),
+      ),
+    );
+    final f = _all(tree).firstWhere((n) => n['fill'] == '#123456FF');
+    expect(f['radius'], [12, 12, 12, 12]);
+    expect(f['stroke'], {'c': '#AA0000FF', 'w': 2});
+    expect((f['layout'] as Map)['pad'], [10, 14, 10, 14]);
+    expect(_all(f).any((n) => (n['text'] as Map?)?['s'] == 'hint here'), isTrue);
+  });
+
   testWidgets('hug_marks_axes_the_box_chose_itself', (t) async {
     final tree = await _tree(
       t,
