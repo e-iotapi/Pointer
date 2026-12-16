@@ -999,3 +999,14 @@ test('a wrapping row becomes layoutWrap WRAP with the row gap between lines', as
   const n = col(f.page('03'), 'Chips');
   assert.deepEqual([n.layoutWrap, n.itemSpacing, n.counterAxisSpacing], ['WRAP', 8, 12]);
 });
+
+test('an empty slot is 56 high and the card round it hugs', async () => {
+  const { f, PB } = setup();
+  const big = JSON.parse(JSON.stringify(acDef)); big.variants[0].tree.c[1].h = 200; // a sample over 40 px high is not kept
+  await PB.upsertComponent(big);
+  const rg = await f.getNodeByIdAsync((await PB.upsertComponent({ ...rgDef2, variants: [{ ...rgDef2.variants[0], tree: { ...rgTree2(['a']), h: 700 } }] })).id);
+  const sl = rg.findOne((n) => n.type === 'SLOT');
+  assert.equal(sl.minHeight, 56);
+  assert.equal(rg.layoutSizingVertical, 'HUG', 'the 700 px of the sample screen is gone');
+  assert.equal(rg.findOne((n) => n.type === 'INSTANCE').layoutSizingVertical, 'HUG');
+});

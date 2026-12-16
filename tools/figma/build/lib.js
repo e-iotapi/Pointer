@@ -666,6 +666,20 @@ function takeSlot(opts, f) {
   return sl;
 }
 
+// An empty slot in a column is 56 high and the card round it hugs: it grows with what is dropped in and shrinks when it goes.
+// (a slot with its sample, or in a row, keeps what it has)
+function emptySlotsHug(c, st, t) {
+  for (const sl of c.findAll((n) => n.type === 'SLOT' && n.visible !== false && n.children.length === 0 && n.layoutMode === 'VERTICAL')) {
+    try { sl.minHeight = 56; } catch (e) { refuse(st, 'slot minHeight', t, e); }
+    const chain = [];
+    for (let p = sl.parent; p; p = p.parent) { chain.unshift(p); if (p.id === c.id) break; }
+    for (const a of chain) {
+      if (!a.layoutMode || a.layoutMode === 'NONE') continue;
+      try { a.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (round an empty slot)', t, e); }
+    }
+  }
+}
+
 async function upsertComponent(def) {
   const ctx = await getCtx(), page = pageByPrefix('02');
   await figma.setCurrentPageAsync(page);
@@ -714,6 +728,7 @@ async function upsertComponent(def) {
     hugIt(c, v.tree, st); // after the wrapper step: a wrapper gets its auto layout there, and HUG needs one
     // a slot this variant does not use is hidden (an empty slot keeps a 100 px placeholder); the variant name says so (leading=no)
     for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c, st, { w: def.cls + ' (unused slot)' }); sl.visible = false; }
+    emptySlotsHug(c, st, v.tree);
     keep.forEach((x) => x.remove());
     const hint = opts.passed.size ? 'Put rows into the card inside it: select the card, then Content.' : '';
     c.description = [hint, def.doc, slotsLine([...opts.slots].length ? def.slots || [] : []), 'sig:' + v.sig].filter(Boolean).join('\n');
