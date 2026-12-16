@@ -60,18 +60,18 @@ Future<Map<String, Object?>> figmaTree(
   }
 
   if (jobs.isNotEmpty) {
-    // The screen capture these pictures replace was taken at ratio 1, so the files keep their size.
-    const pixelRatio = 1.0;
     final dir = Directory('$outDir/assets')..createSync(recursive: true);
     await t.runAsync(() async {
       for (final (name, who, size) in jobs) {
+        // Painted on their own, so at 3x; a box too big for 4096 px gets a lower ratio, same proportions.
+        final pixelRatio = math.min(3.0, 4096 / math.max(size.width, size.height));
         final pw = (size.width * pixelRatio).round().clamp(1, 4096);
         final ph = (size.height * pixelRatio).round().clamp(1, 4096);
         try {
           final ui.Image out;
           if (who is CustomPainter) {
             final rec = ui.PictureRecorder();
-            final canvas = ui.Canvas(rec)..scale(pw / size.width, ph / size.height);
+            final canvas = ui.Canvas(rec)..scale(pixelRatio);
             who.paint(canvas, size);
             out = await rec.endRecording().toImage(pw, ph);
           } else {

@@ -385,16 +385,16 @@ void main() {
       final bytes = File('${dir.path}/$asset').readAsBytesSync();
       return (await t.runAsync(() async {
         final f = await (await ui.instantiateImageCodec(bytes)).getNextFrame();
-        expect([f.image.width, f.image.height], [40, 20]);
+        expect([f.image.width, f.image.height], [120, 60]);
         final bd = (await f.image.toByteData())!;
         final i = (y * f.image.width + x) * 4;
         return [for (var k = 0; k < 4; k++) bd.getUint8(i + k)];
       }))!;
     }
     // Painted half is the painter's colour, the other half is transparent: no green, no ground.
-    expect(await px(imgs[0]['image'] as String, 5, 5), [255, 0, 0, 255]);
-    expect((await px(imgs[0]['image'] as String, 30, 5))[3], 0);
-    expect(await px(imgs[1]['image'] as String, 5, 5), [0, 0, 255, 255]);
+    expect(await px(imgs[0]['image'] as String, 15, 15), [255, 0, 0, 255]);
+    expect((await px(imgs[0]['image'] as String, 90, 15))[3], 0);
+    expect(await px(imgs[1]['image'] as String, 15, 15), [0, 0, 255, 255]);
   });
 
   testWidgets('self_painting_leaf_becomes_a_picture', (t) async {
