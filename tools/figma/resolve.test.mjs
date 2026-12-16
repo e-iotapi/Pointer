@@ -69,6 +69,20 @@ test('slot_content_excluded_from_sig', () => {
   assert.equal(a.sig, b.sig);
 });
 
+test('slot_fields_in_sig_but_not_slot_content', () => {
+  const sl = (f) => frame({ slot: [{ of: 'AppCard', f }], c: [text('x')] });
+  const card = (...fs) => frame({ comp: 'AppCard', c: fs.map((f) => frame({ c: [sl(f)] })) });
+  const sg = (...fs) => resolvePair(card(...fs), card(...fs), tokens).tree.sig;
+  assert.notEqual(sg('pinned', 'body'), sg('body'), 'a filled slot is a version');
+  assert.equal(sg('body', 'body'), sg('body'));
+});
+
+test('texts_inside_a_slot_are_not_own_texts', () => {
+  const dir = cliDir(['s_a_light_390'], () => frame({ w_: 400, h: 800, c: [frame({ comp: 'AppCard', props: {}, c: [text('own'), frame({ slot: [{ of: 'AppCard', f: 'child' }], c: [text('data')] })] })] }));
+  const k = resolveAll(dir, { components: kitComps(), sections: kitSecs }).kit.find((c) => c.cls === 'AppCard');
+  assert.deepEqual(k.textProps, ['text']);
+});
+
 test('slot_content_kept_for_builder', () => {
   const l = frame({ comp: 'AppCard', c: [frame({ slot: [{ of: 'AppCard', f: 'child' }], c: [text('kept')] })] });
   const { tree } = resolvePair(l, l, tokens);
@@ -556,13 +570,14 @@ test('sample_fills_the_most_slots', () => {
   const card = (w, ...fs) => frame({ comp: 'AppCard', props: {}, w_: w, h: 100, c: fs.map(mark) });
   const dir = cliDir(['s_a_light_390', 's_a_light_1280'], (st) => frame({ w_: 400, h: 800, c: [st.endsWith('1280') ? card(604, 'child', 'footer') : card(354, 'child')] }));
   const kit = resolveAll(dir, { components: kitComps(), sections: kitSecs }).kit;
-  assert.equal(kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 604, 'two slots beat the phone');
+  const vs = kit.find((c) => c.cls === 'AppCard').variants;
+  assert.deepEqual(vs.map((v) => v.tree.w_).sort(), [354, 604], 'a card with the footer slot is its own version');
   // the same look with other options folds into the most used one; its sample is still the fullest tree
   const card2 = (w, props, ...fs) => ({ ...card(w, ...fs), props });
   const dir2 = cliDir(['s_a_light_390', 's_b_light_390', 's_c_light_1280'], (st) => frame({ w_: 400, h: 800, c: [st.startsWith('s_c') ? card2(604, { pinned: 'yes' }, 'child', 'footer') : card2(354, { pinned: 'no' }, 'child')] }));
   const v2 = resolveAll(dir2, { components: kitComps(), sections: kitSecs }).kit.find((c) => c.cls === 'AppCard').variants;
-  assert.equal(v2.length, 1);
-  assert.equal(v2[0].tree.w_, 604);
+  assert.equal(v2.length, 2);
+  assert.equal(v2.find((v) => v.props.pinned === 'yes').tree.w_, 604);
 });
 
 test('wrap_gaps_are_bound_to_space_tokens', () => {

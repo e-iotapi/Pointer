@@ -208,9 +208,12 @@ export function sig(node, skip = {}) {
     const tok = (x) => (skip.tokens ? '' : bound(x));
     const outer = top && skip.outer;
     const s = [n.t, n.layout?.dir ?? '', outer ? '' : n.layout?.main ?? '', outer ? '' : n.layout?.cross ?? '', outer ? '' : tok(n.fill), outer ? '' : n.stroke ? 'S' + tok(n.stroke.c) : '', outer ? '' : n.shadow?.length ? 'H' : '', tok(n.text?.color), tok(n.icon?.color), n.text ? n.text.style ?? 'rawtext' : ''];
-    const kids = (n.c ?? []).filter((c) => !(c.slot ?? []).some((x) => x.of === cls));
+    // Children that fill a slot of this component are data and drop out, but the node holding them keeps the slot's
+    // field name, so a version with the slot filled differs from one without it.
+    const slots = [...new Set((n.c ?? []).flatMap((c) => (c.slot ?? []).filter((x) => x.of === cls).map((x) => x.f)))].sort();
     // A run of identical siblings (rows of a list) counts once: how many there are is data, not design.
-    const parts = kids.map((c) => shape(c, false)).filter((x, i, a) => i === 0 || x !== a[i - 1]);
+    const parts = (n.c ?? []).filter((c) => !(c.slot ?? []).some((x) => x.of === cls)).map((c) => shape(c, false)).filter((x, i, a) => i === 0 || x !== a[i - 1]);
+    if (slots.length) parts.push(`{${slots.join(',')}}`);
     return `(${s.join('|')}${parts.join('')})`;
   };
   return createHash('sha1').update(shape(node, true)).digest('hex');
@@ -317,9 +320,10 @@ export function centreSingles(tree) {
 
 // ---------- text property names ----------
 // The texts a component draws itself, in order: nested components own theirs.
+// A subtree that fills a slot of the component is the caller's content, not the component's own.
 const ownTexts = (top) => {
   const out = [];
-  const go = (n, isTop) => { if (!isTop && n.comp) return; if (n.text) out.push(n); (n.c ?? []).forEach((c) => go(c, false)); };
+  const go = (n, isTop) => { if (!isTop && (n.comp || (n.slot ?? []).some((x) => x.of === top.comp))) return; if (n.text) out.push(n); (n.c ?? []).forEach((c) => go(c, false)); };
   go(top, true);
   return out;
 };
@@ -364,12 +368,7 @@ export const hintOf = (doc = '') => {
 // Every other widget (a button's words) is a property: the owner changes it in the sidebar.
 const PER_VARIANT = new Set(['GradeChip', 'TagBadge']);
 export function textProps(variants, cls) {
-  const own = variants.map((v) => {
-    const out = [];
-    const go = (n, top) => { if (!top && n.comp) return; if (n.text) out.push(n); (n.c ?? []).forEach((c) => go(c, false)); };
-    go(v.tree, true);
-    return out;
-  });
+  const own = variants.map((v) => ownTexts(v.tree));
   const onlyText = own.every((l) => l.length <= 1);
   const values = new Map();
   for (const l of own) for (const n of l) if (n.prop) (values.get(n.prop) ?? values.set(n.prop, new Set()).get(n.prop)).add(n.text.s);
