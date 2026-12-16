@@ -50,7 +50,10 @@ void main() {
       () => const Scaffold(
         body: Padding(
           padding: EdgeInsets.all(Space.gutter),
-          child: Align(alignment: Alignment.topLeft, child: GradeChip('C-')),
+          child: UnconstrainedBox(
+            alignment: Alignment.topLeft,
+            child: GradeChip('C-'),
+          ),
         ),
       ),
       frames: const [('390', Size(390, 844), 1)],

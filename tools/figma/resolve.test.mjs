@@ -509,3 +509,12 @@ test('text_props_leave_out_the_only_text_that_differs_per_variant', () => {
   assert.deepEqual(textProps([v('A')]), ['label']);
   assert.deepEqual(textProps([v('A', 'label', [text('x')]), v('B', 'label', [text('x')])]), ['label']);
 });
+
+test('sample_comes_from_a_real_screen_at_natural_size', () => {
+  const chip = (w, hug) => frame({ comp: 'AppCard', props: {}, w_: w, h: 34, ...(hug ? { hug: 'wh' } : {}), c: [text('A')] });
+  const trees = { kit_chip_0: chip(350), s_a: chip(40, true) };
+  const { kit } = runStems(['kit_chip_0', 's_a'], (st) => [trees[st]]);
+  assert.equal(kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 40);
+  const only = runStems(['kit_chip_0', 's_a'], (st) => [chip(st === 's_a' ? 300 : 40, st !== 's_a')]);
+  assert.equal(only.kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 40, 'gallery at natural size beats a stretched real one');
+});
