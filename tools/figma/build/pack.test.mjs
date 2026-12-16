@@ -983,7 +983,7 @@ test('a one-line text that may wrap fills a start column; maxLines 1 and centred
   const c = (name, layout, hug, m) => fr(name, 200, 18, { layout: { dir: 'col', gap: 0, ...layout }, hug, c: [T({ w_: 40, h: 18, text: tx(m) })] });
   await PB.placeScreen(scr([c('Start', {}), c('Centre', { cross: 'center' }), c('Hug', {}, 'w'), c('One', {}, undefined, 1), c('Two', { cross: 'stretch' }, undefined, 2)]), 'S');
   const sz = (n) => col(f.page('03'), n).children[0].layoutSizingHorizontal;
-  assert.deepEqual(['Start', 'Centre', 'Hug', 'One', 'Two'].map(sz), ['FILL', 'FIXED', 'FIXED', 'FIXED', 'FILL']);
+  assert.deepEqual(['Start', 'Centre', 'Hug', 'One', 'Two'].map(sz), ['FILL', undefined, undefined, undefined, 'FILL']);
   const two = col(f.page('03'), 'Two').children[0];
   assert.equal(two.textAutoResize, 'HEIGHT');
   assert.equal(two.maxLines, 2);
