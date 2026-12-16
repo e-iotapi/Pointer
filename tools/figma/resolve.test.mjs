@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { collapseChains, parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
+import { centreSingles, collapseChains, parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
 
 const tokens = loadTokens();
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -474,4 +474,14 @@ test('absolute_positions_survive_the_matcher', () => {
     assert.equal(got.length, want.length, f);
     got.forEach((g, i) => assert.ok(Math.abs(g[0] - want[i][0]) < 0.5 && Math.abs(g[1] - want[i][1]) < 0.5, `${f}: ${want[i][2]} ${g} vs ${want[i]}`));
   }
+});
+
+test('centred_single_child_gets_a_centring_layout', () => {
+  const mk = (x, y) => frame({ w_: 32, h: 32, c: [text('1', { }), ].map((c) => ({ ...c, x, y, w_: 5, h: 16 })) });
+  const a = mk(13.5, 8), b = mk(0, 0), c = mk(13.5, 2), d = frame({ w_: 32, h: 32, layout: { dir: 'col' }, c: [{ ...text('1'), x: 13.5, y: 8, w_: 5, h: 16 }] });
+  for (const f of [a, b, c, d]) centreSingles(f);
+  assert.deepEqual(a.layout, { dir: 'row', main: 'center', cross: 'center' });
+  assert.equal(b.layout, undefined);
+  assert.equal(c.layout, undefined);
+  assert.equal(d.layout.dir, 'col');
 });

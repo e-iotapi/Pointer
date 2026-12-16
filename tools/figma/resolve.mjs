@@ -266,6 +266,7 @@ export function nameVariants(vs) {
 }
 
 // ---------- empty wrapper layers ----------
+const walkAll = (n, f) => { f(n); (n.c ?? []).forEach((c) => walkAll(c, f)); };
 const zero = (p) => !p || p.every((x) => x === 0);
 const depthOf = (n) => 1 + Math.max(0, ...(n.c ?? []).map(depthOf));
 // A plain frame with no paint, stroke, shadow, clip or padding whose only child is the same size at the same place
@@ -294,8 +295,20 @@ export function removeEmptyWrappers(tree, pages = new Set()) {
   return removed;
 }
 
+// A frame with no layout whose only child sits in its centre gets a centring layout (a letter in a circle).
+// A child that fills the frame has nothing to centre.
+export function centreSingles(tree) {
+  let n = 0;
+  walkAll(tree, (f) => {
+    const k = f.c?.length === 1 ? f.c[0] : null;
+    if (f.t !== 'frame' || f.layout || !k || (near(k.w_, f.w_) && near(k.h, f.h))) return;
+    const sym = (a, size, kid) => near(a, size - kid - a);
+    if (sym(k.x, f.w_, k.w_) && sym(k.y, f.h, k.h)) { f.layout = { dir: 'row', main: 'center', cross: 'center' }; n++; }
+  });
+  return n;
+}
+
 // ---------- whole folder ----------
-const walkAll = (n, f) => { f(n); (n.c ?? []).forEach((c) => walkAll(c, f)); };
 
 export function resolveAll(outDir, { tokens = loadTokens(), components, sections } = {}) {
   components ??= loadJson(join(HERE, 'design/components.json'));
@@ -377,6 +390,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const s = report.screens[g.screen];
     const before = depthOf(tree);
     report.layersRemoved += removeEmptyWrappers(tree, new Set([...pages].map((id) => info.get(id).cls)));
+    centreSingles(tree);
     s.depthBefore = Math.max(s.depthBefore ?? 0, before);
     s.depthAfter = Math.max(s.depthAfter ?? 0, depthOf(tree));
     walkAll(tree, (n) => {
