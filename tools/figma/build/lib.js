@@ -392,6 +392,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
         if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); }
       }
       if (!slot) { st.missingSlots.push(t.comp + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
+      slot.visible = true;
       await build(target, slot, ctx, st, null, t);
     }
   }
@@ -403,7 +404,10 @@ async function build(t, parent, ctx, st, opts, pt) {
   if (opts && opts.main) {
     const s = slotOf(t, opts.main);
     if (s) {
-      if (!opts.slots.has(s.f)) { opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent); }
+      if (!opts.slots.has(s.f)) {
+        opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent);
+        if (t.flex && t.fit !== 'loose' && pt && pt.layout && pt.layout.dir === 'row') { try { sl.layoutSizingHorizontal = 'FILL'; } catch (e) { /* not fillable */ } }
+      }
       return null;
     }
   }
@@ -486,7 +490,8 @@ async function upsertComponent(def) {
         try { k.layoutSizingVertical = 'HUG'; } catch (e) { k.layoutSizingVertical = 'FILL'; }
       }
     }
-    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c); }
+    // a slot this variant does not use is hidden (an empty slot keeps a 100 px placeholder); the variant name says so (leading=no)
+    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c); sl.visible = false; }
     keep.forEach((x) => x.remove());
     const hint = opts.passed.size ? 'Put rows into the card inside it: select the card, then Content.' : '';
     c.description = [hint, def.doc, slotsLine([...opts.slots].length ? def.slots || [] : []), 'sig:' + v.sig].filter(Boolean).join('\n');

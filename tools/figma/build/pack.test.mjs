@@ -591,3 +591,11 @@ test('two_classes_with_one_sig_stay_apart', async () => {
   const ms = await Promise.all(f.page('03').findAll((n) => n.type === 'INSTANCE').map((i) => i.getMainComponentAsync()));
   assert.deepEqual(ms.map((m) => m.name), ['S/A', 'S/B']);
 });
+
+test('unused_slot_is_hidden_and_a_filled_one_shows', async () => {
+  const { f, PB } = setup();
+  const two = { cls: 'Two3', section: 'S', slots: ['a', 'b'], variants: [{ name: 'x', sig: 'sT3', tree: { t: 'frame', w: 'Two3', comp: 'Two3', sig: 'sT3', w_: 100, h: 20, layout: { dir: 'row' }, c: [{ t: 'frame', w: 'S1', ...slotMark(['Two3', 'a']), w_: 1, h: 1 }] } }] };
+  const r = await PB.upsertComponent(two);
+  const sl = (await f.getNodeByIdAsync(r.id)).findAll((n) => n.type === 'SLOT');
+  assert.deepEqual(sl.map((n) => [n.name, n.visible]), [['A', undefined], ['B', false]]);
+});
