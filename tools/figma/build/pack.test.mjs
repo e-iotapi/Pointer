@@ -1119,3 +1119,12 @@ test('L3b an empty slot minimum does not grow a fixed box smaller than it', asyn
   const c = await f.getNodeByIdAsync(r.id);
   assert.notEqual(c.layoutSizingVertical, 'HUG');
 });
+
+test('L5 one chip in a wrap row is no wrapper: it keeps its own width', async () => {
+  const { f, PB } = setup();
+  const chip = { cls: 'Chip', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sch', tree: { t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sch', w_: 60, h: 26, hug: 'w', layout: { dir: 'row', pad: [0, 10, 0, 10] }, c: [txt('Goa')] } }] };
+  const row = { cls: 'Pills', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sp', tree: { t: 'frame', w: 'Pills', comp: 'Pills', sig: 'sp', w_: 354, h: 26, layout: { dir: 'row', wrap: true, gap: 6 }, c: [{ t: 'frame', w: 'Chip', comp: 'Chip', sig: 'sch', x: 0, y: 0, w_: 60, h: 26, hug: 'w', layout: { dir: 'row', pad: [0, 10, 0, 10] }, c: [txt('Goa')] }] } }] };
+  await PB.upsertComponent(chip);
+  const m = await f.getNodeByIdAsync((await PB.upsertComponent(row)).id);
+  assert.notEqual(m.findOne((n) => n.type === 'INSTANCE').layoutSizingHorizontal, 'FILL');
+});

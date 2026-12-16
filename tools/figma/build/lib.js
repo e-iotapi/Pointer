@@ -577,6 +577,7 @@ async function fillSlots(t, inst, ctx, st, opts, path) {
   }
 }
 
+const sameSize = (a, b) => Math.abs(a.w_ - b.w_) < 0.6; // a wrapper's one child is as wide as it (a chip in a wrap row is not a wrapper)
 async function buildInstance(t, comp, parent, ctx, st, opts) {
   const inst = comp.createInstance();
   parent.appendChild(inst);
@@ -607,7 +608,7 @@ async function build(t, parent, ctx, st, opts, pt) {
         if (t.flex && t.fit !== 'loose' && pt && pt.layout && pt.layout.dir === 'row') { try { sl.layoutSizingHorizontal = 'FILL'; } catch (e) { refuse(st, 'FILL (slot)', t, e); } }
         // a small slot keeps its sample (CardRow's icon, chevron) so a fresh component looks right; a big one stays empty, at least 48 high
         for (const k of [...sl.children]) k.remove();
-        if (t.t !== 'frame' || (t.h <= 40 && t.w_ <= 120)) await build(t, sl, ctx, st, null, pt);
+        if (t.t !== 'frame' || (t.h <= 48 && t.w_ <= 120)) await build(t, sl, ctx, st, null, pt);
         else (st.emptySlots = st.emptySlots || []).push(t); // no minimum on the slot: an instance cannot override it, and an empty slot is 100 px high in Figma anyway
       }
       return null;
@@ -750,7 +751,7 @@ async function upsertComponent(def) {
     for (const ch of kids) await build(ch, c, ctx, st, opts, v.tree);
     // a wrapper (one nested instance, same size) must resize with its child
     const only = c.children.filter((k) => k.type !== 'SLOT');
-    if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp) {
+    if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp && sameSize(v.tree.c[0], v.tree)) {
       const k = only[0];
       if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
       else { // as wide as its card
