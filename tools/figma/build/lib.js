@@ -601,16 +601,20 @@ async function arrange(a) {
   const t2 = await mkLabel(sec, a.intro, 'Type/body', 'Colour/textMuted', ctx, 1500); t2.x = MARGIN; t2.y = 84;
   let x = MARGIN, y = 84 + t2.height + 60, rowH = 0, right = 0;
   const placed = [];
-  for (const it of a.items) {
+  // tall things (WeekView, PageFrame) go last in their section
+  const ownerOf = (it) => sec.children.find((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === a.section + '/' + it.cls);
+  const tall = (it) => { const o = ownerOf(it); return o && o.height > 900 ? 1 : 0; };
+  const items = a.items.map((it, i) => [it, i]).sort((p, q) => tall(p[0]) - tall(q[0]) || p[1] - q[1]).map((p) => p[0]);
+  for (const it of items) {
     const owner = sec.children.find((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === a.section + '/' + it.cls);
     if (!owner) { missing.push(it.cls); continue; }
     if (owner.type === 'COMPONENT_SET') gridVariants(owner);
     let ex = null;
     if (it.example) { ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
     const cw = Math.max(420, owner.width + (ex ? 60 + ex.width : 0));
-    if (x > MARGIN && x + cw > ROW_W) { x = MARGIN; y += rowH + GAP_SETS; rowH = 0; }
-    const lab = await mkLabel(sec, it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;
-    const doc = await mkLabel(sec, it.doc || ' ', 'Type/caption', 'Colour/textMuted', ctx, Math.max(360, Math.min(cw, 640))); doc.x = x; doc.y = y + lab.height + 4;
+    if (x > MARGIN) { x = MARGIN; y += rowH + GAP_SETS; rowH = 0; } // one column: every widget on its own row, no empty areas
+    const lab = await mkLabel(sec, it.label || it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;
+    const doc = await mkLabel(sec, it.hint || it.doc || ' ', 'Type/caption', 'Colour/textMuted', ctx, Math.max(360, Math.min(cw, 640))); doc.x = x; doc.y = y + lab.height + 4;
     const top = doc.y + doc.height + 16;
     owner.x = x; owner.y = top;
     if (ex) { ex.x = x + owner.width + 60; ex.y = top; }

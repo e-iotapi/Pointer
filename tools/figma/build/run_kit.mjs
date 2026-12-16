@@ -32,7 +32,7 @@ export function plan(kit, images, { sections, limit = 120000 } = {}) {
   const names = sectionOrder(comps.map((c) => c.section));
   const arranges = names.map((section) => ({
     section, intro: INTRO,
-    items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, doc: c.doc || '', ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
+    items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, doc: c.doc || '', ...(c.label ? { label: c.label } : {}), ...(c.hint ? { hint: c.hint } : {}), ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
   }));
   return { batches, arranges, names, images };
 }
