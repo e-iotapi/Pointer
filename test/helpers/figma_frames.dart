@@ -23,3 +23,8 @@ List<(String, Size, double)>? figmaFrames(double tall) =>
           ('768', Size(768, max(tall, 1024)), 1),
           ('1440', Size(1440, max(tall, 900)), 1),
         ];
+
+/// Frames for a state test: the export's widths with `FIGMA_OUT`, else one
+/// 390 frame, so a normal run still draws the state and checks it.
+List<(String, Size, double)> stateFrames(double tall) =>
+    figmaFrames(tall) ?? [('390', Size(390, tall), 1)];

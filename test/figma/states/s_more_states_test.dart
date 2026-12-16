@@ -21,7 +21,6 @@ import '../../helpers/fonts.dart';
 
 void main() {
   setUpAll(() async {
-    if (figmaOut == null) return;
     await loadAppFonts();
     await seedAll();
   });
@@ -37,6 +36,7 @@ void main() {
       t,
       stem,
       screen ?? () => const MorePage(),
+      frames: stateFrames(844),
       open: (t) async {
         if (expectText != null) {
           expect(find.textContaining(expectText), findsOneWidget);
@@ -47,7 +47,6 @@ void main() {
   }
 
   testWidgets('s_more contribute_applied', (t) async {
-    if (figmaOut == null) return;
     // A pending request for the student's own department, as apply() writes
     // it. The 5-minute cache of "my request" is cleared again afterwards.
     final dept = myContribDept()!;
@@ -84,7 +83,6 @@ void main() {
   });
 
   testWidgets('s_more contribute_approved', (t) async {
-    if (figmaOut == null) return;
     await draw(
       t,
       's_more__contribute_approved',
@@ -98,7 +96,6 @@ void main() {
   });
 
   testWidgets('s_more pushed_with_back', (t) async {
-    if (figmaOut == null) return;
     await draw(
       t,
       's_more__pushed',
@@ -114,7 +111,6 @@ void main() {
   });
 
   testWidgets('s_more no_campus', (t) async {
-    if (figmaOut == null) return;
     final was = AppSettings.instance.campus;
     addTearDown(() => AppSettings.instance.campus = was);
     AppSettings.instance.campus = null;

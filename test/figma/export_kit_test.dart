@@ -1,9 +1,10 @@
 // With FIGMA_OUT set, writes a Figma tree for every gallery variant
 // (kit_<entry>_<i>_<mode>_390) and for the app shell (tpl_shell_<mode>_<width>).
-// Without it every test returns at once (a skip would count against the ratchet).
+// Without it the same widgets are pumped and checked for errors; nothing is written.
 //
 //   FIGMA_OUT=build/figma_out flutter test test/figma/export_kit_test.dart
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
 import 'package:cgpa_calculator/shared/widgets/code_badge.dart';
@@ -85,6 +86,25 @@ Widget _sample(String entry, int i, Widget v) {
       : v;
 }
 
+// Exporting: every mode and width through renderScreen. Otherwise one light
+// pump at 390 (a full render per variant costs about 40 s), errors returned.
+Future<List<String>> _draw(
+  WidgetTester t,
+  String stem,
+  Widget Function() screen, {
+  required List<Frame> frames,
+}) async {
+  if (figmaOut != null) return renderScreen(t, stem, screen, frames: frames);
+  t.view.physicalSize = const Size(390, 844) * 2;
+  t.view.devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    MaterialApp(theme: AppPalette.light.materialTheme, home: screen()),
+  );
+  final ex = t.takeException();
+  return [if (ex != null) '$ex'.split('\n').first];
+}
+
 void main() {
   test('stress variants point at real gallery variants', () {
     final by = {for (final e in galleryEntries) e.name: e.variants.length};
@@ -100,17 +120,15 @@ void main() {
   });
 
   setUpAll(() async {
-    if (figmaOut == null) return;
     await loadAppFonts();
     await seedAll();
   });
 
   for (final e in galleryEntries) {
     testWidgets('kit_${e.name}', (t) async {
-      if (figmaOut == null) return;
       for (final (i, v) in e.variants.indexed) {
         if (stressVariants[e.name]?.contains(i) ?? false) continue;
-        await renderScreen(
+        final errors = await _draw(
           t,
           'kit_${e.name}_$i',
           () => Scaffold(
@@ -121,14 +139,14 @@ void main() {
           ),
           frames: const [('390', Size(390, 844), 1)],
         );
+        expect(errors, isEmpty, reason: '${e.name}_$i');
       }
     });
   }
 
   // The gallery has no C- chip; its pictures stay as they are, so this one is drawn here.
   testWidgets('kit_grade_chip_c_minus', (t) async {
-    if (figmaOut == null) return;
-    await renderScreen(
+    final errors = await _draw(
       t,
       'kit_grade_chip_c_minus_0',
       () => Scaffold(
@@ -139,11 +157,11 @@ void main() {
       ),
       frames: const [('390', Size(390, 844), 1)],
     );
+    expect(errors, isEmpty);
   });
 
   testWidgets('tpl_shell', (t) async {
-    if (figmaOut == null) return;
-    await renderScreen(
+    final errors = await _draw(
       t,
       'tpl_shell',
       () => ResponsiveScaffold(
@@ -163,5 +181,6 @@ void main() {
         ('1440', Size(1440, 900), 1),
       ],
     );
+    expect(errors, isEmpty);
   });
 }

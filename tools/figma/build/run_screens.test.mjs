@@ -1,24 +1,13 @@
-// Plan tests run on a tiny fixture (screens_fixture/). Tests on the real trees need SCREENS_RESOLVED=<dir>; without it they are skipped.
+// Plan tests run on a tiny fixture (screens_fixture/). The checks on the real trees are in check_real.mjs (run by hand).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { plan, readStates, AREAS } from './run_screens.mjs';
+import { plan } from './run_screens.mjs';
 
-const RES = process.env.SCREENS_RESOLVED;
-const real = { skip: RES ? false : 'SCREENS_RESOLVED not set' };
 const FIX = new URL('./screens_fixture/', import.meta.url).pathname;
 const frames = (p) => p.sections.flatMap((s) => s.frames);
 const fx = () => plan(join(FIX, 'resolved'), { commit: 'test', screens: ['more', 'stats'], states: JSON.parse(readFileSync(join(FIX, 'states.json'), 'utf8')) });
-const P = () => plan(RES, { commit: 'test' });
-
-test('84 frames, unique ids and names', real, () => {
-  const f = frames(P());
-  assert.equal(f.length, 84);
-  assert.equal(new Set(f.map((x) => x.id + x.device)).size, 84);
-  assert.equal(new Set(f.map((x) => x.title)).size, 84);
-  assert.ok(f.every((x) => x.title.split(' / ').length === 3));
-});
 
 test('Default is the first column, rows Phone, Tablet, Desktop', () => {
   for (const s of fx().sections) {
@@ -29,13 +18,6 @@ test('Default is the first column, rows Phone, Tablet, Desktop', () => {
     assert.deepEqual(col0.map((f) => f.device), ['Phone', 'Tablet', 'Desktop']);
     assert.ok(col0[0].y < col0[1].y && col0[1].y < col0[2].y);
   }
-});
-
-test('every tree states.toml names for the five screens exists', real, () => {
-  const st = readStates();
-  for (const a of AREAS) assert.ok(st[a.id].length > 0);
-  assert.equal(AREAS.reduce((n, a) => n + st[a.id].length, 0), 29); // 28 plus progress_planned
-  for (const s of P().sections) assert.ok(s.frames.every((f) => f.tree && f.nodes > 1));
 });
 
 test('nothing overlaps on the page, and every section holds its content with the margin', () => {

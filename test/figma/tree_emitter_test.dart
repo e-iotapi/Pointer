@@ -708,7 +708,7 @@ void main() {
     );
     final btn = _all(tree).firstWhere((n) => n['comp'] == 'CircleIconButton');
     expect(btn['slot'], _s('PageHeader', 'actions'));
-    expect(_all(btn).skip(1).where((n) => n['slot'] != null), isEmpty);
+    expect(_all(btn).toList().sublist(1).where((n) => n['slot'] != null), isEmpty);
   });
 
   testWidgets('one_object_held_by_two_components', (t) async {

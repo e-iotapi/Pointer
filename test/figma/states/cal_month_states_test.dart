@@ -18,7 +18,6 @@ const _aaa = 'AAA F111';
 
 void main() {
   setUpAll(() async {
-    if (figmaOut == null) return;
     await loadAppFonts();
     await seedAll();
   });
@@ -54,12 +53,12 @@ void main() {
         prefs: MemBox(),
       ),
       open: open,
+      frames: stateFrames(844),
     );
     expect(errors, isEmpty, reason: stem);
   }
 
   testWidgets('cal_month timetable_error', (t) async {
-    if (figmaOut == null) return;
     await draw(
       t,
       'cal_month__error',
@@ -69,7 +68,6 @@ void main() {
   });
 
   testWidgets('cal_month courses_added_notice', (t) async {
-    if (figmaOut == null) return;
     // The student's own current course is in the timetable and nothing is picked yet.
     final j = fakeTimetable().toJson();
     final courses = j['courses'] as Map;
@@ -84,7 +82,6 @@ void main() {
   });
 
   testWidgets('cal_month filter_empty', (t) async {
-    if (figmaOut == null) return;
     // No campus dates at all, so the Events filter has nothing to list.
     final j = fakeTimetable().toJson();
     j['events'] = [];
@@ -101,7 +98,6 @@ void main() {
   });
 
   testWidgets('cal_month offline', (t) async {
-    if (figmaOut == null) return;
     net.stubOnline = false;
     addTearDown(() => net.stubOnline = true);
     await draw(t, 'cal_month__offline');

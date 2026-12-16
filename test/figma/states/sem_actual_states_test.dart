@@ -1,6 +1,6 @@
 // With FIGMA_OUT set, draws the Actual semester tab's states that
 // semester_screenshots_test does not: empty, short viewport, pulled to clear.
-// Stems: sem_actual__<state>_<mode>_<width>. Without FIGMA_OUT it does nothing.
+// Stems: sem_actual__<state>_<mode>_<width>. Without FIGMA_OUT it draws at 390 and writes nothing.
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/course.dart';
@@ -77,17 +77,16 @@ Widget _screen({required bool empty}) {
 
 void main() {
   setUpAll(() async {
-    if (figmaOut == null) return;
     await loadAppFonts();
     await seedAll();
   });
 
   testWidgets('sem_actual empty', (t) async {
-    if (figmaOut == null) return;
     final e = await renderScreen(
       t,
       'sem_actual__empty',
       () => _screen(empty: true),
+      frames: stateFrames(844),
       open:
           (t) async =>
               expect(find.textContaining('No courses in'), findsWidgets),
@@ -97,23 +96,22 @@ void main() {
 
   // Phone height 560: under the 600 the strip needs to stay pinned.
   testWidgets('sem_actual short viewport', (t) async {
-    if (figmaOut == null) return;
     final e = await renderScreen(
       t,
       'sem_actual__short',
       () => _screen(empty: false),
       tall: 560,
-      frames: figmaFrames(560),
+      frames: stateFrames(560),
     );
     expect(e, isEmpty);
   });
 
   testWidgets('sem_actual pull to clear', (t) async {
-    if (figmaOut == null) return;
     final e = await renderScreen(
       t,
       'sem_actual__pull',
       () => _screen(empty: false),
+      frames: stateFrames(844),
       open: (t) async {
         // Held, so the pull stays; a second passes so the clear timer is spent.
         final g = await t.startGesture(

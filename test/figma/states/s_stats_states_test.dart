@@ -23,7 +23,6 @@ Future<void> _tab(WidgetTester t, String label) async {
 
 void main() {
   setUpAll(() async {
-    if (figmaOut == null) return;
     await loadAppFonts();
     await seedAll();
   });
@@ -40,6 +39,7 @@ void main() {
       stem,
       () => StatsPage(discipline: discipline),
       tall: _tall,
+      frames: stateFrames(_tall),
       open: (t) async {
         if (tab != null) await _tab(t, tab);
         if (expectText != null) {
@@ -51,7 +51,6 @@ void main() {
   }
 
   testWidgets('s_stats degree_no_discipline', (t) async {
-    if (figmaOut == null) return;
     await draw(
       t,
       's_stats__degree_no_discipline',
@@ -62,7 +61,6 @@ void main() {
   });
 
   testWidgets('s_stats degree_unassigned', (t) async {
-    if (figmaOut == null) return;
     final extra = Course(
       title: 'Special Topics',
       id: 'CS F999',
@@ -84,7 +82,6 @@ void main() {
   });
 
   testWidgets('s_stats minor', (t) async {
-    if (figmaOut == null) return;
     await t.runAsync(() => setChosenMinor(minorNamed('Finance')));
     addTearDown(() => setChosenMinor(null));
     await draw(
@@ -96,7 +93,6 @@ void main() {
   });
 
   testWidgets('s_stats minor_no_grades', (t) async {
-    if (figmaOut == null) return;
     await t.runAsync(() => setChosenMinor(minorNamed('Data Science')));
     addTearDown(() => setChosenMinor(null));
     await draw(
@@ -108,7 +104,6 @@ void main() {
   });
 
   testWidgets('s_stats progress_planned', (t) async {
-    if (figmaOut == null) return;
     await draw(t, 's_stats__planned');
   });
 }

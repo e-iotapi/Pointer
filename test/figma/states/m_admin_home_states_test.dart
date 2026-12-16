@@ -16,7 +16,6 @@ import '../../ui/load_on_open_cards.dart' show HangDb;
 
 void main() {
   setUpAll(() async {
-    if (figmaOut == null) return;
     await loadAppFonts();
     await seedAll();
   });
@@ -34,17 +33,16 @@ void main() {
       screen ?? () => const AdminHome(),
       who: who,
       tall: 900,
+      frames: stateFrames(900),
     );
     expect(e, isEmpty);
   }
 
   testWidgets('m_admin_home cr', (t) async {
-    if (figmaOut == null) return;
     await draw(t, 'm_admin_home__cr', who: As.cr);
   });
 
   testWidgets('m_admin_home view_as_role', (t) async {
-    if (figmaOut == null) return;
     await draw(
       t,
       'm_admin_home__view_as',
@@ -60,7 +58,6 @@ void main() {
   });
 
   testWidgets('m_admin_home roster_loading', (t) async {
-    if (figmaOut == null) return;
     await draw(
       t,
       'm_admin_home__loading',

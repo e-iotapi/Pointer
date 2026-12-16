@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, mkdtempSync, cpSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pack, packBatches, loader } from './pack.mjs';
 import { makeFigma } from './fake_figma.mjs';
@@ -505,30 +504,6 @@ test('raw_radius_overrides_a_bound_one', async () => {
   assert.equal(i.boundVariables.topLeftRadius, undefined, 'unbound first');
 });
 
-// Real trees: the five screens with the most grouped cards place with no missing slot (skipped when build/figma_final is absent).
-const FINAL = new URL('../../../build/figma_final/trees', import.meta.url);
-test('five_trial_screens_leave_no_missing_slot', { skip: !existsSync(FINAL), timeout: 300000 }, async () => {
-  const { resolveAll } = await import('../resolve.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'figma-final-'));
-  cpSync(FINAL, join(dir, 'trees'), { recursive: true });
-  const { kit } = resolveAll(dir);
-  const files = readdirSync(join(dir, 'resolved')).filter((x) => /\.default\.Phone\.json$/.test(x) && x !== 'kit.json');
-  const groups = (t) => { let n = 0; const w = (x) => { if (x.comp === 'RowGroup' || x.comp === 'InkCard' || x.comp === 'SliverRowGroup') n++; (x.c || []).forEach(w); }; w(t); return n; };
-  const screens = files.map((x) => JSON.parse(readFileSync(join(dir, 'resolved', x), 'utf8'))).sort((a, b) => groups(b.tree) - groups(a.tree)).slice(0, 5);
-  const has = (t, c) => t.comp === c || (t.c || []).some((x) => has(x, c));
-  const sliver = files.map((x) => JSON.parse(readFileSync(join(dir, 'resolved', x), 'utf8'))).find((x) => has(x.tree, 'SliverRowGroup'));
-  if (sliver && !screens.includes(sliver)) screens.push(sliver);
-  assert.ok(groups(screens[0].tree) > 0);
-  const names = new Set();
-  const walk = (x) => { for (const p of [x.fill, x.stroke && x.stroke.c, x.text && x.text.color, x.icon && x.icon.color]) if (p && p.v) names.add(p.v); for (const r of [...(x.radius || []), x.layout && x.layout.gap, ...((x.layout && x.layout.pad) || [])]) if (r && r.v) names.add(r.v); (x.c || []).forEach(walk); };
-  kit.forEach((c) => c.variants.forEach((v) => walk(v.tree))); screens.forEach((s) => walk(s.tree));
-  const f = makeFigma({ variables: [...names] }), PB = load(f);
-  for (const c of kit) await PB.upsertComponent(c);
-  const bad = [];
-  for (const s of screens) { const st = await PB.placeScreen({ screen: s.screen, state: s.state, device: s.device, title: s.screen, tree: s.tree }, 'T'); bad.push(...st.missingSlots.map((m) => s.screen + ': ' + m)); }
-  assert.deepEqual(bad, []);
-});
-
 test('padded container without dir: a row, centred where the child is, at the start where it is not', async () => {
   const { f, PB } = setup();
   const pill = (x, y, cls) => ({ cls, section: 'S', slots: [], variants: [{ name: 'a', sig: 's' + cls, tree: { t: 'frame', w: cls, comp: cls, sig: 's' + cls, w_: 200, h: 40, layout: { pad: [0, 10, 0, 10] }, c: [{ ...txt('hi'), x, y, w_: 20, h: 16 }] } }] });
@@ -679,22 +654,6 @@ test('arrange_titles_section_by_label_and_items_by_class', async () => {
   assert.equal(sec.name, 'Admin: roster');
   await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', intro: 'i', items: [] }); // a second draw finds it by label, no second section
   assert.equal(f.page('02').findAll((n) => n.type === 'SECTION').length, 1);
-});
-
-test('real_file_section_titles_and_order', { skip: !existsSync(FINAL), timeout: 300000 }, async () => {
-  const { resolveAll } = await import('../resolve.mjs');
-  const { plan } = await import('./run_kit.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'figma-titles-'));
-  cpSync(FINAL, join(dir, 'trees'), { recursive: true });
-  resolveAll(dir);
-  const kit = JSON.parse(readFileSync(join(dir, 'resolved', 'kit.json'), 'utf8'));
-  const p = plan(kit, {});
-  for (const a of p.arranges) {
-    assert.ok(a.label && !/^Feature parts\//.test(a.label), 'title of ' + a.section);
-    for (const it of a.items) assert.ok(!('label' in it) && /^[A-Z]\w*$/.test(it.cls), 'item title ' + it.cls);
-  }
-  const feats = p.arranges.filter((a) => a.section.startsWith('Feature parts')).map((a) => a.label);
-  assert.deepEqual(feats, kit.featureOrder.filter((l) => feats.includes(l)));
 });
 
 // ---- task 9c step 0b
@@ -1225,7 +1184,6 @@ test('B a one-picture component takes the placement width, and its picture fills
   const b = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'Bar');
   assert.deepEqual([b.width, b.children[0].width], [652, 652]);
 });
-
 
 test('9k 4: the picture of a one-picture main follows the instance (stretch constraints)', async () => {
   const { f, PB } = setup();
