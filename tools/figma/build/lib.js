@@ -774,6 +774,13 @@ async function upsertComponent(def) {
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
 }
 
+// Among the frames with this annotation (a copy carries the same one) take the one at the planned place, else the lowest node id.
+function pickFrame(cands, a, sec) {
+  const hit = cands.filter((n) => n.type === 'FRAME' && (n.annotations || []).some((x) => x.label === a.id));
+  const num = (n) => String(n.id).split(/[:;]/).map(Number);
+  const low = (p, q) => { const x = num(p), y = num(q); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  return hit.find((n) => n.parent === sec && n.x === a.x && n.y === a.y) || hit.sort(low)[0];
+}
 async function placeScreen(a, sectionName, pagePrefix = '03') {
   const ctx = await getCtx(), page = pageByPrefix(pagePrefix);
   await figma.setCurrentPageAsync(page);
@@ -781,18 +788,14 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   await figma.setCurrentPageAsync(page);
   let sec = page.children.find((n) => n.type === 'SECTION' && n.name === sectionName);
   if (!sec) { sec = figma.createSection(); sec.name = sectionName; page.appendChild(sec); }
-  const id = `id: ${a.screen} · state: ${a.state} · device: ${a.device}`;
   const cands = [...page.children, ...page.children.filter((n) => n.type === 'SECTION').flatMap((s) => s.children)];
-  let fr = cands.find((n) => n.type === 'FRAME' && (n.annotations || []).some((x) => x.label === id));
+  a = { ...a, id: a.id || `id: ${a.screen} · state: ${a.state} · device: ${a.device}`, x: a.x || 0, y: a.y || 0 };
+  let fr = pickFrame(cands, a, sec);
   const st = newStats();
-  if (fr) clear(fr);
-  else {
-    fr = figma.createFrame(); sec.appendChild(fr);
-    fr.x = sec.children.filter((c) => c !== fr).reduce((m, c) => Math.max(m, c.x + c.width + 80), 0);
-    fr.y = 0;
-  }
+  if (fr) clear(fr); // a copy the owner made keeps its own content: only the one pickFrame chose is redrawn
+  else { fr = figma.createFrame(); sec.appendChild(fr); fr.x = a.x; fr.y = a.y; }
   fr.name = a.title || `${a.screen} / ${a.state} / ${a.device}`;
-  fr.annotations = [{ label: id }].concat(a.src ? [{ label: 'src: ' + a.src }] : []);
+  fr.annotations = [{ label: a.id }];
   applyStyle(fr, a.tree, ctx, st); size(fr, a.tree);
   prep(a.tree, null); st.root = fr; reg(st, fr, a.tree);
   for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree);
@@ -801,6 +804,25 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   return st;
 }
 
+// Header and column labels of a section on page 03, plain text layers named '· …', redrawn on every run; the section takes its size and y.
+// a = {page, section, y, w, h, items:[{name, x, y, w, lines:[{style, s}]}]}
+async function placeTexts(a) {
+  const ctx = await getCtx(), page = pageByPrefix(a.page || '03');
+  await figma.setCurrentPageAsync(page);
+  let sec = secBy(page, a.section);
+  if (!sec) { sec = figma.createSection(); sec.name = a.section; page.appendChild(sec); }
+  for (const c of [...sec.children]) if (c.type === 'TEXT' && c.name.startsWith('· ')) c.remove();
+  for (const it of a.items) {
+    let y = it.y;
+    for (const [i, l] of it.lines.entries()) {
+      const n = await mkLabel(sec, l.s, l.style, l.style === 'Type/title' ? 'Colour/text' : 'Colour/textMuted', ctx, it.w);
+      n.name = i ? `${it.name} ${i + 1}` : it.name; n.x = it.x; n.y = y; y += n.height + 8;
+    }
+  }
+  sec.x = 0; sec.y = a.y;
+  sec.resizeWithoutConstraints(a.w, a.h);
+  return { section: sec.id };
+}
 
 // ---- page 02 layout: a tidy grid per section, label and one-line description above each set, an example beside slot widgets
 const ROW_W = 2000, GAP_SETS = 80, MARGIN = 48;
@@ -963,5 +985,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame } };
 return data && data.kind ? PB.run(data) : PB;
