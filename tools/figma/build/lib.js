@@ -162,7 +162,7 @@ function hugPad(t, ctx) {
   l.pad = pad;
 }
 // where one child sits on an axis of a padded box: at the start padding, centred (even on both sides), else at the end
-const place = (off, size, total, padStart) => (Math.abs(off - padStart) < 0.6 ? 'start' : Math.abs(off - (total - size) / 2) < 0.6 ? 'center' : 'end');
+const place = (off, size, total, padStart) => (Math.abs(off - padStart) < 0.6 ? 'start' : Math.abs(off - (total - size) / 2) < 0.6 ? 'center' : off < total - size - off ? 'start' : 'end');
 // A one-line text in a row that is far wider than its words and ends where the next sibling begins (one gap), or at the box's inner edge,
 // is an Expanded text (SearchBox: "calc" in 266 px): it fills, so it follows its row.
 function inferExpanded(t) {
@@ -281,7 +281,7 @@ function fit0(n, t, parent, pt, st) {
   if (!pl || pl === 'NONE') {
     if (t.x != null) { n.x = t.x; n.y = t.y; }
     // a box with equal margins left and right in a parent without auto layout follows the parent's width (STRETCH), so it fills at 768 and 1440
-    if (t.t === 'frame' && pt && t.x != null && t.w_ > 0 && !/w/.test(hug) && Math.abs(2 * t.x + t.w_ - pt.w_) < 1.2) { try { n.constraints = { horizontal: 'STRETCH', vertical: 'MIN' }; } catch (e) { refuse(st, 'STRETCH', t, e); } }
+    if (t.t === 'frame' && pt && t.x != null && t.w_ >= 0.85 * pt.w_ && !/w/.test(hug) && Math.abs(2 * t.x + t.w_ - pt.w_) < 1.2) { try { n.constraints = { horizontal: 'STRETCH', vertical: 'MIN' }; } catch (e) { refuse(st, 'STRETCH', t, e); } }
     return ex;
   }
   const fill = (axis, explicit) => {
@@ -292,6 +292,12 @@ function fit0(n, t, parent, pt, st) {
   if (parent.type === 'SLOT' && pl === 'VERTICAL') fill('w', false);
   // an Expanded or Flexible-tight child fills its parent's main axis
   if (t.flex && t.fit !== 'loose' && pt && pt.layout) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
+  if (t.wide && pt && pt.layout && pt.layout.dir) {
+    const k = (pt.c || []).filter((c) => !c.abs && !c.spacer), p = pt.layout.pad || [0, 0, 0, 0], row = pt.layout.dir === 'row';
+    const inner = row ? pt.w_ - pn(p[1], CTX) - pn(p[3], CTX) : pt.w_ - pn(p[1], CTX) - pn(p[3], CTX);
+    const used = row ? k.reduce((a, c) => a + c.w_, 0) + num(pt.layout.gap) * (k.length - 1) : t.w_;
+    if (Math.abs(used - inner) < 1.5) fill(row ? 'w' : 'w', true);
+  }
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
   if (pt.layout.cross === 'stretch') fill(pt.layout.dir === 'row' ? 'h' : 'w', true);
   else if (wrapsInColumn(t, pt)) fill('w', true);
@@ -390,8 +396,12 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     const filled = pt && pt.layout && ((t.flex && t.fit !== 'loose') || pt.layout.cross === 'stretch' || wrapsInColumn(t, pt));
     if (!one || t.cut || tx.cut || tx.fixedW || filled) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
       n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1);
-      if (tx.maxLines) { n.maxLines = tx.maxLines; if (tx.ellipsis) n.textTruncation = 'ENDING'; }
-    } else n.textAutoResize = 'WIDTH_AND_HEIGHT'; // one line stays one line, whatever the text
+      if (tx.maxLines) { if (tx.ellipsis) n.textTruncation = 'ENDING'; n.maxLines = tx.maxLines; } // truncation first: Figma resets maxLines to 1 when it is switched on
+    } else {
+      n.textAutoResize = 'WIDTH_AND_HEIGHT'; // one line stays one line, whatever the text
+      // a left text whose box is wider than its words keeps the box (a field's hint, a search box): it fills where its neighbours leave room, else it is that wide
+      if (!tx.align && t.w_ > n.width + 4) { t.wide = true; n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height); }
+    }
     // a text style carries no line height of its own: the app's line height is the truth, so a different height is set per layer
     const lines = tx.lines > 0 ? tx.lines : one ? 1 : 0;
     if (lines && t.h > 0 && t.h / lines <= (tx.size || 14) * 3 && Math.abs(n.height - t.h) > 0.6) n.lineHeight = { unit: 'PIXELS', value: t.h / lines };
@@ -592,7 +602,7 @@ async function fillSlots(t, inst, ctx, st, opts, path) {
           if (slot) break;
         }
       }
-      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); } // the sample goes, the real content comes
+      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); try { slot.minHeight = null; } catch (e) { /* an empty slot's 56 px minimum goes with its emptiness */ } } // the sample goes, the real content comes
       if (!slot) { st.missingSlots.push((path || t.comp) + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
       slot.visible = true;
       // the true distance between this row and the one before it in the slot (a column or a row, like its parent):
