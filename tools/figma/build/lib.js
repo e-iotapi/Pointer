@@ -465,7 +465,6 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
       for (const k of [...slot.children]) k.remove();
       const done = new Set();
       for (const it of groups[f]) { const whole = it.carrier || it.node; if (done.has(whole)) continue; done.add(whole); await build(whole, slot, ctx, st, null, tc); }
-      try { slot.minHeight = 0; } catch (e) { /* none to drop */ }
     }
   } else if (tc.t === 'image') { // the main holds a sample picture: this placement has its own size and picture
     if (ic.type !== 'RECTANGLE') return bad('image vs ' + ic.type);
@@ -543,7 +542,6 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
       const gm = gapMemo.get(slot);
       if (gm.n > 0 && gm.gl[gm.n - 1] > 0) await build(spacerNode(gm.gl[gm.n - 1], row), slot, ctx, st, null, null);
       gm.n++;
-      try { slot.minHeight = 0; } catch (e) { /* only a slot with a minimum (a big sample slot) has one to drop */ } // real content: the grab-me minimum of the empty main goes
       await build(target, slot, ctx, st, null, t);
     }
   }
@@ -561,7 +559,7 @@ async function build(t, parent, ctx, st, opts, pt) {
         // a small slot keeps its sample (CardRow's icon, chevron) so a fresh component looks right; a big one stays empty, at least 48 high
         for (const k of [...sl.children]) k.remove();
         if (t.t !== 'frame' || (t.h <= 40 && t.w_ <= 120)) await build(t, sl, ctx, st, null, pt);
-        else { try { sl.minHeight = 48; } catch (e) { refuse(st, 'minHeight on a slot', t, e); } (st.emptySlots = st.emptySlots || []).push(t); } // an empty slot is 100 px high in Figma
+        else (st.emptySlots = st.emptySlots || []).push(t); // no minimum on the slot: an instance cannot override it, and an empty slot is 100 px high in Figma anyway
       }
       return null;
     }
