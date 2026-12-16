@@ -352,7 +352,8 @@ async function nested(t, node, owners, ctx, st, path) {
   }
   // an instance shows every slot of its component, used or not: pair the tree's nodes with the plain children only
   const kids = node.children.filter((k) => k.type !== 'SLOT'), want = exp.filter(Boolean);
-  if (want.length !== kids.length) st.nestedMismatch.push(`${path}: tree has ${want.length} nodes, instance has ${kids.length}`);
+  // a leaf in the tree (a painted mark, a bar) keeps whatever its main draws: not a mismatch
+  if (want.length && want.length !== kids.length) st.nestedMismatch.push(`${path}: tree has ${want.length} nodes, instance has ${kids.length}`);
   for (let i = 0; i < Math.min(want.length, kids.length); i++) await nestedPair(want[i], kids[i], owners, ctx, st, path + '/' + (want[i].w || want[i].t));
   for (let i = want.length; i < kids.length; i++) kids[i].visible = false;
 }
@@ -402,7 +403,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
   const main = opts && opts.main;
-  if (main) { try { inst.isExposedInstance = true; } catch (e) { refuse(st, 'isExposedInstance', t, e); } } // its properties show in the parent's sidebar
+  if (main && Object.keys(inst.componentProperties || {}).length) { try { inst.isExposedInstance = true; } catch (e) { refuse(st, 'isExposedInstance', t, e); } } // its properties show in the parent's sidebar
   // an instance starts at its main's size: give it the size the tree has, and let it grow with what goes into a slot
   if (t.w_ > 0 && t.h > 0 && (Math.abs(inst.width - t.w_) > 0.5 || Math.abs(inst.height - t.h) > 0.5)) inst.resize(t.w_, t.h);
   if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (instance with a slot)', t, e); } }
@@ -484,7 +485,8 @@ function shapeSlot(sl, parent, st, t) {
   const row = parent.layoutMode === 'HORIZONTAL';
   sl.layoutMode = row ? 'HORIZONTAL' : 'VERTICAL';
   // in a row an empty slot takes no room (an icon or a badge goes in); in a column it is as wide as the card
-  try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'slot sizing', t, e); }
+  // a parent without auto layout places the slot by x,y: there is nothing to size against
+  if (parent.layoutMode && parent.layoutMode !== 'NONE') try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'slot sizing', t, e); }
 }
 function takeSlot(opts, f) {
   const label = slotLabel(opts.fields, f), sl = opts.keep.get(label) || opts.keep.get(f) || opts.comp.createSlot();
