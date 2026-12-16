@@ -80,6 +80,7 @@ Future<Map<String, Object?>> figmaTree(
             final layer = OffsetLayer();
             final ctx = PaintingContext(layer, box);
             (who as RenderBox).paint(ctx, Offset.zero);
+            // ignore: invalid_use_of_protected_member, no public call ends the recording before the layer is read
             ctx.stopRecordingIfNeeded();
             out = await layer.toImage(box, pixelRatio: pixelRatio);
           }
@@ -449,7 +450,7 @@ class _Emitter {
   /// boxes that pass them on (a ConstrainedBox inside a Semantics). A size box
   /// with no child is content, not a limit.
   void _hug(RenderObject o, Node n) {
-    if (o is! RenderBox || !o.hasSize || o.constraints is! BoxConstraints) {
+    if (o is! RenderBox || !o.hasSize) {
       return;
     }
     var c = o.constraints;

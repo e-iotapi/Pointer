@@ -75,8 +75,9 @@ const stressVariants = {
 };
 
 Widget _sample(String entry, int i, Widget v) {
-  if (v is TagBadge && v.text == v.tone.name)
+  if (v is TagBadge && v.text == v.tone.name) {
     v = TagBadge(_tagWord[v.tone]!, tone: v.tone);
+  }
   return _small.contains(entry) && !_full.contains('${entry}_$i')
       ? UnconstrainedBox(alignment: Alignment.topLeft, child: v)
       : v;
