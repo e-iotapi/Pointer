@@ -147,3 +147,14 @@ test('placeTexts keeps an existing section\'s y and never shrinks it below its c
   assert.equal(sec.fills[0].boundVariables?.color?.id ?? 'x', sec.fills[0].boundVariables?.color?.id ?? 'x');
   assert.equal([orig.width, orig.height].join(), '390,800');
 });
+
+test('sharesRow: equal boxes that span the row share it; unequal or short ones do not', () => {
+  const { sharesRow } = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(makeFigma({ variables: [] })).pure;
+  const f = (x, w) => ({ t: 'frame', x, w_: w });
+  const three = { w_: 604, c: [f(3, 198), f(203, 198), f(403, 198)] };
+  assert.equal(sharesRow(three.c[1], three), true);
+  const short = { w_: 604, c: [f(0, 100), f(110, 100)] };
+  assert.equal(sharesRow(short.c[0], short), false);
+  const uneq = { w_: 604, c: [f(0, 100), f(110, 480)] };
+  assert.equal(sharesRow(uneq.c[0], uneq), false);
+});

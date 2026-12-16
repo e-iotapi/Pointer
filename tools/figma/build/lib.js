@@ -269,6 +269,11 @@ function wrapsInColumn(t, pt) {
   const pad = pt.layout.pad || [0, 0, 0, 0];
   return Math.abs(t.w_ - (pt.w_ - num(pad[1]) - num(pad[3]))) < 0.6;
 }
+function sharesRow(t, pt) {
+  const k = (pt.c || []).filter((c) => !c.abs);
+  if (k.length < 2 || !k.includes(t) || k.some((c) => c.t !== 'frame' || !(c.w_ > 0) || Math.abs(c.w_ - k[0].w_) > 2)) return false;
+  return (k[k.length - 1].x + k[k.length - 1].w_ - k[0].x) >= 0.97 * pt.w_ - 8;
+}
 function fit0(n, t, parent, pt, st) {
   const ex = { w: !!t.maxW, h: false }, hug = t.hug || '';
   const pl = parent.layoutMode;
@@ -290,6 +295,8 @@ function fit0(n, t, parent, pt, st) {
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
   if (pt.layout.cross === 'stretch') fill(pt.layout.dir === 'row' ? 'h' : 'w', true);
   else if (wrapsInColumn(t, pt)) fill('w', true);
+  // equal boxes that together span their row (segmented tabs, pills of the same width) share its width at 768 and 1440
+  else if (t.t === 'frame' && pt.layout.dir === 'row' && !/w/.test(hug) && sharesRow(t, pt)) fill('w', true);
   // a box as wide as its column's inner width fills it, so it follows the column at 768 and 1440 (the app's box did)
   else if (t.t === 'frame' && pt.layout.dir === 'col' && !/w/.test(hug)) {
     const pad = pt.layout.pad || [0, 0, 0, 0];
@@ -1051,5 +1058,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow } };
 return data && data.kind ? PB.run(data) : PB;
