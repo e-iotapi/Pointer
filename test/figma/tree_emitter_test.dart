@@ -794,6 +794,28 @@ void main() {
     expect((row['layout'] as Map)['gap'], isNull);
   });
 
+  testWidgets('wrap_records_row_wrap_and_both_gaps', (t) async {
+    Widget box() => const SizedBox(
+      width: 40,
+      height: 10,
+      child: ColoredBox(color: Color(0xFF112233)),
+    );
+    final tree = await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 100,
+          child: Wrap(spacing: 8, runSpacing: 4, children: [box(), box(), box()]),
+        ),
+      ),
+    );
+    final w = _all(tree).firstWhere((n) => (n['layout'] as Map?)?['wrap'] == true);
+    final l = w['layout'] as Map;
+    expect([l['dir'], l['gap'], l['rowGap']], ['row', 8, 4]);
+    expect((w['c'] as List).length, 3);
+  });
+
   testWidgets('single_child_flex_keeps_layout', (t) async {
     final tree = await _tree(
       t,

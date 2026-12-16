@@ -592,7 +592,7 @@ class _Emitter {
             ? o.foregroundPainter
             : null;
     final cp = back != null || front != null;
-    final isFlex = o is RenderFlex;
+    final isFlex = o is RenderFlex || o is RenderWrap;
     if (r == null ||
         !(paint.isNotEmpty || pad != null || hasMark || isFlex || cp)) {
       if (r != null && kids.isEmpty && _paintsAlone(o)) {
@@ -638,6 +638,15 @@ class _Emitter {
     if (ahead != null) c.add(ahead);
     final layout = <String, Object?>{};
     if (o is RenderFlex) layout.addAll(_flex(o, c) ?? {});
+    if (o is RenderWrap) {
+      layout.addAll({
+        'dir': o.direction == Axis.horizontal ? 'row' : 'col',
+        'wrap': true,
+        if (o.spacing > 0.01) 'gap': _n(o.spacing),
+        if (o.runSpacing > 0.01) 'rowGap': _n(o.runSpacing),
+        if (o.alignment != WrapAlignment.start) 'main': o.alignment.name,
+      });
+    }
     if (pad != null) layout['pad'] = pad;
     final dpad = deco?.contentPadding?.resolve(TextDirection.ltr);
     if (dpad != null && dpad != EdgeInsets.zero && pad == null) {

@@ -171,6 +171,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     if (l.layout) {
       o.layout = { ...l.layout };
       if (l.layout.gap !== undefined) o.layout.gap = space(l.layout.gap);
+      if (l.layout.rowGap !== undefined) o.layout.rowGap = space(l.layout.rowGap);
       if (l.layout.pad) o.layout.pad = l.layout.pad.map(space);
     }
     if (l.radius) o.radius = l.radius.map(radius);

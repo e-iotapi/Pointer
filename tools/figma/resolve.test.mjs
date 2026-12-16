@@ -559,6 +559,11 @@ test('sample_fills_the_most_slots', () => {
   assert.equal(kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 604, 'two slots beat the phone');
 });
 
+test('wrap_gaps_are_bound_to_space_tokens', () => {
+  const { tree } = resolvePair(frame({ layout: { dir: 'row', wrap: true, gap: 8, rowGap: 4 } }), null, tokens);
+  assert.deepEqual([tree.layout.wrap, typeof tree.layout.gap, typeof tree.layout.rowGap], [true, 'object', 'object']);
+});
+
 test('span_colours_are_paired_and_bound_like_the_text_colour', () => {
   const mk = (c, sc) => text('a 10', { color: c, lines: 1, maxLines: 2, ellipsis: true, spans: [{ s: 'a ' }, { s: '10', weight: 700, color: sc }] });
   const { tree } = resolvePair(mk('#17170FFF', '#17170FFF'), mk('#F4F4EFFF', '#F4F4EFFF'), tokens);
