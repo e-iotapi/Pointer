@@ -883,3 +883,23 @@ test('a scroll area is a clipped frame without auto layout, content at its true 
   assert.deepEqual(l.children.map((c) => c.y), [-40, -6, 28]);
   assert.equal(st.measure.off, 0);
 });
+
+test('a one-line label with maxLines still grows; truncation only when filled, multi-line or cut', async () => {
+  const { f, PB } = setup();
+  const tx = { s: 'Label', size: 14, weight: 400, lines: 1, maxLines: 1, ellipsis: true, color: { hex: '#000000FF' } };
+  const kid = (extra, over = {}) => T({ w_: 60, h: 18, text: { ...tx, ...over }, ...extra });
+  const row = fr('Row', 300, 40, { layout: { dir: 'row', gap: 0 }, c: [kid({}), kid({ flex: 1 }), kid({ cut: true }), kid({}, { lines: 2 })] });
+  await PB.placeScreen(scr([row]), 'S');
+  const [a, b, c, d] = col(f.page('03'), 'Row').children;
+  assert.equal(a.textAutoResize, 'WIDTH_AND_HEIGHT', 'a pill label grows with its text');
+  assert.equal(a.textTruncation, undefined);
+  for (const x of [b, c, d]) assert.deepEqual([x.textAutoResize, x.textTruncation, x.maxLines], ['HEIGHT', 'ENDING', 1]);
+});
+
+test('a scroll frame has no auto layout, its row inside keeps its own', async () => {
+  const { f, PB } = setup();
+  const inner = fr('Row', 400, 40, { x: -50, layout: { dir: 'row', gap: 8 }, c: [fr('Pill', 80, 40)] });
+  await PB.placeScreen(scr([fr('Scroller', 200, 40, { scroll: [50, 0], layout: { dir: 'row' }, c: [inner] })]), 'S');
+  const s = col(f.page('03'), 'Scroller'), r = col(f.page('03'), 'Row');
+  assert.deepEqual([s.layoutMode, s.clipsContent, r.layoutMode, r.x, r.itemSpacing], ['NONE', true, 'HORIZONTAL', -50, 8]);
+});

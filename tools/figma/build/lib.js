@@ -278,7 +278,9 @@ async function buildText(t, parent, ctx, st, opts, pt) {
   if (t.w_ > 0) {
     const lineH = (tx.size || 14) * (tx.lh && tx.lh < 5 ? tx.lh : 1.3);
     const one = tx.lines != null ? tx.lines <= 1 : t.h <= lineH * 1.5 && !/\n/.test(tx.s);
-    if (tx.maxLines || !one) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
+    // filled = an explicit FILL will follow (tight flex, stretch); `cut` = the app really cut the text. maxLines alone only means it could.
+    const filled = pt && pt.layout && ((t.flex && t.fit !== 'loose') || pt.layout.cross === 'stretch');
+    if (!one || t.cut || tx.cut || filled) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
       n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1);
       if (tx.maxLines) { n.maxLines = tx.maxLines; if (tx.ellipsis) n.textTruncation = 'ENDING'; }
     } else n.textAutoResize = 'WIDTH_AND_HEIGHT'; // one line stays one line, whatever the text
