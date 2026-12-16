@@ -70,6 +70,7 @@ Tests that try to break Pointer for every kind of user: a persona matrix (`test/
 - e2e workers: `E2E_WORKERS` (default 2). With more than one, each worker uses emulator project `demo-e2e-<n>`, read by the app from `window.pointerEmulatorProject`.
 - Dart test conventions: widget tests get in-memory data; storage is unit-tested (`docs/topics/02_data_sync_and_hive.md`). `test/flutter_test_config.dart` configures all tests.
 - `visitAndCheck` in `tools/e2e/specs/helpers.mjs` proves a route renders non-empty text, not that it landed on the right URL, so a redirect passes (debt: TOOL-16).
+- `student_full` has 3 electives and 1 review, so the seeded Goa review gate locks its review pages (the quota journeys rely on it). Review pages load the gate when opened (#154), so the two review specs in `student_full.spec.mjs` switch `reviewGate/goa` off through the Firestore emulator REST API in `beforeEach` and back on in `afterEach`.
 - Env vars read by tests and tools: `POINTER_SEED`, `SHOTS_DIR`, `BACKTEST_RUN`, `RULES_JOBS`, `E2E_WORKERS`, `E2E_DATA`, `LIVE_FIXTURES`, `STAGING_PASSWORD`, `POINTER_LANE`, `HEAVY_MIN_GB`, `HEAVY_SETTLE`, `T4_USERS`, `BASE`, `UI_CHECK_DIR`, `UI_CHECK_BASE`.
 
 ## Emulators and the test environment
