@@ -943,3 +943,13 @@ test('a text bound to a property that shows its default is explained, not off', 
   assert.ok(r.stats.measure.explained >= 0);
   assert.equal(r.stats.measure.off, 0);
 });
+
+test('a painter over one child is an absolute layer, the child decides the size', async () => {
+  const { f, PB } = setup();
+  const tree = fr('Dashed', 54, 20, { hug: 'wh', c: [fr('Content', 54, 15, { y: 2.5, hug: 'wh' }), { t: 'image', w: 'CustomPaint', image: 'a.png', x: 0, y: 0, w_: 54, h: 20 }] });
+  await PB.placeScreen(scr([tree]), 'S');
+  const d = col(f.page('03'), 'Dashed'), img = d.children.find((c) => c.type === 'RECTANGLE');
+  assert.equal(d.layoutMode, 'HORIZONTAL');
+  assert.deepEqual([img.layoutPositioning, img.constraints.horizontal, img.constraints.vertical], ['ABSOLUTE', 'STRETCH', 'STRETCH']);
+  assert.deepEqual([d.paddingTop, d.paddingBottom], [2.5, 2.5]);
+});

@@ -134,13 +134,24 @@ function stackColumn(t) {
   t.c = s2;
   t.layout = { dir: 'col', cross: 'start', pad: [Math.max(0, s2[0].y), Math.max(0, t.w_ - x - maxW), Math.max(0, t.h - last.y - last.h), Math.max(0, x)], ...(same ? { gap: g2[0] || 0 } : { gaps: g2 }) };
 }
+// A painter drawn over one real child (DashedOutline: the dashed border over its content): the child decides the size,
+// the picture is an absolutely placed layer that stretches with the box.
+function overlay(t) {
+  const k = t.c || [];
+  const cover = (c) => c.t === 'image' && Math.abs(num(c.x)) < 0.6 && Math.abs(num(c.y)) < 0.6 && Math.abs(c.w_ - t.w_) < 0.6 && Math.abs(c.h - t.h) < 0.6;
+  if (t.t !== 'frame' || t.layout || t.scroll || k.length < 2 || k.filter((c) => !cover(c)).length !== 1 || !k.some(cover)) return;
+  k.filter(cover).forEach((c) => { c.abs = true; });
+  const kid = k.find((c) => !c.abs);
+  t.layout = { pad: [Math.max(0, kid.y), Math.max(0, t.w_ - kid.x - kid.w_), Math.max(0, t.h - kid.y - kid.h), Math.max(0, kid.x)] };
+}
 function fixLayout(t) {
   if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
+  overlay(t);
   stackColumn(t);
   addSpacers(t);
   const l = t.layout;
   if (!l || l.dir) return;
-  const k = t.c || [];
+  const k = (t.c || []).filter((c) => !c.abs);
   if (k.length !== 1) { delete t.layout; return; }
   // a padded Container without a direction and one child. A child exactly as wide as the inside, in a box that does not hug that way, fills it;
   // else a row: centred where the child is centred, at the start where it is not.
@@ -206,6 +217,7 @@ function fit(n, t, parent, pt, st) {
 function fit0(n, t, parent, pt, st) {
   const ex = { w: !!t.maxW, h: false }, hug = t.hug || '';
   const pl = parent.layoutMode;
+  if (t.abs && pl && pl !== 'NONE') { try { n.layoutPositioning = 'ABSOLUTE'; n.x = t.x; n.y = t.y; n.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; } catch (e) { refuse(st, 'absolute layer', t, e); } return { w: true, h: true }; }
   if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return ex; }
   const fill = (axis, explicit) => {
     if (!explicit && hug.includes(axis)) return;
@@ -450,7 +462,7 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     }
   } else if (tc.t === 'image') { // the main holds a sample picture: this placement has its own size and picture
     if (ic.type !== 'RECTANGLE') return bad('image vs ' + ic.type);
-    if (tc.w_ > 0 && tc.h > 0 && (Math.abs(ic.width - tc.w_) > 0.5 || Math.abs(ic.height - tc.h) > 0.5)) ic.resize(tc.w_, tc.h);
+    if (ic.layoutPositioning !== 'ABSOLUTE' && tc.w_ > 0 && tc.h > 0 && (Math.abs(ic.width - tc.w_) > 0.5 || Math.abs(ic.height - tc.h) > 0.5)) ic.resize(tc.w_, tc.h);
     const hash = ctx.images && ctx.images[tc.image];
     if (hash && figma.getImageByHash(hash)) ic.fills = [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }];
   }
