@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { centreSingles, collapseChains, parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
+import { featureLabel, featureOrder, hintOf, plainDoc, textProps, centreSingles, collapseChains, parseStem, removeEmptyWrappers, resolveAll, resolvePair, sig, loadTokens } from './resolve.mjs';
 
 const tokens = loadTokens();
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -484,4 +484,28 @@ test('centred_single_child_gets_a_centring_layout', () => {
   assert.equal(b.layout, undefined);
   assert.equal(c.layout, undefined);
   assert.equal(d.layout.dir, 'col');
+});
+
+test('feature_labels_are_plain_words_student_first_admin_last', () => {
+  assert.equal(featureLabel('lib/features/semester/widgets/course_row.dart'), 'Marks & grades: semester');
+  assert.equal(featureLabel('lib/admin/roster.dart'), 'Admin: roster');
+  assert.equal(featureLabel('lib/admin/config_audit_log.dart'), 'Admin: config audit log');
+  assert.deepEqual(featureOrder(['Admin: roster', 'Reviews', 'Marks & grades: semester', 'Tour']), ['Marks & grades: semester', 'Reviews', 'Tour', 'Admin: roster']);
+});
+
+test('hint_is_one_plain_sentence_of_at_most_90_chars', () => {
+  assert.equal(plainDoc('A hairline between rows in a card, inset 13 (§3.13 `.hr`).'), 'A hairline between rows in a card, inset 13.');
+  assert.equal(plainDoc('One link: [onReport] adds the Report this link path (§6).'), 'One link: onReport adds the Report this link path.');
+  const h = hintOf('A long card of rows that builds only the rows on screen (docs/topics/05_ui_and_routing.md): the same rounded surface card. More.');
+  assert.ok(h.length <= 90 && h.endsWith('.') && !h.includes('docs/'), h);
+  assert.equal(hintOf('Short one. Second.'), 'Short one.');
+  assert.equal(hintOf(''), '');
+});
+
+test('text_props_leave_out_the_only_text_that_differs_per_variant', () => {
+  const v = (s, prop = 'label', more = []) => ({ tree: frame({ comp: 'X', c: [text(s), ...more].map((t, i) => (i === 0 ? { ...t, prop } : t)) }) });
+  assert.deepEqual(textProps([v('A'), v('B')]), []);
+  assert.deepEqual(textProps([v('A'), v('A')]), ['label']);
+  assert.deepEqual(textProps([v('A')]), ['label']);
+  assert.deepEqual(textProps([v('A', 'label', [text('x')]), v('B', 'label', [text('x')])]), ['label']);
 });

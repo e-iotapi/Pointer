@@ -308,6 +308,55 @@ export function centreSingles(tree) {
   return n;
 }
 
+// ---------- kit.json texts ----------
+// Doc comments to plain words: no brackets, backticks or section references.
+export const plainDoc = (d = '') => d
+  .replace(/\s*\([^)]*(?:§|\.md|\bN\d+\b)[^)]*\)/g, '')
+  .replace(/\s*§[\w.]+/g, '')
+  .replace(/\[([^\]]*)\]/g, '$1')
+  .replace(/`/g, '')
+  .replace(/\s+([.,;:])/g, '$1')
+  .replace(/\s+/g, ' ')
+  .trim();
+// One plain sentence of at most 90 characters: the first sentence, cut at a clause or word.
+export const hintOf = (doc = '') => {
+  const first = plainDoc(doc).match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plainDoc(doc);
+  if (first.length <= 90) return first;
+  const cut = first.slice(0, 90);
+  const clause = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf('; '), cut.lastIndexOf(': '));
+  return (clause > 40 ? cut.slice(0, clause) : cut.slice(0, cut.lastIndexOf(' '))).replace(/[\s,;:]+$/, '') + '.';
+};
+
+// The text fields that become Figma text properties: every text with a `prop`, unless it is the only text
+// of the component and differs per variant (a grade letter, a tag word): then it is variant content.
+export function textProps(variants) {
+  const own = variants.map((v) => {
+    const out = [];
+    const go = (n, top) => { if (!top && n.comp) return; if (n.text) out.push(n); (n.c ?? []).forEach((c) => go(c, false)); };
+    go(v.tree, true);
+    return out;
+  });
+  const onlyText = own.every((l) => l.length <= 1);
+  const values = new Map();
+  for (const l of own) for (const n of l) if (n.prop) (values.get(n.prop) ?? values.set(n.prop, new Set()).get(n.prop)).add(n.text.s);
+  return [...values].filter(([, vals]) => !(onlyText && variants.length > 1 && vals.size > 1)).map(([k]) => k);
+}
+
+// Plain names for the feature folders; student features first, admin last.
+const AREAS = [['semester', 'Marks & grades: semester'], ['marks', 'Marks & grades: marks'], ['stats', 'Stats'], ['calendar', 'Calendar'], ['reviews', 'Reviews'], ['resources', 'Resources'], ['more', 'More'], ['offshoot', 'Offshoot']];
+const words = (x) => x.replace(/\.dart$/, '').replace(/_/g, ' ');
+export const featureLabel = (file) => {
+  const m = file.match(/lib\/(features|admin)\/([^/]+)/);
+  if (!m) return 'Other';
+  if (m[1] === 'admin') return `Admin: ${words(m[2])}`;
+  return AREAS.find(([k]) => k === m[2])?.[1] ?? words(m[2]).replace(/^./, (c) => c.toUpperCase());
+};
+export const featureOrder = (labels) => {
+  const rank = (l) => (l.startsWith('Admin: ') ? 2 : AREAS.some((a) => a[1] === l) ? 0 : 1);
+  const idx = (l) => AREAS.findIndex((a) => a[1] === l);
+  return [...new Set(labels)].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? idx(a) - idx(b) : a.localeCompare(b)));
+};
+
 // ---------- whole folder ----------
 
 export function resolveAll(outDir, { tokens = loadTokens(), components, sections } = {}) {
@@ -429,7 +478,9 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const section = sections[i.cls] ?? (i.file.startsWith('lib/shared/sheets/') ? 'Sheets' : undefined);
     if (kit && !section) throw new Error(`kit class ${i.cls} has no section in design/sections.json`);
     const folder = i.file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
-    list.push({ id, cls: i.cls.replace(/^_/, ''), section: kit ? section : `Feature parts/${folder}`, file: i.file, doc: i.ent?.doc ?? '', kit, slots: i.ent?.slots ?? [], variants: nameVariants(merged.get(id)) });
+    const variants = nameVariants(merged.get(id));
+    const doc = plainDoc(i.ent?.doc ?? '');
+    list.push({ id, cls: i.cls.replace(/^_/, ''), section: kit ? section : `Feature parts/${folder}`, label: kit ? section : featureLabel(i.file), hint: hintOf(i.ent?.doc ?? ''), file: i.file, doc, kit, slots: i.ent?.slots ?? [], textProps: textProps(variants), variants });
   }
   // Two components with one shown name in a section: add the file name.
   const taken = new Map();
@@ -486,7 +537,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const propKeys = [...new Set(c.variants.flatMap((v) => Object.keys(v.props)))].filter((k) => new Set(c.variants.map((v) => v.props[k] ?? 'no')).size > 1);
     return { cls: c.cls, variants: c.variants.length, reason: `props differing: ${propKeys.join(', ') || 'none'}; without colour tokens and radius ${n({ tokens: true })}; ${looks} told apart only by look` };
   });
-  writeFileSync(join(rdir, 'kit.json'), JSON.stringify({ components: out }, null, 1));
+  writeFileSync(join(rdir, 'kit.json'), JSON.stringify({ featureOrder: featureOrder(out.filter((c) => !c.kit).map((c) => c.label)), components: out }, null, 1));
   writeFileSync(join(rdir, 'report.json'), JSON.stringify(report, null, 1));
   return { report, kit: out };
 }
