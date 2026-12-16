@@ -396,6 +396,39 @@ void main() {
     expect(await px(imgs[1]['image'] as String, 5, 5), [0, 0, 255, 255]);
   });
 
+  testWidgets('self_painting_leaf_becomes_a_picture', (t) async {
+    t.view.physicalSize = const Size(300, 200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Material(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 200,
+              child: Slider(value: 0.5, onChanged: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    final dir = Directory.systemTemp.createTempSync('fig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final tree = await figmaTree(t, outDir: dir.path, stem: 'sl');
+    final im = _all(tree).where((n) => n['t'] == 'image').toList();
+    expect(im.length, 1);
+    expect(im.single['w_'], greaterThan(150));
+    final bytes = File('${dir.path}/${im.single['image']}').readAsBytesSync();
+    final painted = await t.runAsync(() async {
+      final f = await (await ui.instantiateImageCodec(bytes)).getNextFrame();
+      final bd = (await f.image.toByteData())!;
+      return [for (var i = 3; i < bd.lengthInBytes; i += 4) bd.getUint8(i)].any((a) => a > 0);
+    });
+    expect(painted, isTrue);
+  });
+
   testWidgets('max_width_box_marks_maxW', (t) async {
     final tree = await _tree(
       t,

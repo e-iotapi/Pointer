@@ -39,8 +39,8 @@ Future<Map<String, Object?>> figmaTree(
   final screen = Offset.zero & size;
 
   // Painter pictures: each painter paints alone, on a transparent ground.
-  final jobs = <(String, CustomPainter, Size)>[];
-  String? paintFor(CustomPainter p, Size s) {
+  final jobs = <(String, Object, Size)>[]; // a CustomPainter or a leaf RenderBox
+  String? paintFor(Object p, Size s) {
     if (outDir == null || stem == null || s.width < 2 || s.height < 2) {
       return null;
     }
@@ -62,21 +62,32 @@ Future<Map<String, Object?>> figmaTree(
   if (jobs.isNotEmpty) {
     final dir = Directory('$outDir/assets')..createSync(recursive: true);
     await t.runAsync(() async {
-      for (final (name, painter, size) in jobs) {
+      for (final (name, who, size) in jobs) {
         final pw = (size.width * dpr).round().clamp(1, 4096);
         final ph = (size.height * dpr).round().clamp(1, 4096);
         try {
-          final rec = ui.PictureRecorder();
-          final canvas = ui.Canvas(rec)..scale(pw / size.width, ph / size.height);
-          painter.paint(canvas, size);
-          final out = await rec.endRecording().toImage(pw, ph);
+          final ui.Image out;
+          if (who is CustomPainter) {
+            final rec = ui.PictureRecorder();
+            final canvas = ui.Canvas(rec)..scale(pw / size.width, ph / size.height);
+            who.paint(canvas, size);
+            out = await rec.endRecording().toImage(pw, ph);
+          } else {
+            // A leaf that paints itself: its own paint, alone, in a fresh layer.
+            final box = Offset.zero & size;
+            final layer = OffsetLayer();
+            final ctx = PaintingContext(layer, box);
+            (who as RenderBox).paint(ctx, Offset.zero);
+            ctx.stopRecordingIfNeeded();
+            out = await layer.toImage(box, pixelRatio: dpr);
+          }
           final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
           out.dispose();
           if (bytes != null) {
             File('${dir.path}/$name').writeAsBytesSync(bytes.buffer.asUint8List());
           }
         } catch (e) {
-          stderr.writeln('figma: painter ${painter.runtimeType} not drawn: $e');
+          stderr.writeln('figma: ${who.runtimeType} not drawn: $e');
         }
       }
     });
@@ -312,7 +323,7 @@ class _Emitter {
   _Emitter(this.ix, this.screen, this.paintFor);
   final _Index ix;
   final Rect screen;
-  final String? Function(CustomPainter, Size) paintFor;
+  final String? Function(Object, Size) paintFor;
 
   Rect? _rect(RenderObject o) {
     if (!o.attached) return null;
@@ -555,6 +566,14 @@ class _Emitter {
     final isFlex = o is RenderFlex;
     if (r == null ||
         !(paint.isNotEmpty || pad != null || hasMark || isFlex || cp)) {
+      if (r != null && kids.isEmpty && _paintsAlone(o)) {
+        final img = paintFor(o, (o as RenderBox).size);
+        if (img != null) {
+          final im = _base(o, r, origin, 'image')..['image'] = img;
+          _mark(o, im);
+          return [im];
+        }
+      }
       return [for (final c in kids) ...emit(c, origin)];
     }
 
@@ -600,6 +619,18 @@ class _Emitter {
     _absorb(node);
     return _drop(node);
   }
+
+  /// A leaf box that paints itself (a slider, an image): not a wrapper, not
+  /// text, and not the helpers that only draw a cursor, a selection or a hint.
+  static bool _paintsAlone(RenderObject o) =>
+      o is RenderBox &&
+      o is! RenderProxyBox &&
+      o is! RenderShiftedBox &&
+      o is! RenderLimitedBox &&
+      o is! RenderParagraph &&
+      o is! RenderFlex &&
+      !const ['_RenderEditableCustomPaint', '_RenderValueIndicator']
+          .contains(o.runtimeType.toString());
 
   static bool _skipPainter(CustomPainter? p) {
     if (p == null) return true;
