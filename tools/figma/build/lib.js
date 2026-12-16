@@ -48,12 +48,15 @@ function colorOf(v, ctx, depth = 0) {
   return { r: val.r, g: val.g, b: val.b };
 }
 const shadowEffects = (t) => (t.shadow || []).map((s) => ({ type: 'DROP_SHADOW', color: hexRGBA(s.c), offset: { x: s.x, y: s.y }, radius: s.blur, spread: s.spread || 0, visible: true, blendMode: 'NORMAL' }));
+// Position 0 sits at `begin`, 1 at `end` (x,y from -1 to 1, y down); the transform maps node (u,v) in 0..1 to the gradient's own axes.
 function gradientPaint(g) {
-  const a = ((g.angle || 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  const [bx, by] = g.begin || [-1, 0], [ex, ey] = g.end || [1, 0];
+  const bu = (bx + 1) / 2, bv = (by + 1) / 2, du = (ex - bx) / 2, dv = (ey - by) / 2, d2 = du * du + dv * dv || 1;
+  const a = du / d2, b = dv / d2;
   return {
     type: 'GRADIENT_LINEAR',
     gradientStops: g.stops.map(([position, hex]) => ({ position, color: hexRGBA(hex) })),
-    gradientTransform: [[c, s, 0.5 - 0.5 * c - 0.5 * s], [-s, c, 0.5 + 0.5 * s - 0.5 * c]],
+    gradientTransform: [[a, b, -(a * bu + b * bv)], [-b, a, 0.5 + (b * bu - a * bv)]],
   };
 }
 
@@ -136,35 +139,48 @@ function applyStyle(n, t, ctx, st) {
 }
 const size = (n, t) => { if (t.w_ > 0 && t.h > 0) n.resize(t.w_, t.h); };
 
+// What Figma refused is never silent: it goes to st.refused with the widget it was for.
+const refuse = (st, what, t, e) => st.refused.push(what + ' on ' + (t.w || t.t) + (t.src ? ' (' + t.src + ')' : '') + (e && e.message ? ': ' + String(e.message).slice(0, 80) : ''));
+
 // `hug` (w, h, wh): the app let the box choose that size; `maxW`: it fills its parent up to that width and is centred.
-function hugIt(n, t) {
+// `ex` = the axes an explicit FILL already took (Expanded, stretch, maxW): hug leaves those alone.
+function hugIt(n, t, st, ex = {}) {
   const h = t.hug || '';
   try {
-    if (/w/.test(h)) n.layoutSizingHorizontal = 'HUG';
-    if (/h/.test(h)) n.layoutSizingVertical = 'HUG';
-    if (t.maxW) { n.layoutSizingHorizontal = 'FILL'; n.maxWidth = t.maxW; }
-  } catch (e) { /* the node has no auto layout to hug with */ }
+    if (/w/.test(h) && !ex.w) n.layoutSizingHorizontal = 'HUG';
+    if (/h/.test(h) && !ex.h) n.layoutSizingVertical = 'HUG';
+  } catch (e) { refuse(st, 'HUG', t, e); }
+  if (t.maxW) {
+    try { n.layoutSizingHorizontal = 'FILL'; } catch (e) { refuse(st, 'FILL for maxW', t, e); }
+    try { n.maxWidth = t.maxW; } catch (e) { refuse(st, 'maxWidth', t, e); }
+  }
 }
 
-// Place a built node in its parent: absolute position, or FILL when it stretches.
-function fit(n, t, parent, pt) {
-  fit0(n, t, parent, pt);
-  hugIt(n, t);
+// Place a built node in its parent: absolute position, or FILL. An explicit FILL (Expanded, stretch, maxW) wins over hug;
+// hug wins over the guessed fills (a slot's width, "as wide as its parent").
+function fit(n, t, parent, pt, st) {
+  const ex = fit0(n, t, parent, pt, st);
+  hugIt(n, t, st, ex);
 }
-function fit0(n, t, parent, pt) {
+function fit0(n, t, parent, pt, st) {
+  const ex = { w: !!t.maxW, h: false }, hug = t.hug || '';
   const pl = parent.layoutMode;
-  if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return; }
+  if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return ex; }
+  const fill = (axis, explicit) => {
+    if (!explicit && hug.includes(axis)) return;
+    try { axis === 'w' ? (n.layoutSizingHorizontal = 'FILL') : (n.layoutSizingVertical = 'FILL'); if (explicit) ex[axis] = true; } catch (e) { refuse(st, 'FILL', t, e); }
+  };
   // rows placed in a vertical slot fill its width
-  if (parent.type === 'SLOT' && pl === 'VERTICAL') { try { n.layoutSizingHorizontal = 'FILL'; } catch (e) { /* not fillable */ } }
+  if (parent.type === 'SLOT' && pl === 'VERTICAL') fill('w', false);
   // an Expanded or Flexible-tight child fills its parent's main axis
-  if (t.flex && t.fit !== 'loose' && pt && pt.layout) { try { pt.layout.dir === 'row' ? (n.layoutSizingHorizontal = 'FILL') : (n.layoutSizingVertical = 'FILL'); } catch (e) { /* not fillable */ } }
-  if (!pt || !pt.layout || n.type === 'SLOT') return;
+  if (t.flex && t.fit !== 'loose' && pt && pt.layout) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
+  if (!pt || !pt.layout || n.type === 'SLOT') return ex;
   const row = pt.layout.dir === 'row', pad = pt.layout.pad || [0, 0, 0, 0];
   const inner = (row ? pt.h - num(pad[0]) - num(pad[2]) : pt.w_ - num(pad[1]) - num(pad[3]));
   const mine = row ? t.h : t.w_;
-  if (pt.layout.cross === 'stretch' || (mine > 0 && inner > 0 && mine >= inner - 0.5)) {
-    try { row ? (n.layoutSizingVertical = 'FILL') : (n.layoutSizingHorizontal = 'FILL'); } catch (e) { /* not fillable */ }
-  }
+  if (pt.layout.cross === 'stretch') fill(row ? 'h' : 'w', true);
+  else if (mine > 0 && inner > 0 && mine >= inner - 0.5) fill(row ? 'h' : 'w', false);
+  return ex;
 }
 
 const slotOf = (t, cls) => (t.slot || []).find((s) => s.of === cls);
@@ -386,10 +402,10 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
   st.instances++;
   const main = opts && opts.main;
-  if (main) { try { inst.isExposedInstance = true; } catch (e) { /* nothing to expose in it */ } } // its properties show in the parent's sidebar
+  if (main) { try { inst.isExposedInstance = true; } catch (e) { refuse(st, 'isExposedInstance', t, e); } } // its properties show in the parent's sidebar
   // an instance starts at its main's size: give it the size the tree has, and let it grow with what goes into a slot
   if (t.w_ > 0 && t.h > 0 && (Math.abs(inst.width - t.w_) > 0.5 || Math.abs(inst.height - t.h) > 0.5)) inst.resize(t.w_, t.h);
-  if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { /* main has no auto layout */ } }
+  if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (instance with a slot)', t, e); } }
   overrides(t, inst, st, ctx);
   setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
@@ -425,12 +441,12 @@ async function build(t, parent, ctx, st, opts, pt) {
     const s = slotOf(t, opts.main);
     if (s) {
       if (!opts.slots.has(s.f)) {
-        opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent);
-        if (t.flex && t.fit !== 'loose' && pt && pt.layout && pt.layout.dir === 'row') { try { sl.layoutSizingHorizontal = 'FILL'; } catch (e) { /* not fillable */ } }
+        opts.slots.add(s.f); const sl = takeSlot(opts, s.f); parent.appendChild(sl); shapeSlot(sl, parent, st, t);
+        if (t.flex && t.fit !== 'loose' && pt && pt.layout && pt.layout.dir === 'row') { try { sl.layoutSizingHorizontal = 'FILL'; } catch (e) { refuse(st, 'FILL (slot)', t, e); } }
         // a small slot keeps its sample (CardRow's icon, chevron) so a fresh component looks right; a big one stays empty, at least 48 high
         for (const k of [...sl.children]) k.remove();
         if (t.t !== 'frame' || (t.h <= 40 && t.w_ <= 120)) await build(t, sl, ctx, st, null, pt);
-        else { try { sl.minHeight = 48; } catch (e) { /* no minimum on this node */ } }
+        else { try { sl.minHeight = 48; } catch (e) { refuse(st, 'minHeight on a slot', t, e); } }
       }
       return null;
     }
@@ -456,19 +472,19 @@ async function build(t, parent, ctx, st, opts, pt) {
     if (t.comp) { n.name += ' (unlinked)'; st.unlinked++; }
     for (const c of t.c || []) await build(c, n, ctx, st, opts, t);
   }
-  fit(n, t, parent, pt);
+  fit(n, t, parent, pt, st);
   return n;
 }
-const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, refused: [], missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
 // A bare slot stacks nothing: its content would pile up at 0,0. It lays out like the parent it sits in.
-function shapeSlot(sl, parent) {
+function shapeSlot(sl, parent, st, t) {
   sl.fills = []; // a new slot is white
   const row = parent.layoutMode === 'HORIZONTAL';
   sl.layoutMode = row ? 'HORIZONTAL' : 'VERTICAL';
   // in a row an empty slot takes no room (an icon or a badge goes in); in a column it is as wide as the card
-  try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { /* parent has no auto layout */ }
+  try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'slot sizing', t, e); }
 }
 function takeSlot(opts, f) {
   const label = slotLabel(opts.fields, f), sl = opts.keep.get(label) || opts.keep.get(f) || opts.comp.createSlot();
@@ -499,7 +515,7 @@ async function upsertComponent(def) {
     keep.forEach((x) => c.appendChild(x));
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
-    applyStyle(c, v.tree, ctx, st); size(c, v.tree); hugIt(c, v.tree);
+    applyStyle(c, v.tree, ctx, st); size(c, v.tree); hugIt(c, v.tree, st);
     const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };
     // a component whose root is itself a text, icon or image: the root is drawn as the one child
     const kids = v.tree.t === 'frame' ? v.tree.c || [] : [{ ...v.tree, comp: undefined, sig: undefined, x: 0, y: 0 }];
@@ -513,11 +529,11 @@ async function upsertComponent(def) {
         c.layoutMode = 'VERTICAL'; c.itemSpacing = 0; c.paddingTop = c.paddingRight = c.paddingBottom = c.paddingLeft = 0;
         c.primaryAxisSizingMode = 'AUTO'; c.counterAxisSizingMode = 'FIXED';
         k.layoutSizingHorizontal = 'FILL';
-        try { k.layoutSizingVertical = 'HUG'; } catch (e) { k.layoutSizingVertical = 'FILL'; }
+        try { k.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (wrapper child), FILL instead', v.tree, e); k.layoutSizingVertical = 'FILL'; }
       }
     }
     // a slot this variant does not use is hidden (an empty slot keeps a 100 px placeholder); the variant name says so (leading=no)
-    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c); sl.visible = false; }
+    for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c, st, { w: def.cls + ' (unused slot)' }); sl.visible = false; }
     keep.forEach((x) => x.remove());
     const hint = opts.passed.size ? 'Put rows into the card inside it: select the card, then Content.' : '';
     c.description = [hint, def.doc, slotsLine([...opts.slots].length ? def.slots || [] : []), 'sig:' + v.sig].filter(Boolean).join('\n');
@@ -537,7 +553,11 @@ async function upsertComponent(def) {
   const existing = textKeys(owner.componentPropertyDefinitions);
   const named = texts.map((list) => propNames(list.map((x) => x.prop)));
   named.forEach((names, v) => names.forEach((nm, i) => {
-    if (!existing[nm]) existing[nm] = owner.addComponentProperty(nm, 'TEXT', texts[v][i].n.characters);
+    if (existing[nm]) return;
+    // the default is the sample text most variants have; a variant whose own text differs shows the default in the main (a placed instance sets its own)
+    const tally = new Map();
+    named.forEach((ns, w) => ns.forEach((m, j) => { if (m === nm) { const s = texts[w][j].n.characters; tally.set(s, (tally.get(s) || 0) + 1); } }));
+    existing[nm] = owner.addComponentProperty(nm, 'TEXT', [...tally].sort((a, b) => b[1] - a[1])[0][0]);
   }));
   texts.forEach((list, v) => list.forEach((x, i) => { x.n.componentPropertyReferences = { characters: existing[named[v][i]] }; }));
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
@@ -590,7 +610,7 @@ function gridVariants(set, maxW = 1100, gap = 24, pad = 24) {
   }
   set.resize(right + pad, y + rowH + pad);
 }
-// a = {section, intro, items:[{cls, doc, example?: tree}]}. Helper nodes ('· ', 'Example: ') are redrawn, components stay.
+// a = {section, label?, intro, items:[{cls, doc, example?: tree}]}. Helper nodes ('· ', 'Example: ') are redrawn, components stay.
 async function arrange(a) {
   const ctx = await getCtx();
   await sigIndex(ctx);
@@ -599,7 +619,7 @@ async function arrange(a) {
   const sec = page.children.find((n) => n.type === 'SECTION' && n.name === a.section), st = newStats(), missing = [];
   if (!sec) throw new Error('no section ' + a.section);
   for (const c of [...sec.children]) if (c.name.startsWith('· ') || c.name.startsWith('Example: ')) c.remove();
-  const t1 = await mkLabel(sec, a.section, 'Type/title', 'Colour/text', ctx); t1.x = MARGIN; t1.y = 40;
+  const t1 = await mkLabel(sec, a.label || a.section, 'Type/title', 'Colour/text', ctx); t1.x = MARGIN; t1.y = 40;
   const t2 = await mkLabel(sec, a.intro, 'Type/body', 'Colour/textMuted', ctx, 1500); t2.x = MARGIN; t2.y = 84;
   let x = MARGIN, y = 84 + t2.height + 60, rowH = 0, right = 0;
   const placed = [];
@@ -615,7 +635,7 @@ async function arrange(a) {
     if (it.example) { ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
     const cw = Math.max(420, owner.width + (ex ? 60 + ex.width : 0));
     if (x > MARGIN) { x = MARGIN; y += rowH + GAP_SETS; rowH = 0; } // one column: every widget on its own row, no empty areas
-    const lab = await mkLabel(sec, it.label || it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;
+    const lab = await mkLabel(sec, it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;
     const doc = await mkLabel(sec, it.hint || it.doc || ' ', 'Type/caption', 'Colour/textMuted', ctx, Math.max(360, Math.min(cw, 640))); doc.x = x; doc.y = y + lab.height + 4;
     const top = doc.y + doc.height + 16;
     owner.x = x; owner.y = top;
@@ -627,7 +647,7 @@ async function arrange(a) {
   }
   sec.fills = [paintFor({ v: 'Colour/background' }, ctx).paint];
   sec.resizeWithoutConstraints(Math.max(right, ROW_W) + MARGIN, y + rowH + 60);
-  return { id: sec.id, placed: placed.length, missing, unlinked: st.unlinked, missingSlots: st.missingSlots, missingIcons: st.missingIcons, nestedMismatch: st.nestedMismatch, fontFailed: st.fontFailed, w: sec.width, h: sec.height };
+  return { id: sec.id, placed: placed.length, missing, unlinked: st.unlinked, missingSlots: st.missingSlots, missingIcons: st.missingIcons, nestedMismatch: st.nestedMismatch, fontFailed: st.fontFailed, refused: st.refused, w: sec.width, h: sec.height };
 }
 // Sections one under the other, in the given order.
 async function stack(names) {
@@ -711,5 +731,5 @@ async function run(d) {
   return out;
 }
 
-const PB = { arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName } };
+const PB = { arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName, gradientPaint } };
 return data && data.kind ? PB.run(data) : PB;

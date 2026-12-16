@@ -13,9 +13,11 @@ import { hashImages, imagePaths } from './images.mjs';
 
 // Sections a designer uses most first, then the rest, Sheets, and Feature parts last.
 export const ORDER = ['Buttons & pills', 'Cards & rows', 'Badges & chips', 'Inputs & pickers', 'Navigation', 'Feedback', 'Data', 'Templates'];
-export const sectionOrder = (names) => {
+// `feat`: {label:{section:label}, order:[labels]} from kit.json; feature parts follow its featureOrder.
+export const sectionOrder = (names, feat = { label: {}, order: [] }) => {
   const rank = (n) => (ORDER.includes(n) ? ORDER.indexOf(n) : n === 'Sheets' ? 100 : n.startsWith('Feature parts') ? 200 : 50);
-  return [...new Set(names)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const fi = (n) => { const i = feat.order.indexOf(feat.label[n]); return i < 0 ? 999 : i; };
+  return [...new Set(names)].sort((a, b) => rank(a) - rank(b) || fi(a) - fi(b) || a.localeCompare(b));
 };
 const INTRO = 'Drag the component (the box with the name) into a screen. The framed "Example" beside it is only to look at: it shows the component filled with real content.';
 
@@ -29,10 +31,12 @@ export function plan(kit, images, { sections, limit = 120000 } = {}) {
     cur.push(c); size += n;
   }
   if (cur.length) batches.push(cur);
-  const names = sectionOrder(comps.map((c) => c.section));
+  const label = Object.fromEntries(comps.map((c) => [c.section, c.label]));
+  const names = sectionOrder(comps.map((c) => c.section), { label, order: kit.featureOrder || [] });
+  // the section's title is its label ("Admin: roster"); every item keeps its class name as title
   const arranges = names.map((section) => ({
-    section, intro: INTRO,
-    items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, doc: c.doc || '', ...(c.label ? { label: c.label } : {}), ...(c.hint ? { hint: c.hint } : {}), ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
+    section, intro: INTRO, ...(label[section] ? { label: label[section] } : {}),
+    items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, doc: c.doc || '', ...(c.hint ? { hint: c.hint } : {}), ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
   }));
   return { batches, arranges, names, images };
 }

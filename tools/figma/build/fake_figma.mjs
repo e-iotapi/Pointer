@@ -19,6 +19,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     findAll(cb) { return this.children.flatMap((c) => [...(cb(c) ? [c] : []), ...c.findAll(cb)]); }
     findAllWithCriteria({ types }) { return this.findAll((n) => types.includes(n.type)); }
     findOne(cb) { return this.findAll(cb)[0] || null; }
+    resizeWithoutConstraints(w, h) { this.resize(w, h); }
     resize(w, h) { this.width = w; this.height = h; }
     setBoundVariable(f, v) { if (v) this.boundVariables[f] = { id: v.id }; else delete this.boundVariables[f]; }
     async setTextStyleIdAsync(id) { this.textStyleId = id; }

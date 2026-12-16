@@ -504,7 +504,9 @@ test('hint_is_one_plain_sentence_of_at_most_90_chars', () => {
 
 test('text_props_leave_out_the_only_text_that_differs_per_variant', () => {
   const v = (s, prop = 'label', more = []) => ({ tree: frame({ comp: 'X', c: [text(s), ...more].map((t, i) => (i === 0 ? { ...t, prop } : t)) }) });
-  assert.deepEqual(textProps([v('A'), v('B')]), []);
+  assert.deepEqual(textProps([v('A'), v('B')], 'GradeChip'), []);
+  assert.deepEqual(textProps([v('A'), v('B')], 'TagBadge'), []);
+  assert.deepEqual(textProps([v('A'), v('B')], 'PillButton'), ['label'], 'a button label is changed in the sidebar');
   assert.deepEqual(textProps([v('A'), v('A')]), ['label']);
   assert.deepEqual(textProps([v('A')]), ['label']);
   assert.deepEqual(textProps([v('A', 'label', [text('x')]), v('B', 'label', [text('x')])]), ['label']);

@@ -328,8 +328,10 @@ export const hintOf = (doc = '') => {
 };
 
 // The text fields that become Figma text properties: every text with a `prop`, unless it is the only text
-// of the component and differs per variant (a grade letter, a tag word): then it is variant content.
-export function textProps(variants) {
+// of GradeChip or TagBadge and differs per variant (a grade letter, a tag word): then it is variant content.
+// Every other widget (a button's words) is a property: the owner changes it in the sidebar.
+const PER_VARIANT = new Set(['GradeChip', 'TagBadge']);
+export function textProps(variants, cls) {
   const own = variants.map((v) => {
     const out = [];
     const go = (n, top) => { if (!top && n.comp) return; if (n.text) out.push(n); (n.c ?? []).forEach((c) => go(c, false)); };
@@ -339,7 +341,7 @@ export function textProps(variants) {
   const onlyText = own.every((l) => l.length <= 1);
   const values = new Map();
   for (const l of own) for (const n of l) if (n.prop) (values.get(n.prop) ?? values.set(n.prop, new Set()).get(n.prop)).add(n.text.s);
-  return [...values].filter(([, vals]) => !(onlyText && variants.length > 1 && vals.size > 1)).map(([k]) => k);
+  return [...values].filter(([, vals]) => !(PER_VARIANT.has(cls) && onlyText && variants.length > 1 && vals.size > 1)).map(([k]) => k);
 }
 
 // Plain names for the feature folders; student features first, admin last.
@@ -484,7 +486,7 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     const folder = i.file.match(/lib\/(?:features|admin)\/([^/]+)/)?.[1] ?? 'other';
     const variants = nameVariants(merged.get(id));
     const doc = plainDoc(i.ent?.doc ?? '');
-    list.push({ id, cls: i.cls.replace(/^_/, ''), section: kit ? section : `Feature parts/${folder}`, label: kit ? section : featureLabel(i.file), hint: hintOf(i.ent?.doc ?? ''), file: i.file, doc, kit, slots: i.ent?.slots ?? [], textProps: textProps(variants), variants });
+    list.push({ id, cls: i.cls.replace(/^_/, ''), section: kit ? section : `Feature parts/${folder}`, label: kit ? section : featureLabel(i.file), hint: hintOf(i.ent?.doc ?? ''), file: i.file, doc, kit, slots: i.ent?.slots ?? [], textProps: textProps(variants, i.cls), variants });
   }
   // Two components with one shown name in a section: add the file name.
   const taken = new Map();

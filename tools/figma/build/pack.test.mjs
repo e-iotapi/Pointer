@@ -649,3 +649,87 @@ test('component_whose_root_is_an_icon_is_not_empty', async () => {
   assert.equal(c.children.length, 1);
   assert.equal(r.stats.unlinked, 0);
 });
+
+// ---- task 9c step 0: names on the page, a button's words in the sidebar
+test('text_property_default_is_the_most_common_sample', async () => {
+  const { f, PB } = setup();
+  const r = await PB.upsertComponent({ ...rowDef([['a', 'sa', [ptxt('Go', 'label')]], ['b', 'sb', [ptxt('Save', 'label')]], ['c', 'sc', [ptxt('Save', 'label')]]]), textProps: ['label'] });
+  const set = await f.getNodeByIdAsync(r.id);
+  assert.deepEqual(Object.values(set.componentPropertyDefinitions).map((d) => d.defaultValue), ['Save']);
+});
+
+test('arrange_titles_section_by_label_and_items_by_class', async () => {
+  const f = makeFigma({ variables: [...VARS, 'Colour/textMuted', 'Colour/background'] }), PB = load(f);
+  await PB.upsertComponent({ ...rowDef([['a', 'sa', [txt('x')]]]), cls: 'Roster', section: 'Feature parts/roster', textProps: [] });
+  const r = (await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', intro: 'intro', items: [{ cls: 'Roster', doc: 'd', hint: 'A hint.' }] }));
+  const sec = f.page('02').findOne((n) => n.type === 'SECTION');
+  const titles = sec.children.filter((n) => n.type === 'TEXT').map((n) => n.characters);
+  assert.ok(titles.includes('Admin: roster') && titles.includes('Roster') && !titles.some((t) => /Feature parts/.test(t)), titles.join('|'));
+  assert.deepEqual(r.missing, []);
+});
+
+test('real_file_section_titles_and_order', { skip: !existsSync(FINAL), timeout: 300000 }, async () => {
+  const { resolveAll } = await import('../resolve.mjs');
+  const { plan } = await import('./run_kit.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'figma-titles-'));
+  cpSync(FINAL, join(dir, 'trees'), { recursive: true });
+  resolveAll(dir);
+  const kit = JSON.parse(readFileSync(join(dir, 'resolved', 'kit.json'), 'utf8'));
+  const p = plan(kit, {});
+  for (const a of p.arranges) {
+    assert.ok(a.label && !/^Feature parts\//.test(a.label), 'title of ' + a.section);
+    for (const it of a.items) assert.ok(!('label' in it) && /^[A-Z]\w*$/.test(it.cls), 'item title ' + it.cls);
+  }
+  const feats = p.arranges.filter((a) => a.section.startsWith('Feature parts')).map((a) => a.label);
+  assert.deepEqual(feats, kit.featureOrder.filter((l) => feats.includes(l)));
+});
+
+// ---- task 9c step 0b
+test('gradient_runs_from_begin_to_end', () => {
+  const { gradientPaint } = load(makeFigma()).pure;
+  const at = (g, u, v) => { const [a, b, c] = gradientPaint(g).gradientTransform[0]; return a * u + b * v + c; };
+  const stops = [[0, '#00000000'], [1, '#000000FF']];
+  const down = { stops, begin: [0, -1], end: [0, 1] };
+  assert.ok(Math.abs(at(down, 0.5, 0)) < 1e-9 && Math.abs(at(down, 0.5, 1) - 1) < 1e-9 && Math.abs(at(down, 0, 0.5) - 0.5) < 1e-9, 'top to bottom: position = y');
+  const diag = { stops, begin: [-1, -1], end: [1, 1] };
+  assert.ok(Math.abs(at(diag, 0, 0)) < 1e-9 && Math.abs(at(diag, 1, 1) - 1) < 1e-9, 'diagonal: 0 in one corner, 1 in the other');
+});
+
+test('hug_rule_explicit_fill_wins', async () => {
+  const { f, PB } = setup();
+  const k = (extra) => ({ t: 'frame', w: 'K', x: 0, y: 0, w_: 100, h: 20, layout: { dir: 'row' }, c: [], ...extra });
+  const row = (layout, kids) => ({ t: 'frame', w: 'P', x: 0, y: 0, w_: 300, h: 100, layout, c: kids });
+  await PB.placeScreen(scr([
+    row({ dir: 'row' }, [k({ w: 'Exp', flex: 1, hug: 'w' })]),                     // Expanded with hug: FILL
+    row({ dir: 'col', cross: 'stretch' }, [k({ w: 'Str', hug: 'w' })]),            // stretched child with hug: HUG
+    row({ dir: 'col' }, [k({ w: 'Max', hug: 'w', maxW: 640 })]),                   // maxW: FILL
+  ]), 'S');
+  const g = (name) => f.page('03').findOne((n) => n.name === name);
+  assert.equal(g('Exp').layoutSizingHorizontal, 'FILL');
+  assert.equal(g('Str').layoutSizingHorizontal, 'FILL', 'cross: stretch is an explicit fill');
+  assert.deepEqual([g('Max').layoutSizingHorizontal, g('Max').maxWidth], ['FILL', 640]);
+});
+
+test('hug_rule_hug_beats_guessed_fill', async () => {
+  const { f, PB } = setup();
+  const btn = { t: 'frame', w: 'Btn', x: 0, y: 0, w_: 280, h: 20, hug: 'w', layout: { dir: 'row' }, c: [txt('go')] };
+  const rows = { t: 'frame', w: 'Rows', x: 0, y: 0, w_: 280, h: 20, layout: { dir: 'row' }, c: [txt('r')] };
+  await PB.upsertComponent(acDef);
+  await PB.placeScreen(scr([{ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', x: 0, y: 0, w_: 300, h: 100, c: [{ ...btn, ...slotMark(['AC', 'child']) }] },
+    { t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', x: 0, y: 0, w_: 300, h: 100, c: [{ ...rows, ...slotMark(['AC', 'child']) }] },
+    { t: 'frame', w: 'Wide', x: 0, y: 0, w_: 300, h: 40, layout: { dir: 'col' }, c: [{ ...btn, w: 'Guess' }] }]), 'S');
+  const g = (name) => f.page('03').findOne((n) => n.name === name);
+  assert.equal(g('Btn').layoutSizingHorizontal, 'HUG', 'a button in a slot does not stretch');
+  assert.equal(g('Rows').layoutSizingHorizontal, 'FILL', 'a row in a slot fills');
+  assert.equal(g('Guess').layoutSizingHorizontal, 'HUG', 'hug beats the as-wide-as-parent guess');
+});
+
+// ---- task 9c step 1
+test('what_figma_refuses_is_reported', async () => {
+  const { f, PB } = setup();
+  const mk = f.createFrame;
+  f.createFrame = () => { const n = mk(); Object.defineProperty(n, 'maxWidth', { set() { throw new Error('no maxWidth here'); } }); return n; };
+  const st = await PB.placeScreen(scr([{ t: 'frame', w: 'Col', x: 0, y: 0, w_: 300, h: 40, maxW: 640, layout: { dir: 'col' }, c: [] }]), 'S');
+  assert.equal(st.refused.length, 1);
+  assert.match(st.refused[0], /maxWidth on Col.*no maxWidth here/);
+});
