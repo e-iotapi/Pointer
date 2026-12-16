@@ -962,7 +962,7 @@ test('a several-line text as wide as its column fills it, so a longer text wraps
   const { f, PB } = setup();
   const tx = (s, lines) => ({ s, size: 12, weight: 400, lines, color: { hex: '#000000FF' } });
   const c = fr('Col', 233, 46, { layout: { dir: 'col', gap: 0 }, c: [
-    T({ w_: 100, h: 18, text: tx('Title', 1) }), T({ x: 0, y: 18, w_: 233, h: 28, text: tx('Sub two lines', 2) })] });
+    T({ w_: 100, h: 18, text: { ...tx('Title', 1), maxLines: 1 } }), T({ x: 0, y: 18, w_: 233, h: 28, text: tx('Sub two lines', 2) })] });
   await PB.placeScreen(scr([c]), 'S');
   const [a, b] = col(f.page('03'), 'Col').children;
   assert.equal(b.layoutSizingHorizontal, 'FILL');
@@ -975,4 +975,16 @@ test('a property text in a column that fills its row wraps when the text grows',
   const c = fr('Col', 233, 18, { flex: 1, layout: { dir: 'col', gap: 0 }, c: [T({ w_: 60, h: 18, prop: 'title', text: tx })] });
   await PB.placeScreen(scr([fr('Row', 300, 18, { layout: { dir: 'row', gap: 0 }, c: [c] })]), 'S');
   assert.equal(col(f.page('03'), 'Col').children[0].layoutSizingHorizontal, 'FILL');
+});
+
+test('a one-line text that may wrap fills a start column; maxLines 1 and centred columns keep auto width', async () => {
+  const { f, PB } = setup();
+  const tx = (m) => ({ s: 'Sub', size: 12, weight: 400, lines: 1, ...(m ? { maxLines: m } : {}), color: { hex: '#000000FF' } });
+  const c = (name, layout, hug, m) => fr(name, 200, 18, { layout: { dir: 'col', gap: 0, ...layout }, hug, c: [T({ w_: 40, h: 18, text: tx(m) })] });
+  await PB.placeScreen(scr([c('Start', {}), c('Centre', { cross: 'center' }), c('Hug', {}, 'w'), c('One', {}, undefined, 1), c('Two', { cross: 'stretch' }, undefined, 2)]), 'S');
+  const sz = (n) => col(f.page('03'), n).children[0].layoutSizingHorizontal;
+  assert.deepEqual(['Start', 'Centre', 'Hug', 'One', 'Two'].map(sz), ['FILL', 'FIXED', 'FIXED', 'FIXED', 'FILL']);
+  const two = col(f.page('03'), 'Two').children[0];
+  assert.equal(two.textAutoResize, 'HEIGHT');
+  assert.equal(two.maxLines, 2);
 });

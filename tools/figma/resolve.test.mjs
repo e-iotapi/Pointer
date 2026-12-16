@@ -521,6 +521,17 @@ test('sample_comes_from_a_real_screen_at_natural_size', () => {
   assert.equal(only.kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 40, 'gallery at natural size beats a stretched real one');
 });
 
+test('sample_prefers_phone_then_gallery_then_wider_screens', () => {
+  const card = (w) => frame({ comp: 'AppCard', props: {}, w_: w, h: 34, hug: 'h', c: [text('A')] });
+  const pick = (stems) => {
+    const dir = cliDir(stems, (st) => frame({ w_: 400, h: 800, c: [card(+st.split('_').pop() === 1280 ? 604 : st.startsWith('kit') ? 350 : 354)] }));
+    return resolveAll(dir, { components: kitComps(), sections: kitSecs }).kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_;
+  };
+  assert.equal(pick(['s_a_light_1280', 's_a_light_390', 'kit_x_0_light_390']), 354, 'real phone screen first');
+  assert.equal(pick(['s_a_light_1280', 'kit_x_0_light_390']), 350, 'then the gallery');
+  assert.equal(pick(['s_a_light_1280']), 604);
+});
+
 test('span_colours_are_paired_and_bound_like_the_text_colour', () => {
   const mk = (c, sc) => text('a 10', { color: c, lines: 1, maxLines: 2, ellipsis: true, spans: [{ s: 'a ' }, { s: '10', weight: 700, color: sc }] });
   const { tree } = resolvePair(mk('#17170FFF', '#17170FFF'), mk('#F4F4EFFF', '#F4F4EFFF'), tokens);
