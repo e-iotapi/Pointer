@@ -218,20 +218,22 @@ export function sig(node, skip = {}) {
 
 // Two folds. Same look, one variant: equal sig, other props -> the props of the most used.
 // Same options, one variant: equal props that differ only in what the outer frame carries.
-const fold = (vs, keyOf) => {
+const fold = (vs, keyOf, fullest = false) => {
   const groups = new Map();
   for (const v of vs) (groups.get(keyOf(v)) ?? groups.set(keyOf(v), []).get(keyOf(v))).push(v);
   const remap = new Map();
   const variants = [...groups.values()].map((g) => {
     const best = g.reduce((a, b) => (b.uses.size > a.uses.size ? b : a));
-    const m = { ...best, uses: new Set(g.flatMap((v) => [...v.uses])) };
+    // Equal look: the sample is the fullest tree of the group, not the most used one's.
+    const top = g.reduce((a, b) => (b.score > a.score ? b : a));
+    const m = { ...best, uses: new Set(g.flatMap((v) => [...v.uses])), ...(fullest ? { tree: top.tree, score: top.score } : {}) };
     for (const v of g) remap.set(v, m);
     return m;
   });
   return { variants, remap };
 };
 export function mergeSameProps(vs, withRemap = false) {
-  const a = fold(vs, (v) => v.sig);
+  const a = fold(vs, (v) => v.sig, true);
   const b = fold(a.variants, (v) => JSON.stringify(v.props) + sig(v.tree, { outer: true }));
   const remap = new Map(vs.map((v) => [v, b.remap.get(a.remap.get(v))]));
   return withRemap ? { variants: b.variants, remap } : b.variants;

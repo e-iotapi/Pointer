@@ -557,6 +557,12 @@ test('sample_fills_the_most_slots', () => {
   const dir = cliDir(['s_a_light_390', 's_a_light_1280'], (st) => frame({ w_: 400, h: 800, c: [st.endsWith('1280') ? card(604, 'child', 'footer') : card(354, 'child')] }));
   const kit = resolveAll(dir, { components: kitComps(), sections: kitSecs }).kit;
   assert.equal(kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 604, 'two slots beat the phone');
+  // the same look with other options folds into the most used one; its sample is still the fullest tree
+  const card2 = (w, props, ...fs) => ({ ...card(w, ...fs), props });
+  const dir2 = cliDir(['s_a_light_390', 's_b_light_390', 's_c_light_1280'], (st) => frame({ w_: 400, h: 800, c: [st.startsWith('s_c') ? card2(604, { pinned: 'yes' }, 'child', 'footer') : card2(354, { pinned: 'no' }, 'child')] }));
+  const v2 = resolveAll(dir2, { components: kitComps(), sections: kitSecs }).kit.find((c) => c.cls === 'AppCard').variants;
+  assert.equal(v2.length, 1);
+  assert.equal(v2[0].tree.w_, 604);
 });
 
 test('wrap_gaps_are_bound_to_space_tokens', () => {
