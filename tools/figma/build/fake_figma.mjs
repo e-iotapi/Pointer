@@ -15,6 +15,11 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     get layoutSizingHorizontal() { return this._lsh; }
     set layoutSizingVertical(v) { if (v === 'HUG' && this.type === 'FRAME' && this.layoutMode === 'NONE') throw new Error('HUG needs auto layout'); this._lsv = v; }
     get layoutSizingVertical() { return this._lsv; }
+    // Figma: switching truncation on resets maxLines to 1 (set it first, then maxLines)
+    set textTruncation(v) { this._tt = v; if (v === 'ENDING') this._ml = 1; }
+    get textTruncation() { return this._tt; }
+    set maxLines(v) { this._ml = v; }
+    get maxLines() { return this._ml; }
     get children() { if (this.type === 'PAGE' && !loaded.has(this)) throw new Error('page not loaded: ' + this.name); return this._c; }
     appendChild(c) {
       // Figma refuses to move a slot out of an instance

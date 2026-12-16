@@ -1164,3 +1164,33 @@ test('L8 fixedW keeps the box width and align; strike and underline are set', as
   const n = f.page('03').findOne((x) => x.type === 'TEXT');
   assert.deepEqual([n.width, n.textAlignHorizontal, n.textDecoration], [80, 'RIGHT', 'STRIKETHROUGH']);
 });
+
+test('L11 two-line titles keep maxLines 2 (truncation is set before maxLines)', async () => {
+  const { f, PB } = setup();
+  const t = { ...txt('A long title that needs two lines to show'), x: 0, y: 0, w_: 200, h: 34 }; Object.assign(t.text, { lines: 2, maxLines: 2, ellipsis: true });
+  await PB.placeScreen(scr([{ t: 'frame', w: 'B', w_: 200, h: 34, layout: { dir: 'col', cross: 'stretch' }, c: [t] }]), 'S');
+  const n = f.page('03').findOne((x) => x.type === 'TEXT');
+  assert.deepEqual([n.maxLines, n.textTruncation], [2, 'ENDING']);
+});
+
+test('L12 a slot that gets content loses its empty 56 px minimum', async () => {
+  const { f, PB } = setup();
+  const kid = { t: 'frame', w: 'Row', slot: [{ of: 'AppCard', f: 'child' }], x: 0, y: 0, w_: 300, h: 38, c: [txt('hi')] };
+  const inst = { t: 'frame', w: 'AppCard', comp: 'AppCard', sig: acDef.variants[0].sig, x: 0, y: 0, w_: 300, h: 38, c: [kid] };
+  await PB.upsertComponent(acDef);
+  await PB.placeScreen(scr([inst]), 'S');
+  const sl = f.page('03').findOne((x) => x.type === 'SLOT');
+  assert.ok(!sl || !sl.minHeight, 'no 56 minimum left');
+});
+
+test('L13 a short left text in a wider box keeps the box and fills when its neighbours leave no room', async () => {
+  const { f, PB } = setup();
+  const tx = { ...txt('Owner'), x: 18, y: 10, w_: 288, h: 16 }; tx.text.lines = 1;
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Fld', w_: 324, h: 40, layout: { dir: 'row', pad: [0, 18, 0, 18] }, c: [tx] }]), 'S');
+  const n = f.page('03').findOne((x) => x.type === 'TEXT');
+  assert.equal(n.layoutSizingHorizontal, 'FILL');
+  const t2 = { ...txt('Username'), x: 18, y: 10, w_: 61.8, h: 16 }; t2.text.lines = 1;
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Fld2', w_: 324, h: 40, layout: { dir: 'row', pad: [0, 14, 0, 14] }, c: [t2] }]), 'S');
+  const b = f.page('03').findOne((x) => x.name === 'Fld2');
+  assert.equal(b.primaryAxisAlignItems, 'MIN', 'a text near the start stays at the start');
+});
