@@ -957,3 +957,14 @@ test('a painter over one child is an absolute layer, the child decides the size'
   assert.deepEqual([img.layoutPositioning, img.constraints.horizontal, img.constraints.vertical], ['ABSOLUTE', 'STRETCH', 'STRETCH']);
   assert.deepEqual([d.paddingTop, d.paddingBottom], [2.5, 2.5]);
 });
+
+test('a several-line text as wide as its column fills it, so a longer text wraps', async () => {
+  const { f, PB } = setup();
+  const tx = (s, lines) => ({ s, size: 12, weight: 400, lines, color: { hex: '#000000FF' } });
+  const c = fr('Col', 233, 46, { layout: { dir: 'col', gap: 0 }, c: [
+    T({ w_: 100, h: 18, text: tx('Title', 1) }), T({ x: 0, y: 18, w_: 233, h: 28, text: tx('Sub two lines', 2) })] });
+  await PB.placeScreen(scr([c]), 'S');
+  const [a, b] = col(f.page('03'), 'Col').children;
+  assert.equal(b.layoutSizingHorizontal, 'FILL');
+  assert.notEqual(a.layoutSizingHorizontal, 'FILL', 'the one-line title keeps its own width');
+});

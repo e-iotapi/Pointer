@@ -220,6 +220,12 @@ function fit(n, t, parent, pt, st) {
   const ex = fit0(n, t, parent, pt, st);
   hugIt(n, t, st, ex);
 }
+// a text of several lines as wide as its column's inside: the column's width is not the text's, so a longer text must wrap, not grow
+function wrapsInColumn(t, pt) {
+  if (!pt || !pt.layout || pt.layout.dir !== 'col' || t.t !== 'text' || !t.text || !(t.text.lines > 1)) return false;
+  const pad = pt.layout.pad || [0, 0, 0, 0];
+  return Math.abs(t.w_ - (pt.w_ - num(pad[1]) - num(pad[3]))) < 0.6;
+}
 function fit0(n, t, parent, pt, st) {
   const ex = { w: !!t.maxW, h: false }, hug = t.hug || '';
   const pl = parent.layoutMode;
@@ -235,6 +241,7 @@ function fit0(n, t, parent, pt, st) {
   if (t.flex && t.fit !== 'loose' && pt && pt.layout) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
   if (pt.layout.cross === 'stretch') fill(pt.layout.dir === 'row' ? 'h' : 'w', true);
+  else if (wrapsInColumn(t, pt)) fill('w', true);
   return ex;
 }
 
@@ -318,7 +325,7 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     const lineH = (tx.size || 14) * (tx.lh && tx.lh < 5 ? tx.lh : 1.3);
     const one = tx.lines != null ? tx.lines <= 1 : t.h <= lineH * 1.5 && !/\n/.test(tx.s);
     // filled = an explicit FILL will follow (tight flex, stretch); `cut` = the app really cut the text. maxLines alone only means it could.
-    const filled = pt && pt.layout && ((t.flex && t.fit !== 'loose') || pt.layout.cross === 'stretch');
+    const filled = pt && pt.layout && ((t.flex && t.fit !== 'loose') || pt.layout.cross === 'stretch' || wrapsInColumn(t, pt));
     if (!one || t.cut || tx.cut || filled) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
       n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1);
       if (tx.maxLines) { n.maxLines = tx.maxLines; if (tx.ellipsis) n.textTruncation = 'ENDING'; }

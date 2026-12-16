@@ -8,9 +8,10 @@ const [out, work, name, section, keys] = process.argv.slice(2);
 mkdirSync(work, { recursive: true });
 const walk = (n, set) => { if (n.image) set.add(n.image); (n.c || []).forEach((c) => walk(c, set)); };
 const screens = [], paths = new Set();
-for (const k of keys.split(',')) {
+for (const key of keys.split(',')) {
+  const [k, mode] = key.split(':'); // `:dark` draws the same tree as its own frame; setMode switches it afterwards
   const doc = JSON.parse(readFileSync(join(out, 'resolved', k + '.json'), 'utf8'));
-  const [screen, state, device] = k.split('.');
+  const [screen0, state, device] = k.split('.'), screen = mode ? screen0 + '_' + mode : screen0;
   walk(doc.tree, paths);
   screens.push({ screen, state, device, title: `${screen} / ${state} / ${device}`, src: 'scratch', tree: doc.tree });
 }
