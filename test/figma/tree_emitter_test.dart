@@ -146,6 +146,81 @@ void main() {
     expect(fixed.containsKey('hug'), isFalse);
   });
 
+  testWidgets('hug_is_honest_about_tight_and_minimum_sizes', (t) async {
+    Future<Map<String, Object?>> boxed(Widget w) => _tree(
+      t,
+      Align(alignment: Alignment.topLeft, child: w),
+    );
+    Map<String, Object?> byFill(Map<String, Object?> tr, String f) =>
+        _all(tr).firstWhere((n) => n['fill'] == f);
+    // A tight box inside a marked node: no hug on either axis.
+    var tree = await boxed(
+      CircleIconButton(icon: Icons.add, tooltip: 'x', onPressed: () {}),
+    );
+    final b = _all(tree).firstWhere((n) => n['comp'] == 'CircleIconButton');
+    expect(b['w_'], 46);
+    expect(b.containsKey('hug'), isFalse);
+    // Container(height) with content: height tight, width free.
+    tree = await boxed(
+      Container(
+        height: 66,
+        color: const Color(0xFF112233),
+        child: const SizedBox(width: 30),
+      ),
+    );
+    var n = byFill(tree, '#112233FF');
+    expect(n['hug'], 'w');
+    expect(n['h'], 66);
+    // Minimum with short text: hug stays, min recorded.
+    tree = await boxed(
+      Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        color: const Color(0xFF112233),
+        child: const Text('short'),
+      ),
+    );
+    n = byFill(tree, '#112233FF');
+    expect(n['h'], 36);
+    expect(n['hug'], 'wh');
+    expect(n['min'], [0, 36]);
+    // Minimum with tall text: grown, same marks.
+    tree = await boxed(
+      Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        color: const Color(0xFF112233),
+        child: const SizedBox(width: 20, height: 80),
+      ),
+    );
+    n = byFill(tree, '#112233FF');
+    expect(n['h'], 80);
+    expect(n['hug'], 'wh');
+    expect(n['min'], [0, 36]);
+    // A plain column and a minimal row hug; no minimum.
+    tree = await boxed(
+      DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xFF112233)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: const [SizedBox(width: 20, height: 10), SizedBox(width: 30, height: 10)],
+        ),
+      ),
+    );
+    n = byFill(tree, '#112233FF');
+    expect(n['hug'], 'wh');
+    expect(n.containsKey('min'), isFalse);
+    tree = await boxed(
+      DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xFF445566)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: const [SizedBox(width: 20, height: 10), SizedBox(width: 30, height: 10)],
+        ),
+      ),
+    );
+    n = byFill(tree, '#445566FF');
+    expect(n['hug'], 'wh');
+  });
+
   testWidgets('max_width_box_marks_maxW', (t) async {
     final tree = await _tree(
       t,

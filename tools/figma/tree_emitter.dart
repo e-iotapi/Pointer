@@ -452,16 +452,28 @@ class _Emitter {
     if (ch.length <= 1) _setFlex(o, n);
   }
 
-  /// `hug`: the axes on which the box was free to choose its size: the
-  /// constraint was loose there and the box stayed under the maximum.
+  /// `hug`: the axes on which the content may decide the size: not tight
+  /// (min = max) and under the maximum. `min`: a minimum that applies, on an
+  /// axis that keeps its `hug`. The constraints are read down through the
+  /// boxes that pass them on (a ConstrainedBox inside a Semantics). A size box
+  /// with no child is content, not a limit.
   void _hug(RenderObject o, Node n) {
     if (o is! RenderBox || !o.hasSize || o.constraints is! BoxConstraints) {
       return;
     }
-    final c = o.constraints;
-    final w = c.minWidth < 0.5 && o.size.width < c.maxWidth - 0.5;
-    final h = c.minHeight < 0.5 && o.size.height < c.maxHeight - 0.5;
+    var c = o.constraints;
+    RenderObject x = o;
+    while (x is RenderProxyBox && x.child != null) {
+      if (x is RenderConstrainedBox) c = x.additionalConstraints.enforce(c);
+      x = x.child!;
+    }
+    final w = c.maxWidth - c.minWidth > 0.5 && o.size.width < c.maxWidth - 0.5;
+    final h =
+        c.maxHeight - c.minHeight > 0.5 && o.size.height < c.maxHeight - 0.5;
     if (w || h) n['hug'] = '${w ? 'w' : ''}${h ? 'h' : ''}';
+    final mw = c.maxWidth - c.minWidth > 0.5 && c.minWidth > 0.5;
+    final mh = c.maxHeight - c.minHeight > 0.5 && c.minHeight > 0.5;
+    if (mw || mh) n['min'] = [mw ? _n(c.minWidth) : 0, mh ? _n(c.minHeight) : 0];
   }
 
   /// `maxW`: a ConstrainedBox with a maximum width that its content fills up
@@ -491,6 +503,8 @@ class _Emitter {
         'w_': cur['w_'],
         'h': cur['h'],
         'c': [cur],
+        if (cur['hug'] != null) 'hug': cur['hug'],
+        if (cur['min'] != null) 'min': cur['min'],
       };
       cur['x'] = 0;
       cur['y'] = 0;
@@ -674,6 +688,14 @@ class _Emitter {
     }
     final merged = {...cl, ...fl};
     if (merged.isNotEmpty) f['layout'] = merged;
+    // The absorbed box's minimum and hug stay on the node that remains.
+    final cm = (ch['min'] as List?)?.cast<num>();
+    if (cm != null && f['min'] == null) {
+      f['min'] = [
+        cm[0] > 0 ? _n(cm[0] + p[1] + p[3]) : 0,
+        cm[1] > 0 ? _n(cm[1] + p[0] + p[2]) : 0,
+      ];
+    }
     final gc = (ch['c'] as List<Node>?) ?? [];
     for (final g in gc) {
       g['x'] = _n((g['x'] as num) + (ch['x'] as num));
@@ -690,8 +712,9 @@ class _Emitter {
   List<Node> _drop(Node f) {
     final c = (f['c'] as List<Node>?) ?? [];
     final plain =
-        !_paintKeys.any(f.containsKey) && f['layout'] == null ||
-        c.isEmpty && !_paintKeys.any(f.containsKey);
+        !f.containsKey('min') &&
+            (!_paintKeys.any(f.containsKey) && f['layout'] == null ||
+        c.isEmpty && !_paintKeys.any(f.containsKey));
     final layout = f['layout'] as Map<String, Object?>?;
     final noPad = layout == null || !layout.containsKey('pad');
     if (!(c.isEmpty || c.length == 1) || !plain || !noPad) return [f];
