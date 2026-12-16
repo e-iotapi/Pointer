@@ -60,11 +60,13 @@ Future<Map<String, Object?>> figmaTree(
   }
 
   if (jobs.isNotEmpty) {
+    // The screen capture these pictures replace was taken at ratio 1, so the files keep their size.
+    const pixelRatio = 1.0;
     final dir = Directory('$outDir/assets')..createSync(recursive: true);
     await t.runAsync(() async {
       for (final (name, who, size) in jobs) {
-        final pw = (size.width * dpr).round().clamp(1, 4096);
-        final ph = (size.height * dpr).round().clamp(1, 4096);
+        final pw = (size.width * pixelRatio).round().clamp(1, 4096);
+        final ph = (size.height * pixelRatio).round().clamp(1, 4096);
         try {
           final ui.Image out;
           if (who is CustomPainter) {
@@ -79,7 +81,7 @@ Future<Map<String, Object?>> figmaTree(
             final ctx = PaintingContext(layer, box);
             (who as RenderBox).paint(ctx, Offset.zero);
             ctx.stopRecordingIfNeeded();
-            out = await layer.toImage(box, pixelRatio: dpr);
+            out = await layer.toImage(box, pixelRatio: pixelRatio);
           }
           final bytes = await out.toByteData(format: ui.ImageByteFormat.png);
           out.dispose();
