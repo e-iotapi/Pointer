@@ -20,6 +20,7 @@ function layoutProps(l) {
     primaryAxisAlignItems: MAIN[l.main] || 'MIN',
     counterAxisAlignItems: CROSS[l.cross] || 'MIN',
     itemSpacing: num(l.gap),
+    ...(l.wrap && l.dir === 'row' ? { layoutWrap: 'WRAP', counterAxisSpacing: num(l.rowGap != null ? l.rowGap : l.gap) } : {}), // RenderWrap: the gap between lines is rowGap
     paddingTop: Math.max(0, num(p[0])), paddingRight: Math.max(0, num(p[1])), paddingBottom: Math.max(0, num(p[2])), paddingLeft: Math.max(0, num(p[3])), // a negative offset (child outside the box) is no padding
   };
 }
@@ -189,6 +190,7 @@ function applyStyle(n, t, ctx, st) {
     if (t.layout.main === 'spaceAround' || t.layout.main === 'spaceEvenly') st.approxJustify++;
     Object.assign(n, layoutProps(t.layout));
     bindNum(n, 'itemSpacing', t.layout.gap, ctx, st);
+    if (t.layout.wrap && t.layout.dir === 'row') bindNum(n, 'counterAxisSpacing', t.layout.rowGap != null ? t.layout.rowGap : t.layout.gap, ctx, st);
     ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((f, i) => bindNum(n, f, (t.layout.pad || [])[i], ctx, st));
   } else n.layoutMode = 'NONE';
 }

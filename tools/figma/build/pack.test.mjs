@@ -992,3 +992,10 @@ test('a one-line text that may wrap fills a start column; maxLines 1 and centred
   assert.equal(two.textAutoResize, 'HEIGHT');
   assert.equal(two.maxLines, 2);
 });
+
+test('a wrapping row becomes layoutWrap WRAP with the row gap between lines', async () => {
+  const { f, PB } = setup();
+  await PB.placeScreen(scr([fr('Chips', 200, 60, { layout: { dir: 'row', gap: 8, rowGap: 12, wrap: true }, c: [txt('a'), txt('b')] })]), 'S');
+  const n = col(f.page('03'), 'Chips');
+  assert.deepEqual([n.layoutWrap, n.itemSpacing, n.counterAxisSpacing], ['WRAP', 8, 12]);
+});
