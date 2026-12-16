@@ -533,8 +533,11 @@ class _Emitter {
       return out;
     }
     final r = _rect(o);
+    // A flex child that takes room stays, even empty: dropping it moves its neighbours (an empty first cell of a calendar row).
+    final pdf = o.parentData;
+    final room = pdf is FlexParentData && (pdf.flex ?? 0) > 0 && r != null && (r.width > 0.1 || r.height > 0.1);
     if (r != null &&
-        (r.width <= 0.1 || r.height <= 0.1 || !r.overlaps(screen.inflate(4)))) {
+        ((r.width <= 0.1 || r.height <= 0.1) && !room || !r.overlaps(screen.inflate(4)))) {
       return [];
     }
     if (o is RenderParagraph && r != null) return _paragraph(o, r, origin);
@@ -788,6 +791,7 @@ class _Emitter {
   /// Frames that add nothing are replaced by their children.
   List<Node> _drop(Node f) {
     final c = (f['c'] as List<Node>?) ?? [];
+    if (c.isEmpty && f.containsKey('flex')) return [f];
     final plain =
         !f.containsKey('min') &&
         !f.containsKey('scroll') &&

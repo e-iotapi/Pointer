@@ -731,6 +731,29 @@ void main() {
     expect(box['flex'], 3);
   });
 
+  testWidgets('empty_flex_child_stays_as_an_empty_frame', (t) async {
+    final tree = await _tree(
+      t,
+      const SizedBox(
+        width: 210,
+        child: Row(
+          children: [
+            Expanded(child: SizedBox.shrink()),
+            Expanded(child: Text('b')),
+            Expanded(child: Text('c')),
+          ],
+        ),
+      ),
+    );
+    final row = _all(tree).firstWhere((n) => (n['c'] as List?)?.length == 3);
+    final kids = (row['c'] as List).cast<Map<String, Object?>>();
+    expect(kids.first['flex'], 1);
+    expect(kids.first['c'], isNull);
+    expect(kids.first['w_'], 70);
+    expect(kids[1]['x'], 70, reason: 'the empty cell keeps the first column free');
+    expect((row['layout'] as Map)['gap'], isNull);
+  });
+
   testWidgets('single_child_flex_keeps_layout', (t) async {
     final tree = await _tree(
       t,
