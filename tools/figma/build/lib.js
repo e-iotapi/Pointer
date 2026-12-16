@@ -230,8 +230,9 @@ function fixLayout(t, ctx) {
   // a padded Container without a direction and one child. A child exactly as wide as the inside, in a box that does not hug that way, fills it;
   // else a row: centred where the child is centred, at the start where it is not.
   const kid = k[0], pad = l.pad || [0, 0, 0, 0], inner = t.w_ - pn(pad[1], ctx) - pn(pad[3], ctx);
-  const fills = (kid.slot && kid.slot.length) || (Math.abs(kid.w_ - inner) < 0.6 && !/w/.test(t.hug || ''));
   const px = place(kid.x, kid.w_, t.w_, pn(pad[3], ctx)), py = place(kid.y, kid.h, t.h, pn(pad[0], ctx));
+  const narrow = kid.comp && kid.w_ < inner * 0.85 && px === 'center'; // a widget the app keeps narrower and centred (AppNav, 420 in 768) does not stretch
+  const fills = !narrow && ((kid.slot && kid.slot.length) || (Math.abs(kid.w_ - inner) < 0.6 && !/w/.test(t.hug || '')));
   t.layout = fills ? { ...l, dir: 'col', main: py, cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: px, cross: py, gap: 0 };
 }
 function applyStyle(n, t, ctx, st) {
@@ -1105,5 +1106,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, startPad, inferCross } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, startPad, inferCross, fixLayout } };
 return data && data.kind ? PB.run(data) : PB;

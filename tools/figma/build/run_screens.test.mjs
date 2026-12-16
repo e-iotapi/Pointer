@@ -173,3 +173,12 @@ test('D-F layout rules: offset children get a wrapper, a first child offset is t
   inferCross(wrap); assert.equal(wrap.layout.cross, 'center');
   const top = { t: 'frame', w_: 350, h: 34, layout: { dir: 'row' }, c: [{ y: 0, h: 21, w_: 70 }] }; inferCross(top); assert.equal(top.layout.cross, undefined);
 });
+
+test('a centred narrow widget keeps its width; a full-width one still stretches', () => {
+  const { fixLayout } = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(makeFigma({ variables: [] })).pure;
+  const box = (w, x) => ({ t: 'frame', w_: 768, h: 118, hug: 'h', layout: { pad: [40, 20, 12, 20] }, c: [{ t: 'frame', comp: 'AppNav', w_: w, h: 66, x, y: 40, slot: [{ of: 'AppNav', f: 'x' }], c: [] }] });
+  const a = box(420, 174); fixLayout(a, { vars: {}, defMode: {} });
+  assert.equal(a.layout.dir, 'row'); assert.equal(a.layout.main, 'center');
+  const b = box(728, 20); fixLayout(b, { vars: {}, defMode: {} });
+  assert.equal(b.layout.dir, 'col'); assert.equal(b.layout.cross, 'stretch');
+});
