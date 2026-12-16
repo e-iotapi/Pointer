@@ -256,6 +256,25 @@ void main() {
     expect(n.containsKey('hug'), isFalse);
   });
 
+  testWidgets('a component cut by the screen edge keeps all its insides', (t) async {
+    // The screen is 1600 high; the row starts 20 px above the edge, its subtitle lies below it.
+    final tree = await _tree(
+      t,
+      Stack(children: [
+        Positioned(
+          top: 1580,
+          left: 0,
+          right: 0,
+          child: CardRow(title: 'Top', subtitle: 'Below the edge'),
+        ),
+        const Positioned(top: 1700, left: 0, child: Text('far away')),
+      ]),
+    );
+    expect(_text(tree, 'Top'), isNotNull);
+    expect(_text(tree, 'Below the edge'), isNotNull);
+    expect(_all(tree).where((n) => (n['text'] as Map?)?['s'] == 'far away'), isEmpty);
+  });
+
   testWidgets('flex_always_has_a_direction_and_the_true_gaps', (t) async {
     Widget box(double w, [Color c = const Color(0xFF112233)]) =>
         SizedBox(width: w, height: 10, child: ColoredBox(color: c));

@@ -524,6 +524,18 @@ class _Emitter {
     return res;
   }
 
+  /// Off screen, but inside a component that is itself partly on screen and
+  /// no taller than the screen: the component stays whole (the "CRED" line of a
+  /// credit badge at the bottom edge). Bigger ones (a list) are cut as before.
+  bool _insideCutComponent(RenderObject o) {
+    for (RenderObject? a = o.parent; a != null; a = a.parent) {
+      if (!ix.compsAt.containsKey(a)) continue;
+      final r = _rect(a);
+      if (r != null && r.overlaps(screen.inflate(4)) && r.height <= screen.height) return true;
+    }
+    return false;
+  }
+
   List<Node> _emit(RenderObject o, Offset origin) {
     if (o is RenderOffstage && o.offstage) return [];
     if (o is RenderOpacity && o.opacity <= 0.001) return [];
@@ -541,7 +553,8 @@ class _Emitter {
     final pdf = o.parentData;
     final room = pdf is FlexParentData && (pdf.flex ?? 0) > 0 && r != null && (r.width > 0.1 || r.height > 0.1);
     if (r != null &&
-        ((r.width <= 0.1 || r.height <= 0.1) && !room || !r.overlaps(screen.inflate(4)))) {
+        ((r.width <= 0.1 || r.height <= 0.1) && !room ||
+            !r.overlaps(screen.inflate(4)) && !_insideCutComponent(o))) {
       return [];
     }
     if (o is RenderParagraph && r != null) return _paragraph(o, r, origin);
