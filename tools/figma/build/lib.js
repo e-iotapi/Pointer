@@ -114,15 +114,19 @@ function inferColumn(t) {
   const gaps = s.slice(1).map((c, i) => c.y - (s[i].y + s[i].h));
   if (gaps.some((g) => g < -0.6)) return;
   const base = Math.max(0, Math.min(...gaps)), extra = gaps.map((g) => Math.max(0, g - base));
-  const padded = (c) => c.t === 'frame' || c.comp;
-  if (extra.some((e, i) => e > 0.6 && !padded(s[i + 1]))) return;
+  // a gap larger than the smallest goes into the padding of an unpainted neighbour (the one before, else the one after); two painted ones get a spacer
+  const bare = (c) => c.t === 'frame' && !c.fill && !c.gradient && !c.stroke && !c.shadow && !(c.radius || []).some((r) => r);
+  const out = [s[0]];
   extra.forEach((e, i) => {
-    if (e <= 0.6) return;
-    const c = s[i + 1], p = (c.layout && c.layout.pad) || [0, 0, 0, 0];
-    c.layout = { ...(c.layout || {}), pad: [num(p[0]) + e, p[1], p[2], p[3]] }; c.h += e;
+    const prev = s[i], next = s[i + 1];
+    if (e > 0.6 && bare(prev)) { const p = (prev.layout && prev.layout.pad) || [0, 0, 0, 0]; prev.layout = { ...(prev.layout || {}), pad: [p[0], p[1], num(p[2]) + e, p[3]] }; prev.h += e; }
+    else if (e > 0.6 && bare(next)) { const p = (next.layout && next.layout.pad) || [0, 0, 0, 0]; next.layout = { ...(next.layout || {}), pad: [num(p[0]) + e, p[1], p[2], p[3]] }; next.h += e; }
+    else if (e > 0.6) out.push({ t: 'frame', w: '· gap', x, y: prev.y + prev.h, w_: w, h: e, c: [] });
+    out.push(next);
   });
-  const end = s[s.length - 1].y + s[s.length - 1].h;
-  t.layout = { dir: 'col', gap: base, pad: [s[0].y, Math.max(0, t.w_ - x - w), Math.max(0, t.h - end), x], cross: 'stretch', inferred: true };
+  t.c = out;
+  const used = s[0].y + t.c.reduce((m, c) => m + c.h, 0) + base * (t.c.length - 1);
+  t.layout = { dir: 'col', gap: base, pad: [s[0].y, Math.max(0, t.w_ - x - w), Math.max(0, t.h - used), x], cross: 'stretch', inferred: true };
 }
 // The same for a row the emitter could not describe (gaps differ by more than it allows): children in one line, centred or top-aligned.
 // A gap larger than the smallest is a spacer frame; the Expanded mark stays, the parent was a real Row.
@@ -449,7 +453,9 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   if (main && Object.keys(inst.componentProperties || {}).length) { try { inst.isExposedInstance = true; } catch (e) { refuse(st, 'isExposedInstance', t, e); } } // its properties show in the parent's sidebar
   // an instance starts at its main's size: give it the size the tree has, and let it grow with what goes into a slot
   if (t.w_ > 0 && t.h > 0 && (Math.abs(inst.width - t.w_) > 0.5 || Math.abs(inst.height - t.h) > 0.5)) inst.resize(t.w_, t.h);
-  if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (instance with a slot)', t, e); } }
+  if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (instance with a slot)', t, e); }
+    // a page that filled the screen keeps its height as a minimum: it grows with its content, never shrinks below the screen
+    if (!/h/.test(t.hug || '') && t.h > 0) { try { inst.minHeight = t.h; } catch (e) { refuse(st, 'minHeight on an instance', t, e); } } }
   overrides(t, inst, st, ctx);
   setTexts(t, inst, st, t.comp);
   await nested(t, inst, [t.comp], ctx, st, t.comp);

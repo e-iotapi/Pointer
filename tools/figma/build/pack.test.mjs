@@ -753,7 +753,7 @@ test('a version the data no longer has goes away', async () => {
 test('children_stacked_with_no_layout_become_a_column', async () => {
   const { f, PB } = setup();
   const kid = (name, y, h, extra = {}) => ({ t: 'frame', w: name, x: 18, y, w_: 354, h, c: [txt(name)], layout: { pad: [4, 0, 0, 0] }, ...extra });
-  const tree = { t: 'frame', w: 'Page', x: 0, y: 0, w_: 390, h: 200, c: [kid('A', 16, 40, { flex: 1 }), kid('B', 68, 40), kid('C', 108, 40)] };
+  const tree = { t: 'frame', w: 'Page', x: 0, y: 0, w_: 390, h: 200, c: [kid('A', 16, 40, { flex: 1 }), kid('B', 68, 40, { fill: { hex: '#FFFFFFFF' } }), kid('C', 108, 40, { fill: { hex: '#FFFFFFFF' } })] };
   await PB.placeScreen(scr([tree]), 'S');
   const page = f.page('03').findOne((n) => n.name === 'Page');
   assert.equal(page.layoutMode, 'VERTICAL');
@@ -761,7 +761,7 @@ test('children_stacked_with_no_layout_become_a_column', async () => {
   const [a, b, c] = page.children;
   assert.equal(a.layoutSizingHorizontal, 'FILL');
   assert.notEqual(a.layoutSizingVertical, 'FILL', 'a flex mark belongs to the real parent, not to a column we inferred');
-  assert.deepEqual([a.paddingTop, b.paddingTop, c.paddingTop], [4, 16, 4], 'a larger gap goes into the child top padding');
+  assert.deepEqual([a.paddingBottom, b.paddingTop, c.paddingTop], [12, 4, 4], 'a larger gap goes into the padding of the unpainted child before it');
 });
 test('overlapping_or_unaligned_children_keep_free_placement', async () => {
   const { f, PB } = setup();
@@ -781,4 +781,23 @@ test('a padded row the emitter gave no direction (gaps differ) is a row, flex in
   const kids = card.children.map((c) => c.name);
   assert.deepEqual(kids, ['Icon', '· gap', 'Body', 'Chev'], 'the 5 px extra gap is a spacer');
   assert.equal(card.children[2].layoutSizingHorizontal, 'FILL', 'the Expanded child fills');
+});
+
+test('a gap between two painted children becomes a spacer', async () => {
+  const { f, PB } = setup();
+  const kid = (name, y) => ({ t: 'frame', w: name, x: 0, y, w_: 100, h: 40, fill: { hex: '#FFFFFFFF' }, c: [] });
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Page', x: 0, y: 0, w_: 100, h: 300, c: [kid('A', 0), kid('B', 55), kid('C', 95)] }]), 'S');
+  const page = f.page('03').findOne((n) => n.name === 'Page');
+  assert.deepEqual(page.children.map((c) => c.name), ['A', '· gap', 'B', 'C']);
+  assert.equal(page.children[1].height, 15);
+});
+
+test('a slot instance that was not hugging keeps its height as a minimum', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const inst = (extra) => ({ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', x: 0, y: 0, w_: 100, h: 500, c: [], ...extra });
+  await PB.placeScreen(scr([inst({}), inst({ hug: 'h' })]), 'S');
+  const [a, b] = f.page('03').findAll((n) => n.type === 'INSTANCE');
+  assert.equal(a.minHeight, 500);
+  assert.equal(b.minHeight, undefined);
 });
