@@ -327,6 +327,7 @@ class _Emitter {
   final _Index ix;
   final Rect screen;
   final String? Function(Object, Size) paintFor;
+  final _usedProps = Map<Object, Set<String>>.identity();
 
   Rect? _rect(RenderObject o) {
     if (!o.attached) return null;
@@ -1141,7 +1142,9 @@ class _Emitter {
     if (own != null) {
       for (final f in ix.texts[own.$1] ?? const <String>[]) {
         final v = componentField(own.$2, f);
-        if (v is String && v.toLowerCase() == plain.toLowerCase()) {
+        // Two texts equal by chance (title and subtitle both _long) never share one field.
+        final used = _usedProps.putIfAbsent(own.$2, () => <String>{});
+        if (v is String && v.toLowerCase() == plain.toLowerCase() && used.add(f)) {
           n['prop'] = f;
           break;
         }
@@ -1156,6 +1159,7 @@ class _Emitter {
         'ls': _n(st.letterSpacing!),
       if (st?.height != null) 'lh': _n(st!.height!),
       if (st?.color != null) 'color': _hex(st!.color!),
+      if (st?.decoration?.contains(TextDecoration.lineThrough) ?? false) 'strike': true,
       if (st?.decoration?.contains(TextDecoration.underline) ?? false) ...{
         'underline': true,
         if (st!.decorationColor != null) 'underlineColor': _hex(st.decorationColor!),

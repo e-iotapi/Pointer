@@ -189,14 +189,17 @@ final galleryEntries = <GalleryEntry>[
               trailing: Icon(Icons.chevron_right),
               onTap: _tap,
             ),
-            CardDivider(),
-            CardRow(
-              title: _long,
-              subtitle: _long,
-              titleBadge: Text('NEW'),
-              titleLines: 2,
-            ),
           ],
+        ),
+      ),
+      // Stress: a long label and subtitle (see stressVariants).
+      const AppCard(
+        padding: EdgeInsets.zero,
+        child: CardRow(
+          title: _long,
+          subtitle: _long,
+          titleBadge: Text('NEW'),
+          titleLines: 2,
         ),
       ),
     ],
@@ -408,14 +411,18 @@ final galleryEntries = <GalleryEntry>[
               onTap: _tap,
               accent: true,
             ),
-            NavRow(
-              icon: Icons.person,
-              title: _long,
-              subtitle: _long,
-              trailing: Text('3'),
-              onTap: _tap,
-            ),
           ],
+        ),
+      ),
+      // Stress: a long title and subtitle (see stressVariants).
+      const AppCard(
+        padding: EdgeInsets.zero,
+        child: NavRow(
+          icon: Icons.person,
+          title: _long,
+          subtitle: _long,
+          trailing: Text('3'),
+          onTap: _tap,
         ),
       ),
     ],

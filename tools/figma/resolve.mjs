@@ -489,7 +489,11 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
       // Before all that: the sample that fills the most slots (StatsBody's pinned card).
       const filled = new Set();
       walkAll(n, (m) => (m.slot ?? []).forEach((x) => x.of === n.comp && filled.add(x.f)));
-      const score = filled.size * 10 + (n.hug?.includes('w') ? 4 : 0) + (isScreen(g) ? (g.device === 'Phone' ? 3 : 1) : 2);
+      // Then the tree with the most own boxes (a nested component counts as one, slot content not at all): a placed widget can hide a box, never add one.
+      const own = (m) => 1 + (m.c ?? []).reduce((a, c) => a + (c.comp ? 1 : (c.slot ?? []).some((x) => x.of === n.comp) ? 0 : own(c)), 0);
+      // A real multi-line sample beats a one-line gallery one that hugs (Note): the width must bind and wrap.
+      const multi = ownTexts(n).some((t) => t.text.lines > 1) ? 5 : 0;
+      const score = filled.size * 1e6 + own(n) * 1e3 + multi + (n.hug?.includes('w') ? 4 : 0) + (isScreen(g) ? (g.device === 'Phone' ? 3 : 1) : 2);
       if (score > v.score) { v.tree = n; v.score = score; }
       v.uses.add(`${g.screen}.${g.state}`);
       seen.set(id, e);

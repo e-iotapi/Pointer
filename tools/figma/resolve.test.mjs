@@ -619,3 +619,11 @@ test('text and layout fields pass through and stay out of the signature', () => 
   assert.equal(b.c[0].text.cut, true);
   assert.equal(a.sig, b.sig);
 });
+
+test('sample_has_the_most_own_boxes', () => {
+  const box = (w) => frame({ comp: 'AppCard', props: {}, w_: w, h: 100, c: [text('a'), text('b')] });
+  const small = (w) => frame({ comp: 'AppCard', props: {}, w_: w, h: 100, c: [text('a')] });
+  const dir = cliDir(['s_a_light_390', 's_a_light_1280'], (st) => frame({ w_: 400, h: 800, c: [st.endsWith('1280') ? box(604) : small(354)] }));
+  const vs = resolveAll(dir, { components: kitComps(), sections: kitSecs }).kit.find((c) => c.cls === 'AppCard').variants;
+  assert.equal(vs[0].tree.c.length, 2, 'the tree with more own boxes wins over the phone');
+});

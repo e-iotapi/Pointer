@@ -899,6 +899,29 @@ void main() {
     expect((_all(tree).firstWhere((n) => n['text'] != null)['text'] as Map)['underline'], true);
   });
 
+  testWidgets('struck_text_says_strike', (t) async {
+    final tree = await _tree(
+      t,
+      const Align(
+        alignment: Alignment.topLeft,
+        child: Text('Old', style: TextStyle(decoration: TextDecoration.lineThrough)),
+      ),
+    );
+    expect((_all(tree).firstWhere((n) => n['text'] != null)['text'] as Map)['strike'], true);
+  });
+
+  testWidgets('equal_texts_get_different_fields', (t) async {
+    final tree = await _tree(
+      t,
+      const Align(
+        alignment: Alignment.topLeft,
+        child: CardRow(title: 'Same', subtitle: 'Same'),
+      ),
+    );
+    final props = _all(tree).where((n) => n['text'] != null && n['prop'] != null).map((n) => n['prop']).toList();
+    expect(props.toSet().length, props.length, reason: '$props');
+  });
+
   testWidgets('single_child_flex_keeps_layout', (t) async {
     final tree = await _tree(
       t,
