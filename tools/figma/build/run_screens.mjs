@@ -98,8 +98,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   put('lib', 'lib', {}, true);
   const summary = [];
   for (const s of p.sections) {
-    const carriers = chunk(s.frames, 120000).map((b, i) => put(`screens_${s.area.key}_${i}`, 'screens', { section: s.section, page: '03', screens: b, images }));
+    // texts first: placeTexts creates the section and sets its y; placeScreen would create it without
     const t = put(`texts_${s.area.key}`, 'call', { fn: 'placeTexts', args: [{ page: '03', section: s.section, y: s.y, w: s.w, h: s.h, items: s.texts }], images });
+    const carriers = chunk(s.frames, 120000).map((b, i) => put(`screens_${s.area.key}_${i}`, 'screens', { section: s.section, page: '03', screens: b, images }));
     summary.push({ section: s.section, y: s.y, frames: s.frames.length, nodes: s.frames.reduce((n, f) => n + f.nodes, 0), carriers: carriers.length, bytes: carriers.reduce((n, c) => n + c.bytes, 0) + t.bytes });
   }
   writeFileSync(join(work, 'plan.json'), JSON.stringify({ files, sections: p.sections.map((s) => ({ section: s.section, y: s.y, w: s.w, h: s.h, frames: s.frames.map(({ tree, ...f }) => f), texts: s.texts })) }, null, 1));

@@ -1226,3 +1226,11 @@ test('B a one-picture component takes the placement width, and its picture fills
   assert.deepEqual([b.width, b.children[0].width], [652, 652]);
 });
 
+
+test('9k 4: the picture of a one-picture main follows the instance (stretch constraints)', async () => {
+  const { f, PB } = setup();
+  const bar = (w) => ({ t: 'image', w: 'Bar', comp: 'Bar', sig: 'sb', x: 0, y: 0, w_: w, h: 5, image: 'a.png' });
+  const r = await PB.upsertComponent({ cls: 'Bar', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sb', tree: bar(322) }] });
+  const main = await f.getNodeByIdAsync(r.id);
+  assert.deepEqual([main.children[0].constraints.horizontal, main.children[0].constraints.vertical], ['STRETCH', 'STRETCH']);
+});

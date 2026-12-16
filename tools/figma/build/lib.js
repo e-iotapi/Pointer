@@ -165,32 +165,44 @@ function hugPad(t, ctx) {
 const place = (off, size, total, padStart) => (Math.abs(off - padStart) < 0.6 ? 'start' : Math.abs(off - (total - size) / 2) < 0.6 ? 'center' : off < total - size - off ? 'start' : 'end');
 // A one-line text in a row that is far wider than its words and ends where the next sibling begins (one gap), or at the box's inner edge,
 // is an Expanded text (SearchBox: "calc" in 266 px): it fills, so it follows its row.
-function inferExpanded(t) {
+function inferExpanded(t, ctx) {
   const l = t.layout, k = (t.c || []).filter((c) => !c.abs && !c.spacer);
   if (!l || l.dir !== 'row' || l.wrap || k.length < 2) return;
-  const pad = l.pad || [0, 0, 0, 0], g = num(l.gap);
+  const pad = l.pad || [0, 0, 0, 0], g = pn(l.gap, ctx || CTX);
   k.forEach((c, i) => {
     if (c.t !== 'text' || c.flex || (c.hug || '').includes('w') || !(c.text.lines <= 1)) return;
     if (!(c.w_ > c.text.s.length * (c.text.size || 14) * 0.62 + 12)) return;
     const nx = k[i + 1], end = c.x + c.w_;
-    if (nx ? Math.abs(nx.x - end - g) < 0.6 : Math.abs(t.w_ - num(pad[1]) - end) < 0.6) c.flex = 1;
+    if (nx ? Math.abs(nx.x - end - g) < 0.6 : Math.abs(t.w_ - pn(pad[1], ctx || CTX) - end) < 0.6) c.flex = 1;
   });
 }
 // D. A column without padding whose children stand at other offsets than its start padding (ScrollContent: children at x 20, one at x 0 with its own padding):
 // such a child gets a plain wrapper that fills the column, with the offsets as padding. Screens only: the mains of page 02 stay as they are.
 function offsetKids(t, ctx) {
   const l = t.layout;
-  if (!ctx || !ctx.inScreen || t.t !== 'frame' || !l || l.dir !== 'col' || l.wrap || (l.cross && l.cross !== 'start' && l.cross !== 'stretch' && l.cross !== 'center')) return;
+  if (!ctx || !ctx.inScreen || t.t !== 'frame' || !l || l.dir !== 'col' || l.wrap || (l.cross && l.cross !== 'start' && l.cross !== 'stretch')) return;
   const pad = l.pad || [0, 0, 0, 0];
   if (pn(pad[1], ctx) || pn(pad[3], ctx)) return; // the column has its own side padding
   const k = t.c || [];
   if (!k.some((c) => !c.abs && !c.spacer && Number.isFinite(c.x) && c.x > 0.6 && !c.slot) || !k.some((c) => Math.abs(num(c.x)) < 0.6 && c.w_ > t.w_ - 0.6)) return; // a mix: some at the edge, some inside
   t.c = k.map((c) => {
-    if (c.t !== 'frame' || c.abs || c.spacer || c.slot || !Number.isFinite(c.x) || !(c.x > 0.6) || !(c.w_ > 0) || t.w_ - c.x - c.w_ < -0.6) return c;
+    if ((c.t !== 'frame' && c.t !== 'text') || c.abs || c.spacer || c.slot || !Number.isFinite(c.x) || !(c.x > 0.6) || !(c.w_ > 0) || t.w_ - c.x - c.w_ < -0.6) return c;
     const w = { t: 'frame', w: 'Offset', x: 0, y: c.y, w_: t.w_, h: c.h, hug: 'h', layout: { dir: 'col', cross: 'stretch', gap: 0, pad: [0, Math.max(0, t.w_ - c.x - c.w_), 0, c.x] }, c: [{ ...c, x: c.x, y: 0 }] };
-    for (const f of Object.keys(c)) if (f[0] === '_') w[f] = c[f];
+    for (const f of Object.keys(c)) if (f[0] === '_' && f !== '_id') w[f] = c[f]; // two layers with one _id confuse measure()
     return w;
   });
+}
+// G. A row of N >= 5 children that stand at the centres of N equal cells (MonthGrid: 7 days in 330, circles 32 wide): seven equal cells that fill the row,
+// each child centred in its cell, so every day stands under its weekday at any width. An empty flex child is already a cell.
+function cellRow(t) {
+  const l = t.layout, k = (t.c || []).filter((c) => !c.abs);
+  if (!l || l.dir !== 'row' || l.wrap || (l.main && l.main !== 'start') || k.length < 5 || k.length !== (t.c || []).length || !(t.w_ > 0) || k.some((c) => c.spacer || c.t === 'text')) return;
+  const cw = t.w_ / k.length, pad = l.pad || [0, 0, 0, 0];
+  if (pad.some((p) => p && (typeof p !== 'number' || p > 0.6))) return;
+  if (!k.every((c, i) => [c.x, c.w_].every(Number.isFinite) && Math.abs(c.x + c.w_ / 2 - (i + 0.5) * cw) < 0.7)) return;
+  if (!k.some((c) => !c.flex && c.w_ < cw - 1) || k.some((c) => !c.flex && c.w_ > cw + 0.6)) return;
+  t.c = k.map((c, i) => (c.flex ? c : { t: 'frame', w: 'Cell', x: i * cw, y: c.y, w_: cw, h: c.h, flex: 1, layout: { dir: 'row', main: 'center', cross: 'center', gap: 0 }, c: [{ ...c, x: (cw - c.w_) / 2, y: 0 }] }));
+  delete l.gaps; l.gap = 0;
 }
 // E. A row (column) at its start whose first child stands inside: that offset is the start padding (MonthGrid: circles at x 7.57).
 function startPad(t, ctx) {
@@ -217,8 +229,9 @@ function fixLayout(t, ctx) {
     t.layout = { pad: [Math.max(0, kid.y), Math.max(0, t.w_ - kid.x - kid.w_), Math.max(0, t.h - kid.y - kid.h), Math.max(0, kid.x)] };
   }
   stackColumn(t);
-  inferExpanded(t);
+  inferExpanded(t, ctx);
   offsetKids(t, ctx);
+  cellRow(t);
   startPad(t, ctx);
   inferCross(t);
   addSpacers(t);
@@ -302,7 +315,7 @@ function wrapsInColumn(t, pt) {
   if (t.text.maxLines !== 1 && (!pt.layout.cross || pt.layout.cross === 'start' || pt.layout.cross === 'stretch') && !/w/.test(pt.hug || '')) return true;
   if (!(t.text.lines > 1)) return false;
   const pad = pt.layout.pad || [0, 0, 0, 0];
-  return Math.abs(t.w_ - (pt.w_ - num(pad[1]) - num(pad[3]))) < 0.6;
+  return Math.abs(t.w_ - (pt.w_ - pn(pad[1], CTX) - pn(pad[3], CTX))) < 0.6;
 }
 function sharesRow(t, pt) {
   const k = (pt.c || []).filter((c) => !c.abs);
@@ -330,7 +343,7 @@ function fit0(n, t, parent, pt, st) {
   if (t.wide && pt && pt.layout && pt.layout.dir) {
     const k = (pt.c || []).filter((c) => !c.abs && !c.spacer), p = pt.layout.pad || [0, 0, 0, 0], row = pt.layout.dir === 'row';
     const inner = row ? pt.w_ - pn(p[1], CTX) - pn(p[3], CTX) : pt.w_ - pn(p[1], CTX) - pn(p[3], CTX);
-    const used = row ? k.reduce((a, c) => a + c.w_, 0) + num(pt.layout.gap) * (k.length - 1) : t.w_;
+    const used = row ? k.reduce((a, c) => a + c.w_, 0) + pn(pt.layout.gap, CTX) * (k.length - 1) : t.w_;
     if (Math.abs(used - inner) < 1.5) fill(row ? 'w' : 'w', true);
   }
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
@@ -341,7 +354,7 @@ function fit0(n, t, parent, pt, st) {
   // a box as wide as its column's inner width fills it, so it follows the column at 768 and 1440 (the app's box did)
   else if (t.t === 'frame' && pt.layout.dir === 'col' && !/w/.test(hug)) {
     const pad = pt.layout.pad || [0, 0, 0, 0];
-    if (t.w_ > 0 && Math.abs(t.w_ - (pt.w_ - num(pad[1]) - num(pad[3]))) < 0.6) fill('w', true);
+    if (t.w_ > 0 && Math.abs(t.w_ - (pt.w_ - pn(pad[1], CTX) - pn(pad[3], CTX))) < 0.6) fill('w', true);
   }
   return ex;
 }
@@ -481,7 +494,7 @@ const same = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b 
 // Fill, stroke colour and radius differ per placement: set them on the instance. A bound colour stays bound
 // (a different {v} becomes a bound override); a bound colour in the main is never replaced by a raw one.
 function overrides(tc, ic, st, ctx) {
-  fixLayout(tc, ctx);
+  fixLayout(tc, { ...ctx, inScreen: false }); // a placed widget has the main's layers: no Offset wrappers in it
   const want = (p) => (p && (p.hex || (p.v && ctx.vars[p.v])) ? paintFor(p, ctx) : null);
   const set = (prop, w) => {
     const cur = (ic[prop] || [])[0], curId = cur && cur.boundVariables && cur.boundVariables.color && cur.boundVariables.color.id;
@@ -831,6 +844,8 @@ async function upsertComponent(def) {
     // a component whose root is itself a text, icon or image: the root is drawn as the one child
     const kids = v.tree.t === 'frame' ? v.tree.c || [] : [{ ...v.tree, comp: undefined, sig: undefined, x: 0, y: 0 }];
     for (const ch of kids) await build(ch, c, ctx, st, opts, v.tree);
+    // a one-picture main has no layout: its picture follows the instance's size (Bar: wider placements, a wider bar)
+    if (v.tree.t === 'image') for (const r of c.children) if (r.type === 'RECTANGLE') try { r.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; } catch (e) { refuse(st, 'STRETCH', v.tree, e); }
     // a wrapper (one nested instance, same size) must resize with its child
     const only = c.children.filter((k) => k.type !== 'SLOT');
     if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp && sameSize(v.tree.c[0], v.tree)) {
@@ -939,7 +954,7 @@ async function placeTexts(a) {
       n.name = i ? `${it.name} ${i + 1}` : it.name; n.x = it.x; n.y = y; y += n.height + 8;
     }
   }
-  sec.x = 0; if (fresh) sec.y = a.y; // a partial run (--screens, --only) plans from y 0: an existing section keeps its place
+  if (fresh) { sec.x = 0; sec.y = a.y; } // a partial run (--screens, --only) plans from y 0: an existing section keeps its place
   const kids = sec.children, right = kids.reduce((m, c) => Math.max(m, c.x + c.width), 0), low = kids.reduce((m, c) => Math.max(m, c.y + c.height), 0);
   sec.resizeWithoutConstraints(Math.max(a.w, right + MARGIN), Math.max(a.h, low + MARGIN)); // never smaller than its content plus the margin
   return { section: sec.id };
@@ -1106,5 +1121,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, startPad, inferCross, fixLayout } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { wrapsInColumn, inferExpanded, gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, cellRow, startPad, inferCross, fixLayout } };
 return data && data.kind ? PB.run(data) : PB;

@@ -182,3 +182,74 @@ test('a centred narrow widget keeps its width; a full-width one still stretches'
   const b = box(728, 20); fixLayout(b, { vars: {}, defMode: {} });
   assert.equal(b.layout.dir, 'col'); assert.equal(b.layout.cross, 'stretch');
 });
+
+// ---- 9k
+const PURE = () => new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(makeFigma({ variables: [] })).pure;
+
+test('9k 1: a text that stands inside a column gets the offset wrapper too', () => {
+  const { offsetKids } = PURE();
+  const ctx = { inScreen: true, vars: {}, defMode: {} };
+  const col = { t: 'frame', w_: 390, h: 300, layout: { dir: 'col' }, c: [{ t: 'frame', x: 0, y: 0, w_: 390, h: 50, c: [] }, { t: 'text', x: 16, y: 50, w_: 358, h: 20, text: { s: 'Nothing graded' }, _id: 'a' }] };
+  offsetKids(col, ctx);
+  const w = col.c[1];
+  assert.equal(w.w, 'Offset'); assert.deepEqual(w.layout.pad, [0, 16, 0, 16]); assert.equal(w.c[0].t, 'text'); assert.equal(w.c[0].x, 16);
+});
+
+test('9k 2: no wrapper in a centred column, none outside the screen, and the wrapper takes no _id', () => {
+  const { offsetKids } = PURE();
+  const mk = (cross) => ({ t: 'frame', w_: 390, h: 300, layout: { dir: 'col', cross }, c: [{ t: 'frame', x: 20, y: 0, w_: 350, h: 50, _id: 'k', c: [] }, { t: 'frame', x: 0, y: 50, w_: 390, h: 50, c: [] }] });
+  const ctx = { inScreen: true, vars: {}, defMode: {} };
+  const centred = mk('center'); offsetKids(centred, ctx); assert.equal(centred.c[0].w, undefined);
+  const plain = mk(undefined); offsetKids(plain, ctx);
+  assert.equal(plain.c[0].w, 'Offset'); assert.equal(plain.c[0]._id, undefined); assert.equal(plain.c[0].c[0]._id, 'k');
+});
+
+test('9k 2: overrides() does not add Offset layers inside a placed widget', async () => {
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/surface'] });
+  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
+  const inner = () => ({ t: 'frame', w: 'Cd', comp: 'Cd', sig: 'cd', w_: 390, h: 100, layout: { dir: 'col' }, c: [{ t: 'frame', x: 20, y: 0, w_: 350, h: 50, c: [] }, { t: 'frame', x: 0, y: 50, w_: 390, h: 50, c: [] }] });
+  await PB.upsertComponent({ cls: 'Cd', section: 'S', slots: [], variants: [{ name: 'a', sig: 'cd', tree: inner() }] });
+  const t = { id: 'id: s · state: d · device: Phone', screen: 's', state: 'd', device: 'Phone', title: 'S / D / Phone', x: 48, y: 0, w: 390, h: 400, tree: { t: 'frame', w: 'Screen', w_: 390, h: 400, c: [{ ...inner(), x: 0, y: 0 }] } };
+  await PB.placeScreen(t, 'S');
+  assert.ok(t.tree.c[0].c.every((c) => c.w !== 'Offset'));
+});
+
+test('9k 3: a row of seven cells becomes seven equal cells with the circle centred in each', () => {
+  const { fixLayout } = PURE();
+  const circ = (i) => ({ t: 'frame', x: 7.57 + 47.14 * i, y: 3, w_: 32, h: 32, layout: { dir: 'row', main: 'center', cross: 'center' }, c: [] });
+  const cell = { t: 'frame', x: 0, y: 19, w_: 47.14, h: 0, hug: 'h', flex: 1, c: [] };
+  const row = { t: 'frame', w_: 330, h: 38, hug: 'h', layout: { dir: 'row', cross: 'center', gaps: [7.57, 15.15, 15.14, 15.14, 15.14, 15.15] }, c: [cell, ...[1, 2, 3, 4, 5, 6].map(circ)] };
+  fixLayout(row, { vars: {}, defMode: {} });
+  assert.equal(row.c.length, 7); assert.equal(row.layout.gap, 0); assert.equal(row.layout.gaps, undefined);
+  assert.ok(row.c.every((c) => c.flex === 1));
+  const full = { t: 'frame', w_: 330, h: 38, hug: 'h', layout: { dir: 'row', gap: 15.14, cross: 'center' }, c: [0, 1, 2, 3, 4, 5, 6].map(circ) };
+  fixLayout(full, { vars: {}, defMode: {} });
+  assert.ok(full.c.every((c) => c.flex === 1 && c.c.length === 1 && c.layout.main === 'center') && full.layout.gap === 0 && !full.layout.pad?.[3]);
+});
+
+test('9k 5: placeTexts moves a section it creates, never one that exists; x only when new', async () => {
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/surface'] });
+  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
+  const a = { page: '03', section: 'More & settings', y: 900, w: 100, h: 100, items: [] };
+  await PB.placeTexts(a);
+  const sec = f.page('03').findOne((n) => n.type === 'SECTION');
+  assert.equal(sec.y, 900);
+  sec.x = 333; await PB.placeTexts(a); assert.equal(sec.x, 333);
+});
+
+test('9k 5: run_screens writes the texts carrier before the screens carriers of its section', () => {
+  const src = readFileSync(new URL('./run_screens.mjs', import.meta.url), 'utf8');
+  assert.ok(src.indexOf("put(`texts_") < src.indexOf("put(`screens_"));
+});
+
+test('9k 6: a padding or gap bound to a Space token counts in the width rules', async () => {
+  const f = makeFigma({ variables: ['Colour/text'] });
+  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
+  const ctx = await PB.context();
+  ctx.vars['Space/md'] = { name: 'Space/md', variableCollectionId: 'c1', valuesByMode: { m: 20 } };
+  const { wrapsInColumn, inferExpanded } = PB.pure, md = { v: 'Space/md' };
+  const pt = { t: 'frame', w_: 390, hug: '', layout: { dir: 'col', pad: [0, md, 0, md] } };
+  assert.equal(wrapsInColumn({ t: 'text', w_: 350, text: { lines: 2, maxLines: 1 } }, pt), true);
+  const row = { t: 'frame', w_: 300, layout: { dir: 'row', gap: md, pad: [0, md, 0, md] }, c: [{ t: 'text', x: 20, w_: 200, text: { s: 'calc', lines: 1, size: 14 } }, { t: 'frame', x: 240, w_: 40 }] };
+  inferExpanded(row, ctx); assert.equal(row.c[0].flex, 1);
+});
