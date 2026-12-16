@@ -744,3 +744,23 @@ test('a version the data no longer has goes away', async () => {
   const set = await f.getNodeByIdAsync(r1.id);
   assert.deepEqual(set.children.map((c) => c.name).sort(), ['a', 'c']);
 });
+
+// ---- task 9c: a list the emitter gave no layout (PageFrame's ListView) is a column
+test('children_stacked_with_no_layout_become_a_column', async () => {
+  const { f, PB } = setup();
+  const kid = (name, y, h, extra = {}) => ({ t: 'frame', w: name, x: 18, y, w_: 354, h, c: [txt(name)], layout: { pad: [4, 0, 0, 0] }, ...extra });
+  const tree = { t: 'frame', w: 'Page', x: 0, y: 0, w_: 390, h: 200, c: [kid('A', 16, 40), kid('B', 68, 40), kid('C', 108, 40)] };
+  await PB.placeScreen(scr([tree]), 'S');
+  const page = f.page('03').findOne((n) => n.name === 'Page');
+  assert.equal(page.layoutMode, 'VERTICAL');
+  assert.deepEqual([page.paddingTop, page.paddingLeft, page.paddingRight, page.itemSpacing], [16, 18, 18, 0]);
+  const [a, b, c] = page.children;
+  assert.equal(a.layoutSizingHorizontal, 'FILL');
+  assert.deepEqual([a.paddingTop, b.paddingTop, c.paddingTop], [4, 16, 4], 'a larger gap goes into the child top padding');
+});
+test('overlapping_or_unaligned_children_keep_free_placement', async () => {
+  const { f, PB } = setup();
+  const tree = { t: 'frame', w: 'Free', x: 0, y: 0, w_: 300, h: 200, c: [{ t: 'frame', w: 'A', x: 0, y: 0, w_: 100, h: 100, c: [] }, { t: 'frame', w: 'B', x: 50, y: 50, w_: 100, h: 100, c: [] }] };
+  await PB.placeScreen(scr([tree]), 'S');
+  assert.equal(f.page('03').findOne((n) => n.name === 'Free').layoutMode, 'NONE');
+});

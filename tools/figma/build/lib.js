@@ -103,7 +103,29 @@ function bindNum(node, field, v, ctx, st) {
 }
 // The exporter gives a padded Container a `layout` with no `dir`: its one child is placed by x,y. One child: a row,
 // centred both ways (a Center inside a Container: the gallery shows it so even where the exported x is 0). Several (a Stack): free placement, no auto layout.
+// A frame with several children and no layout (a ListView): when they are one aligned column that never overlaps, it is a column.
+// A larger gap than the smallest goes into the child's top padding (a child that cannot take padding: the frame stays free).
+function inferColumn(t) {
+  const k = t.c || [];
+  if (t.t !== 'frame' || k.length < 2 || (t.layout && t.layout.dir) || (t.layout && t.layout.pad)) return;
+  if (k.some((c) => ![c.x, c.y, c.w_, c.h].every(Number.isFinite))) return;
+  const s = [...k].sort((a, b) => a.y - b.y), x = s[0].x, w = s[0].w_;
+  if (s.some((c) => Math.abs(c.x - x) > 0.6 || Math.abs(c.w_ - w) > 0.6)) return;
+  const gaps = s.slice(1).map((c, i) => c.y - (s[i].y + s[i].h));
+  if (gaps.some((g) => g < -0.6)) return;
+  const base = Math.max(0, Math.min(...gaps)), extra = gaps.map((g) => Math.max(0, g - base));
+  const padded = (c) => c.t === 'frame' || c.comp;
+  if (extra.some((e, i) => e > 0.6 && !padded(s[i + 1]))) return;
+  extra.forEach((e, i) => {
+    if (e <= 0.6) return;
+    const c = s[i + 1], p = (c.layout && c.layout.pad) || [0, 0, 0, 0];
+    c.layout = { ...(c.layout || {}), pad: [num(p[0]) + e, p[1], p[2], p[3]] }; c.h += e;
+  });
+  const end = s[s.length - 1].y + s[s.length - 1].h;
+  t.layout = { dir: 'col', gap: base, pad: [s[0].y, Math.max(0, t.w_ - x - w), Math.max(0, t.h - end), x], cross: 'stretch' };
+}
 function fixLayout(t) {
+  inferColumn(t);
   const l = t.layout;
   if (!l || l.dir) return;
   const k = t.c || [];
