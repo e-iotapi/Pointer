@@ -745,6 +745,9 @@ class _Emitter {
               [_n(stops[i]), _hex(g.colors[i])],
           ],
           'angle': _n(math.atan2(e.x - b.x, -(e.y - b.y)) * 180 / math.pi),
+          // -1..1 on each axis, as Flutter's Alignment: (0, -1) is top centre.
+          'begin': [_n(b.x), _n(b.y)],
+          'end': [_n(e.x), _n(e.y)],
         };
       } else if (d.color != null && d.color!.a > 0.001) {
         n['fill'] = _hex(d.color!);
@@ -760,6 +763,25 @@ class _Emitter {
           b.top.style == BorderStyle.solid &&
           b.top.width > 0) {
         n['stroke'] = {'c': _hex(b.top.color), 'w': _n(b.top.width)};
+      }
+      if (b is Border && !b.isUniform && n['fill'] == null) {
+        // A hairline is one border side as thick as the box: it is the box's colour.
+        for (final (side, extent) in [
+          (b.top, r.height),
+          (b.bottom, r.height),
+          (b.left, r.width),
+          (b.right, r.width),
+        ]) {
+          final others = [b.top, b.right, b.bottom, b.left].where(
+            (x) => x.style == BorderStyle.solid && x.width > 0,
+          );
+          if (others.length == 1 &&
+              side.style == BorderStyle.solid &&
+              side.width > 0 &&
+              extent <= side.width + 0.5) {
+            n['fill'] = _hex(side.color);
+          }
+        }
       }
       shadows(d.boxShadow ?? const []);
     }

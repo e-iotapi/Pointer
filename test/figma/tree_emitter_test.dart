@@ -64,6 +64,32 @@ List<Object?> _s(String of, String f) => [
 Widget _helper() => const Row(children: [Text('h1'), Text('h2')]);
 
 void main() {
+  testWidgets('hairline_and_gradient_direction', (t) async {
+    final tree = await _tree(
+      t,
+      Column(
+        children: [
+          const Divider(height: 1, indent: 13, endIndent: 13, color: Color(0xFFCC0000)),
+          Container(
+            height: 40,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final h = _all(tree).firstWhere((n) => n['fill'] == '#CC0000FF');
+    expect(h['h'], 1);
+    final g = _all(tree).firstWhere((n) => n['gradient'] != null)['gradient'] as Map;
+    expect(g['begin'], [0, -1]);
+    expect(g['end'], [0, 1]);
+  });
+
   testWidgets('text_field_frame_gets_fill_border_and_padding', (t) async {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
