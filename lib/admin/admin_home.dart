@@ -13,6 +13,7 @@ import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
 import 'package:cgpa_calculator/core/catalog/publish.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cgpa_calculator/core/roles/role_label.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
@@ -101,6 +102,11 @@ class _AdminHomeState extends State<AdminHome> {
     final owner = r.owner && !lens;
     final other = lens && view.role.id != 'admin';
     final me = lens ? view.roles : r;
+    // Neither owner nor admin: the card names their own grant.
+    final own =
+        r.owner || r.admin
+            ? null
+            : r.presidencies.firstOrNull ?? r.courses.firstOrNull ?? r.custom;
     // A tile shows when a row behind it reaches somewhere.
     bool can(Iterable<Capability> caps) =>
         caps.any((c) => me.reach(c).isNotEmpty);
@@ -157,11 +163,21 @@ class _AdminHomeState extends State<AdminHome> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              lens ? tierTagOf(view.role) : TierTag(owner ? 'OWNER' : 'ADMIN'),
+              lens
+                  ? tierTagOf(view.role)
+                  : own != null
+                  ? tierTagOfGrant(own, r.roleDefs)
+                  : TierTag(owner ? 'OWNER' : 'ADMIN'),
               const SizedBox(height: Space.sm),
               Text(
                 '${name.isEmpty ? '' : '$name — '}'
-                '${other ? view.label : owner ? 'every campus, every department' : 'appointments, every campus'}',
+                '${other
+                    ? view.label
+                    : own != null
+                    ? roleLabel(own)
+                    : owner
+                    ? 'every campus, every department'
+                    : 'appointments, every campus'}',
                 style: TypeScale.body.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -173,6 +189,8 @@ class _AdminHomeState extends State<AdminHome> {
                 other
                     ? 'Open as ${view.role.name}: Controls shows only what '
                         'this role may reach.'
+                    : own != null
+                    ? 'Controls shows only what your role may reach.'
                     : owner
                     ? 'Owners publish, appoint admins and add other owners. Any '
                         'verified Google account can be one — keep at least one '
