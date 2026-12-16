@@ -484,7 +484,10 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
       if (!e.variants.has(key)) e.variants.set(key, { sig: n.sig, props: n.props ?? {}, uses: new Set(), tree: n, score: -1 });
       const v = e.variants.get(key);
       // The sample: at natural size (hug) first; then a real Phone screen, then the gallery, then a wider real screen.
-      const score = (n.hug?.includes('w') ? 4 : 0) + (isScreen(g) ? (g.device === 'Phone' ? 3 : 1) : 2);
+      // Before all that: the sample that fills the most slots (StatsBody's pinned card).
+      const filled = new Set();
+      walkAll(n, (m) => (m.slot ?? []).forEach((x) => x.of === n.comp && filled.add(x.f)));
+      const score = filled.size * 10 + (n.hug?.includes('w') ? 4 : 0) + (isScreen(g) ? (g.device === 'Phone' ? 3 : 1) : 2);
       if (score > v.score) { v.tree = n; v.score = score; }
       v.uses.add(`${g.screen}.${g.state}`);
       seen.set(id, e);

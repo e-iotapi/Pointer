@@ -551,6 +551,14 @@ test('unnamed_texts_become_properties_only_in_the_same_place_in_every_version', 
   assert.ok(![b, ...b.c, ...b.c.flatMap((x) => x.c ?? [])].some((x) => x.prop), 'no leftover prop');
 });
 
+test('sample_fills_the_most_slots', () => {
+  const mark = (f) => frame({ slot: [{ of: 'AppCard', f }], c: [text(f)] });
+  const card = (w, ...fs) => frame({ comp: 'AppCard', props: {}, w_: w, h: 100, c: fs.map(mark) });
+  const dir = cliDir(['s_a_light_390', 's_a_light_1280'], (st) => frame({ w_: 400, h: 800, c: [st.endsWith('1280') ? card(604, 'child', 'footer') : card(354, 'child')] }));
+  const kit = resolveAll(dir, { components: kitComps(), sections: kitSecs }).kit;
+  assert.equal(kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 604, 'two slots beat the phone');
+});
+
 test('span_colours_are_paired_and_bound_like_the_text_colour', () => {
   const mk = (c, sc) => text('a 10', { color: c, lines: 1, maxLines: 2, ellipsis: true, spans: [{ s: 'a ' }, { s: '10', weight: 700, color: sc }] });
   const { tree } = resolvePair(mk('#17170FFF', '#17170FFF'), mk('#F4F4EFFF', '#F4F4EFFF'), tokens);
