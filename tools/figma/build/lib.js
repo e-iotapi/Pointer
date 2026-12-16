@@ -101,60 +101,31 @@ async function sigIndex(ctx) {
 function bindNum(node, field, v, ctx, st) {
   if (v && typeof v === 'object' && v.v) { if (ctx.vars[v.v]) { node.setBoundVariable(field, ctx.vars[v.v]); st.boundPaints++; } }
 }
-// The exporter gives a padded Container a `layout` with no `dir`: its one child is placed by x,y. One child: a row,
-// centred both ways (a Center inside a Container: the gallery shows it so even where the exported x is 0). Several (a Stack): free placement, no auto layout.
-// A frame with several children and no layout (a ListView): when they are one aligned column that never overlaps, it is a column.
-// A larger gap than the smallest goes into the child's top padding (a child that cannot take padding: the frame stays free).
-function inferColumn(t) {
-  const k = t.c || [];
-  if (t.t !== 'frame' || k.length < 2 || (t.layout && t.layout.dir) || (t.layout && t.layout.pad)) return;
-  if (k.some((c) => ![c.x, c.y, c.w_, c.h].every(Number.isFinite))) return;
-  const s = [...k].sort((a, b) => a.y - b.y), x = s[0].x, w = s[0].w_;
-  if (s.some((c) => Math.abs(c.x - x) > 0.6 || Math.abs(c.w_ - w) > 0.6)) return;
-  const gaps = s.slice(1).map((c, i) => c.y - (s[i].y + s[i].h));
-  if (gaps.some((g) => g < -0.6)) return;
-  const base = Math.max(0, Math.min(...gaps)), extra = gaps.map((g) => Math.max(0, g - base));
-  // a gap larger than the smallest goes into the padding of an unpainted neighbour (the one before, else the one after); two painted ones get a spacer
-  const bare = (c) => c.t === 'frame' && !c.fill && !c.gradient && !c.stroke && !c.shadow && !(c.radius || []).some((r) => r);
-  const out = [s[0]];
-  extra.forEach((e, i) => {
-    const prev = s[i], next = s[i + 1];
-    if (e > 0.6 && bare(prev)) { const p = (prev.layout && prev.layout.pad) || [0, 0, 0, 0]; prev.layout = { ...(prev.layout || {}), pad: [p[0], p[1], num(p[2]) + e, p[3]] }; prev.h += e; }
-    else if (e > 0.6 && bare(next)) { const p = (next.layout && next.layout.pad) || [0, 0, 0, 0]; next.layout = { ...(next.layout || {}), pad: [num(p[0]) + e, p[1], p[2], p[3]] }; next.h += e; }
-    else if (e > 0.6) out.push({ t: 'frame', w: '· gap', x, y: prev.y + prev.h, w_: w, h: e, c: [] });
-    out.push(next);
+// The exporter always gives a RenderFlex its `dir`. `gaps` (unequal distances) become spacer layers named `Space 12`, 1 px on the other axis,
+// and itemSpacing 0, so one gap can be changed by hand. No spacer next to a slot child: that row lives in the slot, not here.
+const isSpacer = (n) => !!n && (n.spacer || /^Space \d+$/.test(n.name || n.w || ''));
+function addSpacers(t) {
+  const l = t.layout, k = t.c || [];
+  if (!l || !l.gaps || !l.dir) return;
+  const row = l.dir === 'row', out = [], slotted = (c) => c.slot && c.slot.length;
+  k.forEach((c, i) => {
+    out.push(c);
+    const g = num(l.gaps[i]), nx = k[i + 1];
+    if (nx && g > 0 && l.gaps.length === k.length - 1 && !slotted(c) && !slotted(nx)) out.push({ t: 'frame', w: 'Space ' + Math.round(g), spacer: true, gap: g, row, x: 0, y: 0, w_: row ? g : 1, h: row ? 1 : g, c: [] });
   });
-  t.c = out;
-  const used = s[0].y + t.c.reduce((m, c) => m + c.h, 0) + base * (t.c.length - 1);
-  t.layout = { dir: 'col', gap: base, pad: [s[0].y, Math.max(0, t.w_ - x - w), Math.max(0, t.h - used), x], cross: 'stretch', inferred: true };
+  t.c = out; delete l.gaps; l.gap = 0;
 }
-// The same for a row the emitter could not describe (gaps differ by more than it allows): children in one line, centred or top-aligned.
-// A gap larger than the smallest is a spacer frame; the Expanded mark stays, the parent was a real Row.
-function inferRow(t) {
-  const k = t.c || [];
-  if (t.t !== 'frame' || k.length < 2 || (t.layout && t.layout.dir) || k.some((c) => ![c.x, c.y, c.w_, c.h].every(Number.isFinite))) return;
-  const s = [...k].sort((a, b) => a.x - b.x), gaps = s.slice(1).map((c, i) => c.x - (s[i].x + s[i].w_));
-  if (gaps.some((g) => g < -0.6)) return;
-  const mid = (c) => c.y + c.h / 2, centred = s.every((c) => Math.abs(mid(c) - mid(s[0])) < 0.6), top = s.every((c) => Math.abs(c.y - s[0].y) < 0.6);
-  if (!centred && !top) return;
-  const base = Math.max(0, Math.min(...gaps)), end = s[s.length - 1].x + s[s.length - 1].w_;
-  const out = [s[0]];
-  gaps.forEach((g, i) => { if (g - base > 0.6) out.push({ t: 'frame', w: '· gap', x: s[i].x + s[i].w_, y: s[i].y, w_: g - base, h: 1, c: [] }); out.push(s[i + 1]); });
-  t.c = out;
-  t.layout = { ...(t.layout || {}), dir: 'row', gap: base, cross: centred ? 'center' : 'start' };
-  if (!t.layout.pad) t.layout.pad = [centred ? 0 : s[0].y, Math.max(0, t.w_ - end), 0, s[0].x];
-  const pd = t.layout.pad, tall = Math.max(...out.map((c) => c.h)) + num(pd[0]) + num(pd[2]);
-  if (centred && t.h - tall > 0.6) t.layout.minH = t.h;
-}
+// A Space/* variable whose value is this number, else null.
+const spaceVar = (ctx, g) => Object.values(ctx.vars).find((v) => v.name.startsWith('Space/') && (v.valuesByMode || {})[ctx.defMode[v.variableCollectionId]] === g) || null;
 function fixLayout(t) {
-  inferColumn(t);
-  inferRow(t);
+  if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
+  addSpacers(t);
   const l = t.layout;
   if (!l || l.dir) return;
   const k = t.c || [];
   if (k.length !== 1) { delete t.layout; return; }
-  // a child as wide as the box, or a slot, fills it (a card around its content); a narrow child sits in the middle
-  const kid = k[0], fills = (kid.slot && kid.slot.length) || kid.w_ >= t.w_ * 0.85;
+  // a padded Container without a direction: its one child fills it when it is exactly as wide as the inside, else it sits in the middle
+  const kid = k[0], pad = l.pad || [0, 0, 0, 0], fills = (kid.slot && kid.slot.length) || Math.abs(kid.w_ - (t.w_ - num(pad[1]) - num(pad[3]))) < 0.6;
   t.layout = fills ? { ...l, dir: 'col', main: 'start', cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: 'center', cross: 'center', gap: 0 };
 }
 function applyStyle(n, t, ctx, st) {
@@ -178,7 +149,6 @@ function applyStyle(n, t, ctx, st) {
   if (t.layout) {
     if (t.layout.main === 'spaceAround' || t.layout.main === 'spaceEvenly') st.approxJustify++;
     Object.assign(n, layoutProps(t.layout));
-    if (t.layout && t.layout.minH) { try { n.minHeight = t.layout.minH; } catch (e) { refuse(st, 'minHeight', t, e); } } // a row taller than its content keeps its height as a minimum
     bindNum(n, 'itemSpacing', t.layout.gap, ctx, st);
     ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((f, i) => bindNum(n, f, (t.layout.pad || [])[i], ctx, st));
   } else n.layoutMode = 'NONE';
@@ -196,14 +166,18 @@ function hugIt(n, t, st, ex = {}) {
     if (/w/.test(h) && !ex.w) n.layoutSizingHorizontal = 'HUG';
     if (/h/.test(h) && !ex.h) n.layoutSizingVertical = 'HUG';
   } catch (e) { refuse(st, 'HUG', t, e); }
+  // a minimum comes with hug: HUG plus minHeight 44 is 44 high with a short text and grows with two lines
+  if (t.min) {
+    try { if (t.min[0] > 0) n.minWidth = t.min[0]; if (t.min[1] > 0) n.minHeight = t.min[1]; } catch (e) { refuse(st, 'min size', t, e); }
+  }
   if (t.maxW) {
     try { n.layoutSizingHorizontal = 'FILL'; } catch (e) { refuse(st, 'FILL for maxW', t, e); }
     try { n.maxWidth = t.maxW; } catch (e) { refuse(st, 'maxWidth', t, e); }
   }
 }
 
-// Place a built node in its parent: absolute position, or FILL. An explicit FILL (Expanded, stretch, maxW) wins over hug;
-// hug wins over the guessed fills (a slot's width, "as wide as its parent").
+// Place a built node in its parent: absolute position, or an explicit FILL (Expanded, stretch, maxW, a row in a vertical slot).
+// Else HUG when the tree says so, else it keeps the size resize() gave it (FIXED, the app's size). Nothing is guessed from the sizes.
 function fit(n, t, parent, pt, st) {
   const ex = fit0(n, t, parent, pt, st);
   hugIt(n, t, st, ex);
@@ -216,17 +190,12 @@ function fit0(n, t, parent, pt, st) {
     if (!explicit && hug.includes(axis)) return;
     try { axis === 'w' ? (n.layoutSizingHorizontal = 'FILL') : (n.layoutSizingVertical = 'FILL'); if (explicit) ex[axis] = true; } catch (e) { refuse(st, 'FILL', t, e); }
   };
-  // rows placed in a vertical slot fill its width
+  // rows placed in a vertical slot fill its width (the slot is Figma's, the app's parent is not known here)
   if (parent.type === 'SLOT' && pl === 'VERTICAL') fill('w', false);
   // an Expanded or Flexible-tight child fills its parent's main axis
-  if (t.flex && t.fit !== 'loose' && pt && pt.layout && !pt.layout.inferred) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
-  if (t.wrap) fill('w', true);
+  if (t.flex && t.fit !== 'loose' && pt && pt.layout) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
-  const row = pt.layout.dir === 'row', pad = pt.layout.pad || [0, 0, 0, 0];
-  const inner = (row ? pt.h - num(pad[0]) - num(pad[2]) : pt.w_ - num(pad[1]) - num(pad[3]));
-  const mine = row ? t.h : t.w_;
-  if (pt.layout.cross === 'stretch') fill(row ? 'h' : 'w', true);
-  else if (mine > 0 && inner > 0 && mine >= inner - 0.5) fill(row ? 'h' : 'w', false);
+  if (pt.layout.cross === 'stretch') fill(pt.layout.dir === 'row' ? 'h' : 'w', true);
   return ex;
 }
 
@@ -275,6 +244,19 @@ function collectTexts(t, out) {
   return out;
 }
 
+// Style ranges of a text with several styles. Setting `characters` wipes them, so this runs again after every text change.
+// A WidgetSpan is one character (U+FFFC). Every span's font is loaded before its range is set.
+async function applySpans(n, tx, ctx, st) {
+  if (!tx.spans || !tx.spans.length) return;
+  let i = 0;
+  for (const sp of tx.spans) {
+    const a = i, b = (i += sp.s.length), w = sp.weight != null ? sp.weight : tx.weight, fam = FAMILY[sp.family || tx.family] || sp.family || tx.family || 'Montserrat';
+    if (b <= a) continue;
+    if (sp.weight != null || sp.family) { if (await ensureFont(fam, FONT_STYLE[w] || 'Regular')) n.setRangeFontName(a, b, { family: fam, style: FONT_STYLE[w] || 'Regular' }); else st.fontFailed.push(fam + ' ' + w); }
+    if (sp.size != null) n.setRangeFontSize(a, b, sp.size);
+    if (sp.color && (sp.color.hex || (sp.color.v && ctx.vars[sp.color.v]))) { const r = paintFor(sp.color, ctx); n.setRangeFills(a, b, [r.paint]); r.bound ? st.boundPaints++ : st.rawPaints++; }
+  }
+}
 async function buildText(t, parent, ctx, st, opts, pt) {
   const tx = t.text, n = figma.createText();
   parent.appendChild(n);
@@ -292,16 +274,14 @@ async function buildText(t, parent, ctx, st, opts, pt) {
   }
   if (tx.align) n.textAlignHorizontal = ALIGN[tx.align] || 'LEFT';
   if (tx.color) { const r = paintFor(tx.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
+  await applySpans(n, tx, ctx, st);
   if (t.w_ > 0) {
     const lineH = (tx.size || 14) * (tx.lh && tx.lh < 5 ? tx.lh : 1.3);
-    const col = pt && pt.layout && pt.layout.dir !== 'row', pad = (pt && pt.layout && pt.layout.pad) || [0, 0, 0, 0];
-    const fills = col && (pt.layout.cross === 'stretch' || t.w_ >= pt.w_ - num(pad[1]) - num(pad[3]) - 0.5);
-    // a one-line label that does not fill its parent hugs its content, so a longer override is not cut off
-    const left = !tx.align || tx.align === 'left' || tx.align === 'start', oneLine = t.h <= lineH * 1.5 && !/\n/.test(tx.s);
-    // a one-line left-aligned text in a column takes the column's width, so a longer text wraps instead of running out of the box
-    if (oneLine && col && left && pt.layout.cross !== 'center' && pt.layout.cross !== 'end') { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); t.wrap = true; }
-    else if (oneLine && (!fills || left)) n.textAutoResize = 'WIDTH_AND_HEIGHT';
-    else { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); }
+    const one = tx.lines != null ? tx.lines <= 1 : t.h <= lineH * 1.5 && !/\n/.test(tx.s);
+    if (tx.maxLines || !one) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
+      n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1);
+      if (tx.maxLines) { n.maxLines = tx.maxLines; if (tx.ellipsis) n.textTruncation = 'ENDING'; }
+    } else n.textAutoResize = 'WIDTH_AND_HEIGHT'; // one line stays one line, whatever the text
   }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
   n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
@@ -393,26 +373,30 @@ function overrides(tc, ic, st, ctx) {
 }
 // Walk the resolved tree and the instance's own children together; set what differs.
 async function nested(t, node, owners, ctx, st, path) {
-  const exp = [], seen = new Set();
+  const exp = [], seen = new Set(), sp = (t.c || []).filter(isSpacer);
   for (const c of t.c || []) {
+    if (isSpacer(c)) continue;
     const sl = c.slot || [];
     if (sl.some((s) => s.of === owners[owners.length - 1])) { const f = sl.find((s) => s.of === owners[owners.length - 1]).f; if (!seen.has(f)) { seen.add(f); exp.push(null); } }
     else if (sl.some((s) => owners.includes(s.of))) continue;
     else exp.push(c);
   }
   // an instance shows every slot of its component, used or not: pair the tree's nodes with the plain children only
-  const kids = node.children.filter((k) => k.type !== 'SLOT'), want = exp.filter(Boolean);
+  const kids = node.children.filter((k) => k.type !== 'SLOT' && !isSpacer(k)), want = exp.filter(Boolean);
   // a leaf in the tree (a painted mark, a bar) keeps whatever its main draws: not a mismatch
   if (want.length && want.length !== kids.length) st.nestedMismatch.push(`${path}: tree has ${want.length} nodes, instance has ${kids.length}`);
   for (let i = 0; i < Math.min(want.length, kids.length); i++) await nestedPair(want[i], kids[i], owners, ctx, st, path + '/' + (want[i].w || want[i].t));
   for (let i = want.length; i < kids.length; i++) kids[i].visible = false;
+  // this placement's own gaps: the spacer layers (same order) take its sizes
+  node.children.filter(isSpacer).forEach((k, i) => { if (sp[i]) { sp[i].row ? k.resize(sp[i].w_, k.height) : k.resize(k.width, sp[i].h); k.name = sp[i].w; } });
 }
 async function nestedPair(tc, ic, owners, ctx, st, path) {
   const bad = (why) => st.nestedMismatch.push(path + ': ' + why);
+  reg(st, ic, tc);
   overrides(tc, ic, st, ctx);
   if (tc.t === 'text') {
     if (ic.type !== 'TEXT') return bad('text vs ' + ic.type);
-    if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) ic.characters = tc.text.s;
+    if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) { ic.characters = tc.text.s; await applySpans(ic, tc.text, ctx, st); }
   } else if (tc.t === 'icon') {
     const cp = tc.icon.cp;
     if (ic.type === 'INSTANCE') {
@@ -427,7 +411,7 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
       const comp = (await sigIndex(ctx)).get(tc.comp + ':' + tc.sig);
       if (comp) ic.swapComponent(comp); else return bad('no component for sig ' + tc.sig);
     }
-    setTexts(tc, ic, st, path);
+    await setTexts(tc, ic, st, path, ctx);
     await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
     // content the outer widget passed into this inner component's slot (a row inside its own card): it is this placement's, not the main's sample
     const groups = slotTargets(tc, tc.comp, {});
@@ -443,16 +427,22 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
   else await nested(tc, ic, owners, ctx, st, path);
 }
 
-function setTexts(t, inst, st, path) {
+async function setTexts(t, inst, st, path, ctx) {
   const keys = textKeys(inst.componentProperties), tx = collectTexts(t, []), names = propNames(tx.map((x) => x.prop)), props = {};
   // a text that is not a property keeps its own layer: set the text on it (same order as the tree)
   const layers = inst.findAll((n) => { if (n.type !== 'TEXT') return false; for (let p = n.parent; p && p.id !== inst.id; p = p.parent) if (p.type === 'INSTANCE') return false; return true; });
+  const styled = [];
   tx.forEach((x, i) => {
-    if (keys[names[i]]) props[keys[names[i]]] = x.text.s;
-    else if (layers.length === tx.length) layers[i].characters = x.text.s;
+    if (keys[names[i]]) { props[keys[names[i]]] = x.text.s; if (x.text.spans) styled.push([x, keys[names[i]]]); }
+    else if (layers.length === tx.length) { layers[i].characters = x.text.s; if (x.text.spans) styled.push([x, layers[i]]); }
     else st.nestedMismatch.push(`${path}: no text property "${names[i]}"`);
   });
   if (Object.keys(props).length) inst.setProperties(props);
+  // `characters` wipes the ranges: put them back
+  for (const [x, k] of styled) {
+    const layer = typeof k === 'string' ? inst.findOne((n) => n.type === 'TEXT' && n.componentPropertyReferences && n.componentPropertyReferences.characters === k) : k;
+    if (layer) await applySpans(layer, x.text, ctx, st);
+  }
 }
 
 async function buildInstance(t, comp, parent, ctx, st, opts) {
@@ -464,12 +454,12 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   const main = opts && opts.main;
   if (main && Object.keys(inst.componentProperties || {}).length) { try { inst.isExposedInstance = true; } catch (e) { refuse(st, 'isExposedInstance', t, e); } } // its properties show in the parent's sidebar
   // an instance starts at its main's size: give it the size the tree has, and let it grow with what goes into a slot
-  if (t.w_ > 0 && t.h > 0 && (Math.abs(inst.width - t.w_) > 0.5 || Math.abs(inst.height - t.h) > 0.5)) inst.resize(t.w_, t.h);
+  if (t.w_ > 0 && t.h > 0) inst.resize(t.w_, t.h); // always: it makes both axes FIXED, whatever the main hugs; hug and min come after
   if (inst.findOne((n) => n.type === 'SLOT')) { try { inst.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (instance with a slot)', t, e); }
     // a page that filled the screen keeps its height as a minimum: it grows with its content, never shrinks below the screen
     if (!/h/.test(t.hug || '') && t.h > 0) { try { inst.minHeight = t.h; } catch (e) { refuse(st, 'minHeight on an instance', t, e); } } }
   overrides(t, inst, st, ctx);
-  setTexts(t, inst, st, t.comp);
+  await setTexts(t, inst, st, t.comp, ctx);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
   const groups = slotTargets(t, t.comp, {}), cleared = new Set();
   for (const f of Object.keys(groups)) {
@@ -528,14 +518,49 @@ async function build(t, parent, ctx, st, opts, pt) {
   } else if (!n) {
     n = figma.createFrame(); parent.appendChild(n);
     applyStyle(n, t, ctx, st); size(n, t);
-    // a row whose label is a text property must grow with a longer label
-    if (opts && t.layout && t.layout.dir === 'row' && (t.c || []).some((k) => k.t === 'text' && k.prop)) n.primaryAxisSizingMode = 'AUTO';
     n.name = t.w || 'Frame';
+    if (t.spacer) { const v = spaceVar(ctx, t.gap); if (v) try { n.setBoundVariable(t.row ? 'width' : 'height', v); st.boundPaints++; } catch (e) { refuse(st, 'bind spacer', t, e); } }
     if (t.comp) { n.name += ' (unlinked)'; st.unlinked++; }
     for (const c of t.c || []) await build(c, n, ctx, st, opts, t);
   }
   fit(n, t, parent, pt, st);
+  reg(st, n, t);
   return n;
+}
+// ---- measure: where each tree box really became a layer. prep() gives every tree node an id, its parent's id and its place relative to the root;
+// reg() remembers (layer, tree node) while lib.js builds, also inside placed widgets; measure() compares them at the end.
+let SEQ = 0;
+function prep(t, p) {
+  t._id = ++SEQ; t._pid = p ? p._id : 0; t._ax = p ? p._ax + num(t.x) : 0; t._ay = p ? p._ay + num(t.y) : 0;
+  for (const c of t.c || []) prep(c, t);
+}
+function reg(st, n, t) { if (st.root && t && t._id && !t.spacer) (st.meas = st.meas || []).push({ n, t, root: st.root }); }
+const r1 = (x) => Math.round(x * 10) / 10;
+function measure(st) {
+  const es = st.meas || [], byId = new Map(es.map((e) => [e.t._id, e]));
+  let checked = 0;
+  for (const e of es) {
+    const b = e.n.absoluteBoundingBox, o = e.root.absoluteBoundingBox, t = e.t;
+    if (!b || !o || !Number.isFinite(t.w_) || !Number.isFinite(t.h)) continue;
+    checked++;
+    const g = { x: b.x - o.x, y: b.y - o.y, w: b.width, h: b.height };
+    e.g = g; e.pos = Math.abs(g.x - t._ax) > 2 || Math.abs(g.y - t._ay) > 2;
+    if (t.t === 'text') { // position and number of lines, not the width
+      const k = t.text && t.text.lines;
+      e.gl = k > 0 && t.h > 0 ? Math.round(g.h / (t.h / k)) : k;
+      e.bad = e.pos || e.gl !== k;
+    } else e.bad = e.pos || Math.abs(g.w - t.w_) > 2 || Math.abs(g.h - t.h) > 2;
+  }
+  const path = (e) => { const p = []; for (let x = e; x; x = byId.get(x.t._pid)) p.unshift(x.t.comp || x.t.w || x.t.t); return p.join('/'); };
+  const bad = es.filter((e) => e.bad), first = [];
+  for (const e of bad) {
+    const par = byId.get(e.t._pid);
+    if (par && par.bad || first.length >= 8) continue;
+    const t = e.t, g = e.g, name = t.t === 'text' ? 'Text "' + String(t.text.s).slice(0, 20) + '"' : t.comp || t.w || t.t;
+    first.push(`${name} ${r1(t.w_)}x${r1(t.h)}${t.t === 'text' ? ' (' + t.text.lines + ' lines)' : ''} is ${r1(g.w)}x${r1(g.h)}${t.t === 'text' ? ' (' + e.gl + ' lines)' : ''}${e.pos ? ' at ' + r1(g.x) + ',' + r1(g.y) + ' not ' + r1(t._ax) + ',' + r1(t._ay) : ''} in ${path(e)}`);
+  }
+  delete st.meas; delete st.root;
+  return { checked, off: bad.length, first };
 }
 const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, refused: [], removed: [], missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
@@ -547,7 +572,8 @@ function shapeSlot(sl, parent, st, t) {
   sl.layoutMode = row ? 'HORIZONTAL' : 'VERTICAL';
   // in a row an empty slot takes no room (an icon or a badge goes in); in a column it is as wide as the card
   // a parent without auto layout places the slot by x,y: there is nothing to size against
-  if (parent.layoutMode && parent.layoutMode !== 'NONE') try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'slot sizing', t, e); }
+  if (!parent.layoutMode || parent.layoutMode === 'NONE') { if (t && t.w_ > 0 && t.h > 0) { sl.x = t.x || 0; sl.y = t.y || 0; sl.resize(t.w_, t.h); } } // no auto layout: the slot has the box the tree gave it
+  else try { sl.layoutSizingHorizontal = row ? 'HUG' : 'FILL'; sl.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'slot sizing', t, e); }
 }
 function takeSlot(opts, f) {
   const label = slotLabel(opts.fields, f), sl = opts.keep.get(label) || opts.keep.get(f) || opts.comp.createSlot();
@@ -582,6 +608,7 @@ async function upsertComponent(def) {
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree); hugIt(c, v.tree, st);
+    prep(v.tree, null); st.root = c; reg(st, c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };
     // a component whose root is itself a text, icon or image: the root is drawn as the one child
     const kids = v.tree.t === 'frame' ? v.tree.c || [] : [{ ...v.tree, comp: undefined, sig: undefined, x: 0, y: 0 }];
@@ -626,6 +653,7 @@ async function upsertComponent(def) {
     existing[nm] = owner.addComponentProperty(nm, 'TEXT', [...tally].sort((a, b) => b[1] - a[1])[0][0]);
   }));
   texts.forEach((list, v) => list.forEach((x, i) => { x.n.componentPropertyReferences = { characters: existing[named[v][i]] }; }));
+  st.measure = measure(st);
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
 }
 
@@ -649,8 +677,10 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   fr.name = a.title || `${a.screen} / ${a.state} / ${a.device}`;
   fr.annotations = [{ label: id }].concat(a.src ? [{ label: 'src: ' + a.src }] : []);
   applyStyle(fr, a.tree, ctx, st); size(fr, a.tree);
+  prep(a.tree, null); st.root = fr; reg(st, fr, a.tree);
   for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree);
   st.frameId = fr.id;
+  st.measure = measure(st);
   return st;
 }
 

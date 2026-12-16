@@ -25,6 +25,11 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
     async setTextStyleIdAsync(id) { this.textStyleId = id; }
     async getMainComponentAsync() { return this.mainComponent; }
     async getInstancesAsync() { return instances.filter((i) => i.mainComponent === this); }
+    // the layout is not computed here: positions are x,y, sizes are what was set (the real file decides sizes)
+    get absoluteBoundingBox() { const p = this.parent && this.parent.type !== 'PAGE' ? this.parent.absoluteBoundingBox : { x: 0, y: 0 }; return { x: p.x + this.x, y: p.y + this.y, width: this.width, height: this.height }; }
+    setRangeFontName(a, b, f) { (this.ranges ||= []).push(['font', a, b, f]); }
+    setRangeFontSize(a, b, v) { (this.ranges ||= []).push(['size', a, b, v]); }
+    setRangeFills(a, b, v) { (this.ranges ||= []).push(['fills', a, b, v]); }
     get componentPropertyDefinitions() { return this.defs; }
     addComponentProperty(name, type, defaultValue) { const k = `${name}#${++seq}`; this.defs[k] = { type, defaultValue }; return k; }
     swapComponent(c) { this.mainComponent = c; }

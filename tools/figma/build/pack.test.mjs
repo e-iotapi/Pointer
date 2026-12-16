@@ -613,17 +613,6 @@ test('texts_outside_textProps_keep_their_own_text', async () => {
   assert.deepEqual(st.nestedMismatch, []);
 });
 
-test('one_line_left_text_in_a_column_fills_and_wraps', async () => {
-  const { f, PB } = setup();
-  const text = (extra) => ({ t: 'text', w: 'Text', w_: 60, h: 18, x: 0, y: 0, hug: 'w', text: { s: 'Got it', size: 14, weight: 400, align: 'left', color: { hex: '#000000FF' } }, ...extra });
-  const col = (cross, kid) => ({ t: 'frame', w: 'Col' + cross, x: 0, y: 0, w_: 200, h: 40, layout: { dir: 'col', cross }, c: [kid] });
-  await PB.placeScreen(scr([col('start', text()), col('center', text()), col('start', text({ text: { s: 'Mid', size: 14, weight: 400, align: 'center', color: { hex: '#000000FF' } } }))]), 'S');
-  const [a, b, c] = f.page('03').findAll((n) => n.type === 'TEXT');
-  assert.deepEqual([a.textAutoResize, a.layoutSizingHorizontal], ['HEIGHT', 'FILL'], 'a longer text wraps at the column width');
-  assert.equal(b.textAutoResize, 'WIDTH_AND_HEIGHT', 'a centred column keeps its text hugging');
-  assert.equal(c.textAutoResize, 'WIDTH_AND_HEIGHT', 'centred text hugs');
-});
-
 test('hug_and_maxW_set_the_sizing', async () => {
   const { f, PB } = setup();
   const kid = (extra) => ({ t: 'frame', w: 'K', x: 0, y: 0, w_: 280, h: 20, layout: { dir: 'row' }, ...extra, c: [txt('3')] });
@@ -750,47 +739,11 @@ test('a version the data no longer has goes away', async () => {
 });
 
 // ---- task 9c: a list the emitter gave no layout (PageFrame's ListView) is a column
-test('children_stacked_with_no_layout_become_a_column', async () => {
-  const { f, PB } = setup();
-  const kid = (name, y, h, extra = {}) => ({ t: 'frame', w: name, x: 18, y, w_: 354, h, c: [txt(name)], layout: { pad: [4, 0, 0, 0] }, ...extra });
-  const tree = { t: 'frame', w: 'Page', x: 0, y: 0, w_: 390, h: 200, c: [kid('A', 16, 40, { flex: 1 }), kid('B', 68, 40, { fill: { hex: '#FFFFFFFF' } }), kid('C', 108, 40, { fill: { hex: '#FFFFFFFF' } })] };
-  await PB.placeScreen(scr([tree]), 'S');
-  const page = f.page('03').findOne((n) => n.name === 'Page');
-  assert.equal(page.layoutMode, 'VERTICAL');
-  assert.deepEqual([page.paddingTop, page.paddingLeft, page.paddingRight, page.itemSpacing], [16, 18, 18, 0]);
-  const [a, b, c] = page.children;
-  assert.equal(a.layoutSizingHorizontal, 'FILL');
-  assert.notEqual(a.layoutSizingVertical, 'FILL', 'a flex mark belongs to the real parent, not to a column we inferred');
-  assert.deepEqual([a.paddingBottom, b.paddingTop, c.paddingTop], [12, 4, 4], 'a larger gap goes into the padding of the unpainted child before it');
-});
 test('overlapping_or_unaligned_children_keep_free_placement', async () => {
   const { f, PB } = setup();
   const tree = { t: 'frame', w: 'Free', x: 0, y: 0, w_: 300, h: 200, c: [{ t: 'frame', w: 'A', x: 0, y: 0, w_: 100, h: 100, c: [] }, { t: 'frame', w: 'B', x: 50, y: 50, w_: 100, h: 100, c: [] }] };
   await PB.placeScreen(scr([tree]), 'S');
   assert.equal(f.page('03').findOne((n) => n.name === 'Free').layoutMode, 'NONE');
-});
-
-test('a padded row the emitter gave no direction (gaps differ) is a row, flex included', async () => {
-  const { f, PB } = setup();
-  const box = (name, x, w, extra = {}) => ({ t: 'frame', w: name, x, y: 22, w_: w, h: 32, c: [], ...extra });
-  // pad 16 each side; gaps 13 and 8; the middle child is Expanded
-  const tree = { t: 'frame', w: 'Card', x: 0, y: 0, w_: 354, h: 76, layout: { pad: [10, 16, 10, 16] }, c: [box('Icon', 16, 44, { y: 16, h: 44 }), box('Body', 73, 241, { flex: 1 }), box('Chev', 322, 16, { y: 30, h: 16 })] };
-  await PB.placeScreen(scr([tree]), 'S');
-  const card = f.page('03').findOne((n) => n.name === 'Card');
-  assert.deepEqual([card.layoutMode, card.itemSpacing, card.counterAxisAlignItems, card.paddingLeft, card.paddingRight], ['HORIZONTAL', 8, 'CENTER', 16, 16]);
-  const kids = card.children.map((c) => c.name);
-  assert.deepEqual(kids, ['Icon', '· gap', 'Body', 'Chev'], 'the 5 px extra gap is a spacer');
-  assert.equal(card.children[2].layoutSizingHorizontal, 'FILL', 'the Expanded child fills');
-  assert.equal(card.minHeight, 76, 'taller than its content: the height is a minimum');
-});
-
-test('a gap between two painted children becomes a spacer', async () => {
-  const { f, PB } = setup();
-  const kid = (name, y) => ({ t: 'frame', w: name, x: 0, y, w_: 100, h: 40, fill: { hex: '#FFFFFFFF' }, c: [] });
-  await PB.placeScreen(scr([{ t: 'frame', w: 'Page', x: 0, y: 0, w_: 100, h: 300, c: [kid('A', 0), kid('B', 55), kid('C', 95)] }]), 'S');
-  const page = f.page('03').findOne((n) => n.name === 'Page');
-  assert.deepEqual(page.children.map((c) => c.name), ['A', '· gap', 'B', 'C']);
-  assert.equal(page.children[1].height, 15);
 });
 
 test('a slot instance that was not hugging keeps its height as a minimum', async () => {
@@ -812,4 +765,121 @@ test('content a wrapper puts in its inner slot is set on every placed copy', asy
   const shown = f.page('03').findAll((n) => n.type === 'INSTANCE' && n.name === 'W').map((i) => i.findOne((n) => n.type === 'SLOT').children.map((c) => c.characters));
   assert.deepEqual(shown, [['first'], ['second']]);
   assert.deepEqual(st.missingSlots, []);
+});
+
+// ---- task 9e: measure, sizes, gaps, text, scroll
+const T = (extra) => ({ t: 'text', w: 'Text', x: 0, y: 0, w_: 60, h: 18, text: { s: 'Got it', size: 14, weight: 400, lines: 1, color: { hex: '#000000FF' } }, ...extra });
+const fr = (name, w, h, extra = {}) => ({ t: 'frame', w: name, x: 0, y: 0, w_: w, h, c: [], ...extra });
+const col = (page, name) => page.findOne((n) => n.name === name);
+
+test('measure counts the boxes, relative to the root', async () => {
+  const { PB } = setup();
+  const kid = fr('Round', 46, 46, { x: 10, y: 10, c: [fr('Dot', 20, 20, { x: 5, y: 5 })] });
+  const st = await PB.placeScreen(scr([kid]), 'S');
+  assert.deepEqual([st.measure.checked, st.measure.off], [3, 0]);
+});
+
+test('measure reports a shrunk box once, with its path', async () => {
+  const { f, PB } = setup();
+  // a hug the fake cannot honour is simulated by resizing after the build: wrap placeScreen's own build with a resize hook
+  const tree = fr('Root', 300, 100, { c: [fr('Pill', 120, 40, { x: 10, y: 10, c: [fr('Inner', 100, 20, { x: 5, y: 5 })] })] });
+  const orig = f.createFrame; let n = 0;
+  f.createFrame = () => { const x = orig(); if (++n === 2) { const r = x.resize.bind(x); x.resize = (w, h) => r(20, h); } return x; }; // the 2nd frame (Pill) comes out 20 wide
+  const st = await PB.placeScreen({ ...scr([]), tree }, 'S');
+  assert.equal(st.measure.off, 1, 'Inner sits inside the shrunk Pill, so only Pill is the cause');
+  assert.match(st.measure.first[0], /^Pill 120x40 is 20x40/);
+  assert.match(st.measure.first[0], /Root\/Pill$/);
+});
+
+test('texts are measured by position and lines, not by width', async () => {
+  const { f, PB } = setup();
+  const orig = f.createText; // the fake has no text layout: a text is as tall as it has lines, 18 each, any width
+  f.createText = () => { const x = orig(); let c = ''; Object.defineProperty(x, 'characters', { get: () => c, set: (v) => { c = v; x.height = 18 * v.split('\n').length; } }); return x; };
+  const two = (lines, w) => T({ w_: w, h: 18 * lines, text: { s: 'two\nlines', size: 14, weight: 400, lines, color: { hex: '#000000FF' } } });
+  assert.equal((await PB.placeScreen(scr([fr('Box', 100, 80, { c: [two(2, 60)] })]), 'S')).measure.off, 0, 'a different width is not a fault');
+  const st = await PB.placeScreen({ ...scr([fr('Box', 100, 80, { c: [two(1, 60)] })]), screen: 'b' }, 'S');
+  assert.equal(st.measure.off, 1);
+  assert.match(st.measure.first[0], /^Text "two\nlines" 60x18 \(1 lines\) is 100x36 \(2 lines\)/);
+});
+
+test('size: explicit FILL, else HUG when in hug, else FIXED; min goes with hug', async () => {
+  const { f, PB } = setup();
+  const row = fr('Row', 300, 60, { layout: { dir: 'row', gap: 0 }, c: [
+    fr('Fill', 50, 20, { flex: 1, c: [] }), fr('Hug', 50, 44, { hug: 'wh', min: [0, 44] }), fr('Fixed', 46, 46)] });
+  await PB.placeScreen(scr([row]), 'S');
+  const [a, b, c] = col(f.page('03'), 'Row').children;
+  assert.equal(a.layoutSizingHorizontal, 'FILL');
+  assert.deepEqual([b.minHeight, b.minWidth], [44, undefined], 'min is a minimum next to HUG');
+  assert.deepEqual([c.layoutSizingHorizontal, c.width, c.height], [undefined, 46, 46], 'no hug, no fill: fixed at the app size');
+});
+
+test('a placed instance takes the tree size, hug and min', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  await PB.placeScreen(scr([{ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', x: 0, y: 0, w_: 80, h: 46, hug: 'h', min: [0, 44], c: [] }]), 'S');
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE' && n.name === 'AC');
+  assert.deepEqual([inst.width, inst.minHeight], [80, 44]);
+});
+
+test('equal gaps are itemSpacing; different gaps are Space layers', async () => {
+  const { f, PB } = setup();
+  const kid = (n) => fr(n, 40, 20);
+  const eq = fr('Eq', 100, 100, { layout: { dir: 'col', gap: 8 }, c: [kid('A'), kid('B'), kid('C')] });
+  const ne = fr('Ne', 100, 100, { y: 100, layout: { dir: 'col', gaps: [12, 4.4] }, c: [kid('A'), kid('B'), kid('C')] });
+  const sl = fr('Sl', 100, 100, { y: 200, layout: { dir: 'row', gaps: [6] }, c: [kid('A'), kid('B')] });
+  for (const v of await f.variables.getLocalVariablesAsync()) if (v.name === 'Space/md') v.valuesByMode.m = 12;
+  await PB.placeScreen(scr([eq, ne, sl]), 'S');
+  const p = f.page('03');
+  assert.deepEqual([col(p, 'Eq').itemSpacing, col(p, 'Eq').children.length], [8, 3]);
+  const n = col(p, 'Ne');
+  assert.deepEqual([n.itemSpacing, n.children.map((c) => c.name)], [0, ['A', 'Space 12', 'B', 'Space 4', 'C']]);
+  assert.deepEqual([n.children[1].width, n.children[1].height], [1, 12], 'a column spacer is 1 wide');
+  assert.equal(n.children[1].boundVariables.height.id, 'V:Space/md', 'a Spacing number is bound');
+  assert.equal(n.children[3].boundVariables.height, undefined);
+  assert.deepEqual([col(p, 'Sl').children[1].width, col(p, 'Sl').children[1].height], [6, 1]);
+});
+
+test('spacers are skipped when a placed widget pairs its children, and take the placement gaps', async () => {
+  const { f, PB } = setup();
+  const def = (gaps) => ({ cls: 'Stk', section: 'S', slots: [], variants: [{ name: 'v', sig: 'sS', tree: { t: 'frame', w: 'Stk', comp: 'Stk', sig: 'sS', w_: 100, h: 100, layout: { dir: 'col', gaps }, c: [fr('A', 40, 20), T({ y: 32, prop: 'label', text: { s: 'main', size: 14, weight: 400, lines: 1, color: { hex: '#000000FF' } } }), fr('C', 40, 20, { y: 60 })] } }] });
+  await PB.upsertComponent(def([12, 8]));
+  const inst = (gaps) => ({ t: 'frame', w: 'Stk', comp: 'Stk', sig: 'sS', x: 0, y: 0, w_: 100, h: 100, layout: { dir: 'col', gaps }, c: [fr('A', 40, 20), T({ y: 32, prop: 'label', text: { s: 'placed', size: 14, weight: 400, lines: 1, color: { hex: '#000000FF' } } }), fr('C', 40, 20, { y: 60 })] });
+  const st = await PB.placeScreen(scr([inst([20, 3])]), 'S');
+  assert.deepEqual(st.nestedMismatch, []);
+  const i = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.equal(i.findOne((n) => n.type === 'TEXT').characters, 'placed', 'the text lands on the text, not on a spacer');
+  assert.deepEqual(i.children.filter((c) => /^Space \d+$/.test(c.name)).map((c) => c.height), [20, 3]);
+});
+
+test('text: one line stays one line, many lines take the app width, maxLines truncates', async () => {
+  const { f, PB } = setup();
+  const tx = (o) => ({ s: 'Some text here', size: 14, weight: 400, color: { hex: '#000000FF' }, ...o });
+  await PB.placeScreen(scr([T({ w_: 90, h: 18, text: tx({ lines: 1 }) }), T({ w_: 90, h: 36, text: tx({ lines: 2 }) }), T({ w_: 90, h: 36, text: tx({ lines: 2, maxLines: 2, ellipsis: true }) })]), 'S');
+  const [a, b, c] = f.page('03').findAll((n) => n.type === 'TEXT');
+  assert.equal(a.textAutoResize, 'WIDTH_AND_HEIGHT');
+  assert.deepEqual([b.textAutoResize, b.width], ['HEIGHT', 90]);
+  assert.deepEqual([c.textAutoResize, c.textTruncation, c.maxLines], ['HEIGHT', 'ENDING', 2]);
+});
+
+test('spans become ranges, also after a placed text changes', async () => {
+  const { f, PB } = setup();
+  const spans = (s) => [{ s: s.slice(0, 2), weight: 700 }, { s: s.slice(2), color: { hex: '#FF0000FF' }, size: 20 }];
+  const text = (s) => T({ prop: 'label', text: { s, size: 14, weight: 400, lines: 1, color: { hex: '#000000FF' }, spans: spans(s) } });
+  const def = { cls: 'Sp', section: 'S', slots: [], textProps: ['label'], variants: [{ name: 'v', sig: 'sP', tree: { t: 'frame', w: 'Sp', comp: 'Sp', sig: 'sP', w_: 100, h: 20, layout: { dir: 'row' }, c: [text('abcd')] } }] };
+  await PB.upsertComponent(def);
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Sp', comp: 'Sp', sig: 'sP', x: 0, y: 0, w_: 100, h: 20, c: [text('wxyz1')] }]), 'S');
+  const t = f.page('03').findOne((n) => n.type === 'INSTANCE').findOne((n) => n.type === 'TEXT');
+  assert.equal(t.characters, 'wxyz1');
+  assert.deepEqual(t.ranges.map((r) => r.slice(0, 3).join(':')), ['font:0:2', 'size:2:5', 'fills:2:5']);
+  assert.equal(t.ranges[0][3].style, 'Bold');
+});
+
+test('a scroll area is a clipped frame without auto layout, content at its true offset', async () => {
+  const { f, PB } = setup();
+  const tree = fr('List', 200, 100, { scroll: [0, 40], layout: { dir: 'col', gap: 4 }, c: [fr('Row1', 200, 30, { y: -40 }), fr('Row2', 200, 30, { y: -6 }), fr('Row3', 200, 30, { y: 28 })] });
+  const st = await PB.placeScreen(scr([tree]), 'S');
+  const l = col(f.page('03'), 'List');
+  assert.deepEqual([l.layoutMode, l.clipsContent], ['NONE', true]);
+  assert.deepEqual(l.children.map((c) => c.y), [-40, -6, 28]);
+  assert.equal(st.measure.off, 0);
 });
