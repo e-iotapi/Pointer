@@ -501,7 +501,9 @@ async function upsertComponent(def) {
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree); hugIt(c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };
-    for (const ch of v.tree.c || []) await build(ch, c, ctx, st, opts, v.tree);
+    // a component whose root is itself a text, icon or image: the root is drawn as the one child
+    const kids = v.tree.t === 'frame' ? v.tree.c || [] : [{ ...v.tree, comp: undefined, sig: undefined, x: 0, y: 0 }];
+    for (const ch of kids) await build(ch, c, ctx, st, opts, v.tree);
     // a wrapper (one nested instance, same size) must resize with its child
     const only = c.children.filter((k) => k.type !== 'SLOT');
     if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp) {

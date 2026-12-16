@@ -640,3 +640,12 @@ test('small_own_slot_keeps_a_sample_that_a_placed_instance_replaces', async () =
   const sl = f.page('03').findOne((n) => n.type === 'SLOT');
   assert.deepEqual(sl.children.map((c) => c.characters), ['real']);
 });
+
+test('component_whose_root_is_an_icon_is_not_empty', async () => {
+  const { f, PB } = setup();
+  const root = { t: 'icon', w: 'Mark', comp: 'Mark', sig: 'sm', x: 0, y: 0, w_: 24, h: 24, icon: { cp: 58713, size: 24, color: { v: 'Colour/text' } } };
+  const r = await PB.upsertComponent({ cls: 'Mark', section: 'S', slots: [], variants: [{ name: 'v', sig: 'sm', tree: root }] });
+  const c = await f.getNodeByIdAsync(r.id);
+  assert.equal(c.children.length, 1);
+  assert.equal(r.stats.unlinked, 0);
+});
