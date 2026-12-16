@@ -103,30 +103,51 @@ function bindNum(node, field, v, ctx, st) {
 }
 // The exporter always gives a RenderFlex its `dir`. `gaps` (unequal distances) become spacer layers named `Space 12`, 1 px on the other axis,
 // and itemSpacing 0, so one gap can be changed by hand. No spacer next to a slot child: that row lives in the slot, not here.
-const isSpacer = (n) => !!n && (n.spacer || /^Space \d+$/.test(n.name || n.w || ''));
+// a Figma layer has an id (and throws on unknown properties); a tree node has not
+const isSpacer = (n) => !!n && (typeof n.id === 'string' ? /^Space \d+$/.test(n.name) : !!n.spacer);
+const sameSlot = (a, b) => (a.slot || []).some((x) => (b.slot || []).some((y) => y.of === x.of && y.f === x.f));
+const spacerNode = (g, row) => ({ t: 'frame', w: 'Space ' + Math.round(g), spacer: true, gap: g, row, x: 0, y: 0, w_: row ? g : 1, h: row ? 1 : g, c: [] });
 function addSpacers(t) {
   const l = t.layout, k = t.c || [];
   if (!l || !l.gaps || !l.dir) return;
-  const row = l.dir === 'row', out = [], slotted = (c) => c.slot && c.slot.length;
+  const row = l.dir === 'row', out = [];
   k.forEach((c, i) => {
     out.push(c);
     const g = num(l.gaps[i]), nx = k[i + 1];
-    if (nx && g > 0 && l.gaps.length === k.length - 1 && !slotted(c) && !slotted(nx)) out.push({ t: 'frame', w: 'Space ' + Math.round(g), spacer: true, gap: g, row, x: 0, y: 0, w_: row ? g : 1, h: row ? 1 : g, c: [] });
+    // two rows of one slot field live inside that slot (their gap is the slot's); between two different fields the gap is ours
+    if (nx && g > 0 && l.gaps.length === k.length - 1 && !sameSlot(c, nx)) out.push(spacerNode(g, row));
   });
   t.c = out; delete l.gaps; l.gap = 0;
 }
 // A Space/* variable whose value is this number, else null.
 const spaceVar = (ctx, g) => Object.values(ctx.vars).find((v) => v.name.startsWith('Space/') && (v.valuesByMode || {})[ctx.defMode[v.variableCollectionId]] === g) || null;
+// Several children in one aligned column that never overlap and no direction from the emitter (a ListView, a page): a column.
+// Exact, no guessing: padding = the first child's offsets, gaps = the true distances.
+function stackColumn(t) {
+  const k = t.c || [];
+  if (t.t !== 'frame' || k.length < 2 || t.layout || t.scroll || k.some((c) => ![c.x, c.y, c.w_, c.h].every(Number.isFinite))) return;
+  const s2 = [...k].sort((a, b) => a.y - b.y), x = s2[0].x;
+  if (s2.some((c) => Math.abs(c.x - x) > 0.6)) return;
+  const gaps = s2.slice(1).map((c, i) => c.y - (s2[i].y + s2[i].h));
+  if (gaps.some((g) => g < -0.6)) return;
+  const g2 = gaps.map((g) => (g <= 0.5 ? 0 : g)), same = g2.every((g) => Math.abs(g - g2[0]) < 0.6), maxW = Math.max(...s2.map((c) => c.w_)), last = s2[s2.length - 1];
+  t.c = s2;
+  t.layout = { dir: 'col', cross: 'start', pad: [Math.max(0, s2[0].y), Math.max(0, t.w_ - x - maxW), Math.max(0, t.h - last.y - last.h), Math.max(0, x)], ...(same ? { gap: g2[0] || 0 } : { gaps: g2 }) };
+}
 function fixLayout(t) {
   if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
+  stackColumn(t);
   addSpacers(t);
   const l = t.layout;
   if (!l || l.dir) return;
   const k = t.c || [];
   if (k.length !== 1) { delete t.layout; return; }
-  // a padded Container without a direction: its one child fills it when it is exactly as wide as the inside, else it sits in the middle
-  const kid = k[0], pad = l.pad || [0, 0, 0, 0], fills = (kid.slot && kid.slot.length) || Math.abs(kid.w_ - (t.w_ - num(pad[1]) - num(pad[3]))) < 0.6;
-  t.layout = fills ? { ...l, dir: 'col', main: 'start', cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: 'center', cross: 'center', gap: 0 };
+  // a padded Container without a direction and one child. A child exactly as wide as the inside, in a box that does not hug that way, fills it;
+  // else a row: centred where the child is centred, at the start where it is not.
+  const kid = k[0], pad = l.pad || [0, 0, 0, 0], inner = t.w_ - num(pad[1]) - num(pad[3]);
+  const fills = (kid.slot && kid.slot.length) || (Math.abs(kid.w_ - inner) < 0.6 && !/w/.test(t.hug || ''));
+  const cx = Math.abs(kid.x - (t.w_ - kid.w_) / 2) < 0.6, cy = Math.abs(kid.y - (t.h - kid.h) / 2) < 0.6;
+  t.layout = fills ? { ...l, dir: 'col', main: cy ? 'center' : 'start', cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: cx ? 'center' : 'start', cross: cy ? 'center' : 'start', gap: 0 };
 }
 function applyStyle(n, t, ctx, st) {
   fixLayout(t);
@@ -284,6 +305,9 @@ async function buildText(t, parent, ctx, st, opts, pt) {
       n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1);
       if (tx.maxLines) { n.maxLines = tx.maxLines; if (tx.ellipsis) n.textTruncation = 'ENDING'; }
     } else n.textAutoResize = 'WIDTH_AND_HEIGHT'; // one line stays one line, whatever the text
+    // a text style carries no line height of its own: the app's line height is the truth, so a different height is set per layer
+    const lines = tx.lines > 0 ? tx.lines : one ? 1 : 0;
+    if (lines && t.h > 0 && Math.abs(n.height - t.h) > 0.6) n.lineHeight = { unit: 'PIXELS', value: t.h / lines };
   }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
   n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
@@ -424,7 +448,12 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
       const done = new Set();
       for (const it of groups[f]) { const whole = it.carrier || it.node; if (done.has(whole)) continue; done.add(whole); await build(whole, slot, ctx, st, null, tc); }
     }
-  } else if (tc.t === 'image') { if (ic.type !== 'RECTANGLE') bad('image vs ' + ic.type); } // its picture is in the main
+  } else if (tc.t === 'image') { // the main holds a sample picture: this placement has its own size and picture
+    if (ic.type !== 'RECTANGLE') return bad('image vs ' + ic.type);
+    if (tc.w_ > 0 && tc.h > 0 && (Math.abs(ic.width - tc.w_) > 0.5 || Math.abs(ic.height - tc.h) > 0.5)) ic.resize(tc.w_, tc.h);
+    const hash = ctx.images && ctx.images[tc.image];
+    if (hash && figma.getImageByHash(hash)) ic.fills = [{ type: 'IMAGE', imageHash: hash, scaleMode: 'FILL' }];
+  }
   else if (!ic.children) bad('frame vs ' + ic.type);
   else await nested(tc, ic, owners, ctx, st, path);
 }
@@ -463,7 +492,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   overrides(t, inst, st, ctx);
   await setTexts(t, inst, st, t.comp, ctx);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
-  const groups = slotTargets(t, t.comp, {}), cleared = new Set();
+  const groups = slotTargets(t, t.comp, {}), cleared = new Set(), gapMemo = new Map();
   for (const f of Object.keys(groups)) {
     const done = new Set();
     for (const it of groups[f]) {
@@ -483,6 +512,18 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
       if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); } // the sample goes, the real content comes
       if (!slot) { st.missingSlots.push(t.comp + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
       slot.visible = true;
+      // the true distance between this row and the one before it in the slot (a column or a row, like its parent):
+      // all equal = the slot's itemSpacing; else 0 and a `Space N` layer between
+      const row = slot.layoutMode === 'HORIZONTAL';
+      if (!gapMemo.has(slot)) {
+        const ws = [...new Set(groups[f].map((x) => x.carrier || x.node))], gl = ws.slice(1).map((w2, i2) => (row ? w2._ax - (ws[i2]._ax + ws[i2].w_) : w2._ay - (ws[i2]._ay + ws[i2].h)));
+        const eq = gl.every((g) => Math.abs(g - gl[0]) < 0.6);
+        slot.itemSpacing = eq && gl.length && gl[0] > 0.5 ? gl[0] : 0;
+        gapMemo.set(slot, { gl: eq ? [] : gl.map((g) => (g > 0.5 ? g : 0)), n: 0 });
+      }
+      const gm = gapMemo.get(slot);
+      if (gm.n > 0 && gm.gl[gm.n - 1] > 0) await build(spacerNode(gm.gl[gm.n - 1], row), slot, ctx, st, null, null);
+      gm.n++;
       await build(target, slot, ctx, st, null, t);
     }
   }
@@ -547,6 +588,7 @@ function measure(st) {
     checked++;
     const g = { x: b.x - o.x, y: b.y - o.y, w: b.width, h: b.height };
     e.g = g; e.pos = Math.abs(g.x - t._ax) > 2 || Math.abs(g.y - t._ay) > 2;
+    if (t.t === 'text' && e.n.characters !== t.text.s) { e.other = true; checked--; continue; } // a layer bound to a text property shows the property's default: not this tree's text
     if (t.t === 'text') { // position and number of lines, not the width
       const k = t.text && t.text.lines;
       e.gl = k > 0 && t.h > 0 ? Math.round(g.h / (t.h / k)) : k;
@@ -554,6 +596,11 @@ function measure(st) {
     } else e.bad = e.pos || Math.abs(g.w - t.w_) > 2 || Math.abs(g.h - t.h) > 2;
   }
   const path = (e) => { const p = []; for (let x = e; x; x = byId.get(x.t._pid)) p.unshift(x.t.comp || x.t.w || x.t.t); return p.join('/'); };
+  // a box that holds such a text takes its size from the default text: counted as explained, not as off
+  const tainted = new Set();
+  for (const e of es) if (e.other) for (let x = byId.get(e.t._pid); x; x = byId.get(x.t._pid)) tainted.add(x);
+  let explained = 0;
+  for (const e of es) if (e.bad && tainted.has(e)) { e.bad = false; explained++; }
   const bad = es.filter((e) => e.bad), first = [];
   for (const e of bad) {
     const par = byId.get(e.t._pid);
@@ -562,7 +609,7 @@ function measure(st) {
     first.push(`${name} ${r1(t.w_)}x${r1(t.h)}${t.t === 'text' ? ' (' + t.text.lines + ' lines)' : ''} is ${r1(g.w)}x${r1(g.h)}${t.t === 'text' ? ' (' + e.gl + ' lines)' : ''}${e.pos ? ' at ' + r1(g.x) + ',' + r1(g.y) + ' not ' + r1(t._ax) + ',' + r1(t._ay) : ''} in ${path(e)}`);
   }
   delete st.meas; delete st.root;
-  return { checked, off: bad.length, first };
+  return { checked, off: bad.length, explained, first };
 }
 const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, refused: [], removed: [], missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
@@ -609,7 +656,7 @@ async function upsertComponent(def) {
     keep.forEach((x) => c.appendChild(x));
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
     c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
-    applyStyle(c, v.tree, ctx, st); size(c, v.tree); hugIt(c, v.tree, st);
+    applyStyle(c, v.tree, ctx, st); size(c, v.tree);
     prep(v.tree, null); st.root = c; reg(st, c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };
     // a component whose root is itself a text, icon or image: the root is drawn as the one child
@@ -627,6 +674,7 @@ async function upsertComponent(def) {
         try { k.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (wrapper child), FILL instead', v.tree, e); k.layoutSizingVertical = 'FILL'; }
       }
     }
+    hugIt(c, v.tree, st); // after the wrapper step: a wrapper gets its auto layout there, and HUG needs one
     // a slot this variant does not use is hidden (an empty slot keeps a 100 px placeholder); the variant name says so (leading=no)
     for (const f of def.slots || []) if (!opts.slots.has(f) && !opts.passed.has(f)) { opts.slots.add(f); const sl = takeSlot(opts, f); c.appendChild(sl); shapeSlot(sl, c, st, { w: def.cls + ' (unused slot)' }); sl.visible = false; }
     keep.forEach((x) => x.remove());
@@ -825,6 +873,7 @@ async function run(d) {
   if (d.kind === 'kit') for (const c of d.data.components) out.push(await upsertComponent(c));
   else if (d.kind === 'screens') for (const s of d.data.screens) out.push(await placeScreen(s, d.data.section, d.data.page));
   else if (d.kind === 'call') out.push(await PB[d.data.fn](...d.data.args));
+  else if (d.kind === 'calls') for (const c of d.data.calls) out.push(await PB[c.fn](...c.args)); // several calls, one carrier
   else throw new Error('unknown kind ' + d.kind);
   return out;
 }

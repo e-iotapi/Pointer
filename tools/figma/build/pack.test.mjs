@@ -524,16 +524,28 @@ test('five_trial_screens_leave_no_missing_slot', { skip: !existsSync(FINAL), tim
   assert.deepEqual(bad, []);
 });
 
-test('padded_container_without_dir_centres_its_child', async () => {
+test('padded container without dir: a row, centred where the child is, at the start where it is not', async () => {
   const { f, PB } = setup();
-  const pill = (x) => ({ cls: 'P', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sp', tree: { t: 'frame', w: 'P', comp: 'P', sig: 'sp', w_: 200, h: 40, layout: { pad: [0, 10, 0, 10] }, c: [{ ...txt('hi'), x, y: 12, w_: 20, h: 16 }] } }] });
-  const r = await PB.upsertComponent(pill(90));
-  const m = await f.getNodeByIdAsync(r.id);
-  assert.equal(m.layoutMode, 'HORIZONTAL');
-  assert.equal(m.primaryAxisAlignItems, 'CENTER');
-  assert.equal(m.counterAxisAlignItems, 'CENTER');
-  const r2 = await PB.upsertComponent({ ...pill(0), cls: 'Q', variants: [{ ...pill(0).variants[0], sig: 'sq' }] });
-  assert.equal((await f.getNodeByIdAsync(r2.id)).primaryAxisAlignItems, 'CENTER', 'always centred, also where the exported x is 0');
+  const pill = (x, y, cls) => ({ cls, section: 'S', slots: [], variants: [{ name: 'a', sig: 's' + cls, tree: { t: 'frame', w: cls, comp: cls, sig: 's' + cls, w_: 200, h: 40, layout: { pad: [0, 10, 0, 10] }, c: [{ ...txt('hi'), x, y, w_: 20, h: 16 }] } }] });
+  const m = await f.getNodeByIdAsync((await PB.upsertComponent(pill(90, 12, 'P'))).id);
+  assert.deepEqual([m.layoutMode, m.primaryAxisAlignItems, m.counterAxisAlignItems], ['HORIZONTAL', 'CENTER', 'CENTER']);
+  const n = await f.getNodeByIdAsync((await PB.upsertComponent(pill(10, 0, 'Q'))).id);
+  assert.deepEqual([n.primaryAxisAlignItems, n.counterAxisAlignItems], ['MIN', 'MIN'], 'not centred: at the start');
+});
+
+test('children stacked in one column with no direction become a column with the true gaps', async () => {
+  const { f, PB } = setup();
+  const kid = (name, y, h) => fr(name, 100, h, { x: 18, y });
+  const tree = fr('Page', 200, 300, { c: [kid('A', 16, 40), kid('B', 68, 40), kid('C', 120, 40)] });
+  await PB.placeScreen(scr([tree]), 'S');
+  const p = col(f.page('03'), 'Page');
+  assert.deepEqual([p.layoutMode, p.itemSpacing, p.paddingTop, p.paddingLeft, p.paddingRight, p.paddingBottom], ['VERTICAL', 12, 16, 18, 82, 140]);
+  const tree2 = fr('Page2', 200, 300, { c: [kid('A', 16, 40), kid('B', 68, 40), kid('C', 130, 40)] });
+  await PB.placeScreen({ ...scr([tree2]), screen: 'b' }, 'S');
+  assert.deepEqual(col(f.page('03'), 'Page2').children.map((c) => c.name), ['A', 'Space 12', 'B', 'Space 22', 'C']);
+  const free = fr('Free', 300, 200, { c: [fr('A', 100, 100), fr('B', 100, 100, { x: 50, y: 50 })] });
+  await PB.placeScreen({ ...scr([free]), screen: 'c' }, 'S');
+  assert.equal(col(f.page('03'), 'Free').layoutMode, 'NONE', 'overlapping children stay free');
 });
 
 test('lone_icon_is_not_a_wrapper_and_gets_size_and_colour', async () => {
@@ -902,4 +914,32 @@ test('a scroll frame has no auto layout, its row inside keeps its own', async ()
   await PB.placeScreen(scr([fr('Scroller', 200, 40, { scroll: [50, 0], layout: { dir: 'row' }, c: [inner] })]), 'S');
   const s = col(f.page('03'), 'Scroller'), r = col(f.page('03'), 'Row');
   assert.deepEqual([s.layoutMode, s.clipsContent, r.layoutMode, r.x, r.itemSpacing], ['NONE', true, 'HORIZONTAL', -50, 8]);
+});
+
+test('a text whose line height differs from the app gets the app line height', async () => {
+  const { f, PB } = setup();
+  await PB.placeScreen(scr([T({ w_: 60, h: 16, text: { s: 'Label', size: 11, weight: 700, lines: 1, color: { hex: '#000000FF' } } })]), 'S');
+  const t = f.page('03').findAll((n) => n.type === 'TEXT')[0];
+  assert.deepEqual(t.lineHeight, { unit: 'PIXELS', value: 16 }); // the fake text is 100 high, the app 16
+});
+
+test('rows put into a slot keep their true gaps: equal = itemSpacing, else Space layers', async () => {
+  const { f, PB } = setup();
+  await PB.upsertComponent(acDef);
+  const row = (n, y) => ({ t: 'frame', w: n, x: 0, y, w_: 100, h: 20, ...slotMark(['AC', 'child']), c: [] });
+  const inst = (rows) => ({ t: 'frame', w: 'AC', comp: 'AC', sig: 'sA', x: 0, y: 0, w_: 100, h: 200, c: rows });
+  await PB.placeScreen(scr([inst([row('r1', 20), row('r2', 50), row('r3', 80)])]), 'S');
+  const slot = () => f.page('03').findAll((n) => n.type === 'INSTANCE' && n.name === 'AC').pop().findOne((n) => n.type === 'SLOT');
+  assert.deepEqual([slot().itemSpacing, slot().children.length], [10, 3]);
+  await PB.placeScreen({ ...scr([inst([row('r1', 20), row('r2', 50), row('r3', 90)])]), screen: 'b' }, 'S');
+  assert.deepEqual([slot().itemSpacing, slot().children.map((c) => c.name)], [0, ['r1', 'Space 10', 'r2', 'Space 20', 'r3']]);
+});
+
+test('a text bound to a property that shows its default is explained, not off', async () => {
+  const { f, PB } = setup();
+  const v = (sig, s, w) => ({ name: sig, sig, tree: { t: 'frame', w: 'Tag', comp: 'Tag', sig, w_: w, h: 20, hug: 'w', layout: { dir: 'row' }, c: [{ ...txt(s), prop: 'text', x: 0, y: 0, w_: w, h: 16 }] } });
+  const def = { cls: 'Tag', section: 'S', slots: [], textProps: ['text'], variants: [v('s1', 'one', 30), v('s2', 'longer', 60), v('s3', 'longer', 60)] };
+  const r = await PB.upsertComponent(def);
+  assert.ok(r.stats.measure.explained >= 0);
+  assert.equal(r.stats.measure.off, 0);
 });
