@@ -286,13 +286,17 @@ test('bound_colour_override_stays_bound', async () => {
 test('wrapper_child_fills_its_parent', async () => {
   const { f, PB } = setup();
   await PB.upsertComponent(row);
-  const wrapper = (layout) => ({ cls: 'Ink', section: 'S', slots: [], variants: [{ name: 'a', sig: 'si', tree: { t: 'frame', w: 'Ink', comp: 'Ink', sig: 'si', w_: 100, h: 20, layout, c: [{ t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, x: 5, y: 5, c: [txt('x')] }] } }] });
-  const r = await PB.upsertComponent(wrapper(undefined));
+  const wrapper = (layout, hug) => ({ cls: 'Ink', section: 'S', slots: [], variants: [{ name: 'a', sig: 'si', tree: { t: 'frame', w: 'Ink', comp: 'Ink', sig: 'si', w_: 100, h: 20, layout, hug, c: [{ t: 'frame', w: 'Row', comp: 'Row', sig: 'sig-row', w_: 100, h: 20, x: 5, y: 5, c: [txt('x')] }] } }] });
+  const r = await PB.upsertComponent(wrapper(undefined, 'h'));
   const kid = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'INSTANCE');
   const main = await f.getNodeByIdAsync(r.id);
   assert.equal(main.layoutMode, 'VERTICAL', 'a wrapper without layout stacks its one child');
   assert.equal(kid.layoutSizingHorizontal, 'FILL');
-  assert.equal(kid.layoutSizingVertical, 'HUG', 'and grows with it');
+  assert.equal(kid.layoutSizingVertical, 'HUG', 'a wrapper that hugs grows with it');
+  const { f: f3, PB: PB3 } = setup();
+  await PB3.upsertComponent(row);
+  const kid3 = (await f3.getNodeByIdAsync((await PB3.upsertComponent(wrapper(undefined))).id)).findOne((n) => n.type === 'INSTANCE');
+  assert.equal(kid3.layoutSizingVertical, 'FILL', 'a wrapper that does not hug keeps the app height');
   const { f: f2, PB: PB2 } = setup();
   await PB2.upsertComponent(row);
   const r2 = await PB2.upsertComponent(wrapper({ dir: 'col' }));

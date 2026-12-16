@@ -679,11 +679,12 @@ async function upsertComponent(def) {
     if (only.length === 1 && only[0].type === 'INSTANCE' && (v.tree.c || []).length === 1 && v.tree.c[0].comp) {
       const k = only[0];
       if (c.layoutMode && c.layoutMode !== 'NONE') { k.layoutSizingHorizontal = 'FILL'; k.layoutSizingVertical = 'FILL'; }
-      else { // as wide as its card, as tall as the content in it
+      else { // as wide as its card
         c.layoutMode = 'VERTICAL'; c.itemSpacing = 0; c.paddingTop = c.paddingRight = c.paddingBottom = c.paddingLeft = 0;
-        c.primaryAxisSizingMode = 'AUTO'; c.counterAxisSizingMode = 'FIXED';
+        // the wrapper keeps the app's size unless the tree says hug (hugIt below); its child fills it, or hugs where the wrapper hugs height
+        c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED';
         k.layoutSizingHorizontal = 'FILL';
-        try { k.layoutSizingVertical = 'HUG'; } catch (e) { refuse(st, 'HUG (wrapper child), FILL instead', v.tree, e); k.layoutSizingVertical = 'FILL'; }
+        k.layoutSizingVertical = /h/.test(v.tree.hug || '') ? 'HUG' : 'FILL';
       }
     }
     hugIt(c, v.tree, st); // after the wrapper step: a wrapper gets its auto layout there, and HUG needs one
