@@ -10,6 +10,7 @@ import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -62,6 +63,8 @@ void main() {
   testWidgets('a course representative', (t) async {
     await open(t, MyRoles(email: _me, grants: [_grant(GrantRole.course, 'EEE F311')]));
     expect(find.text('CR'), findsOneWidget);
+    // The card is dark: the CR tag's own dark ground would not show on it.
+    expect(t.widget<TierTag>(find.byType(TierTag).first).strong, isFalse);
     expect(find.textContaining('Me — CR · EEE F311'), findsOneWidget);
     expect(find.text(roleText), findsOneWidget);
     expect(find.text('ADMIN'), findsNothing);

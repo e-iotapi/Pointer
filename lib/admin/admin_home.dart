@@ -166,7 +166,8 @@ class _AdminHomeState extends State<AdminHome> {
               lens
                   ? tierTagOf(view.role)
                   : own != null
-                  ? tierTagOfGrant(own, r.roleDefs)
+                  // Its words only: the CR tag's dark ground would vanish on this card.
+                  ? TierTag(tierTagOfGrant(own, r.roleDefs).text)
                   : TierTag(owner ? 'OWNER' : 'ADMIN'),
               const SizedBox(height: Space.sm),
               Text(
