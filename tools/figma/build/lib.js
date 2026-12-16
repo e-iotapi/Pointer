@@ -147,6 +147,12 @@ function overlay(t) {
 function fixLayout(t) {
   if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
   overlay(t);
+  // one child in a box that hugs it, with no layout from the emitter: a box with exact padding round that child
+  const only = (t.c || []).filter((c) => !c.abs);
+  if (!t.layout && t.t === 'frame' && only.length === 1 && /[wh]/.test(t.hug || '') && [only[0].x, only[0].y, only[0].w_, only[0].h].every(Number.isFinite)) {
+    const kid = only[0];
+    t.layout = { pad: [Math.max(0, kid.y), Math.max(0, t.w_ - kid.x - kid.w_), Math.max(0, t.h - kid.y - kid.h), Math.max(0, kid.x)] };
+  }
   stackColumn(t);
   addSpacers(t);
   const l = t.layout;
@@ -553,7 +559,7 @@ async function build(t, parent, ctx, st, opts, pt) {
         // a small slot keeps its sample (CardRow's icon, chevron) so a fresh component looks right; a big one stays empty, at least 48 high
         for (const k of [...sl.children]) k.remove();
         if (t.t !== 'frame' || (t.h <= 40 && t.w_ <= 120)) await build(t, sl, ctx, st, null, pt);
-        else { try { sl.minHeight = 48; } catch (e) { refuse(st, 'minHeight on a slot', t, e); } }
+        else { try { sl.minHeight = 48; } catch (e) { refuse(st, 'minHeight on a slot', t, e); } (st.emptySlots = st.emptySlots || []).push(t); } // an empty slot is 100 px high in Figma
       }
       return null;
     }
@@ -611,6 +617,8 @@ function measure(st) {
   // a box that holds such a text takes its size from the default text: counted as explained, not as off
   const tainted = new Set();
   for (const e of es) if (e.other) for (let x = byId.get(e.t._pid); x; x = byId.get(x.t._pid)) tainted.add(x);
+  // Figma shows an empty slot 100 px high whatever the sample was: the boxes that hold one are explained too
+  for (const sl of st.emptySlots || []) for (let x = byId.get(sl._pid); x; x = byId.get(x.t._pid)) tainted.add(x);
   let explained = 0;
   for (const e of es) if (e.bad && tainted.has(e)) { e.bad = false; explained++; }
   const bad = es.filter((e) => e.bad), first = [];
@@ -620,7 +628,7 @@ function measure(st) {
     const t = e.t, g = e.g, name = t.t === 'text' ? 'Text "' + String(t.text.s).slice(0, 20) + '"' : t.comp || t.w || t.t;
     first.push(`${name} ${r1(t.w_)}x${r1(t.h)}${t.t === 'text' ? ' (' + t.text.lines + ' lines)' : ''} is ${r1(g.w)}x${r1(g.h)}${t.t === 'text' ? ' (' + e.gl + ' lines)' : ''}${e.pos ? ' at ' + r1(g.x) + ',' + r1(g.y) + ' not ' + r1(t._ax) + ',' + r1(t._ay) : ''} in ${path(e)}`);
   }
-  delete st.meas; delete st.root;
+  delete st.meas; delete st.root; delete st.emptySlots;
   return { checked, off: bad.length, explained, first };
 }
 const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, refused: [], removed: [], missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });

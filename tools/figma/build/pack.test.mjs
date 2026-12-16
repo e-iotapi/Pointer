@@ -290,9 +290,9 @@ test('wrapper_child_fills_its_parent', async () => {
   const r = await PB.upsertComponent(wrapper(undefined, 'h'));
   const kid = (await f.getNodeByIdAsync(r.id)).findOne((n) => n.type === 'INSTANCE');
   const main = await f.getNodeByIdAsync(r.id);
-  assert.equal(main.layoutMode, 'VERTICAL', 'a wrapper without layout stacks its one child');
+  assert.notEqual(main.layoutMode, 'NONE', 'a wrapper without layout gets one round its one child');
   assert.equal(kid.layoutSizingHorizontal, 'FILL');
-  assert.equal(kid.layoutSizingVertical, 'HUG', 'a wrapper that hugs grows with it');
+  assert.equal(main.layoutSizingVertical, 'HUG', 'a wrapper that hugs grows with it');
   const { f: f3, PB: PB3 } = setup();
   await PB3.upsertComponent(row);
   const kid3 = (await f3.getNodeByIdAsync((await PB3.upsertComponent(wrapper(undefined))).id)).findOne((n) => n.type === 'INSTANCE');
