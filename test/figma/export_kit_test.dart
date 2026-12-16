@@ -6,6 +6,8 @@
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
+import 'package:cgpa_calculator/shared/widgets/code_badge.dart';
+import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/grade_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:flutter/material.dart';
@@ -52,6 +54,26 @@ const _tagWord = {
 // These two ask for a bounded width (`expand`, `equal`): they keep the full width.
 const _full = {'pill_button_4', 'choice_pills_1'};
 
+// Stress variants of the gallery (a 26-character label, 'A-long-code-28-characters-xx', 'A long profile name'): they test overflow, not the design.
+// Drawn, they would become a version (CodeBadge look=2, AppNav choices=3) or a sample. Every AppNav variant uses the long name.
+const stressVariants = {
+  'amber_pill': {1},
+  'app_card': {3},
+  'app_nav': {0, 1, 2},
+  'choice_pills': {3},
+  'code_badge': {5},
+  'count_badge': {3},
+  'count_pill': {2},
+  'mini_chip': {2},
+  'pill_button': {4},
+  'scope_chip': {3},
+  'section_label': {1},
+  'select_row': {3},
+  'tag_badge': {6},
+  'text_link': {1},
+  'tier_tag': {3},
+};
+
 Widget _sample(String entry, int i, Widget v) {
   if (v is TagBadge && v.text == v.tone.name)
     v = TagBadge(_tagWord[v.tone]!, tone: v.tone);
@@ -61,6 +83,19 @@ Widget _sample(String entry, int i, Widget v) {
 }
 
 void main() {
+  test('stress variants point at real gallery variants', () {
+    final by = {for (final e in galleryEntries) e.name: e.variants.length};
+    for (final k in stressVariants.entries) {
+      expect(by.containsKey(k.key), isTrue, reason: k.key);
+      for (final i in k.value) {
+        expect(i < by[k.key]!, isTrue, reason: '${k.key}_$i');
+      }
+    }
+    expect(stressVariants['code_badge'], {CodeTone.values.length});
+    expect(stressVariants['tag_badge'], {TagTone.values.length});
+    expect(stressVariants['count_badge'], {CountTone.values.length});
+  });
+
   setUpAll(() async {
     if (figmaOut == null) return;
     await loadAppFonts();
@@ -71,6 +106,7 @@ void main() {
     testWidgets('kit_${e.name}', (t) async {
       if (figmaOut == null) return;
       for (final (i, v) in e.variants.indexed) {
+        if (stressVariants[e.name]?.contains(i) ?? false) continue;
         await renderScreen(
           t,
           'kit_${e.name}_$i',
