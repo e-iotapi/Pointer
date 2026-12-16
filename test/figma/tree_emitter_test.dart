@@ -221,6 +221,60 @@ void main() {
     expect(n['hug'], 'wh');
   });
 
+  testWidgets('flex_always_has_a_direction_and_the_true_gaps', (t) async {
+    Widget box(double w, [Color c = const Color(0xFF112233)]) =>
+        SizedBox(width: w, height: 10, child: ColoredBox(color: c));
+    Future<Map<String, Object?>> frame(Widget w) async {
+      final tree = await _tree(
+        t,
+        Align(
+          alignment: Alignment.topLeft,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(color: Color(0xFFAABBCC)),
+            child: w,
+          ),
+        ),
+      );
+      return _all(tree).firstWhere((n) => n['fill'] == '#AABBCCFF');
+    }
+
+    // Equal gaps: gap. Different gaps: gaps, no gap, still a direction.
+    var f = await frame(
+      Row(mainAxisSize: MainAxisSize.min, children: [box(10), const SizedBox(width: 8), box(10), const SizedBox(width: 8), box(10)]),
+    );
+    expect((f['layout'] as Map)['gap'], 8);
+    f = await frame(
+      Row(mainAxisSize: MainAxisSize.min, children: [box(10), const SizedBox(width: 8), box(10), const SizedBox(width: 20), box(10)]),
+    );
+    var l = f['layout'] as Map;
+    expect(l['dir'], 'row');
+    expect(l['gaps'], [8, 20]);
+    expect(l.containsKey('gap'), isFalse);
+    // Space distribution grows with the width: no gaps at all.
+    f = await frame(
+      SizedBox(
+        width: 300,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [box(10), box(20), box(30)],
+        ),
+      ),
+    );
+    l = f['layout'] as Map;
+    expect(l['dir'], 'col');
+    expect(l['main'], 'spaceBetween');
+    expect(l.containsKey('gaps') || l.containsKey('gap'), isFalse);
+    // A Stack is no flex.
+    f = await frame(
+      SizedBox(
+        width: 40,
+        height: 40,
+        child: Stack(children: [box(40), box(20, const Color(0xFF445566))]),
+      ),
+    );
+    expect(f['layout'] == null || !(f['layout'] as Map).containsKey('dir'), isTrue);
+  });
+
   testWidgets('max_width_box_marks_maxW', (t) async {
     final tree = await _tree(
       t,

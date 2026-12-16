@@ -638,17 +638,22 @@ class _Emitter {
     num e(Node n) => s(n) + ((row ? n['w_'] : n['h']) as num);
     final gaps = <num>[];
     for (var i = 1; i < k.length; i++) {
-      if (s(k[i]) < e(k[i - 1]) - 1.5) return null;
-      gaps.add(s(k[i]) - e(k[i - 1]));
+      final d = s(k[i]) - e(k[i - 1]);
+      if (d < -1.5) return null; // overlapping: a Stack
+      gaps.add(d <= 0.5 ? 0 : d);
     }
-    if (gaps.isNotEmpty &&
-        gaps.reduce(math.max) - gaps.reduce(math.min) > 2.5) {
-      return null;
-    }
+    final main = o.mainAxisAlignment;
+    final spread =
+        main == MainAxisAlignment.spaceBetween ||
+        main == MainAxisAlignment.spaceAround ||
+        main == MainAxisAlignment.spaceEvenly;
+    final even =
+        gaps.isEmpty || gaps.reduce(math.max) - gaps.reduce(math.min) <= 2.5;
     final gap = gaps.isEmpty ? 0 : gaps.reduce((a, b) => a + b) / gaps.length;
     return {
       'dir': row ? 'row' : 'col',
-      if (gap > 0.01) 'gap': _n(gap),
+      if (!spread && even && gap > 0.01) 'gap': _n(gap),
+      if (!spread && !even) 'gaps': gaps.map(_n).toList(),
       if (o.mainAxisAlignment != MainAxisAlignment.start)
         'main': o.mainAxisAlignment.name,
       if (o.crossAxisAlignment != CrossAxisAlignment.start)
