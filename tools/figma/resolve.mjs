@@ -279,6 +279,7 @@ export function removeEmptyWrappers(tree, pages = new Set()) {
       c = fix(c);
       while (empty(c) && same(c, c.c[0])) {
         const k = c.c[0];
+        k.x = c.x; k.y = c.y; // the child takes the wrapper's place
         if (c.slot) k.slot = [...c.slot, ...(k.slot ?? [])];
         for (const f of ['flex', 'fit']) if (c[f] !== undefined && k[f] === undefined) k[f] = c[f];
         c = k;

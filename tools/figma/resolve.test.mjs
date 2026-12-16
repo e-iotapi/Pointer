@@ -446,3 +446,32 @@ test('grade_tie_is_settled_by_the_printed_grade', () => {
     assert.equal(r.c[0].text.color.v, `Grade/${gr}/text`);
   }
 });
+
+// Absolute position of every text, icon and image, in tree order.
+const leaves = (n, ox = 0, oy = 0, out = []) => {
+  const x = ox + (n.x ?? 0), y = oy + (n.y ?? 0);
+  if (n.t === 'text' || n.t === 'icon' || n.t === 'image') out.push([x, y, n.text?.s ?? n.icon?.cp ?? n.image]);
+  for (const c of n.c ?? []) leaves(c, x, y, out);
+  return out;
+};
+test('absolute_positions_survive_the_matcher', () => {
+  const wrap = frame({ w_: 32, h: 32, x: 10, y: 5, c: [frame({ x: 13.5, y: 8, w_: 5, h: 16, c: [text('1', { }) ] })] });
+  wrap.c[0].c[0] = { ...wrap.c[0].c[0], x: 0, y: 0, w_: 5, h: 16 };
+  const root = frame({ c: [wrap] });
+  const before = leaves(root);
+  removeEmptyWrappers(root);
+  assert.deepEqual(leaves(root), before);
+
+  const dir = join(HERE, '../../build/figma_final/trees');
+  let files = [];
+  try { files = readdirSync(dir).filter((f) => f.includes('_light_')); } catch { return; } // build/ is untracked
+  for (const f of files) {
+    const raw = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    const want = leaves(raw);
+    const { tree } = resolvePair(raw, null, tokens);
+    removeEmptyWrappers(tree);
+    const got = leaves(tree);
+    assert.equal(got.length, want.length, f);
+    got.forEach((g, i) => assert.ok(Math.abs(g[0] - want[i][0]) < 0.5 && Math.abs(g[1] - want[i][1]) < 0.5, `${f}: ${want[i][2]} ${g} vs ${want[i]}`));
+  }
+});
