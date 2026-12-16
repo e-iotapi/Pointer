@@ -798,12 +798,18 @@ async function upsertComponent(def) {
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
 }
 
-// Among the frames with this annotation (a copy carries the same one) take the one at the planned place, else the lowest node id.
+// Our frame: a direct child of OUR section with this annotation that still stands (1 px) where the script put it last (the 'at:' annotation;
+// without one, where it is planned). A moved frame, a copy elsewhere, another section or page is never touched.
 function pickFrame(cands, a, sec) {
-  const hit = cands.filter((n) => n.type === 'FRAME' && (n.annotations || []).some((x) => x.label === a.id));
   const num = (n) => String(n.id).split(/[:;]/).map(Number);
   const low = (p, q) => { const x = num(p), y = num(q); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-  return hit.find((n) => n.parent === sec && n.x === a.x && n.y === a.y) || hit.sort(low)[0];
+  const stands = (n) => {
+    if (n.type !== 'FRAME' || n.parent !== sec || !(n.annotations || []).some((x) => x.label === a.id)) return false;
+    const at = (n.annotations || []).map((x) => /^at: (-?[\d.]+),(-?[\d.]+)$/.exec(x.label)).find(Boolean);
+    const [px, py] = at ? [+at[1], +at[2]] : [a.x, a.y];
+    return Math.abs(n.x - px) <= 1 && Math.abs(n.y - py) <= 1;
+  };
+  return cands.filter(stands).sort(low)[0];
 }
 async function placeScreen(a, sectionName, pagePrefix = '03') {
   const ctx = await getCtx(), page = pageByPrefix(pagePrefix);
@@ -812,17 +818,22 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   await figma.setCurrentPageAsync(page);
   let sec = page.children.find((n) => n.type === 'SECTION' && n.name === sectionName);
   if (!sec) { sec = figma.createSection(); sec.name = sectionName; page.appendChild(sec); }
-  const cands = [...page.children, ...page.children.filter((n) => n.type === 'SECTION').flatMap((s) => s.children)];
+  sec.fills = [paintFor({ v: 'Colour/surface' }, ctx).paint]; // light, so the texts and the frames read
+  const cands = sec.children;
   a = { ...a, id: a.id || `id: ${a.screen} · state: ${a.state} · device: ${a.device}`, x: a.x || 0, y: a.y || 0 };
   let fr = pickFrame(cands, a, sec);
   const st = newStats();
-  if (fr) clear(fr); // a copy the owner made keeps its own content: only the one pickFrame chose is redrawn
-  else { fr = figma.createFrame(); sec.appendChild(fr); fr.x = a.x; fr.y = a.y; }
+  if (fr) clear(fr); // only our own frame that stands where we put it is redrawn; the plan may move it
+  else { fr = figma.createFrame(); sec.appendChild(fr); }
+  fr.x = a.x; fr.y = a.y;
   fr.name = a.title || `${a.screen} / ${a.state} / ${a.device}`;
-  fr.annotations = [{ label: a.id }];
+  fr.annotations = [{ label: a.id }, { label: `at: ${a.x},${a.y}` }];
   applyStyle(fr, a.tree, ctx, st); size(fr, a.tree);
   prep(a.tree, null); st.root = fr; reg(st, fr, a.tree);
   for (const c of a.tree.c || []) await build(c, fr, ctx, st, null, a.tree);
+  // the frame is the app's size, fixed and clipped, whatever its content asked for
+  if (fr.layoutMode && fr.layoutMode !== 'NONE') { fr.primaryAxisSizingMode = 'FIXED'; fr.counterAxisSizingMode = 'FIXED'; }
+  fr.resize(a.tree.w_, a.tree.h); fr.clipsContent = true;
   st.frameId = fr.id;
   st.measure = measure(st);
   return st;
@@ -834,7 +845,9 @@ async function placeTexts(a) {
   const ctx = await getCtx(), page = pageByPrefix(a.page || '03');
   await figma.setCurrentPageAsync(page);
   let sec = secBy(page, a.section);
+  const fresh = !sec;
   if (!sec) { sec = figma.createSection(); sec.name = a.section; page.appendChild(sec); }
+  sec.fills = [paintFor({ v: 'Colour/surface' }, ctx).paint];
   for (const c of [...sec.children]) if (c.type === 'TEXT' && c.name.startsWith('· ')) c.remove();
   for (const it of a.items) {
     let y = it.y;
@@ -843,8 +856,9 @@ async function placeTexts(a) {
       n.name = i ? `${it.name} ${i + 1}` : it.name; n.x = it.x; n.y = y; y += n.height + 8;
     }
   }
-  sec.x = 0; sec.y = a.y;
-  sec.resizeWithoutConstraints(a.w, a.h);
+  sec.x = 0; if (fresh) sec.y = a.y; // a partial run (--screens, --only) plans from y 0: an existing section keeps its place
+  const kids = sec.children, right = kids.reduce((m, c) => Math.max(m, c.x + c.width), 0), low = kids.reduce((m, c) => Math.max(m, c.y + c.height), 0);
+  sec.resizeWithoutConstraints(Math.max(a.w, right + MARGIN), Math.max(a.h, low + MARGIN)); // never smaller than its content plus the margin
   return { section: sec.id };
 }
 
@@ -928,8 +942,8 @@ async function stack(names) {
   return out;
 }
 // The rectangles upload_assets leaves on the page: top-level nodes carrying one of these image hashes.
-async function removeCarriers(hashes) {
-  const page = pageByPrefix('02');
+async function removeCarriers(hashes, prefix = '02') {
+  const page = pageByPrefix(prefix);
   await figma.setCurrentPageAsync(page);
   const gone = page.children.filter((n) => n.type !== 'SECTION' && Array.isArray(n.fills) && n.fills.some((f) => f.type === 'IMAGE' && hashes.includes(f.imageHash)));
   gone.forEach((n) => n.remove());

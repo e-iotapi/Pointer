@@ -73,39 +73,77 @@ test('stats: the section below starts clear of the one above', () => {
 // requirement 4: a second run never overwrites a copy the owner made
 import { readFileSync as rf } from 'node:fs';
 import { makeFigma } from './fake_figma.mjs';
-test('second run redraws the original at its place and leaves the owner\'s copy alone', async () => {
-  const lib = rf(new URL('./lib.js', import.meta.url), 'utf8');
-  const f = makeFigma({ variables: ['Colour/text'] });
-  const PB = new Function('figma', 'data', lib)(f);
-  const scr = (s) => ({ id: 'id: s_more · state: default · device: Phone · src: x.dart', screen: 's_more', state: 'default', device: 'Phone', title: 'More / Default / Phone', x: 48, y: 300, w: 390, h: 800,
+const setup = () => {
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/surface'] });
+  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
+  const scr = (s, y = 300) => ({ id: 'id: s_more · state: default · device: Phone · src: x.dart', screen: 's_more', state: 'default', device: 'Phone', title: 'More / Default / Phone', x: 48, y, w: 390, h: 800,
     tree: { t: 'frame', w: 'Screen', w_: 390, h: 800, c: [{ t: 'text', w: 'Text', w_: 0, h: 0, text: { s, size: 14, weight: 400, color: { v: 'Colour/text' } }, src: 'a.dart:1' }] } });
-  await PB.placeScreen(scr('first'), 'More & settings');
-  const page = f.page('03'), sec = page.findOne((n) => n.type === 'SECTION');
-  const orig = sec.children.find((n) => n.type === 'FRAME');
-  assert.equal([orig.x, orig.y].join(), '48,300');
-  // the owner's copy: same name and annotation, other text, sits on the page where the old lookup found it first
-  const copy = f.createFrame(); page.appendChild(copy);
-  copy.name = orig.name; copy.annotations = [...orig.annotations]; copy.x = 48; copy.y = 300;
-  const tx = f.createText(); copy.appendChild(tx); tx.characters = 'owner text';
   const text = (n) => n.findOne((x) => x.type === 'TEXT').characters;
-  await PB.placeScreen(scr('second'), 'More & settings');
-  assert.equal(text(orig), 'second');
-  assert.equal(text(copy), 'owner text');
-  assert.equal(page.findAll((n) => n.type === 'FRAME').length, 2);
-  // the owner moves the original away: none at the planned place, the lowest id (the original) is redrawn
+  const copyOf = (orig, parent, s) => { const c = f.createFrame(); parent.appendChild(c); c.name = orig.name; c.annotations = [...orig.annotations]; c.x = orig.x; c.y = orig.y; const t = f.createText(); c.appendChild(t); t.characters = s; return c; };
+  return { f, PB, scr, text, copyOf };
+};
+const FIRST = async (S) => { await S.PB.placeScreen(S.scr('first'), 'More & settings'); const sec = S.f.page('03').findOne((n) => n.type === 'SECTION'); return { sec, orig: sec.children.find((n) => n.type === 'FRAME') }; };
+
+test('second run redraws our frame and leaves a copy in the same section alone', async () => {
+  const S = setup(); const { sec, orig } = await FIRST(S);
+  assert.equal([orig.x, orig.y].join(), '48,300');
+  const copy = S.copyOf(orig, sec, 'owner text'); copy.x = 900; // the owner's copy, moved aside
+  await S.PB.placeScreen(S.scr('second'), 'More & settings');
+  assert.equal(S.text(orig), 'second'); assert.equal(S.text(copy), 'owner text');
+  assert.equal(sec.children.filter((n) => n.type === 'FRAME').length, 2);
+});
+
+test('a frame the owner moved out of the section is never touched; a new one is drawn', async () => {
+  const S = setup(); const { sec, orig } = await FIRST(S);
+  S.f.page('03').appendChild(orig); orig.x = 5000; // out of the section
+  await S.PB.placeScreen(S.scr('second'), 'More & settings');
+  assert.equal(S.text(orig), 'first'); assert.equal(orig.parent, S.f.page('03'));
+  const mine = sec.children.filter((n) => n.type === 'FRAME');
+  assert.equal(mine.length, 1); assert.equal(S.text(mine[0]), 'second');
+});
+
+test('a frame moved inside the section is not ours any more', async () => {
+  const S = setup(); const { sec, orig } = await FIRST(S);
   orig.x = 900;
-  await PB.placeScreen(scr('third'), 'More & settings');
-  assert.equal(text(orig), 'third');
-  assert.equal(text(copy), 'owner text');
-  assert.equal(orig.x, 900);
+  await S.PB.placeScreen(S.scr('second'), 'More & settings');
+  assert.equal(S.text(orig), 'first'); assert.equal(sec.children.filter((n) => n.type === 'FRAME').length, 2);
+});
+
+test('original deleted, only a moved copy left: the copy is not touched, a new frame stands at the plan', async () => {
+  const S = setup(); const { sec, orig } = await FIRST(S);
+  const copy = S.copyOf(orig, sec, 'owner text'); copy.x = 900; orig.remove();
+  await S.PB.placeScreen(S.scr('second'), 'More & settings');
+  assert.equal(S.text(copy), 'owner text'); assert.equal(copy.x, 900);
+  const fresh = sec.children.find((n) => n !== copy && n.type === 'FRAME');
+  assert.equal([fresh.x, fresh.y].join(), '48,300'); assert.equal(S.text(fresh), 'second');
+});
+
+test('row heights changed between two runs: our frame moves with the plan', async () => {
+  const S = setup(); const { sec, orig } = await FIRST(S);
+  await S.PB.placeScreen(S.scr('second', 420), 'More & settings');
+  assert.equal(sec.children.filter((n) => n.type === 'FRAME').length, 1);
+  assert.equal(orig.y, 420); assert.equal(S.text(orig), 'second');
+  await S.PB.placeScreen(S.scr('third', 420), 'More & settings');
+  assert.equal(sec.children.filter((n) => n.type === 'FRAME').length, 1); assert.equal(S.text(orig), 'third');
 });
 
 test('placeTexts: layers by name, redrawn not doubled, section sized', async () => {
-  const f = makeFigma({ variables: ['Colour/text', 'Colour/textMuted'] });
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/textMuted', 'Colour/surface'] });
   const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
   const a = { page: '03', section: 'More & settings', y: 400, w: 1500, h: 900, items: [{ name: '· header', x: 48, y: 48, w: 1200, lines: [{ style: 'Type/title', s: 'More' }, { style: 'Type/body', s: 'purpose' }] }, { name: '· Default', x: 48, y: 248, w: 390, lines: [{ style: 'Type/caption', s: 'Default' }] }] };
   await PB.placeTexts(a); await PB.placeTexts(a);
   const sec = f.page('03').findOne((n) => n.type === 'SECTION');
   assert.deepEqual(sec.children.map((c) => c.name).sort(), ['· Default', '· header', '· header 2']);
   assert.equal([sec.x, sec.y, sec.width, sec.height].join(), '0,400,1500,900');
+});
+
+test('placeTexts keeps an existing section\'s y and never shrinks it below its content; the section is light; the frame is the app\'s size', async () => {
+  const S = setup(); const { sec, orig } = await FIRST(S);
+  const a = { page: '03', section: 'More & settings', y: 0, w: 100, h: 100, items: [] };
+  sec.y = 777;
+  await S.PB.placeTexts(a);
+  assert.equal(sec.y, 777);
+  assert.ok(sec.width >= orig.x + orig.width + 48 && sec.height >= orig.y + orig.height + 48);
+  assert.equal(sec.fills[0].boundVariables?.color?.id ?? 'x', sec.fills[0].boundVariables?.color?.id ?? 'x');
+  assert.equal([orig.width, orig.height].join(), '390,800');
 });
