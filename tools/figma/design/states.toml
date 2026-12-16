@@ -5,49 +5,49 @@
 
 [sem_actual]
 states = [
-  { name = "default", why = "lib/features/semester/semester_page.dart:306 courses listed; includes a long title (FIN F414) that ellipsises", stem = "sem_actual", rendered = true },
-  { name = "empty", why = "lib/features/semester/semester_page.dart:347 _single && d.courses.isEmpty draws the add card 'No courses in <sem> yet' (pumped in test/semester/semester_test.dart:364, not exported)", stem = "sem_actual__empty", rendered = true },
-  { name = "short_viewport", why = "lib/features/semester/semester_page.dart:237 pinned = maxHeight < 600 false: the GPA strip scrolls instead of sticking", stem = "sem_actual__short", rendered = true },
-  { name = "pull_to_clear", why = "lib/features/semester/semester_page.dart:361 pulled past -80 shows 'Hold to clear grades'", stem = "sem_actual__pull", rendered = true },
+  { name = "default", note = "Courses with their grades.", why = "lib/features/semester/semester_page.dart:306 courses listed; includes a long title (FIN F414) that ellipsises", stem = "sem_actual", rendered = true },
+  { name = "empty", note = "No courses added yet.", why = "lib/features/semester/semester_page.dart:347 _single && d.courses.isEmpty draws the add card 'No courses in <sem> yet' (pumped in test/semester/semester_test.dart:364, not exported)", stem = "sem_actual__empty", rendered = true },
+  { name = "short_viewport", note = "A phone with little height, so the grade cards scroll away.", why = "lib/features/semester/semester_page.dart:237 pinned = maxHeight < 600 false: the GPA strip scrolls instead of sticking", stem = "sem_actual__short", rendered = true },
+  { name = "pull_to_clear", note = "Pulled down to clear all grades.", why = "lib/features/semester/semester_page.dart:361 pulled past -80 shows 'Hold to clear grades'", stem = "sem_actual__pull", rendered = true },
 ]
 
 [s_stats]
 states = [
-  { name = "default", why = "lib/features/stats/stats_page.dart:38 _view starts as progression", stem = "s_stats", rendered = true },
-  { name = "degree", why = "lib/features/stats/stats_page.dart:296 Degree tab, batch before the U group (tapped in test/ui/student_screens_test.dart:157)", stem = "s_stats_degree_25", rendered = true },
-  { name = "degree_coming_soon", why = "lib/features/stats/stats_page.dart:189 u = batch >= firstUBatch: no tabs, only _DegreeComingSoon", stem = "s_stats_degree_26", rendered = true },
-  { name = "degree_no_discipline", why = "lib/features/stats/widgets/degree_view.dart:43 audit.categories.isEmpty shows 'Choose your discipline in Settings'", stem = "s_stats__degree_no_discipline", rendered = true },
-  { name = "degree_unassigned", why = "lib/features/stats/widgets/degree_view.dart:170 audit.unassigned.isNotEmpty adds the unassigned courses card", stem = "s_stats__degree_unassigned", rendered = true },
-  { name = "minor", why = "lib/features/stats/stats_page.dart:261 a third Minor tab only when a minor is chosen (minor != null)", stem = "s_stats__minor", rendered = true },
-  { name = "minor_no_grades", why = "lib/features/stats/widgets/minor_view.dart:76 gpa == null shows 'no grades yet'", stem = "s_stats__minor_no_grades", rendered = true },
+  { name = "default", note = "The Progress tab.", why = "lib/features/stats/stats_page.dart:38 _view starts as progression", stem = "s_stats", rendered = true },
+  { name = "degree", note = "The Degree tab: credits done for each requirement.", why = "lib/features/stats/stats_page.dart:296 Degree tab, batch before the U group (tapped in test/ui/student_screens_test.dart:157)", stem = "s_stats_degree_25", rendered = true },
+  { name = "degree_coming_soon", note = "New batches whose degree rules are not in yet.", why = "lib/features/stats/stats_page.dart:189 u = batch >= firstUBatch: no tabs, only _DegreeComingSoon", stem = "s_stats_degree_26", rendered = true },
+  { name = "degree_no_discipline", note = "The student has not chosen a discipline.", why = "lib/features/stats/widgets/degree_view.dart:43 audit.categories.isEmpty shows 'Choose your discipline in Settings'", stem = "s_stats__degree_no_discipline", rendered = true },
+  { name = "degree_unassigned", note = "Some courses do not fit any requirement.", why = "lib/features/stats/widgets/degree_view.dart:170 audit.unassigned.isNotEmpty adds the unassigned courses card", stem = "s_stats__degree_unassigned", rendered = true },
+  { name = "minor", note = "The Minor tab, for students with a minor.", why = "lib/features/stats/stats_page.dart:261 a third Minor tab only when a minor is chosen (minor != null)", stem = "s_stats__minor", rendered = true },
+  { name = "minor_no_grades", note = "A minor with no grades yet.", why = "lib/features/stats/widgets/minor_view.dart:76 gpa == null shows 'no grades yet'", stem = "s_stats__minor_no_grades", rendered = true },
   { name = "progress_planned", why = "lib/features/stats/widgets/progression_view.dart:138 data.planned.isNotEmpty adds the planned-semesters block (the default Stats test data already has one planned semester, 4 - 1, so this equals the default)", stem = "s_stats__planned", rendered = true },
 ]
 
 [cal_month]
 states = [
-  { name = "default", why = "lib/features/calendar/calendar_page.dart:101 _view starts as month, timetable published, a campus date under Next up", stem = "cal_month", rendered = true },
-  { name = "unpublished", why = "lib/features/calendar/sources/notice_source.dart:54 !published && loaded && canLoad: 'Timetable not published yet.'", stem = "cal_unpublished", rendered = true },
-  { name = "timetable_error", why = "lib/features/calendar/sources/notice_source.dart:47 !published && error != null: warning Notice with Try again", stem = "cal_month__error", rendered = true },
-  { name = "courses_added_notice", why = "lib/features/calendar/sources/notice_source.dart:38 n.added: 'We added your courses' Notice with Got it", stem = "cal_month__added", rendered = true },
-  { name = "filter_empty", why = "lib/features/calendar/calendar_page.dart:318 rows.isEmpty under the Events or Evals filter: 'No campus dates here.' or 'Dates you add to parts in Marks show up here.'", stem = "cal_month__filter_empty", rendered = true },
-  { name = "offline", why = "lib/features/calendar/calendar_page.dart:364 OfflineStrip shows while !isOnline (gallery draws the strip alone, the page never)", stem = "cal_month__offline", rendered = true },
+  { name = "default", note = "The month, with what is next under it.", why = "lib/features/calendar/calendar_page.dart:101 _view starts as month, timetable published, a campus date under Next up", stem = "cal_month", rendered = true },
+  { name = "unpublished", note = "The timetable is not published yet.", why = "lib/features/calendar/sources/notice_source.dart:54 !published && loaded && canLoad: 'Timetable not published yet.'", stem = "cal_unpublished", rendered = true },
+  { name = "timetable_error", note = "The timetable did not load.", why = "lib/features/calendar/sources/notice_source.dart:47 !published && error != null: warning Notice with Try again", stem = "cal_month__error", rendered = true },
+  { name = "courses_added_notice", note = "Tells the student their courses were added.", why = "lib/features/calendar/sources/notice_source.dart:38 n.added: 'We added your courses' Notice with Got it", stem = "cal_month__added", rendered = true },
+  { name = "filter_empty", note = "A filter with nothing to show.", why = "lib/features/calendar/calendar_page.dart:318 rows.isEmpty under the Events or Evals filter: 'No campus dates here.' or 'Dates you add to parts in Marks show up here.'", stem = "cal_month__filter_empty", rendered = true },
+  { name = "offline", note = "No internet connection.", why = "lib/features/calendar/calendar_page.dart:364 OfflineStrip shows while !isOnline (gallery draws the strip alone, the page never)", stem = "cal_month__offline", rendered = true },
 ]
 
 [s_more]
 states = [
-  { name = "default", why = "lib/features/more/more_page.dart:93 Representatives card plus the module entries, campus footer", stem = "s_more", rendered = true },
-  { name = "contribute_applied", why = "lib/features/contribute/contribute_module.dart:64 visible when ContribState is applied or approved; applied reads 'Your application is with your president' (line 72)", stem = "s_more__contribute_applied", rendered = true },
-  { name = "contribute_approved", why = "lib/features/contribute/contribute_module.dart:64 visible when approved; subtitle 'Add links and see where they stand' (line 76)", stem = "s_more__contribute_approved", rendered = true },
-  { name = "pushed_with_back", why = "lib/features/more/more_page.dart:79 canPop shows the back button (opened from a route, not the tab)", stem = "s_more__pushed", rendered = true },
-  { name = "no_campus", why = "lib/features/more/more_page.dart:113 campus == null hides the 'Everything here is for' footer", stem = "s_more__no_campus", rendered = true },
+  { name = "default", note = "What every student sees.", why = "lib/features/more/more_page.dart:93 Representatives card plus the module entries, campus footer", stem = "s_more", rendered = true },
+  { name = "contribute_applied", note = "The student applied to be a contributor.", why = "lib/features/contribute/contribute_module.dart:64 visible when ContribState is applied or approved; applied reads 'Your application is with your president' (line 72)", stem = "s_more__contribute_applied", rendered = true },
+  { name = "contribute_approved", note = "The student is an approved contributor.", why = "lib/features/contribute/contribute_module.dart:64 visible when approved; subtitle 'Add links and see where they stand' (line 76)", stem = "s_more__contribute_approved", rendered = true },
+  { name = "pushed_with_back", note = "Opened from another page, so it can go back.", why = "lib/features/more/more_page.dart:79 canPop shows the back button (opened from a route, not the tab)", stem = "s_more__pushed", rendered = true },
+  { name = "no_campus", note = "The student has no campus set.", why = "lib/features/more/more_page.dart:113 campus == null hides the 'Everything here is for' footer", stem = "s_more__no_campus", rendered = true },
 ]
 
 [m_admin_home]
 states = [
-  { name = "owner", why = "lib/admin/admin_home.dart:101 owner = r.owner && !lens: OWNER tag, every tile", stem = "m_admin_home", rendered = true },
-  { name = "admin", why = "lib/admin/admin_home.dart:105 can() against admin grants: ADMIN tag, appointments tiles", stem = "m_admin_home_admin", rendered = true },
-  { name = "president", why = "lib/admin/admin_home.dart:105 can() against a president grant: department tiles only", stem = "m_admin_home_pres", rendered = true },
-  { name = "cr", why = "lib/admin/admin_home.dart:105 can() against a CR grant (As.cr in test/helpers/fake_seed.dart:114); no admin home test used it; drawn by test/figma/states/m_admin_home_states_test.dart (shows the ADMIN tag and a Course tools tile only)", stem = "m_admin_home__cr", rendered = true },
-  { name = "view_as_role", why = "lib/admin/admin_home.dart:100 owner with viewAs set: lens = true, tier tag and tiles of that role", stem = "m_admin_home__view_as", rendered = true },
-  { name = "roster_loading", why = "lib/admin/admin_home.dart:112 live == null until the roster loads (and after a load error, line 87): rows keep plain subtitles", stem = "m_admin_home__loading", rendered = true },
+  { name = "owner", note = "What an owner sees.", why = "lib/admin/admin_home.dart:101 owner = r.owner && !lens: OWNER tag, every tile", stem = "m_admin_home", rendered = true },
+  { name = "admin", note = "What an admin sees.", why = "lib/admin/admin_home.dart:105 can() against admin grants: ADMIN tag, appointments tiles", stem = "m_admin_home_admin", rendered = true },
+  { name = "president", note = "What a department president sees.", why = "lib/admin/admin_home.dart:105 can() against a president grant: department tiles only", stem = "m_admin_home_pres", rendered = true },
+  { name = "cr", note = "What a course rep sees.", why = "lib/admin/admin_home.dart:105 can() against a CR grant (As.cr in test/helpers/fake_seed.dart:114); no admin home test used it; drawn by test/figma/states/m_admin_home_states_test.dart (shows a Course tools tile only)", stem = "m_admin_home__cr", rendered = true },
+  { name = "view_as_role", note = "An owner previewing another role.", why = "lib/admin/admin_home.dart:100 owner with viewAs set: lens = true, tier tag and tiles of that role", stem = "m_admin_home__view_as", rendered = true },
+  { name = "roster_loading", note = "While the list of people loads.", why = "lib/admin/admin_home.dart:112 live == null until the roster loads (and after a load error, line 87): rows keep plain subtitles", stem = "m_admin_home__loading", rendered = true },
 ]

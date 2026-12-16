@@ -81,7 +81,7 @@ for (const s of SRC) {
       }
       slots.push(...(EXTRA_SLOTS[m[1]] ?? []));
       (out[m[1]] ??= []).push({
-        file, start: i + 1, end: end + 1, doc: doc.join('\n'),
+        file, doc: doc.join('\n'),
         kit: file.startsWith('lib/shared/widgets/'), slots, props, texts,
       });
     });

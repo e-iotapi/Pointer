@@ -7,7 +7,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
   const instances = [];
   class N {
     constructor(type) {
-      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, _c: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '', topLeftRadius: 0, topRightRadius: 0, bottomRightRadius: 0, bottomLeftRadius: 0, strokeWeight: 1, clipsContent: false });
+      Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, _c: [], parent: null, _pd: {}, fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '', topLeftRadius: 0, topRightRadius: 0, bottomRightRadius: 0, bottomLeftRadius: 0, strokeWeight: 1, clipsContent: false });
       this.defs = {}; this.componentProperties = {};
     }
     // Figma refuses HUG on a frame without auto layout
@@ -25,6 +25,9 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
       // Figma refuses to move a slot out of an instance
       if (c.type === 'SLOT') for (let p = c.parent; p; p = p.parent) if (p.type === 'INSTANCE') throw new Error('cannot move a slot that lives inside an instance');
       c.parent?.children.splice(c.parent.children.indexOf(c), 1); this.children.push(c); c.parent = this; }
+    // hidden plugin data, as in Figma: an unset key reads ''
+    setSharedPluginData(ns, k, v) { this._pd[ns + '/' + k] = v; }
+    getSharedPluginData(ns, k) { return this._pd[ns + '/' + k] ?? ''; }
     remove() { this.parent?.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; this.removed = true; }
     findAll(cb) { return this.children.flatMap((c) => [...(cb(c) ? [c] : []), ...c.findAll(cb)]); }
     findAllWithCriteria({ types }) { return this.findAll((n) => types.includes(n.type)); }
@@ -65,7 +68,7 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
   }
   const pages = ['00 Guide', '01 Foundations', '02 Components', '03 Screens', '05 Design', '06 Notes'].map((n) => { const p = new N('PAGE'); p.name = n; return p; });
   const root = { children: pages };
-  const vars = variables.map((n) => ({ id: `V:${n}`, name: n, variableCollectionId: 'c1', valuesByMode: { m: { r: 0.5, g: 0.5, b: 0.5, a: 1 } } }));
+  const vars = variables.map((n) => ({ id: `V:${n}`, name: n, variableCollectionId: 'c1', valuesByMode: { m: { r: 0.5, g: 0.5, b: 0.5, a: 1 } }, resolveForConsumer: () => ({ value: { r: 0.5, g: 0.5, b: 0.5, a: 1 } }) }));
   loaded.add(pages[0]);
   const figma = {
     root, currentPage: pages[0], loaded, images: new Set(),
