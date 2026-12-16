@@ -532,6 +532,25 @@ test('sample_prefers_phone_then_gallery_then_wider_screens', () => {
   assert.equal(pick(['s_a_light_1280']), 604);
 });
 
+test('unnamed_texts_become_properties_only_in_the_same_place_in_every_version', () => {
+  const card = (...k) => frame({ comp: 'AppCard', props: {}, w_: 300, h: 100, c: k });
+  const propsOf = (r) => r.kit.find((c) => c.cls === 'AppCard');
+  // the only texts, same count in every version: named text, text 2
+  const same = runStems(['s_a', 's_b'], (st) => [card(text(st === 's_a' ? 'A' : 'B'), text('C'))]);
+  assert.deepEqual(propsOf(same).textProps, ['text', 'text 2']);
+  const t = JSON.parse(readFileSync(join(same.dir, 'resolved/s_a.default.Phone.json'), 'utf8')).tree.c[0];
+  assert.deepEqual(t.c.map((x) => x.prop), ['text', 'text 2']);
+  // an optional second text: no place is the same in every version
+  const opt = runStems(['s_a', 's_b'], (st) => [card(text('A'), ...(st === 's_b' ? [frame({ fill: '#17170FFF', layout: { dir: 'row' }, c: [text('Tag')] })] : []))]);
+  assert.deepEqual(propsOf(opt).textProps, []);
+  // a text of a class that is not a component any more loses the field name it had there
+  const tag = frame({ comp: '_Tag', src: 'lib/features/marks/tag.dart:1', w_: 40, h: 18, c: [{ ...text('Tag'), prop: 'text' }] });
+  const demoted = runStems(['s_a', 's_b'], (st) => [card(text('A'), ...(st === 's_b' ? [tag] : []))], kitComps({ _Tag: [{ file: 'lib/features/marks/tag.dart', slots: [] }] }));
+  assert.deepEqual(propsOf(demoted).textProps, []);
+  const b = JSON.parse(readFileSync(join(demoted.dir, 'resolved/s_b.default.Phone.json'), 'utf8')).tree.c[0];
+  assert.ok(![b, ...b.c, ...b.c.flatMap((x) => x.c ?? [])].some((x) => x.prop), 'no leftover prop');
+});
+
 test('span_colours_are_paired_and_bound_like_the_text_colour', () => {
   const mk = (c, sc) => text('a 10', { color: c, lines: 1, maxLines: 2, ellipsis: true, spans: [{ s: 'a ' }, { s: '10', weight: 700, color: sc }] });
   const { tree } = resolvePair(mk('#17170FFF', '#17170FFF'), mk('#F4F4EFFF', '#F4F4EFFF'), tokens);

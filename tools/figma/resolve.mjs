@@ -312,6 +312,31 @@ export function centreSingles(tree) {
   return n;
 }
 
+// ---------- text property names ----------
+// The texts a component draws itself, in order: nested components own theirs.
+const ownTexts = (top) => {
+  const out = [];
+  const go = (n, isTop) => { if (!isTop && n.comp) return; if (n.text) out.push(n); (n.c ?? []).forEach((c) => go(c, false)); };
+  go(top, true);
+  return out;
+};
+// A text with no field name becomes a property only when it is the same place (count and order of the
+// component's own texts) in every version; the names are text, text 2... (never one a field already has).
+// Returns the names by place, or [] when no place qualifies.
+export function placeNames(variants) {
+  const lists = variants.map((v) => ownTexts(v.tree));
+  const n = lists[0]?.length ?? 0;
+  if (!n || lists.some((l) => l.length !== n)) return [];
+  const taken = new Set(lists.flat().map((t) => t.prop).filter(Boolean));
+  let k = 0;
+  return Array.from({ length: n }, (_, i) => {
+    if (lists.some((l) => l[i].prop)) return null;
+    let nm;
+    do nm = ++k === 1 ? 'text' : `text ${k}`; while (taken.has(nm));
+    return nm;
+  });
+}
+
 // ---------- kit.json texts ----------
 // Doc comments to plain words: no brackets, backticks or section references.
 export const plainDoc = (d = '') => d
@@ -441,7 +466,8 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
   // Pass 2: everything else is a plain named frame; signatures follow; harvest variants.
   const seen = new Map(); // id -> {variants:Map<sig+props,{...}>}
   for (const { g, tag, tree } of entries) {
-    walkAll(tree, (n) => { if (n.comp && !isComp(ids.get(n))) { delete n.comp; delete n.sig; delete n.props; } });
+    // A class that is no component any more: its texts lose the field name they had there.
+    walkAll(tree, (n) => { if (n.comp && !isComp(ids.get(n))) { for (const t of ownTexts(n)) delete t.prop; delete n.comp; delete n.sig; delete n.props; } });
     const s = report.screens[g.screen];
     const before = depthOf(tree);
     report.layersRemoved += removeEmptyWrappers(tree, new Set([...pages].map((id) => info.get(id).cls)));
@@ -476,6 +502,12 @@ export function resolveAll(outDir, { tokens = loadTokens(), components, sections
     if (!n.comp) return;
     const v = seen.get(ids.get(n)).variants.get(n.sig + JSON.stringify(n.props ?? {}));
     n.sig = v.remapTo.sig;
+  });
+  const names = new Map([...merged].map(([id, vs]) => [id, placeNames(vs)]));
+  for (const { tree } of entries) walkAll(tree, (n) => {
+    const nm = n.comp && names.get(ids.get(n));
+    const tx = nm?.length ? ownTexts(n) : [];
+    if (tx.length === nm?.length) tx.forEach((t, i) => { if (nm[i] && !t.prop) t.prop = nm[i]; });
   });
   report.rawText.sort((a, b) => b.size - a.size || b.weight - a.weight);
   report.pages = [...pages].map((id) => info.get(id).cls).sort();
