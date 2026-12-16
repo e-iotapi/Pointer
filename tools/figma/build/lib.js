@@ -20,7 +20,7 @@ function layoutProps(l) {
     primaryAxisAlignItems: MAIN[l.main] || 'MIN',
     counterAxisAlignItems: CROSS[l.cross] || 'MIN',
     itemSpacing: num(l.gap),
-    paddingTop: num(p[0]), paddingRight: num(p[1]), paddingBottom: num(p[2]), paddingLeft: num(p[3]),
+    paddingTop: Math.max(0, num(p[0])), paddingRight: Math.max(0, num(p[1])), paddingBottom: Math.max(0, num(p[2])), paddingLeft: Math.max(0, num(p[3])), // a negative offset (child outside the box) is no padding
   };
 }
 function hexRGBA(h) {
@@ -368,7 +368,7 @@ function overrides(tc, ic, st, ctx) {
       if (v && typeof v === 'object') {
         const variable = ctx.vars[v.v], cur = ic.boundVariables && ic.boundVariables[field];
         if (variable && !(cur && cur.id === variable.id)) { ic.setBoundVariable(field, variable); st.overrides++; }
-      } else if (typeof v === 'number' && ic[field] !== v) { ic[field] = v; st.overrides++; }
+      } else if (typeof v === 'number' && ic[field] !== Math.max(0, v)) { ic[field] = Math.max(0, v); st.overrides++; }
     });
   }
   if (tc.radius && 'topLeftRadius' in ic) {
