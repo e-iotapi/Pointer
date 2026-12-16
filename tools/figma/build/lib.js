@@ -203,9 +203,11 @@ const refuse = (st, what, t, e) => st.refused.push(what + ' on ' + (t.w || t.t) 
 // `ex` = the axes an explicit FILL already took (Expanded, stretch, maxW): hug leaves those alone.
 function hugIt(n, t, st, ex = {}) {
   const h = t.hug || '';
+  // Figma refuses HUG on a frame without auto layout (a Stack): it keeps the measured size
+  const canHug = n.type === 'TEXT' || n.layoutMode !== 'NONE';
   try {
-    if (/w/.test(h) && !ex.w) n.layoutSizingHorizontal = 'HUG';
-    if (/h/.test(h) && !ex.h) n.layoutSizingVertical = 'HUG';
+    if (canHug && /w/.test(h) && !ex.w) n.layoutSizingHorizontal = 'HUG';
+    if (canHug && /h/.test(h) && !ex.h) n.layoutSizingVertical = 'HUG';
   } catch (e) { refuse(st, 'HUG', t, e); }
   // a minimum comes with hug: HUG plus minHeight 44 is 44 high with a short text and grows with two lines
   if (t.min) {
@@ -432,6 +434,13 @@ function overrides(tc, ic, st, ctx) {
 }
 // Walk the resolved tree and the instance's own children together; set what differs.
 async function nested(t, node, owners, ctx, st, path) {
+  // a component that is one picture, text or icon has that one layer: it takes this placement's size, text and colour, and is never hidden
+  if (['text', 'icon', 'image'].includes(t.t) && !(t.c || []).length) {
+    const one = node.children.filter((k) => k.type !== 'SLOT' && !isSpacer(k));
+    const ref = one.length === 1 && t.t === 'text' && one[0].componentPropertyReferences && one[0].componentPropertyReferences.characters;
+    if (ref && node.componentProperties && node.componentProperties[ref]) { node.setProperties({ [ref]: t.text.s }); await applySpans(one[0], t.text, ctx, st); }
+    if (one.length === 1) { await nestedPair({ ...t, comp: undefined, sig: undefined }, one[0], owners, ctx, st, path); return; }
+  }
   const exp = [], seen = new Set(), sp = (t.c || []).filter(isSpacer);
   for (const c of t.c || []) {
     if (isSpacer(c)) continue;
@@ -453,10 +462,10 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
   const bad = (why) => st.nestedMismatch.push(path + ': ' + why);
   reg(st, ic, tc);
   overrides(tc, ic, st, ctx);
-  if (tc.t === 'text') {
+  if (tc.t === 'text' && !(tc.comp && tc.sig && ic.type === 'INSTANCE')) {
     if (ic.type !== 'TEXT') return bad('text vs ' + ic.type);
     if (!(ic.componentPropertyReferences && ic.componentPropertyReferences.characters) && ic.characters !== tc.text.s) { ic.characters = tc.text.s; await applySpans(ic, tc.text, ctx, st); }
-  } else if (tc.t === 'icon') {
+  } else if (tc.t === 'icon' && !(tc.comp && tc.sig && ic.type === 'INSTANCE')) {
     const cp = tc.icon.cp;
     if (ic.type === 'INSTANCE') {
       const comp = (await sigIndex(ctx)).get('icon-' + cp);
@@ -473,14 +482,7 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
     await setTexts(tc, ic, st, path, ctx);
     await nested(tc, ic, owners.concat(tc.comp), ctx, st, path);
     // content the outer widget passed into this inner component's slot (a row inside its own card): it is this placement's, not the main's sample
-    const groups = slotTargets(tc, tc.comp, {});
-    for (const f of Object.keys(groups)) {
-      const slot = await slotIn(ic, f);
-      if (!slot) { st.missingSlots.push(path + '.' + f); continue; }
-      for (const k of [...slot.children]) k.remove();
-      const done = new Set();
-      for (const it of groups[f]) { const whole = it.carrier || it.node; if (done.has(whole)) continue; done.add(whole); await build(whole, slot, ctx, st, null, tc); }
-    }
+    await fillSlots(tc, ic, ctx, st, null, path);
   } else if (tc.t === 'image') { // the main holds a sample picture: this placement has its own size and picture
     if (ic.type !== 'RECTANGLE') return bad('image vs ' + ic.type);
     if (ic.layoutPositioning !== 'ABSOLUTE' && tc.w_ > 0 && tc.h > 0 && (Math.abs(ic.width - tc.w_) > 0.5 || Math.abs(ic.height - tc.h) > 0.5)) ic.resize(tc.w_, tc.h);
@@ -496,9 +498,14 @@ async function setTexts(t, inst, st, path, ctx) {
   // a text that is not a property keeps its own layer: set the text on it (same order as the tree)
   const layers = inst.findAll((n) => { if (n.type !== 'TEXT') return false; for (let p = n.parent; p && p.id !== inst.id; p = p.parent) if (p.type === 'INSTANCE') return false; return true; });
   const styled = [];
+  // a text is a property only where its layer is bound to one (the component's textProps); every other text goes to its own layer
+  const ref = (l) => l.componentPropertyReferences && l.componentPropertyReferences.characters;
   tx.forEach((x, i) => {
-    if (keys[names[i]]) { props[keys[names[i]]] = x.text.s; if (x.text.spans) styled.push([x, keys[names[i]]]); }
-    else if (layers.length === tx.length) { layers[i].characters = x.text.s; if (x.text.spans) styled.push([x, layers[i]]); }
+    const l = layers.length === tx.length ? layers[i] : null;
+    if (l) {
+      if (ref(l) && inst.componentProperties[ref(l)]) { props[ref(l)] = x.text.s; if (x.text.spans) styled.push([x, ref(l)]); }
+      else { l.characters = x.text.s; if (x.text.spans) styled.push([x, l]); }
+    } else if (x.prop && keys[x.prop]) { props[keys[x.prop]] = x.text.s; if (x.text.spans) styled.push([x, keys[x.prop]]); }
     else st.nestedMismatch.push(`${path}: no text property "${names[i]}"`);
   });
   if (Object.keys(props).length) inst.setProperties(props);
@@ -506,6 +513,46 @@ async function setTexts(t, inst, st, path, ctx) {
   for (const [x, k] of styled) {
     const layer = typeof k === 'string' ? inst.findOne((n) => n.type === 'TEXT' && n.componentPropertyReferences && n.componentPropertyReferences.characters === k) : k;
     if (layer) await applySpans(layer, x.text, ctx, st);
+  }
+}
+
+// Put the rows a placement passed into the slots of its instance: the same for a built instance and a nested one (`opts` only in a main).
+async function fillSlots(t, inst, ctx, st, opts, path) {
+  const main = opts && opts.main;
+  const groups = slotTargets(t, t.comp, {}), cleared = new Set(), gapMemo = new Map();
+  for (const f of Object.keys(groups)) {
+    const done = new Set();
+    for (const it of groups[f]) {
+      const whole = it.carrier || it.node;
+      if (done.has(whole)) continue;
+      done.add(whole);
+      const target = main ? stripMain(whole, main, opts.passed) : whole;
+      if (!target) continue;
+      let slot = await slotIn(inst, f);
+      if (!slot) { // a wrapper has no slot of its own (Figma refuses a slot inside a nested slot): use its inner instance's
+        for (const e of marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of)))) {
+          const nest = inst.findOne((n) => n.type === 'INSTANCE' && n.name === e.of);
+          slot = nest && (await slotIn(nest, e.f));
+          if (slot) break;
+        }
+      }
+      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); } // the sample goes, the real content comes
+      if (!slot) { st.missingSlots.push((path || t.comp) + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
+      slot.visible = true;
+      // the true distance between this row and the one before it in the slot (a column or a row, like its parent):
+      // all equal = the slot's itemSpacing; else 0 and a `Space N` layer between
+      const row = slot.layoutMode === 'HORIZONTAL';
+      if (!gapMemo.has(slot)) {
+        const ws = [...new Set(groups[f].map((x) => x.carrier || x.node))], gl = ws.slice(1).map((w2, i2) => (row ? w2._ax - (ws[i2]._ax + ws[i2].w_) : w2._ay - (ws[i2]._ay + ws[i2].h)));
+        const eq = gl.every((g) => Math.abs(g - gl[0]) < 0.6);
+        slot.itemSpacing = eq && gl.length && gl[0] > 0.5 ? gl[0] : 0;
+        gapMemo.set(slot, { gl: eq ? [] : gl.map((g) => (g > 0.5 ? g : 0)), n: 0 });
+      }
+      const gm = gapMemo.get(slot);
+      if (gm.n > 0 && gm.gl[gm.n - 1] > 0) await build(spacerNode(gm.gl[gm.n - 1], row), slot, ctx, st, null, null);
+      gm.n++;
+      await build(target, slot, ctx, st, null, t);
+    }
   }
 }
 
@@ -525,41 +572,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   overrides(t, inst, st, ctx);
   await setTexts(t, inst, st, t.comp, ctx);
   await nested(t, inst, [t.comp], ctx, st, t.comp);
-  const groups = slotTargets(t, t.comp, {}), cleared = new Set(), gapMemo = new Map();
-  for (const f of Object.keys(groups)) {
-    const done = new Set();
-    for (const it of groups[f]) {
-      const whole = it.carrier || it.node;
-      if (done.has(whole)) continue;
-      done.add(whole);
-      const target = main ? stripMain(whole, main, opts.passed) : whole;
-      if (!target) continue;
-      let slot = await slotIn(inst, f);
-      if (!slot) { // a wrapper has no slot of its own (Figma refuses a slot inside a nested slot): use its inner instance's
-        for (const e of marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of)))) {
-          const nest = inst.findOne((n) => n.type === 'INSTANCE' && n.name === e.of);
-          slot = nest && (await slotIn(nest, e.f));
-          if (slot) break;
-        }
-      }
-      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); } // the sample goes, the real content comes
-      if (!slot) { st.missingSlots.push(t.comp + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
-      slot.visible = true;
-      // the true distance between this row and the one before it in the slot (a column or a row, like its parent):
-      // all equal = the slot's itemSpacing; else 0 and a `Space N` layer between
-      const row = slot.layoutMode === 'HORIZONTAL';
-      if (!gapMemo.has(slot)) {
-        const ws = [...new Set(groups[f].map((x) => x.carrier || x.node))], gl = ws.slice(1).map((w2, i2) => (row ? w2._ax - (ws[i2]._ax + ws[i2].w_) : w2._ay - (ws[i2]._ay + ws[i2].h)));
-        const eq = gl.every((g) => Math.abs(g - gl[0]) < 0.6);
-        slot.itemSpacing = eq && gl.length && gl[0] > 0.5 ? gl[0] : 0;
-        gapMemo.set(slot, { gl: eq ? [] : gl.map((g) => (g > 0.5 ? g : 0)), n: 0 });
-      }
-      const gm = gapMemo.get(slot);
-      if (gm.n > 0 && gm.gl[gm.n - 1] > 0) await build(spacerNode(gm.gl[gm.n - 1], row), slot, ctx, st, null, null);
-      gm.n++;
-      await build(target, slot, ctx, st, null, t);
-    }
-  }
+  await fillSlots(t, inst, ctx, st, opts);
   return inst;
 }
 
@@ -838,7 +851,7 @@ async function arrange(a) {
     if (!owner) { missing.push(it.cls); continue; }
     if (owner.type === 'COMPONENT_SET') gridVariants(owner);
     let ex = null;
-    if (it.example) { ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
+    if (it.example) { prep(it.example, null); ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
     const cw = Math.max(420, owner.width + (ex ? 60 + ex.width : 0));
     if (x > MARGIN) { x = MARGIN; y += rowH + GAP_SETS; rowH = 0; } // one column: every widget on its own row, no empty areas
     const lab = await mkLabel(sec, it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;

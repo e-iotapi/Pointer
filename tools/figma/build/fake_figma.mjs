@@ -10,6 +10,11 @@ export function makeFigma({ variables = [], styles = [] } = {}) {
       Object.assign(this, { id: `${++seq}:${seq}`, type, name: type, _c: [], parent: null, annotations: [], fills: [], strokes: [], effects: [], layoutMode: 'NONE', x: 0, y: 0, width: 100, height: 100, boundVariables: {}, description: '', topLeftRadius: 0, topRightRadius: 0, bottomRightRadius: 0, bottomLeftRadius: 0, strokeWeight: 1, clipsContent: false });
       this.defs = {}; this.componentProperties = {};
     }
+    // Figma refuses HUG on a frame without auto layout
+    set layoutSizingHorizontal(v) { if (v === 'HUG' && this.type === 'FRAME' && this.layoutMode === 'NONE') throw new Error('HUG needs auto layout'); this._lsh = v; }
+    get layoutSizingHorizontal() { return this._lsh; }
+    set layoutSizingVertical(v) { if (v === 'HUG' && this.type === 'FRAME' && this.layoutMode === 'NONE') throw new Error('HUG needs auto layout'); this._lsv = v; }
+    get layoutSizingVertical() { return this._lsv; }
     get children() { if (this.type === 'PAGE' && !loaded.has(this)) throw new Error('page not loaded: ' + this.name); return this._c; }
     appendChild(c) {
       // Figma refuses to move a slot out of an instance

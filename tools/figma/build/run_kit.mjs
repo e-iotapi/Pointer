@@ -38,7 +38,9 @@ export function plan(kit, images, { sections, limit = 120000 } = {}) {
     section, intro: INTRO, ...(label[section] ? { label: label[section] } : {}),
     items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, doc: c.doc || '', ...(c.hint ? { hint: c.hint } : {}), ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
   }));
-  return { batches, arranges, names, images };
+  // Examples are drawn after every component is final: a later batch would redraw a component and reset the texts of an example that exists already
+  const order = ['lib', ...batches.map((_, i) => 'batch_' + i), ...arranges.map((_, i) => 'arrange_' + i), 'lint'];
+  return { batches, arranges, names, images, order };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -55,9 +57,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     files.push({ name, png: join(work, name + '.png'), hash, bytes: bytes.length });
   };
   put('lib', 'lib', {}, true); // the script itself: re-upload only this one when lib.js changes
-  put('lint', 'call', { fn: 'lint', args: [] }); // checks every section; run it after the last batch
   p.batches.forEach((b, i) => put('batch_' + i, 'kit', { components: b, images }));
   p.arranges.forEach((a, i) => put('arrange_' + i, 'call', { fn: 'arrange', args: [a], images }));
+  put('lint', 'call', { fn: 'lint', args: [] }); // checks every section: last
   const order = p.names.map((n) => p.arranges.find((a) => a.section === n).label || n); // sections are named by label on the page
   writeFileSync(join(work, 'plan.json'), JSON.stringify({ files, order }, null, 1));
   console.log(JSON.stringify({ files, order }, null, 1));

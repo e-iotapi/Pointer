@@ -1020,3 +1020,56 @@ test('versions stand in one column: wide ones alone, small ones side by side', a
   assert.deepEqual(kids.map((k) => [k.x, k.y]), [[24, 24], [24, 88], [148, 88], [24, 152]]);
   assert.deepEqual(fake.size, [448, 216]);
 });
+
+// ---- task 9g part F
+test('F1 a component that is one picture or text keeps its layer on a placed copy', async () => {
+  const { f, PB } = setup();
+  const bar = { t: 'image', w: 'Bar', comp: 'Bar', sig: 'sb', x: 0, y: 0, w_: 40, h: 8, image: 'a.png' };
+  await PB.upsertComponent({ cls: 'Bar', section: 'S', slots: [], variants: [{ name: 'v', sig: 'sb', tree: bar }] });
+  const lab = { ...txt('Main'), comp: 'Lab', sig: 'sl', prop: 'label', x: 0, y: 0, w_: 40, h: 18 };
+  await PB.upsertComponent({ cls: 'Lab', section: 'S', slots: [], textProps: ['label'], variants: [{ name: 'v', sig: 'sl', tree: lab }] });
+  const st = await PB.placeScreen(scr([{ ...bar, w_: 90, h: 8 }, { ...lab, text: { ...lab.text, s: 'Placed' } }]), 'S');
+  const [b, l] = f.page('03').findAll((n) => n.type === 'INSTANCE');
+  assert.deepEqual(b.children.map((c) => c.visible), [undefined], 'the only layer stays');
+  assert.equal(b.children[0].width, 90, 'and takes this placement size');
+  assert.equal(l.children[0].visible, undefined);
+  assert.deepEqual(st.nestedMismatch, []);
+});
+
+test('F2 an example in arrange gets its slot gaps and visible slots', async () => {
+  const f = makeFigma({ variables: [...VARS, 'Colour/textMuted', 'Colour/background'] }), PB = load(f);
+  await PB.upsertComponent(card('One'));
+  const row = (s, y) => ({ ...txt(s), x: 0, y, w_: 50, h: 18, slot: [{ of: 'AppCard', f: 'child' }] });
+  const ex = { t: 'frame', w: 'AppCard', comp: 'AppCard', sig: 'sig-card', x: 0, y: 0, w_: 200, h: 100, c: [txt('Hello'), row('a', 20), row('b', 50)] };
+  await PB.arrange({ section: 'Cards', intro: 'i', items: [{ cls: 'AppCard', doc: 'd', example: ex }] });
+  const slot = f.page('02').findOne((n) => n.name === 'Example: AppCard').findOne((n) => n.type === 'SLOT');
+  assert.equal(slot.visible, true);
+  assert.equal(slot.itemSpacing, 12, 'gap 50 - (20 + 18)');
+  assert.deepEqual(slot.children.map((c) => c.characters), ['a', 'b']);
+});
+
+test('F4 only the textProps become properties; every other text stays on its layer', async () => {
+  const { f, PB } = setup();
+  const tr = (a, b, c) => [txt(a), ptxt(b, 'title'), ptxt(c, 'extra')];
+  await PB.upsertComponent({ ...rowDef([['a', 'sa', tr('free', 'T', 'E')]]), textProps: ['title'] });
+  await PB.placeScreen(scr([rowInst('sa', tr('free2', 'T2', 'E2'))]), 'S');
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.deepEqual(inst.findAll((n) => n.type === 'TEXT').map((n) => n.characters), ['free2', 'T2', 'E2']);
+  assert.deepEqual(Object.keys(inst.componentProperties).map((k) => k.split('#')[0]), ['title']);
+});
+
+test('F5 HUG is not asked of a frame without auto layout', async () => {
+  const { f, PB } = setup();
+  const st = await PB.placeScreen(scr([fr('Stack', 100, 50, { hug: 'wh', c: [fr('In', 10, 10)] })]), 'S');
+  assert.deepEqual(st.refused, []);
+  const s = f.page('03').findOne((n) => n.name === 'Stack');
+  assert.deepEqual([s.width, s.height], [100, 50]);
+});
+
+test('F3 the plan runs every component batch, then every arrange, then lint', async () => {
+  const { plan } = await import('./run_kit.mjs');
+  const comp = (cls, section) => ({ cls, section, slots: [], variants: [{ name: 'v', sig: cls, tree: { t: 'frame', w: cls, w_: 1, h: 1, c: [] } }] });
+  const kit = { components: [comp('A', 'S1'), comp('B', 'S2')] };
+  const p = plan(kit, {}, { limit: 10 });
+  assert.deepEqual(p.order, ['lib', 'batch_0', 'batch_1', 'arrange_0', 'arrange_1', 'lint']);
+});
