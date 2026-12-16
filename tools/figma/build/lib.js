@@ -160,7 +160,7 @@ const slotLabel = (fields, f) => (fields.length === 1 ? 'Content' : f.replace(/(
 const slotsLine = (fields) => (fields.length ? 'slots:' + fields.map((f) => slotLabel(fields, f) + '=' + f).join(',') : '');
 const labelsOf = (comp) => { const m = /(?:^|\n)slots:(.*)/.exec((comp && comp.description) || ''); return Object.fromEntries((m ? m[1].split(',') : []).map((p) => p.split('=').reverse())); };
 // true when an INSTANCE lies between n and root: its slots belong to the instance and cannot be moved or filled from here
-const viaInstance = (n, root) => { for (let p = n.parent; p && p !== root; p = p.parent) if (p.type === 'INSTANCE') return true; return false; };
+const viaInstance = (n, root) => { for (let p = n.parent; p && p.id !== root.id; p = p.parent) if (p.type === 'INSTANCE') return true; return false; };
 const ownSlots = (root) => root.findAll((n) => n.type === 'SLOT' && !viaInstance(n, root));
 const ownSlot = (inst, name) => ownSlots(inst).find((n) => n.name === name) || null;
 async function slotIn(inst, f) { const m = await inst.getMainComponentAsync(); return ownSlot(inst, labelsOf(m)[f] || f); }
@@ -391,7 +391,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
         }
         if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); }
       }
-      if (!slot) { st.missingSlots.push(t.comp + '.' + f); continue; }
+      if (!slot) { st.missingSlots.push(t.comp + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
       await build(target, slot, ctx, st, null, t);
     }
   }
