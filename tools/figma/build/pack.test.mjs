@@ -1128,3 +1128,39 @@ test('L5 one chip in a wrap row is no wrapper: it keeps its own width', async ()
   const m = await f.getNodeByIdAsync((await PB.upsertComponent(row)).id);
   assert.notEqual(m.findOne((n) => n.type === 'INSTANCE').layoutSizingHorizontal, 'FILL');
 });
+
+test('L5b a short one-line text that ends at its sibling fills the row', async () => {
+  const { f, PB } = setup();
+  const ic = (x) => ({ t: 'frame', w: 'I', x, y: 0, w_: 16, h: 16, c: [] });
+  const tx = { ...txt('calc'), x: 38, y: 0, w_: 266, h: 16 }; tx.text.lines = 1;
+  const row = { t: 'frame', w: 'Sb', w_: 350, h: 46, layout: { dir: 'row', gap: 8, pad: [0, 14, 0, 14] }, c: [ic(14), tx, ic(312)] };
+  await PB.placeScreen(scr([row]), 'S');
+  const t = f.page('03').findOne((n) => n.type === 'TEXT' && n.characters === 'calc');
+  assert.equal(t.layoutSizingHorizontal, 'FILL');
+});
+
+test('L5c a text box taller than its lines keeps the font line height', async () => {
+  const { f, PB } = setup();
+  const t = { ...txt('Choose your discipline'), x: 0, y: 0, w_: 300, h: 812 }; t.text.lines = 2; t.text.size = 13.5;
+  await PB.placeScreen(scr([{ t: 'frame', w: 'Box', w_: 300, h: 812, layout: { dir: 'col' }, c: [t] }]), 'S');
+  const n = f.page('03').findOne((x) => x.type === 'TEXT' && x.characters.startsWith('Choose'));
+  assert.ok(!n.lineHeight || n.lineHeight.unit === 'AUTO' || n.lineHeight.value < 100);
+});
+
+test('L9 a note in a box padded by variables is a column with the text filling, left', async () => {
+  const { f, PB } = setup();
+  const t = { ...txt('Grant terms moved into Roles'), x: 4, y: 8, w_: 346, h: 48 }; t.text.lines = 3;
+  const box = { t: 'frame', w: 'Note', w_: 354, h: 56, hug: 'h', layout: { pad: [8, 4, 0, 4] }, c: [t] };
+  await PB.placeScreen(scr([box]), 'S');
+  const b = f.page('03').findOne((n) => n.name === 'Note');
+  assert.equal(b.layoutMode, 'VERTICAL');
+  assert.equal(f.page('03').findOne((n) => n.type === 'TEXT').layoutSizingHorizontal, 'FILL');
+});
+
+test('L8 fixedW keeps the box width and align; strike and underline are set', async () => {
+  const { f, PB } = setup();
+  const t = { ...txt('14 / 20'), x: 0, y: 0, w_: 80, h: 16 }; t.text.fixedW = true; t.text.align = 'right'; t.text.lines = 1; t.text.strike = true;
+  await PB.placeScreen(scr([{ t: 'frame', w: 'R', w_: 100, h: 20, layout: { dir: 'row' }, c: [t] }]), 'S');
+  const n = f.page('03').findOne((x) => x.type === 'TEXT');
+  assert.deepEqual([n.width, n.textAlignHorizontal, n.textDecoration], [80, 'RIGHT', 'STRIKETHROUGH']);
+});

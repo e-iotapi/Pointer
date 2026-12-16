@@ -9,6 +9,8 @@ const ALIGN = { left: 'LEFT', start: 'LEFT', center: 'CENTER', right: 'RIGHT', e
 const DEFAULT_RE = /^(Frame|Rectangle|Group|Vector|Ellipse|Line|Polygon|Star|Component|Instance|Section|Slice|Boolean)( \d+)?$/;
 const isDefaultName = (n) => DEFAULT_RE.test(n);
 const num = (x) => (typeof x === 'number' ? x : 0);
+// a size that may be a variable ({v}): its number in the default mode
+const pn = (x, ctx) => { if (typeof x === 'number') return x; const v = x && x.v && ctx && ctx.vars[x.v], m = v && ctx.defMode[v.variableCollectionId]; return v && typeof (v.valuesByMode || {})[m] === 'number' ? v.valuesByMode[m] : 0; };
 let CTX = null;
 
 // `l` is a resolved tree's `layout` object. {v} gaps/pads give 0 here and are bound later.
@@ -147,12 +149,12 @@ function overlay(t) {
   t.layout = { pad: [Math.max(0, kid.y), Math.max(0, t.w_ - kid.x - kid.w_), Math.max(0, t.h - kid.y - kid.h), Math.max(0, kid.x)] };
 }
 // A hugging box that is larger than its content on an axis (MonthGrid rows: 38 high, children 32 at y 3, no padding): the offsets are its padding.
-function hugPad(t) {
+function hugPad(t, ctx) {
   const l = t.layout, k = (t.c || []).filter((c) => !c.abs);
   if (!l || !l.dir || !k.length || l.wrap || k.some((c) => c.spacer)) return;
   const pad = l.pad ? l.pad.slice() : [0, 0, 0, 0];
   for (const [hg, pos, ext, tot, a, b] of [['h', 'y', 'h', t.h, 0, 2], ['w', 'x', 'w_', t.w_, 3, 1]]) {
-    if (!(t.hug || '').includes(hg) || num(pad[a]) || num(pad[b])) continue;
+    if (!(t.hug || '').includes(hg) || pn(pad[a], ctx) || pn(pad[b], ctx)) continue;
     const lo = Math.min(...k.map((c) => c[pos])), hi = Math.max(...k.map((c) => c[pos] + c[ext]));
     if (![lo, hi, tot].every(Number.isFinite) || lo < 0 || tot - hi < 0 || (lo < 0.5 && tot - hi < 0.5)) continue;
     pad[a] = lo; pad[b] = tot - hi;
@@ -161,7 +163,20 @@ function hugPad(t) {
 }
 // where one child sits on an axis of a padded box: at the start padding, centred (even on both sides), else at the end
 const place = (off, size, total, padStart) => (Math.abs(off - padStart) < 0.6 ? 'start' : Math.abs(off - (total - size) / 2) < 0.6 ? 'center' : 'end');
-function fixLayout(t) {
+// A one-line text in a row that is far wider than its words and ends where the next sibling begins (one gap), or at the box's inner edge,
+// is an Expanded text (SearchBox: "calc" in 266 px): it fills, so it follows its row.
+function inferExpanded(t) {
+  const l = t.layout, k = (t.c || []).filter((c) => !c.abs && !c.spacer);
+  if (!l || l.dir !== 'row' || l.wrap || k.length < 2) return;
+  const pad = l.pad || [0, 0, 0, 0], g = num(l.gap);
+  k.forEach((c, i) => {
+    if (c.t !== 'text' || c.flex || (c.hug || '').includes('w') || !(c.text.lines <= 1)) return;
+    if (!(c.w_ > c.text.s.length * (c.text.size || 14) * 0.62 + 12)) return;
+    const nx = k[i + 1], end = c.x + c.w_;
+    if (nx ? Math.abs(nx.x - end - g) < 0.6 : Math.abs(t.w_ - num(pad[1]) - end) < 0.6) c.flex = 1;
+  });
+}
+function fixLayout(t, ctx) {
   if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
   overlay(t);
   // one child in a box that hugs it, with no layout from the emitter: a box with exact padding round that child
@@ -171,21 +186,22 @@ function fixLayout(t) {
     t.layout = { pad: [Math.max(0, kid.y), Math.max(0, t.w_ - kid.x - kid.w_), Math.max(0, t.h - kid.y - kid.h), Math.max(0, kid.x)] };
   }
   stackColumn(t);
+  inferExpanded(t);
   addSpacers(t);
-  hugPad(t);
+  hugPad(t, ctx);
   const l = t.layout;
   if (!l || l.dir) return;
   const k = (t.c || []).filter((c) => !c.abs);
   if (k.length !== 1) { delete t.layout; return; }
   // a padded Container without a direction and one child. A child exactly as wide as the inside, in a box that does not hug that way, fills it;
   // else a row: centred where the child is centred, at the start where it is not.
-  const kid = k[0], pad = l.pad || [0, 0, 0, 0], inner = t.w_ - num(pad[1]) - num(pad[3]);
+  const kid = k[0], pad = l.pad || [0, 0, 0, 0], inner = t.w_ - pn(pad[1], ctx) - pn(pad[3], ctx);
   const fills = (kid.slot && kid.slot.length) || (Math.abs(kid.w_ - inner) < 0.6 && !/w/.test(t.hug || ''));
-  const px = place(kid.x, kid.w_, t.w_, num(pad[3])), py = place(kid.y, kid.h, t.h, num(pad[0]));
+  const px = place(kid.x, kid.w_, t.w_, pn(pad[3], ctx)), py = place(kid.y, kid.h, t.h, pn(pad[0], ctx));
   t.layout = fills ? { ...l, dir: 'col', main: py, cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: px, cross: py, gap: 0 };
 }
 function applyStyle(n, t, ctx, st) {
-  fixLayout(t);
+  fixLayout(t, ctx);
   const paints = [];
   if (t.fill) { const r = paintFor(t.fill, ctx); paints.push(r.paint); r.bound ? st.boundPaints++ : st.rawPaints++; }
   if (t.gradient) { paints.push(gradientPaint(t.gradient)); st.rawPaints++; }
@@ -269,6 +285,11 @@ function fit0(n, t, parent, pt, st) {
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
   if (pt.layout.cross === 'stretch') fill(pt.layout.dir === 'row' ? 'h' : 'w', true);
   else if (wrapsInColumn(t, pt)) fill('w', true);
+  // a box as wide as its column's inner width fills it, so it follows the column at 768 and 1440 (the app's box did)
+  else if (t.t === 'frame' && pt.layout.dir === 'col' && !/w/.test(hug)) {
+    const pad = pt.layout.pad || [0, 0, 0, 0];
+    if (t.w_ > 0 && Math.abs(t.w_ - (pt.w_ - num(pad[1]) - num(pad[3]))) < 0.6) fill('w', true);
+  }
   return ex;
 }
 
@@ -346,6 +367,8 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     if (tx.lh) n.lineHeight = tx.lh < 5 ? { value: tx.lh * 100, unit: 'PERCENT' } : { value: tx.lh, unit: 'PIXELS' };
   }
   if (tx.align) n.textAlignHorizontal = ALIGN[tx.align] || 'LEFT';
+  if (tx.underline || tx.strike) n.textDecoration = tx.underline ? 'UNDERLINE' : 'STRIKETHROUGH'; // shortcut: no decoration colour, one of the two
+
   if (tx.color) { const r = paintFor(tx.color, ctx); n.fills = [r.paint]; r.bound ? st.boundPaints++ : st.rawPaints++; }
   await applySpans(n, tx, ctx, st);
   if (t.w_ > 0) {
@@ -353,13 +376,13 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     const one = tx.lines != null ? tx.lines <= 1 : t.h <= lineH * 1.5 && !/\n/.test(tx.s);
     // filled = an explicit FILL will follow (tight flex, stretch); `cut` = the app really cut the text. maxLines alone only means it could.
     const filled = pt && pt.layout && ((t.flex && t.fit !== 'loose') || pt.layout.cross === 'stretch' || wrapsInColumn(t, pt));
-    if (!one || t.cut || tx.cut || filled) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
+    if (!one || t.cut || tx.cut || tx.fixedW || filled) { // the app's width, the height follows the text; Figma truncates only with a fixed or filled width
       n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1);
       if (tx.maxLines) { n.maxLines = tx.maxLines; if (tx.ellipsis) n.textTruncation = 'ENDING'; }
     } else n.textAutoResize = 'WIDTH_AND_HEIGHT'; // one line stays one line, whatever the text
     // a text style carries no line height of its own: the app's line height is the truth, so a different height is set per layer
     const lines = tx.lines > 0 ? tx.lines : one ? 1 : 0;
-    if (lines && t.h > 0 && Math.abs(n.height - t.h) > 0.6) n.lineHeight = { unit: 'PIXELS', value: t.h / lines };
+    if (lines && t.h > 0 && t.h / lines <= (tx.size || 14) * 3 && Math.abs(n.height - t.h) > 0.6) n.lineHeight = { unit: 'PIXELS', value: t.h / lines };
   }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
   n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
@@ -401,7 +424,7 @@ const same = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b 
 // Fill, stroke colour and radius differ per placement: set them on the instance. A bound colour stays bound
 // (a different {v} becomes a bound override); a bound colour in the main is never replaced by a raw one.
 function overrides(tc, ic, st, ctx) {
-  fixLayout(tc);
+  fixLayout(tc, ctx);
   const want = (p) => (p && (p.hex || (p.v && ctx.vars[p.v])) ? paintFor(p, ctx) : null);
   const set = (prop, w) => {
     const cur = (ic[prop] || [])[0], curId = cur && cur.boundVariables && cur.boundVariables.color && cur.boundVariables.color.id;
