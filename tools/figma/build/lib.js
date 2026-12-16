@@ -136,7 +136,7 @@ function stackColumn(t) {
   if (gaps.some((g) => g < -0.6)) return;
   const g2 = gaps.map((g) => (g <= 0.5 ? 0 : g)), same = g2.every((g) => Math.abs(g - g2[0]) < 0.6), maxW = Math.max(...s2.map((c) => c.w_)), last = s2[s2.length - 1];
   t.c = s2;
-  t.layout = { dir: 'col', cross: 'start', pad: [Math.max(0, s2[0].y), Math.max(0, t.w_ - x - maxW), Math.max(0, t.h - last.y - last.h), Math.max(0, x)], ...(same ? { gap: g2[0] || 0 } : { gaps: g2 }) };
+  t.layout = { dir: 'col', inferred: true, cross: 'start', pad: [Math.max(0, s2[0].y), Math.max(0, t.w_ - x - maxW), Math.max(0, t.h - last.y - last.h), Math.max(0, x)], ...(same ? { gap: g2[0] || 0 } : { gaps: g2 }) };
 }
 // A painter drawn over one real child (DashedOutline: the dashed border over its content): the child decides the size,
 // the picture is an absolutely placed layer that stretches with the box.
@@ -192,6 +192,17 @@ function offsetKids(t, ctx) {
     return w;
   });
 }
+// H. A row whose clipped or scrolling child is exactly as wide as the row's inside minus its hugging siblings and the gaps (SemesterPills: 276 + 74 = 350):
+// that child takes what the siblings leave, so the strip follows the row's width.
+function fillStrip(t, ctx) {
+  const l = t.layout, k = (t.c || []).filter((c) => !c.abs && !c.spacer);
+  if (!l || l.dir !== 'row' || l.wrap || k.length < 2 || k.some((c) => c.flex)) return;
+  const pad = l.pad || [0, 0, 0, 0], inner = t.w_ - pn(pad[1], ctx || CTX) - pn(pad[3], ctx || CTX), g = pn(l.gap, ctx || CTX);
+  const hit = k.filter((c) => c.t === 'frame' && (c.clip || c.scroll) && !(c.hug || '').includes('w'));
+  if (hit.length !== 1 || !k.every((c) => c === hit[0] || (c.hug || '').includes('w'))) return;
+  const used = k.reduce((a, c) => a + c.w_, 0) + g * (k.length - 1);
+  if (Math.abs(used - inner) < 0.6) hit[0].flex = 1;
+}
 // G. A row of N >= 5 children that stand at the centres of N equal cells (MonthGrid: 7 days in 330, circles 32 wide): seven equal cells that fill the row,
 // each child centred in its cell, so every day stands under its weekday at any width. An empty flex child is already a cell.
 function cellRow(t) {
@@ -230,6 +241,7 @@ function fixLayout(t, ctx) {
   }
   stackColumn(t);
   inferExpanded(t, ctx);
+  fillStrip(t, ctx);
   offsetKids(t, ctx);
   cellRow(t);
   startPad(t, ctx);
@@ -339,7 +351,8 @@ function fit0(n, t, parent, pt, st) {
   // rows placed in a vertical slot fill its width (the slot is Figma's, the app's parent is not known here)
   if (parent.type === 'SLOT' && pl === 'VERTICAL') fill('w', false);
   // an Expanded or Flexible-tight child fills its parent's main axis
-  if (t.flex && t.fit !== 'loose' && pt && pt.layout) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
+  // a flex child of a column we inferred (the app had none: PageFrame's header, 49 high) has nothing to fill
+  if (t.flex && t.fit !== 'loose' && pt && pt.layout && !pt.layout.inferred) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
   if (t.wide && pt && pt.layout && pt.layout.dir) {
     const k = (pt.c || []).filter((c) => !c.abs && !c.spacer), p = pt.layout.pad || [0, 0, 0, 0], row = pt.layout.dir === 'row';
     const inner = row ? pt.w_ - pn(p[1], CTX) - pn(p[3], CTX) : pt.w_ - pn(p[1], CTX) - pn(p[3], CTX);
@@ -1121,5 +1134,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { wrapsInColumn, inferExpanded, gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, cellRow, startPad, inferCross, fixLayout } };
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { fit0, wrapsInColumn, inferExpanded, gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, cellRow, startPad, inferCross, fixLayout } };
 return data && data.kind ? PB.run(data) : PB;

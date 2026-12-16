@@ -253,3 +253,22 @@ test('9k 6: a padding or gap bound to a Space token counts in the width rules', 
   const row = { t: 'frame', w_: 300, layout: { dir: 'row', gap: md, pad: [0, md, 0, md] }, c: [{ t: 'text', x: 20, w_: 200, text: { s: 'calc', lines: 1, size: 14 } }, { t: 'frame', x: 240, w_: 40 }] };
   inferExpanded(row, ctx); assert.equal(row.c[0].flex, 1);
 });
+
+// ---- 9l
+test('9l 1: a clipped box in a row that takes what its hugging siblings leave fills the row', () => {
+  const { fixLayout } = PURE();
+  const mk = (w) => ({ t: 'frame', w_: w, h: 36, layout: { dir: 'row', cross: 'center' }, c: [
+    { t: 'frame', x: 0, y: 0, w_: w - 74, h: 36, clip: true, c: [{ t: 'frame', x: 0, y: 0, w_: w - 74, h: 36, clip: true, scroll: [10, 0], c: [] }] },
+    { t: 'frame', x: w - 74, y: 3, w_: 74, h: 30, hug: 'wh', layout: { dir: 'row', gap: 7, cross: 'center' }, c: [] }] });
+  for (const w of [350, 468]) { const r = mk(w); fixLayout(r, { vars: {}, defMode: {} }); assert.equal(r.c[0].flex, 1); assert.equal(r.c[1].flex, undefined); }
+  const other = mk(350); other.c[0].w_ = 200; fixLayout(other, { vars: {}, defMode: {} }); assert.equal(other.c[0].flex, undefined); // not exactly what the arrows leave
+  const plain = mk(350); delete plain.c[0].clip; fixLayout(plain, { vars: {}, defMode: {} }); assert.equal(plain.c[0].flex, undefined);
+});
+
+test('9l 2: a flex child of an inferred column keeps its hug; of a real column it fills', () => {
+  const { fit0, fixLayout } = PURE();
+  const mk = (layout) => { const kid = { t: 'frame', flex: 1, hug: 'h', x: 18, y: 16, w_: 354, h: 49, c: [] }, other = { t: 'frame', x: 18, y: 77, w_: 354, h: 76, c: [] }; return { kid, pt: { t: 'frame', w_: 390, h: 844, ...(layout ? { layout } : {}), c: [kid, other] } }; };
+  const run = ({ kid, pt }) => { fixLayout(pt, { vars: {}, defMode: {} }); const n = {}; fit0(n, kid, { layoutMode: 'VERTICAL', type: 'FRAME' }, pt, {}); return n.layoutSizingVertical; };
+  assert.equal(run(mk(null)), undefined);
+  assert.equal(run(mk({ dir: 'col' })), 'FILL');
+});
