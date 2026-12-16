@@ -602,7 +602,7 @@ async function fillSlots(t, inst, ctx, st, opts, path) {
           if (slot) break;
         }
       }
-      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); try { slot.minHeight = null; } catch (e) { /* an empty slot's 56 px minimum goes with its emptiness */ } } // the sample goes, the real content comes
+      if (slot && !cleared.has(slot)) { cleared.add(slot); for (const k of [...slot.children]) k.remove(); } // the sample goes, the real content comes
       if (!slot) { st.missingSlots.push((path || t.comp) + '.' + f + ' (carrier ' + (it.carrier ? it.carrier.w : 'none') + ', marks ' + marksAfter(whole, t.comp, new Set((t.slot || []).map((x) => x.of))).map((e) => e.of + '.' + e.f) + ', instances ' + inst.findAll((n) => n.type === 'INSTANCE').map((n) => n.name) + ')'); continue; }
       slot.visible = true;
       // the true distance between this row and the one before it in the slot (a column or a row, like its parent):
@@ -746,12 +746,12 @@ function takeSlot(opts, f) {
   return sl;
 }
 
-// An empty slot in a column is 56 high and the card round it hugs: it grows with what is dropped in and shrinks when it goes.
+// An empty slot in a column is 32 high and the card round it hugs: it grows with what is dropped in and shrinks when it goes.
 // (a slot with its sample, or in a row, keeps what it has)
 function emptySlotsHug(c, st, t) {
   if (c.height < 56) return; // a fixed box smaller than the minimum (Field, 40) cannot hold it: it must not grow
   for (const sl of c.findAll((n) => n.type === 'SLOT' && n.visible !== false && n.children.length === 0 && n.layoutMode === 'VERTICAL')) {
-    try { sl.minHeight = 56; } catch (e) { refuse(st, 'slot minHeight', t, e); }
+    try { sl.minHeight = 32; } catch (e) { refuse(st, 'slot minHeight', t, e); } // an instance cannot override a slot's minimum: 32 fits the smallest card (38 high)
     const chain = [];
     for (let p = sl.parent; p; p = p.parent) { chain.unshift(p); if (p.id === c.id) break; }
     for (const a of chain) {

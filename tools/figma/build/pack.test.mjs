@@ -1000,13 +1000,13 @@ test('a wrapping row becomes layoutWrap WRAP with the row gap between lines', as
   assert.deepEqual([n.layoutWrap, n.itemSpacing, n.counterAxisSpacing], ['WRAP', 8, 12]);
 });
 
-test('an empty slot is 56 high and the card round it hugs', async () => {
+test('an empty slot is 32 high and the card round it hugs', async () => {
   const { f, PB } = setup();
   const big = JSON.parse(JSON.stringify(acDef)); big.variants[0].tree.c[1].h = 200; // a sample over 40 px high is not kept
   await PB.upsertComponent(big);
   const rg = await f.getNodeByIdAsync((await PB.upsertComponent({ ...rgDef2, variants: [{ ...rgDef2.variants[0], tree: { ...rgTree2(['a']), h: 700 } }] })).id);
   const sl = rg.findOne((n) => n.type === 'SLOT');
-  assert.equal(sl.minHeight, 56);
+  assert.equal(sl.minHeight, 32);
   assert.equal(rg.layoutSizingVertical, 'HUG', 'the 700 px of the sample screen is gone');
   assert.equal(rg.findOne((n) => n.type === 'INSTANCE').layoutSizingVertical, 'HUG');
 });
@@ -1173,14 +1173,14 @@ test('L11 two-line titles keep maxLines 2 (truncation is set before maxLines)', 
   assert.deepEqual([n.maxLines, n.textTruncation], [2, 'ENDING']);
 });
 
-test('L12 a slot that gets content loses its empty 56 px minimum', async () => {
+test('L12 the empty slot minimum is small enough for a 38 px card', async () => {
   const { f, PB } = setup();
   const kid = { t: 'frame', w: 'Row', slot: [{ of: 'AppCard', f: 'child' }], x: 0, y: 0, w_: 300, h: 38, c: [txt('hi')] };
   const inst = { t: 'frame', w: 'AppCard', comp: 'AppCard', sig: acDef.variants[0].sig, x: 0, y: 0, w_: 300, h: 38, c: [kid] };
   await PB.upsertComponent(acDef);
   await PB.placeScreen(scr([inst]), 'S');
   const sl = f.page('03').findOne((x) => x.type === 'SLOT');
-  assert.ok(!sl || !sl.minHeight, 'no 56 minimum left');
+  assert.ok(!sl || !sl.minHeight || sl.minHeight <= 32);
 });
 
 test('L13 a short left text in a wider box keeps the box and fills when its neighbours leave no room', async () => {
