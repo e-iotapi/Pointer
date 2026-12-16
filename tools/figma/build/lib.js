@@ -220,7 +220,7 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     const col = pt && pt.layout && pt.layout.dir !== 'row', pad = (pt && pt.layout && pt.layout.pad) || [0, 0, 0, 0];
     const fills = col && (pt.layout.cross === 'stretch' || t.w_ >= pt.w_ - num(pad[1]) - num(pad[3]) - 0.5);
     // a one-line label that does not fill its parent hugs its content, so a longer override is not cut off
-    if (t.h <= lineH * 1.5 && !fills && !/\n/.test(tx.s)) n.textAutoResize = 'WIDTH_AND_HEIGHT';
+    if (t.h <= lineH * 1.5 && (!fills || !tx.align || tx.align === 'left' || tx.align === 'start') && !/\n/.test(tx.s)) n.textAutoResize = 'WIDTH_AND_HEIGHT';
     else { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); }
   }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
@@ -355,7 +355,13 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
 
 function setTexts(t, inst, st, path) {
   const keys = textKeys(inst.componentProperties), tx = collectTexts(t, []), names = propNames(tx.map((x) => x.prop)), props = {};
-  tx.forEach((x, i) => { if (keys[names[i]]) props[keys[names[i]]] = x.text.s; else st.nestedMismatch.push(`${path}: no text property "${names[i]}"`); });
+  // a text that is not a property keeps its own layer: set the text on it (same order as the tree)
+  const layers = inst.findAll((n) => { if (n.type !== 'TEXT') return false; for (let p = n.parent; p && p.id !== inst.id; p = p.parent) if (p.type === 'INSTANCE') return false; return true; });
+  tx.forEach((x, i) => {
+    if (keys[names[i]]) props[keys[names[i]]] = x.text.s;
+    else if (layers.length === tx.length) layers[i].characters = x.text.s;
+    else st.nestedMismatch.push(`${path}: no text property "${names[i]}"`);
+  });
   if (Object.keys(props).length) inst.setProperties(props);
 }
 
@@ -468,7 +474,7 @@ async function upsertComponent(def) {
   });
   if (owner && comps[0] === null && !used.has(pool[0]) && (owner.type === 'COMPONENT' || single)) { comps[0] = pool[0]; used.add(pool[0]); }
   for (let i = 0; i < comps.length; i++) if (!comps[i]) { comps[i] = figma.createComponent(); fresh.push(comps[i]); }
-  const texts = [];
+  let texts = [];
   for (let i = 0; i < comps.length; i++) {
     const c = comps[i], v = def.variants[i];
     const keep = new Map(ownSlots(c).map((x) => [x.name, x]));
@@ -506,6 +512,8 @@ async function upsertComponent(def) {
   if (!sec) { sec = figma.createSection(); sec.name = def.section; }
   if (owner.parent !== sec) sec.appendChild(owner);
   // TEXT properties live on the set (or the lone component), by name; a name shared by several variants is one property.
+  // only the texts the matcher lists in textProps become properties; every other text is a plain layer with its own text per variant
+  if (def.textProps) texts = texts.map((l) => l.filter((x) => x.prop && def.textProps.includes(x.prop)));
   const existing = textKeys(owner.componentPropertyDefinitions);
   const named = texts.map((list) => propNames(list.map((x) => x.prop)));
   named.forEach((names, v) => names.forEach((nm, i) => {

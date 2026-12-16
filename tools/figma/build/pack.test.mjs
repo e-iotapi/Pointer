@@ -599,3 +599,23 @@ test('unused_slot_is_hidden_and_a_filled_one_shows', async () => {
   const sl = (await f.getNodeByIdAsync(r.id)).findAll((n) => n.type === 'SLOT');
   assert.deepEqual(sl.map((n) => [n.name, n.visible]), [['A', undefined], ['B', false]]);
 });
+
+test('texts_outside_textProps_keep_their_own_text', async () => {
+  const { f, PB } = setup();
+  const def = { ...rowDef([['a', 'sa', [ptxt('A', 'letter')]], ['b', 'sb', [ptxt('B', 'letter')]]]), textProps: [] };
+  const r = await PB.upsertComponent(def);
+  const set = await f.getNodeByIdAsync(r.id);
+  assert.deepEqual(baseNames(set.componentPropertyDefinitions), []);
+  assert.deepEqual(set.children.map((c) => c.findOne((n) => n.type === 'TEXT').characters), ['A', 'B']);
+  const st = await PB.placeScreen(scr([rowInst('sb', [ptxt('Z', 'letter')])]), 'S');
+  const inst = f.page('03').findOne((n) => n.type === 'INSTANCE');
+  assert.equal(inst.findOne((n) => n.type === 'TEXT').characters, 'Z');
+  assert.deepEqual(st.nestedMismatch, []);
+});
+
+test('one_line_text_that_fills_a_column_still_hugs_when_left_aligned', async () => {
+  const { f, PB } = setup();
+  const col = { t: 'frame', w: 'Col', x: 0, y: 0, w_: 100, h: 40, layout: { dir: 'col', cross: 'stretch' }, c: [{ t: 'text', w: 'Text', w_: 100, h: 18, x: 0, y: 0, text: { s: 'Got it', size: 14, weight: 400, align: 'left', color: { hex: '#000000FF' } } }] };
+  await PB.placeScreen(scr([col]), 'S');
+  assert.equal(f.page('03').findOne((n) => n.type === 'TEXT').textAutoResize, 'WIDTH_AND_HEIGHT');
+});
