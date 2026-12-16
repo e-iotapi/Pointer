@@ -503,12 +503,16 @@ async function setTexts(t, inst, st, path, ctx) {
   tx.forEach((x, i) => {
     const l = layers.length === tx.length ? layers[i] : null;
     if (l) {
-      if (ref(l) && inst.componentProperties[ref(l)]) { props[ref(l)] = x.text.s; if (x.text.spans) styled.push([x, ref(l)]); }
+      if (ref(l) && inst.componentProperties[ref(l)] && inst.componentProperties[ref(l)].type === 'TEXT') { props[ref(l)] = x.text.s; if (x.text.spans) styled.push([x, ref(l)]); }
       else { l.characters = x.text.s; if (x.text.spans) styled.push([x, l]); }
     } else if (x.prop && keys[x.prop]) { props[keys[x.prop]] = x.text.s; if (x.text.spans) styled.push([x, keys[x.prop]]); }
     else st.nestedMismatch.push(`${path}: no text property "${names[i]}"`);
   });
-  if (Object.keys(props).length) inst.setProperties(props);
+  if (Object.keys(props).length) {
+    try { inst.setProperties(props); } catch (e) { // one refused property must not lose the others: say which
+      for (const k of Object.keys(props)) { try { inst.setProperties({ [k]: props[k] }); } catch (e2) { refuse(st, 'text property ' + k.split('#')[0], t, e2); } }
+    }
+  }
   // `characters` wipes the ranges: put them back
   for (const [x, k] of styled) {
     const layer = typeof k === 'string' ? inst.findOne((n) => n.type === 'TEXT' && n.componentPropertyReferences && n.componentPropertyReferences.characters === k) : k;
@@ -718,7 +722,8 @@ async function upsertComponent(def) {
     const keep = new Map(ownSlots(c).map((x) => [x.name, x]));
     keep.forEach((x) => c.appendChild(x));
     for (const x of [...c.children]) if (!keep.has(x.name) || x.type !== 'SLOT') x.remove();
-    c.name = single && (!owner || owner.type === 'COMPONENT') ? name : v.name;
+    // a variant of a set is named Property=Value, or Figma refuses setProperties on every instance ("Main component does not have valid existing property values")
+    c.name = single && (!owner || owner.type === 'COMPONENT') ? name : single && !/=/.test(v.name) ? 'Version=Default' : v.name;
     applyStyle(c, v.tree, ctx, st); size(c, v.tree);
     prep(v.tree, null); st.root = c; reg(st, c, v.tree);
     const opts = { main: def.cls, comp: c, slots: new Set(), passed: new Set(), texts: [], keep, fields: def.slots || [] };

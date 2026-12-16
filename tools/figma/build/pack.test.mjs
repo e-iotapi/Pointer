@@ -1073,3 +1073,12 @@ test('F3 the plan runs every component batch, then every arrange, then lint', as
   const p = plan(kit, {}, { limit: 10 });
   assert.deepEqual(p.order, ['lib', 'batch_0', 'batch_1', 'arrange_0', 'arrange_1', 'lint']);
 });
+
+test('a set that shrinks to one version names it Property=Value', async () => {
+  const { f, PB } = setup();
+  const def = (variants) => ({ cls: 'Chip', section: 'S', slots: [], variants: variants.map(([name, sig]) => ({ name, sig, tree: { t: 'frame', w: 'Chip', comp: 'Chip', sig, w_: 50, h: 20, c: [txt(name)] } })) });
+  await PB.upsertComponent(def([['k=a', 'sa'], ['k=b', 'sb']]));
+  const r = await PB.upsertComponent(def([['Component', 'sa']]));
+  const set = await f.getNodeByIdAsync(r.id);
+  assert.deepEqual(set.children.map((c) => c.name), ['Version=Default']);
+});
