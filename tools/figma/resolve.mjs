@@ -162,6 +162,7 @@ export function resolvePair(light, dark, tokens = loadTokens(), screen = '') {
     if (l.icon) o.icon = { ...l.icon, color: bindColour(l.icon.color, d?.icon?.color, 'icon', false, where, grade) };
     if (l.text) {
       o.text = { ...l.text, color: bindColour(l.text.color, d?.text?.color, 'text', false, where, grade) };
+      if (l.text.spans) o.text.spans = l.text.spans.map((sp, i) => (sp.color ? { ...sp, color: bindColour(sp.color, d?.text?.spans?.[i]?.s === sp.s ? d.text.spans[i].color : undefined, 'text', false, where, grade) } : sp));
       const t = l.text;
       const s = L.styles.find(([, v]) => L.families.has(t.family) && v.fontSize === t.size && v.fontWeight === t.weight && Math.abs((v.letterSpacing ?? 0) - (t.ls ?? 0)) < 0.011);
       if (s) o.text.style = `Type/${s[0]}`;

@@ -890,6 +890,55 @@ class _Emitter {
     return n;
   }
 
+  /// How many lines the app drew: the distinct tops of the line-tall boxes.
+  int _lines(RenderParagraph p) {
+    final len = p.text.toPlainText().length;
+    final boxes = p.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: len),
+      boxHeightStyle: ui.BoxHeightStyle.max,
+    );
+    return math.max(1, {for (final b in boxes) b.top.round()}.length);
+  }
+
+  /// One entry per run of the text, only what differs from the text's own
+  /// style; null when every run looks alike. A WidgetSpan is one character.
+  List<Node>? _spans(RenderParagraph p) {
+    final base = p.text.style;
+    final out = <Node>[];
+    var differs = false;
+    void go(InlineSpan sp, TextStyle? inherited) {
+      final st = inherited == null ? sp.style : inherited.merge(sp.style);
+      if (sp is TextSpan) {
+        final t = sp.text;
+        if (t != null && t.isNotEmpty) {
+          final d = <String, Object?>{'s': t};
+          if (st?.fontWeight != null && st!.fontWeight != base?.fontWeight) {
+            d['weight'] = st.fontWeight!.value;
+          }
+          if (st?.color != null && st!.color != base?.color) {
+            d['color'] = _hex(st.color!);
+          }
+          if (st?.fontSize != null && st!.fontSize != base?.fontSize) {
+            d['size'] = _n(st.fontSize!);
+          }
+          if (st?.fontFamily != null && st!.fontFamily != base?.fontFamily) {
+            d['family'] = st.fontFamily;
+          }
+          if (d.length > 1) differs = true;
+          out.add(d);
+        }
+        for (final c in sp.children ?? const <InlineSpan>[]) {
+          go(c, st);
+        }
+      } else if (sp is PlaceholderSpan) {
+        out.add({'s': '\uFFFC'});
+      }
+    }
+
+    go(p.text, null);
+    return differs ? out : null;
+  }
+
   List<Node> _paragraph(RenderParagraph p, Rect r, Offset origin) {
     final plain = p.text.toPlainText();
     if (plain.isEmpty) return [];
@@ -929,6 +978,13 @@ class _Emitter {
       if (p.textAlign != TextAlign.left && p.textAlign != TextAlign.start)
         'align': p.textAlign.name,
       if (_isLiteral(src, plain)) 'lit': true,
+      'lines': _lines(p),
+      if (p.maxLines != null) 'maxLines': p.maxLines,
+      if (p.overflow == TextOverflow.ellipsis && (p.maxLines != null || !p.softWrap)) ...{
+        if (p.maxLines == null) 'maxLines': 1,
+        'ellipsis': true,
+      },
+      if (_spans(p) case final sp?) 'spans': sp,
     };
     _mark(p, n);
     return [n];

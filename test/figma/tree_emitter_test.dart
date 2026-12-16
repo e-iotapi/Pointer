@@ -275,6 +275,68 @@ void main() {
     expect(f['layout'] == null || !(f['layout'] as Map).containsKey('dir'), isTrue);
   });
 
+  testWidgets('text_records_lines_truncation_and_spans', (t) async {
+    final tree = await _tree(
+      t,
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 120,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('one', style: TextStyle(fontSize: 14)),
+              Text(
+                'Modelling for Derivative Markets today',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14),
+              ),
+              Text(
+                'wrapping words wrapping words wrapping words',
+                style: TextStyle(fontSize: 14),
+              ),
+              Text.rich(
+                TextSpan(
+                  style: TextStyle(fontSize: 14),
+                  children: [
+                    TextSpan(text: 'a '),
+                    TextSpan(
+                      text: '10',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFFF0000),
+                      ),
+                    ),
+                    WidgetSpan(child: SizedBox(width: 4, height: 4)),
+                    TextSpan(text: 'z'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Map text(String start) => _all(tree).firstWhere(
+      (n) => ((n['text'] as Map?)?['s'] as String?)?.startsWith(start) ?? false,
+    )['text'] as Map;
+    expect(text('one')['lines'], 1);
+    expect(text('one').containsKey('maxLines'), isFalse);
+    final m = text('Modelling');
+    expect([m['lines'], m['maxLines'], m['ellipsis']], [1, 1, true]);
+    expect(text('wrapping')['lines'], 6);
+    final r = text('a ');
+    expect(r['s'], 'a 10\uFFFCz');
+    expect(r['spans'], [
+      {'s': 'a '},
+      {'s': '10', 'weight': 700, 'color': '#FF0000FF'},
+      {'s': '\uFFFC'},
+      {'s': 'z'},
+    ]);
+    expect(text('one').containsKey('spans'), isFalse);
+  });
+
   testWidgets('max_width_box_marks_maxW', (t) async {
     final tree = await _tree(
       t,

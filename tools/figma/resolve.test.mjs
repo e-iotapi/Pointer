@@ -520,3 +520,12 @@ test('sample_comes_from_a_real_screen_at_natural_size', () => {
   const only = runStems(['kit_chip_0', 's_a'], (st) => [chip(st === 's_a' ? 300 : 40, st !== 's_a')]);
   assert.equal(only.kit.find((c) => c.cls === 'AppCard').variants[0].tree.w_, 40, 'gallery at natural size beats a stretched real one');
 });
+
+test('span_colours_are_paired_and_bound_like_the_text_colour', () => {
+  const mk = (c, sc) => text('a 10', { color: c, lines: 1, maxLines: 2, ellipsis: true, spans: [{ s: 'a ' }, { s: '10', weight: 700, color: sc }] });
+  const { tree } = resolvePair(mk('#17170FFF', '#17170FFF'), mk('#F4F4EFFF', '#F4F4EFFF'), tokens);
+  assert.equal(tree.text.spans[1].color.v, 'Colour/text');
+  assert.deepEqual([tree.text.lines, tree.text.maxLines, tree.text.ellipsis], [1, 2, true]);
+  assert.equal(tree.text.spans[0].color, undefined);
+  assert.equal(resolvePair(mk('#17170FFF', '#123456FF'), null, tokens).tree.text.spans[1].color.hex, '#123456FF');
+});
