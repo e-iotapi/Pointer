@@ -273,7 +273,12 @@ function fit0(n, t, parent, pt, st) {
   const ex = { w: !!t.maxW, h: false }, hug = t.hug || '';
   const pl = parent.layoutMode;
   if (t.abs && pl && pl !== 'NONE') { try { n.layoutPositioning = 'ABSOLUTE'; n.x = t.x; n.y = t.y; n.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' }; } catch (e) { refuse(st, 'absolute layer', t, e); } return { w: true, h: true }; }
-  if (!pl || pl === 'NONE') { if (t.x != null) { n.x = t.x; n.y = t.y; } return ex; }
+  if (!pl || pl === 'NONE') {
+    if (t.x != null) { n.x = t.x; n.y = t.y; }
+    // a box with equal margins left and right in a parent without auto layout follows the parent's width (STRETCH), so it fills at 768 and 1440
+    if (t.t === 'frame' && pt && t.x != null && t.w_ > 0 && !/w/.test(hug) && Math.abs(2 * t.x + t.w_ - pt.w_) < 1.2) { try { n.constraints = { horizontal: 'STRETCH', vertical: 'MIN' }; } catch (e) { refuse(st, 'STRETCH', t, e); } }
+    return ex;
+  }
   const fill = (axis, explicit) => {
     if (!explicit && hug.includes(axis)) return;
     try { axis === 'w' ? (n.layoutSizingHorizontal = 'FILL') : (n.layoutSizingVertical = 'FILL'); if (explicit) ex[axis] = true; } catch (e) { refuse(st, 'FILL', t, e); }
