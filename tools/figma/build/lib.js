@@ -143,6 +143,8 @@ function inferRow(t) {
   t.c = out;
   t.layout = { ...(t.layout || {}), dir: 'row', gap: base, cross: centred ? 'center' : 'start' };
   if (!t.layout.pad) t.layout.pad = [centred ? 0 : s[0].y, Math.max(0, t.w_ - end), 0, s[0].x];
+  const pd = t.layout.pad, tall = Math.max(...out.map((c) => c.h)) + num(pd[0]) + num(pd[2]);
+  if (centred && t.h - tall > 0.6) t.layout.minH = t.h;
 }
 function fixLayout(t) {
   inferColumn(t);
@@ -176,6 +178,7 @@ function applyStyle(n, t, ctx, st) {
   if (t.layout) {
     if (t.layout.main === 'spaceAround' || t.layout.main === 'spaceEvenly') st.approxJustify++;
     Object.assign(n, layoutProps(t.layout));
+    if (t.layout && t.layout.minH) { try { n.minHeight = t.layout.minH; } catch (e) { refuse(st, 'minHeight', t, e); } } // a row taller than its content keeps its height as a minimum
     bindNum(n, 'itemSpacing', t.layout.gap, ctx, st);
     ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((f, i) => bindNum(n, f, (t.layout.pad || [])[i], ctx, st));
   } else n.layoutMode = 'NONE';

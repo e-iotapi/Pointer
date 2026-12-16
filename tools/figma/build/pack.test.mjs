@@ -781,6 +781,7 @@ test('a padded row the emitter gave no direction (gaps differ) is a row, flex in
   const kids = card.children.map((c) => c.name);
   assert.deepEqual(kids, ['Icon', '· gap', 'Body', 'Chev'], 'the 5 px extra gap is a spacer');
   assert.equal(card.children[2].layoutSizingHorizontal, 'FILL', 'the Expanded child fills');
+  assert.equal(card.minHeight, 76, 'taller than its content: the height is a minimum');
 });
 
 test('a gap between two painted children becomes a spacer', async () => {
