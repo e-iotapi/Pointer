@@ -274,11 +274,14 @@ const depthOf = (n) => 1 + Math.max(0, ...(n.c ?? []).map(depthOf));
 // adds nothing: the child takes its place and keeps the wrapper's slot, flex and fit. Page frames and components stay.
 export function removeEmptyWrappers(tree, pages = new Set()) {
   let removed = 0;
-  const empty = (n) => n.t === 'frame' && !n.comp && !pages.has(n.w) && !n.fill && !n.gradient && !n.stroke && !n.shadow?.length && !n.clip && !n.image && zero(n.layout?.pad) && (n.opacity ?? 1) === 1 && n.c?.length === 1;
+  // Frames that carry a minimum, gaps or a scroll stay; so does a wrapper that is fixed on an axis where its child hugs.
+  const keeps = (n, c) => n.min || n.scroll || n.layout?.gaps || [...(c.hug ?? '')].some((a) => !(n.hug ?? '').includes(a));
+  const empty = (n) => n.t === 'frame' && !n.comp && !pages.has(n.w) && !keeps(n, n.c?.[0] ?? {}) && !n.fill && !n.gradient && !n.stroke && !n.shadow?.length && !n.clip && !n.image && zero(n.layout?.pad) && (n.opacity ?? 1) === 1 && n.c?.length === 1;
   const same = (n, c) => near(n.w_, c.w_) && near(n.h, c.h) && ((near(c.x, 0) && near(c.y, 0)) || (near(c.x, n.x) && near(c.y, n.y)));
   const fix = (n) => {
     n.c = n.c?.map((c) => {
       c = fix(c);
+      if (n.scroll) return c; // a scroll frame keeps its content frame
       while (empty(c) && same(c, c.c[0])) {
         const k = c.c[0];
         k.x = c.x; k.y = c.y; // the child takes the wrapper's place
@@ -302,7 +305,7 @@ export function centreSingles(tree) {
   let n = 0;
   walkAll(tree, (f) => {
     const k = f.c?.length === 1 ? f.c[0] : null;
-    if (f.t !== 'frame' || f.layout || !k || (near(k.w_, f.w_) && near(k.h, f.h))) return;
+    if (f.t !== 'frame' || f.layout || f.scroll || !k || (near(k.w_, f.w_) && near(k.h, f.h))) return;
     const sym = (a, size, kid) => near(a, size - kid - a);
     if (sym(k.x, f.w_, k.w_) && sym(k.y, f.h, k.h)) { f.layout = { dir: 'row', main: 'center', cross: 'center' }; n++; }
   });

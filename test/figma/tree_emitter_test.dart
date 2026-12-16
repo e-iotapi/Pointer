@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/features/resources/bookmarks_page.dart';
+import 'package:cgpa_calculator/features/semester/widgets/semester_pills.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
@@ -427,6 +428,42 @@ void main() {
       return [for (var i = 3; i < bd.lengthInBytes; i += 4) bd.getUint8(i)].any((a) => a > 0);
     });
     expect(painted, isTrue);
+  });
+
+  testWidgets('scrolled_strip_keeps_its_row_as_a_frame_at_the_true_offset', (t) async {
+    await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 300,
+          child: SemesterPills(
+            semesters: const ['1-1', '1-2', 'ST 1', '2-1', '2-2', 'ST 2'],
+            selected: 'ST 2',
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    final tree = await figmaTree(t);
+    final sc = _all(tree).firstWhere((n) => n['scroll'] != null);
+    final dx = (sc['scroll'] as List)[0] as num;
+    expect(dx, greaterThan(10));
+    expect((sc['scroll'] as List)[1], 0);
+    expect(sc['clip'], true);
+    final kids = sc['c'] as List;
+    expect(kids.length, 1, reason: 'the row is not folded into the scroll frame');
+    final row = kids.single as Map<String, Object?>;
+    expect(row['t'], 'frame');
+    expect((row['layout'] as Map)['dir'], 'row');
+    expect((row['layout'] as Map)['gap'], 7);
+    // Pills left of the screen edge are cut like everywhere else; the row starts at the first one drawn.
+    expect(row['x'], lessThan(0));
+    expect(row['x'], greaterThanOrEqualTo(-dx));
+    expect((row['c'] as List).length, greaterThanOrEqualTo(4));
+    expect(((row['c'] as List).first as Map)['x'], 0);
   });
 
   testWidgets('max_width_box_marks_maxW', (t) async {

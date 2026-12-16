@@ -538,6 +538,12 @@ class _Emitter {
     if (o is RenderParagraph && r != null) return _paragraph(o, r, origin);
 
     final kids = _kids(o);
+    if (o is RenderViewportBase &&
+        r != null &&
+        o.offset.hasPixels &&
+        o.offset.pixels.abs() > 0.5) {
+      return _scrolled(o, r, origin, kids);
+    }
     final paint = r == null ? <String, Object?>{} : _paint(o, r);
     final padding =
         o is RenderPadding ? o.padding.resolve(TextDirection.ltr) : null;
@@ -632,6 +638,44 @@ class _Emitter {
       !const ['_RenderEditableCustomPaint', '_RenderValueIndicator']
           .contains(o.runtimeType.toString());
 
+  /// A scroll area that does not start at 0: a clipped frame with `scroll`,
+  /// and inside it ONE frame holding the content (its row or column, with the
+  /// gaps) at its true, negative position. The two are never folded together.
+  List<Node> _scrolled(RenderViewportBase o, Rect r, Offset origin, List<RenderObject> kids) {
+    final horiz = o.axis == Axis.horizontal;
+    final px = o.offset.pixels;
+    final node = _base(o, r, origin, 'frame')
+      ..['clip'] = true
+      ..['scroll'] = [horiz ? _n(px) : 0, horiz ? 0 : _n(px)];
+    _mark(o, node);
+    final c = <Node>[
+      for (final k in kids) ...emit(k, r.topLeft),
+    ];
+    if (c.isEmpty) return [node];
+    num lo(String k, String _) => c.map((n) => n[k] as num).reduce(math.min);
+    final x0 = lo('x', 'w_'), y0 = lo('y', 'h');
+    final x1 = c.map((n) => (n['x'] as num) + (n['w_'] as num)).reduce(math.max);
+    final y1 = c.map((n) => (n['y'] as num) + (n['h'] as num)).reduce(math.max);
+    for (final n in c) {
+      n['x'] = _n((n['x'] as num) - x0);
+      n['y'] = _n((n['y'] as num) - y0);
+    }
+    final fl = _flexOf(horiz, MainAxisAlignment.start, CrossAxisAlignment.start, c);
+    node['c'] = [
+      {
+        't': 'frame',
+        'w': 'ScrollContent',
+        'x': _n(x0),
+        'y': _n(y0),
+        'w_': _n(x1 - x0),
+        'h': _n(y1 - y0),
+        if (fl != null) 'layout': fl,
+        'c': c,
+      },
+    ];
+    return [node];
+  }
+
   static bool _skipPainter(CustomPainter? p) {
     if (p == null) return true;
     final n = p.runtimeType.toString();
@@ -649,8 +693,19 @@ class _Emitter {
     ].any(n.startsWith);
   }
 
-  Node? _flex(RenderFlex o, List<Node> k) {
-    final row = o.direction == Axis.horizontal;
+  Node? _flex(RenderFlex o, List<Node> k) => _flexOf(
+    o.direction == Axis.horizontal,
+    o.mainAxisAlignment,
+    o.crossAxisAlignment,
+    k,
+  );
+
+  Node? _flexOf(
+    bool row,
+    MainAxisAlignment main,
+    CrossAxisAlignment cross,
+    List<Node> k,
+  ) {
     num s(Node n) => (row ? n['x'] : n['y']) as num;
     num e(Node n) => s(n) + ((row ? n['w_'] : n['h']) as num);
     final gaps = <num>[];
@@ -659,7 +714,6 @@ class _Emitter {
       if (d < -1.5) return null; // overlapping: a Stack
       gaps.add(d <= 0.5 ? 0 : d);
     }
-    final main = o.mainAxisAlignment;
     final spread =
         main == MainAxisAlignment.spaceBetween ||
         main == MainAxisAlignment.spaceAround ||
@@ -671,10 +725,8 @@ class _Emitter {
       'dir': row ? 'row' : 'col',
       if (!spread && even && gap > 0.01) 'gap': _n(gap),
       if (!spread && !even) 'gaps': gaps.map(_n).toList(),
-      if (o.mainAxisAlignment != MainAxisAlignment.start)
-        'main': o.mainAxisAlignment.name,
-      if (o.crossAxisAlignment != CrossAxisAlignment.start)
-        'cross': o.crossAxisAlignment.name,
+      if (main != MainAxisAlignment.start) 'main': main.name,
+      if (cross != CrossAxisAlignment.start) 'cross': cross.name,
     };
   }
 
@@ -694,7 +746,7 @@ class _Emitter {
   /// A padding or paint frame with one plain frame inside takes over its layout and children.
   void _absorb(Node f) {
     final c = f['c'] as List<Node>?;
-    if (c == null || c.length != 1) return;
+    if (c == null || c.length != 1 || f.containsKey('scroll')) return;
     final ch = c.first;
     final fl = (f['layout'] as Map<String, Object?>?) ?? {};
     if (ch['t'] != 'frame' || fl.containsKey('dir')) return;
@@ -735,6 +787,7 @@ class _Emitter {
     final c = (f['c'] as List<Node>?) ?? [];
     final plain =
         !f.containsKey('min') &&
+        !f.containsKey('scroll') &&
             (!_paintKeys.any(f.containsKey) && f['layout'] == null ||
         c.isEmpty && !_paintKeys.any(f.containsKey));
     final layout = f['layout'] as Map<String, Object?>?;

@@ -529,3 +529,29 @@ test('span_colours_are_paired_and_bound_like_the_text_colour', () => {
   assert.equal(tree.text.spans[0].color, undefined);
   assert.equal(resolvePair(mk('#17170FFF', '#123456FF'), null, tokens).tree.text.spans[1].color.hex, '#123456FF');
 });
+
+test('wrappers that carry a minimum, gaps, a fixed size or a scroll row stay', () => {
+  const inner = (o = {}) => frame({ w: 'Inner', fill: '#FFFFFFFF', c: [text('x')], ...o });
+  const wrap = (c, o = {}) => frame({ w: 'Wrap', layout: { dir: 'col' }, c: [c], ...o });
+  const root = (...k) => frame({ w_: 400, h: 800, c: k });
+  // plain wrapper: still folded
+  assert.equal(removeEmptyWrappers(root(wrap(inner()))), 1);
+  // min, gaps
+  assert.equal(removeEmptyWrappers(root(wrap(inner(), { min: [0, 40] }))), 0);
+  assert.equal(removeEmptyWrappers(root(wrap(inner(), { layout: { dir: 'row', gaps: [4, 8] } }))), 0);
+  // the wrapper is a fixed size on an axis where the child hugs: folding would let the box shrink
+  assert.equal(removeEmptyWrappers(root(wrap(inner({ hug: 'h' })))), 0);
+  assert.equal(removeEmptyWrappers(root(wrap(inner({ hug: 'h' }), { hug: 'wh' }))), 1);
+  // the row inside a scroll frame is kept
+  const sc = frame({ w: 'Scroll', clip: true, scroll: [40, 0], c: [wrap(inner(), { w: 'ScrollContent' })] });
+  assert.equal(removeEmptyWrappers(root(sc)), 0);
+  assert.equal(centreSingles(root(frame({ scroll: [4, 0], w_: 100, h: 40, c: [frame({ x: 28, y: 0, w_: 40, h: 40 })] }))), 0);
+});
+
+test('text and layout fields pass through and stay out of the signature', () => {
+  const mk = (o) => frame({ comp: 'Btn', layout: { dir: 'row', gaps: [3, 9] }, hug: 'wh', min: [0, 36], c: [text('x', o)] });
+  const a = resolvePair(mk({ lines: 1 }), null, tokens).tree, b = resolvePair(mk({ lines: 3, cut: true, maxLines: 3, ellipsis: true }), null, tokens).tree;
+  assert.deepEqual([a.hug, a.min, a.layout.gaps], ['wh', [0, 36], [3, 9]]);
+  assert.equal(b.c[0].text.cut, true);
+  assert.equal(a.sig, b.sig);
+});
