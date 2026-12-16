@@ -816,6 +816,89 @@ void main() {
     expect((w['c'] as List).length, 3);
   });
 
+  testWidgets('wrap_end_keeps_the_gap_of_sized_boxes_between_children', (t) async {
+    Widget box() => const SizedBox(
+      width: 40,
+      height: 10,
+      child: ColoredBox(color: Color(0xFF112233)),
+    );
+    final tree = await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 200,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            runSpacing: 4,
+            children: [box(), const SizedBox(width: 8), box()],
+          ),
+        ),
+      ),
+    );
+    final w = _all(tree).firstWhere((n) => (n['layout'] as Map?)?['wrap'] == true);
+    final l = w['layout'] as Map;
+    expect([l['gap'], l['rowGap'], l['main']], [8, 4, 'end']);
+  });
+
+  testWidgets('right_text_in_a_wider_box_says_fixed_width', (t) async {
+    final tree = await _tree(
+      t,
+      const Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 80, child: Text('14.0', textAlign: TextAlign.right)),
+      ),
+    );
+    final x = _all(tree).firstWhere((n) => n['text'] != null)['text'] as Map;
+    expect([x['align'], x['fixedW']], ['right', true]);
+  });
+
+  testWidgets('shape_borders_and_shape_fills_are_emitted', (t) async {
+    const o = Color(0xFF123456);
+    final tree = await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Material(
+            type: MaterialType.transparency,
+            shape: const CircleBorder(side: BorderSide(color: o)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(onTap: () {}, child: const SizedBox.square(dimension: 30, child: Icon(Icons.add))),
+          ),
+          Container(
+            height: 32, width: 60,
+            decoration: const ShapeDecoration(shape: StadiumBorder(side: BorderSide(color: o))),
+          ),
+          Material(
+            color: const Color(0xFFEEEEEE),
+            shape: const StadiumBorder(),
+            child: InkWell(onTap: () {}, customBorder: const StadiumBorder(), child: Container(height: 36, width: 60)),
+          ),
+          Container(
+            height: 32, width: 60,
+            decoration: const ShapeDecoration(color: Color(0xFF111111), shape: StadiumBorder()),
+          ),
+        ]),
+      ),
+    );
+    final all = _all(tree);
+    expect(all.where((n) => n['stroke'] != null).length, 2, reason: 'a Material ring and a ShapeDecoration outline');
+    expect(all.any((n) => n['fill'] == '#111111FF' && n['radius'] != null), isTrue);
+    expect(all.where((n) => n['w'] == 'CustomPaint' && n['stroke'] == null && n['fill'] == null).isEmpty, isTrue);
+  });
+
+  testWidgets('underlined_text_says_underline', (t) async {
+    final tree = await _tree(
+      t,
+      const Align(
+        alignment: Alignment.topLeft,
+        child: Text('Retry', style: TextStyle(decoration: TextDecoration.underline)),
+      ),
+    );
+    expect((_all(tree).firstWhere((n) => n['text'] != null)['text'] as Map)['underline'], true);
+  });
+
   testWidgets('single_child_flex_keeps_layout', (t) async {
     final tree = await _tree(
       t,

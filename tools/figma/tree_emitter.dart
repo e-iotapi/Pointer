@@ -640,10 +640,11 @@ class _Emitter {
     final layout = <String, Object?>{};
     if (o is RenderFlex) layout.addAll(_flex(o, c) ?? {});
     if (o is RenderWrap) {
+      final gap = o.spacing > 0.01 ? o.spacing : _wrapGap(o, c);
       layout.addAll({
         'dir': o.direction == Axis.horizontal ? 'row' : 'col',
         'wrap': true,
-        if (o.spacing > 0.01) 'gap': _n(o.spacing),
+        if (gap > 0.01) 'gap': _n(gap),
         if (o.runSpacing > 0.01) 'rowGap': _n(o.runSpacing),
         if (o.alignment != WrapAlignment.start) 'main': o.alignment.name,
       });
@@ -657,6 +658,25 @@ class _Emitter {
     if (c.isNotEmpty) node['c'] = c;
     _absorb(node);
     return _drop(node);
+  }
+
+  /// The distance between neighbours of a Wrap with no spacing of its own: a
+  /// SizedBox between its children is dropped, but the gap it made stays.
+  /// Not for a spread (spaceBetween and the like): there it is not a choice.
+  static double _wrapGap(RenderWrap o, List<Node> c) {
+    if (o.direction != Axis.horizontal ||
+        o.alignment == WrapAlignment.spaceBetween ||
+        o.alignment == WrapAlignment.spaceAround ||
+        o.alignment == WrapAlignment.spaceEvenly) {
+      return 0;
+    }
+    double? m;
+    for (var i = 1; i < c.length; i++) {
+      if (((c[i]['y'] as num) - (c[i - 1]['y'] as num)).abs() > 6) continue;
+      final d = ((c[i]['x'] as num) - (c[i - 1]['x'] as num) - (c[i - 1]['w_'] as num)).toDouble();
+      if (d > 0.5) m = m == null ? d : math.min(m, d);
+    }
+    return m ?? 0;
   }
 
   /// A leaf box that paints itself (a slider, an image): not a wrapper, not
@@ -967,6 +987,36 @@ class _Emitter {
         if (c.a > 0.001) n['fill'] = _hex(c);
       } catch (_) {}
     }
+    // A shape that is not a BoxDecoration: a ShapeDecoration, or the border a
+    // transparent Material paints over its child (a ring around an icon).
+    void shape(ShapeBorder? sh) {
+      if (sh is OutlinedBorder &&
+          sh.side.style != BorderStyle.none &&
+          sh.side.width > 0) {
+        n['stroke'] = {'c': _hex(sh.side.color), 'w': _n(sh.side.width)};
+      }
+      if (sh is RoundedRectangleBorder) {
+        n['radius'] = rad(sh.borderRadius.resolve(TextDirection.ltr));
+      } else if (sh is StadiumBorder || sh is CircleBorder) {
+        n['radius'] = circ();
+      }
+    }
+
+    if (o is RenderDecoratedBox && o.decoration is ShapeDecoration) {
+      final sd = o.decoration as ShapeDecoration;
+      if (sd.color != null && sd.color!.a > 0.001) n['fill'] = _hex(sd.color!);
+      shape(sd.shape);
+      shadows(sd.shadows ?? const []);
+    } else if (o is RenderCustomPaint) {
+      final pt = o.foregroundPainter ?? o.painter;
+      if (pt != null && pt.runtimeType.toString() == '_ShapeBorderPainter') {
+        try {
+          final sh = (pt as dynamic).border as ShapeBorder;
+          // Only a visible line: a borderless one is just the Material's own clip.
+          if (sh is OutlinedBorder && sh.side.style != BorderStyle.none && sh.side.width > 0) shape(sh);
+        } catch (_) {}
+      }
+    }
     final d = ix.decoAt[o];
     if (d != null) {
       // A text field has no box widget: the InputDecorator paints its own fill and border.
@@ -1106,8 +1156,18 @@ class _Emitter {
         'ls': _n(st.letterSpacing!),
       if (st?.height != null) 'lh': _n(st!.height!),
       if (st?.color != null) 'color': _hex(st!.color!),
+      if (st?.decoration?.contains(TextDecoration.underline) ?? false) ...{
+        'underline': true,
+        if (st!.decorationColor != null) 'underlineColor': _hex(st.decorationColor!),
+      },
       if (p.textAlign != TextAlign.left && p.textAlign != TextAlign.start)
         'align': p.textAlign.name,
+      // A right or centred text in a box wider than itself: the width is the box's, not the text's.
+      if ((p.textAlign == TextAlign.right ||
+              p.textAlign == TextAlign.end ||
+              p.textAlign == TextAlign.center) &&
+          p.size.width > p.getMaxIntrinsicWidth(double.infinity) + 1)
+        'fixedW': true,
       if (_isLiteral(src, plain)) 'lit': true,
       'lines': _lines(p),
       if (p.maxLines != null) 'maxLines': p.maxLines,
