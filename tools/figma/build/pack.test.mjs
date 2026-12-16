@@ -1082,3 +1082,40 @@ test('a set that shrinks to one version names it Property=Value', async () => {
   const set = await f.getNodeByIdAsync(r.id);
   assert.deepEqual(set.children.map((c) => c.name), ['Version=Default']);
 });
+
+// ---- 9g/9h library fixes
+test('L1 a zero-size box keeps its other size, and an empty frame never hugs', async () => {
+  const { f, PB } = setup();
+  const row = fr('Row', 300, 22, { layout: { dir: 'row' }, c: [fr('Gap', 0, 22, { flex: true, hug: 'wh' }), fr('Dot', 10, 0)] });
+  const st = await PB.placeScreen(scr([row]), 'S');
+  const [gap, dot] = f.page('03').findOne((n) => n.name === 'Row').children;
+  assert.deepEqual([gap.width, gap.height, dot.width, dot.height], [0.01, 22, 10, 0.01]);
+  assert.deepEqual(st.refused, []);
+});
+
+test('L2 the offsets of a hugging row inside its box are its padding', async () => {
+  const { f, PB } = setup();
+  const k = (x) => fr('Cell', 32, 32, { x, y: 3 });
+  await PB.placeScreen(scr([fr('Week', 300, 38, { hug: 'h', layout: { dir: 'row' }, c: [k(0), k(40)] }), fr('Wrap', 300, 38, { hug: 'h', layout: { dir: 'row', wrap: true }, c: [k(0)] })]), 'S');
+  const [w, wr] = f.page('03').findAll((n) => n.name === 'Week' || n.name === 'Wrap');
+  assert.deepEqual([w.paddingTop, w.paddingBottom, w.paddingLeft, w.paddingRight], [3, 3, 0, 0]);
+  assert.deepEqual([wr.paddingTop, wr.paddingBottom], [0, 0], 'a wrap keeps no padding');
+});
+
+test('L3 one child in a padded box sits at the start, the centre or the end of each axis', async () => {
+  const { f, PB } = setup();
+  const box = (name, x, y) => fr(name, 200, 40, { layout: { pad: [4, 10, 4, 10] }, c: [{ ...txt('hi'), x, y, w_: 20, h: 16 }] });
+  await PB.placeScreen(scr([box('Ba', 10, 4), box('Bb', 170, 20), box('Bc', 90, 12)]), 'S');
+  const g = (n) => { const b = f.page('03').findOne((x) => x.name === n); return [b.primaryAxisAlignItems, b.counterAxisAlignItems]; };
+  assert.deepEqual(g('Ba'), ['MIN', 'MIN']);
+  assert.deepEqual(g('Bb'), ['MAX', 'MAX']);
+  assert.deepEqual(g('Bc'), ['CENTER', 'CENTER']);
+});
+
+test('L3b an empty slot minimum does not grow a fixed box smaller than it', async () => {
+  const { f, PB } = setup();
+  const t = { t: 'frame', w: 'Fld', comp: 'Fld', sig: 'sf', w_: 200, h: 40, layout: { dir: 'col' }, c: [{ t: 'frame', w: 'S', slot: [{ of: 'Fld', f: 'c' }], x: 0, y: 0, w_: 100, h: 100, c: [] }] };
+  const r = await PB.upsertComponent({ cls: 'Fld', section: 'S', slots: ['c'], variants: [{ name: 'a', sig: 'sf', tree: t }] });
+  const c = await f.getNodeByIdAsync(r.id);
+  assert.notEqual(c.layoutSizingVertical, 'HUG');
+});

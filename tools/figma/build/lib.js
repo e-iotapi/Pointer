@@ -146,6 +146,21 @@ function overlay(t) {
   const kid = k.find((c) => !c.abs);
   t.layout = { pad: [Math.max(0, kid.y), Math.max(0, t.w_ - kid.x - kid.w_), Math.max(0, t.h - kid.y - kid.h), Math.max(0, kid.x)] };
 }
+// A hugging box that is larger than its content on an axis (MonthGrid rows: 38 high, children 32 at y 3, no padding): the offsets are its padding.
+function hugPad(t) {
+  const l = t.layout, k = (t.c || []).filter((c) => !c.abs);
+  if (!l || !l.dir || !k.length || l.wrap || k.some((c) => c.spacer)) return;
+  const pad = l.pad ? l.pad.slice() : [0, 0, 0, 0];
+  for (const [hg, pos, ext, tot, a, b] of [['h', 'y', 'h', t.h, 0, 2], ['w', 'x', 'w_', t.w_, 3, 1]]) {
+    if (!(t.hug || '').includes(hg) || num(pad[a]) || num(pad[b])) continue;
+    const lo = Math.min(...k.map((c) => c[pos])), hi = Math.max(...k.map((c) => c[pos] + c[ext]));
+    if (![lo, hi, tot].every(Number.isFinite) || lo < 0 || tot - hi < 0 || (lo < 0.5 && tot - hi < 0.5)) continue;
+    pad[a] = lo; pad[b] = tot - hi;
+  }
+  l.pad = pad;
+}
+// where one child sits on an axis of a padded box: at the start padding, centred (even on both sides), else at the end
+const place = (off, size, total, padStart) => (Math.abs(off - padStart) < 0.6 ? 'start' : Math.abs(off - (total - size) / 2) < 0.6 ? 'center' : 'end');
 function fixLayout(t) {
   if (t.scroll) { delete t.layout; t.clip = true; return; } // a scroll area: a clipped frame, its content at its true (negative) offset
   overlay(t);
@@ -157,6 +172,7 @@ function fixLayout(t) {
   }
   stackColumn(t);
   addSpacers(t);
+  hugPad(t);
   const l = t.layout;
   if (!l || l.dir) return;
   const k = (t.c || []).filter((c) => !c.abs);
@@ -165,8 +181,8 @@ function fixLayout(t) {
   // else a row: centred where the child is centred, at the start where it is not.
   const kid = k[0], pad = l.pad || [0, 0, 0, 0], inner = t.w_ - num(pad[1]) - num(pad[3]);
   const fills = (kid.slot && kid.slot.length) || (Math.abs(kid.w_ - inner) < 0.6 && !/w/.test(t.hug || ''));
-  const cx = Math.abs(kid.x - (t.w_ - kid.w_) / 2) < 0.6, cy = Math.abs(kid.y - (t.h - kid.h) / 2) < 0.6;
-  t.layout = fills ? { ...l, dir: 'col', main: cy ? 'center' : 'start', cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: cx ? 'center' : 'start', cross: cy ? 'center' : 'start', gap: 0 };
+  const px = place(kid.x, kid.w_, t.w_, num(pad[3])), py = place(kid.y, kid.h, t.h, num(pad[0]));
+  t.layout = fills ? { ...l, dir: 'col', main: py, cross: 'stretch', gap: 0 } : { ...l, dir: 'row', main: px, cross: py, gap: 0 };
 }
 function applyStyle(n, t, ctx, st) {
   fixLayout(t);
@@ -194,7 +210,8 @@ function applyStyle(n, t, ctx, st) {
     ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((f, i) => bindNum(n, f, (t.layout.pad || [])[i], ctx, st));
   } else n.layoutMode = 'NONE';
 }
-const size = (n, t) => { if (t.w_ > 0 && t.h > 0) n.resize(t.w_, t.h); };
+// a box of width or height 0 (Expanded(child: SizedBox())) must not keep Figma's default 100
+const size = (n, t) => { if (t.w_ >= 0 && t.h >= 0) n.resize(Math.max(t.w_, 0.01), Math.max(t.h, 0.01)); };
 
 // What Figma refused is never silent: it goes to st.refused with the widget it was for.
 const refuse = (st, what, t, e) => st.refused.push(what + ' on ' + (t.w || t.t) + (t.src ? ' (' + t.src + ')' : '') + (e && e.message ? ': ' + String(e.message).slice(0, 80) : ''));
@@ -204,7 +221,7 @@ const refuse = (st, what, t, e) => st.refused.push(what + ' on ' + (t.w || t.t) 
 function hugIt(n, t, st, ex = {}) {
   const h = t.hug || '';
   // Figma refuses HUG on a frame without auto layout (a Stack): it keeps the measured size
-  const canHug = n.type === 'TEXT' || n.layoutMode !== 'NONE';
+  const canHug = n.type === 'TEXT' || (n.layoutMode !== 'NONE' && !(n.children && !n.children.length));
   try {
     if (canHug && /w/.test(h) && !ex.w) n.layoutSizingHorizontal = 'HUG';
     if (canHug && /h/.test(h) && !ex.h) n.layoutSizingVertical = 'HUG';
@@ -686,6 +703,7 @@ function takeSlot(opts, f) {
 // An empty slot in a column is 56 high and the card round it hugs: it grows with what is dropped in and shrinks when it goes.
 // (a slot with its sample, or in a row, keeps what it has)
 function emptySlotsHug(c, st, t) {
+  if (c.height < 56) return; // a fixed box smaller than the minimum (Field, 40) cannot hold it: it must not grow
   for (const sl of c.findAll((n) => n.type === 'SLOT' && n.visible !== false && n.children.length === 0 && n.layoutMode === 'VERTICAL')) {
     try { sl.minHeight = 56; } catch (e) { refuse(st, 'slot minHeight', t, e); }
     const chain = [];
