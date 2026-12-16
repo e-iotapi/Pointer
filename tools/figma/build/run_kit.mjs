@@ -1,11 +1,13 @@
 // Prepares the payloads that draw the kit on page 02. The MCP calls (upload_assets, use_figma) are made by the agent;
 // this script writes everything they need into <work>/ :
 //   batch_N.png            carrier PNG (lib + a few components), upload it, then run loader(hash, pageId)
-//   arrange_<section>.png  carrier for the layout of one section (examples included)
+//   arrange_<section>.png  carrier that draws the "Example" of one section and names it
+//   layout_kit.js          the layout of page 02 with design/widget_notes.json filled in
 //   plan.json              the order to run them in, with each carrier's hash
-// node run_kit.mjs <outDir> <resolvedDir> <work> [--sections "A,B"] [--images images.json] [--limit 120000]
+// Run the carriers in plan.json order. Then paste <work>/layout_kit.js (it places everything and writes every label),
+// then sections_prelude.js + guide.js (the guide links to the sections).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { pngBytes, loader } from './pack.mjs';
@@ -19,7 +21,7 @@ export const sectionOrder = (names, feat = { label: {}, order: [] }) => {
   const fi = (n) => { const i = feat.order.indexOf(feat.label[n]); return i < 0 ? 999 : i; };
   return [...new Set(names)].sort((a, b) => rank(a) - rank(b) || fi(a) - fi(b) || a.localeCompare(b));
 };
-const INTRO = 'Drag the component (the box with the name) into a screen. The framed "Example" beside it is only to look at: it shows the component filled with real content.';
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 export function plan(kit, images, { sections, limit = 120000 } = {}) {
   let comps = kit.components;
@@ -33,14 +35,22 @@ export function plan(kit, images, { sections, limit = 120000 } = {}) {
   if (cur.length) batches.push(cur);
   const label = Object.fromEntries(comps.map((c) => [c.section, c.label]));
   const names = sectionOrder(comps.map((c) => c.section), { label, order: kit.featureOrder || [] });
-  // the section's title is its label ("Admin: roster"); every item keeps its class name as title
+  // the section is named by its label ("Admin: roster"); layout_kit.js writes the titles and sentences
   const arranges = names.map((section) => ({
-    section, intro: INTRO, ...(label[section] ? { label: label[section] } : {}),
-    items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, doc: c.doc || '', ...(c.hint ? { hint: c.hint } : {}), ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
+    section, ...(label[section] ? { label: label[section] } : {}),
+    items: comps.filter((c) => c.section === section).map((c) => ({ cls: c.cls, ...(c.slots.length ? { example: c.variants[0].tree } : {}) })),
   }));
   // Examples are drawn after every component is final: a later batch would redraw a component and reset the texts of an example that exists already
   const order = ['lib', ...batches.map((_, i) => 'batch_' + i), ...arranges.map((_, i) => 'arrange_' + i), 'lint'];
   return { batches, arranges, names, images, order };
+}
+
+// layout_kit.js with the notes filled in; each widget (key `<section label>/<class>`) needs one, and each note a widget
+export function layoutKit(kit, notes = JSON.parse(readFileSync(join(HERE, '../design/widget_notes.json'), 'utf8'))) {
+  const have = kit.components.map((c) => `${c.label || c.section}/${c.cls}`);
+  const bad = [...have.filter((k) => !(k in notes)).map((k) => 'no note: ' + k), ...Object.keys(notes).filter((k) => !have.includes(k)).map((k) => 'no widget: ' + k)];
+  if (bad.length) throw new Error('widget_notes.json: ' + bad.join(', '));
+  return readFileSync(join(HERE, 'layout_kit.js'), 'utf8').replace('__NOTES__', () => JSON.stringify(notes));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -60,6 +70,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   p.batches.forEach((b, i) => put('batch_' + i, 'kit', { components: b, images }));
   p.arranges.forEach((a, i) => put('arrange_' + i, 'call', { fn: 'arrange', args: [a], images }));
   put('lint', 'call', { fn: 'lint', args: [] }); // checks every section: last
+  writeFileSync(join(work, 'layout_kit.js'), layoutKit(kit)); // the whole kit, whatever --sections says
   const order = p.names.map((n) => p.arranges.find((a) => a.section === n).label || n); // sections are named by label on the page
   writeFileSync(join(work, 'plan.json'), JSON.stringify({ files, order }, null, 1));
   console.log(JSON.stringify({ files, order }, null, 1));

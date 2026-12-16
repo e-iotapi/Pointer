@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { plan } from './run_screens.mjs';
+import { plan, layoutScreens, readStates, AREAS } from './run_screens.mjs';
 
 const FIX = new URL('./screens_fixture/', import.meta.url).pathname;
 const frames = (p) => p.sections.flatMap((s) => s.frames);
@@ -24,9 +24,7 @@ test('nothing overlaps on the page, and every section holds its content with the
   const boxes = [];
   for (const s of fx().sections) {
     for (const f of s.frames) assert.ok(f.x + f.w + 48 <= s.w && f.y + f.h + 48 <= s.h && f.x >= 48);
-    for (const t of s.texts) assert.ok(t.x + t.w + 48 <= s.w);
     for (const f of s.frames) boxes.push([f.title, f.x, s.y + f.y, f.w, f.h]);
-    for (const t of s.texts) boxes.push([t.name, t.x, s.y + t.y, t.w, 40]);
   }
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const [, ax, ay, aw, ah] = boxes[i], [, bx, by, bw, bh] = boxes[j];
@@ -39,7 +37,7 @@ test('a missing tree throws with its name', () => {
   assert.ok(existsSync(FIX));
 });
 
-test('the annotation carries id, state, device and src; frames have a position and size', () => {
+test('the hidden id carries id, state, device and src; frames have a position and size', () => {
   const f = frames(fx());
   assert.equal(f.length, 12);
   assert.equal(f[0].id, 'id: s_stats · state: default · device: Phone · src: lib/features/stats/stats_page.dart');
@@ -61,7 +59,7 @@ const setup = () => {
   const scr = (s, y = 300) => ({ id: 'id: s_more · state: default · device: Phone · src: x.dart', screen: 's_more', state: 'default', device: 'Phone', title: 'More / Default / Phone', x: 48, y, w: 390, h: 800,
     tree: { t: 'frame', w: 'Screen', w_: 390, h: 800, c: [{ t: 'text', w: 'Text', w_: 0, h: 0, text: { s, size: 14, weight: 400, color: { v: 'Colour/text' } }, src: 'a.dart:1' }] } });
   const text = (n) => n.findOne((x) => x.type === 'TEXT').characters;
-  const copyOf = (orig, parent, s) => { const c = f.createFrame(); parent.appendChild(c); c.name = orig.name; c.annotations = [...orig.annotations]; c.x = orig.x; c.y = orig.y; const t = f.createText(); c.appendChild(t); t.characters = s; return c; };
+  const copyOf = (orig, parent, s) => { const c = f.createFrame(); parent.appendChild(c); c.name = orig.name; c._pd = { ...orig._pd }; c.x = orig.x; c.y = orig.y; const t = f.createText(); c.appendChild(t); t.characters = s; return c; };
   return { f, PB, scr, text, copyOf };
 };
 const FIRST = async (S) => { await S.PB.placeScreen(S.scr('first'), 'More & settings'); const sec = S.f.page('03').findOne((n) => n.type === 'SECTION'); return { sec, orig: sec.children.find((n) => n.type === 'FRAME') }; };
@@ -107,27 +105,6 @@ test('row heights changed between two runs: our frame moves with the plan', asyn
   assert.equal(orig.y, 420); assert.equal(S.text(orig), 'second');
   await S.PB.placeScreen(S.scr('third', 420), 'More & settings');
   assert.equal(sec.children.filter((n) => n.type === 'FRAME').length, 1); assert.equal(S.text(orig), 'third');
-});
-
-test('placeTexts: layers by name, redrawn not doubled, section sized', async () => {
-  const f = makeFigma({ variables: ['Colour/text', 'Colour/textMuted', 'Colour/surface'] });
-  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
-  const a = { page: '03', section: 'More & settings', y: 400, w: 1500, h: 900, items: [{ name: '· header', x: 48, y: 48, w: 1200, lines: [{ style: 'Type/title', s: 'More' }, { style: 'Type/body', s: 'purpose' }] }, { name: '· Default', x: 48, y: 248, w: 390, lines: [{ style: 'Type/caption', s: 'Default' }] }] };
-  await PB.placeTexts(a); await PB.placeTexts(a);
-  const sec = f.page('03').findOne((n) => n.type === 'SECTION');
-  assert.deepEqual(sec.children.map((c) => c.name).sort(), ['· Default', '· header', '· header 2']);
-  assert.equal([sec.x, sec.y, sec.width, sec.height].join(), '0,400,1500,900');
-});
-
-test('placeTexts keeps an existing section\'s y and never shrinks it below its content; the section is light; the frame is the app\'s size', async () => {
-  const S = setup(); const { sec, orig } = await FIRST(S);
-  const a = { page: '03', section: 'More & settings', y: 0, w: 100, h: 100, items: [] };
-  sec.y = 777;
-  await S.PB.placeTexts(a);
-  assert.equal(sec.y, 777);
-  assert.ok(sec.width >= orig.x + orig.width + 48 && sec.height >= orig.y + orig.height + 48);
-  assert.equal(sec.fills[0].boundVariables?.color?.id ?? 'x', sec.fills[0].boundVariables?.color?.id ?? 'x');
-  assert.equal([orig.width, orig.height].join(), '390,800');
 });
 
 test('sharesRow: equal boxes that span the row share it; unequal or short ones do not', () => {
@@ -209,21 +186,6 @@ test('9k 3: a row of seven cells becomes seven equal cells with the circle centr
   assert.ok(full.c.every((c) => c.flex === 1 && c.c.length === 1 && c.layout.main === 'center') && full.layout.gap === 0 && !full.layout.pad?.[3]);
 });
 
-test('9k 5: placeTexts moves a section it creates, never one that exists; x only when new', async () => {
-  const f = makeFigma({ variables: ['Colour/text', 'Colour/surface'] });
-  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
-  const a = { page: '03', section: 'More & settings', y: 900, w: 100, h: 100, items: [] };
-  await PB.placeTexts(a);
-  const sec = f.page('03').findOne((n) => n.type === 'SECTION');
-  assert.equal(sec.y, 900);
-  sec.x = 333; await PB.placeTexts(a); assert.equal(sec.x, 333);
-});
-
-test('9k 5: run_screens writes the texts carrier before the screens carriers of its section', () => {
-  const src = readFileSync(new URL('./run_screens.mjs', import.meta.url), 'utf8');
-  assert.ok(src.indexOf("put(`texts_") < src.indexOf("put(`screens_"));
-});
-
 test('9k 6: a padding or gap bound to a Space token counts in the width rules', async () => {
   const f = makeFigma({ variables: ['Colour/text'] });
   const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
@@ -253,4 +215,86 @@ test('9l 2: a flex child of an inferred column keeps its hug; of a real column i
   const run = ({ kid, pt }) => { fixLayout(pt, { vars: {}, defMode: {} }); const n = {}; fit0(n, kid, { layoutMode: 'VERTICAL', type: 'FRAME' }, pt, {}); return n.layoutSizingVertical; };
   assert.equal(run(mk(null)), undefined);
   assert.equal(run(mk({ dir: 'col' })), 'FILL');
+});
+
+// ---- hidden code references and the layout of page 03
+const everyNode = (f) => f.root.children.flatMap((p) => [p, ...(f.loaded.has(p) ? p.findAll(() => true) : [])]);
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+test('a kit component and a screen carry src, id and at as hidden plugin data, never annotations', async () => {
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/surface'] });
+  const PB = new Function('figma', 'data', rf(new URL('./lib.js', import.meta.url), 'utf8'))(f);
+  const lab = (s) => ({ t: 'text', w: 'Text', w_: 0, h: 0, text: { s, size: 14, weight: 400, color: { v: 'Colour/text' } }, src: 'lib/a.dart:27' });
+  await PB.upsertComponent({ cls: 'Cd', section: 'S', slots: [], variants: [{ name: 'a', sig: 'cd', tree: { t: 'frame', w: 'Cd', comp: 'Cd', sig: 'cd', w_: 390, h: 100, c: [lab('in')] } }] });
+  await PB.placeScreen({ id: 'id: s · state: d · device: Phone · src: lib/s.dart', screen: 's', state: 'd', device: 'Phone', title: 'S / D / Phone', x: 48, y: 300, w: 390, h: 400, tree: { t: 'frame', w: 'Screen', w_: 390, h: 400, c: [lab('hello')] } }, 'S');
+  assert.ok(everyNode(f).every((n) => !('annotations' in n)));
+  const fr = f.page('03').findOne((n) => n.type === 'FRAME');
+  assert.equal(fr.getSharedPluginData('pointer', 'id'), 'id: s · state: d · device: Phone · src: lib/s.dart');
+  assert.equal(fr.getSharedPluginData('pointer', 'at'), '48,300');
+  assert.equal(fr.getSharedPluginData('pointer', 'nope'), '');
+  assert.equal(f.page('03').findOne((n) => n.type === 'TEXT').getSharedPluginData('pointer', 'src'), 'lib/a.dart:27');
+  assert.equal(f.page('02').findOne((n) => n.type === 'TEXT').getSharedPluginData('pointer', 'src'), 'lib/a.dart:27');
+  assert.equal([fr.width, fr.height].join(), '390,400');
+});
+
+// page 03 as the draw scripts leave it: every state at every width, on the plain grid, tagged
+function drawn() {
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/textMuted'] });
+  const page = f.page('03'); f.loaded.add(page);
+  const states = readStates(), W = { Phone: 390, Tablet: 768, Desktop: 1440 }, H = { Phone: 800, Tablet: 1000, Desktop: 900 };
+  for (const a of AREAS) {
+    const sec = f.createSection(); sec.name = a.title; page.appendChild(sec);
+    states[a.id].filter((s) => s.note).forEach((s, i) => ['Phone', 'Tablet', 'Desktop'].forEach((d, j) => {
+      const fr = f.createFrame(); sec.appendChild(fr); fr.name = `${a.title} / ${s.name} / ${d}`; fr.resize(W[d], H[d]); fr.x = 48 + i * 100; fr.y = 300 + j * 50;
+      fr.setSharedPluginData('pointer', 'id', `id: ${a.id} · state: ${s.name} · device: ${d} · src: ${a.src}`); fr.setSharedPluginData('pointer', 'at', `${fr.x},${fr.y}`);
+    }));
+  }
+  return { f, page, run: () => new AsyncFunction('figma', layoutScreens())(f) };
+}
+const frameBoxes = (sec) => sec.children.filter((c) => c.type === 'FRAME').map((c) => [c.name, c.x, c.y, c.width, c.height]);
+const apart = (boxes) => { for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const [, ax, ay, aw, ah] = boxes[i], [, bx, by, bw, bh] = boxes[j]; assert.ok(ax + aw <= bx || bx + bw <= ax || ay + ah <= by || by + bh <= ay, `${boxes[i][0]} overlaps ${boxes[j][0]}`); } };
+
+test('layout_screens: five sections, phone, tablet and desktop in their own rows, nothing overlaps, a second run changes nothing', async () => {
+  const { f, page, run } = drawn();
+  const r = await run();
+  assert.deepEqual([r.missing, r.extra], [[], []]);
+  const secs = page.children.filter((n) => n.type === 'SECTION');
+  assert.deepEqual(secs.map((s) => s.name).sort(), AREAS.map((a) => a.title).sort());
+  for (const s of secs) {
+    const fr = s.children.filter((c) => c.type === 'FRAME'), row = (d) => fr.filter((c) => c.name.endsWith('/ ' + d));
+    const top = (l) => Math.min(...l.map((c) => c.y)), low = (l) => Math.max(...l.map((c) => c.y + c.height));
+    assert.ok(low(row('Phone')) <= top(row('Tablet')) && low(row('Tablet')) <= top(row('Desktop')), s.name);
+    apart([...frameBoxes(s), ...s.children.filter((c) => c.type === 'TEXT').map((t) => [t.name, t.x, t.y, t.width, t.height])]);
+    assert.ok(fr.every((c) => c.x + c.width <= s.width && c.y + c.height <= s.height));
+  }
+  apart(secs.map((s) => [s.name, s.x, s.y, s.width, s.height]));
+  const snap = () => JSON.stringify([secs.map((s) => [s.name, s.x, s.y, s.width, s.height, s.children.length, frameBoxes(s)])]);
+  const before = snap(); await run(); assert.equal(snap(), before);
+  assert.ok(f.page('03').backgrounds.length === 1);
+});
+
+test('layout_screens: a frame the owner copied or moved inside the section stays where it is', async () => {
+  const { page, run } = drawn(); await run();
+  const sec = page.children.find((n) => n.name === 'Semester'), [orig, other] = sec.children.filter((c) => c.type === 'FRAME');
+  const dup = Object.assign(Object.create(Object.getPrototypeOf(orig)), orig); // a copy carries the hidden data along
+  dup._pd = { ...orig._pd }; dup.id = 'copy'; dup.parent = null; dup._c = []; sec.appendChild(dup); dup.x = orig.x + 7; dup.y = orig.y;
+  other.x += 9; const [ox, oy, mx, my] = [orig.x, orig.y, other.x, other.y];
+  const r = await run();
+  assert.deepEqual([dup.x, dup.y, other.x, other.y, orig.x, orig.y], [orig.x + 7, oy, mx, my, ox, oy]);
+  assert.deepEqual(r.extra.length, 2); assert.equal(r.missing.length, 1); // the moved one is the owner's, so its slot is missing
+});
+
+test('layout_screens and layout_kit refuse a state or widget without its sentence', async () => {
+  const states = readStates(); const first = Object.values(states)[0][0]; const note = first.note; delete first.note;
+  assert.throws(() => layoutScreens(states), /no note for/);
+  first.note = note;
+  const { layoutKit } = await import('./run_kit.mjs');
+  const kit = { components: [{ cls: 'AppCard', section: 'Cards' }] };
+  assert.throws(() => layoutKit(kit, { 'Cards/AppCard': 'x.', 'Cards/Gone': 'y.' }), /no widget: Cards\/Gone/);
+  assert.throws(() => layoutKit(kit, {}), /no note: Cards\/AppCard/);
+});
+
+test('every widget note and state note is one sentence of at most 70 characters', () => {
+  const notes = [...Object.entries(JSON.parse(readFileSync(new URL('../design/widget_notes.json', import.meta.url), 'utf8'))), ...Object.entries(readStates()).flatMap(([id, l]) => l.filter((s) => !/^s_stats\/progress_planned$/.test(`${id}/${s.name}`)).map((s) => [`${id}/${s.name}`, s.note]))];
+  for (const [k, n] of notes) assert.ok(typeof n === 'string' && n.length <= 70 && /^[A-Z“"][^.!?]*[.]$/.test(n), `${k}: ${n}`);
 });

@@ -467,7 +467,7 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     const lines = tx.lines > 0 ? tx.lines : one ? 1 : 0;
     if (lines && t.h > 0 && t.h / lines <= (tx.size || 14) * 3 && Math.abs(n.height - t.h) > 0.6) n.lineHeight = { unit: 'PIXELS', value: t.h / lines };
   }
-  if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
+  if (t.src) n.setSharedPluginData('pointer', 'src', t.src); // hidden, so Figma draws no box
   n.name = tx.s.length > 40 ? tx.s.slice(0, 40) : tx.s;
   if (opts && opts.texts) opts.texts.push({ n, prop: t.prop });
   return n;
@@ -491,7 +491,7 @@ async function buildIcon(t, parent, ctx, st) {
     st.missingIcons.push(cp);
     n = figma.createFrame(); parent.appendChild(n); size(n, t); n.fills = []; n.name = 'icon ' + cp + ' (missing)';
   }
-  if (t.src) n.annotations = [{ label: 'src: ' + t.src }];
+  if (t.src) n.setSharedPluginData('pointer', 'src', t.src); // hidden, so Figma draws no box
   return n;
 }
 
@@ -690,7 +690,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
   const inst = comp.createInstance();
   parent.appendChild(inst);
   inst.name = t.comp || t.w;
-  if (t.src) inst.annotations = [{ label: 'src: ' + t.src }];
+  if (t.src) inst.setSharedPluginData('pointer', 'src', t.src);
   st.instances++;
   const main = opts && opts.main;
   if (main && Object.keys(inst.componentProperties || {}).length) { try { inst.isExposedInstance = true; } catch (e) { refuse(st, 'isExposedInstance', t, e); } } // its properties show in the parent's sidebar
@@ -908,14 +908,14 @@ async function upsertComponent(def) {
   return { id: owner.id, variantIds: comps.map((c) => c.id), stats: st };
 }
 
-// Our frame: a direct child of OUR section with this annotation that still stands (1 px) where the script put it last (the 'at:' annotation;
+// Our frame: a direct child of OUR section with this hidden 'id' that still stands (1 px) where the script put it last (the hidden 'at';
 // without one, where it is planned). A moved frame, a copy elsewhere, another section or page is never touched.
 function pickFrame(cands, a, sec) {
   const num = (n) => String(n.id).split(/[:;]/).map(Number);
   const low = (p, q) => { const x = num(p), y = num(q); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   const stands = (n) => {
-    if (n.type !== 'FRAME' || n.parent !== sec || !(n.annotations || []).some((x) => x.label === a.id)) return false;
-    const at = (n.annotations || []).map((x) => /^at: (-?[\d.]+),(-?[\d.]+)$/.exec(x.label)).find(Boolean);
+    if (n.type !== 'FRAME' || n.parent !== sec || n.getSharedPluginData('pointer', 'id') !== a.id) return false;
+    const at = /^(-?[\d.]+),(-?[\d.]+)$/.exec(n.getSharedPluginData('pointer', 'at'));
     const [px, py] = at ? [+at[1], +at[2]] : [a.x, a.y];
     return Math.abs(n.x - px) <= 1 && Math.abs(n.y - py) <= 1;
   };
@@ -937,7 +937,7 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   else { fr = figma.createFrame(); sec.appendChild(fr); }
   fr.x = a.x; fr.y = a.y;
   fr.name = a.title || `${a.screen} / ${a.state} / ${a.device}`;
-  fr.annotations = [{ label: a.id }, { label: `at: ${a.x},${a.y}` }];
+  fr.setSharedPluginData('pointer', 'id', a.id); fr.setSharedPluginData('pointer', 'at', `${a.x},${a.y}`);
   applyStyle(fr, a.tree, ctx, st); size(fr, a.tree);
   prep(a.tree, null); st.root = fr; reg(st, fr, a.tree);
   ctx.inScreen = true;
@@ -950,57 +950,7 @@ async function placeScreen(a, sectionName, pagePrefix = '03') {
   return st;
 }
 
-// Header and column labels of a section on page 03, plain text layers named '· …', redrawn on every run; the section takes its size and y.
-// a = {page, section, y, w, h, items:[{name, x, y, w, lines:[{style, s}]}]}
-async function placeTexts(a) {
-  const ctx = await getCtx(), page = pageByPrefix(a.page || '03');
-  await figma.setCurrentPageAsync(page);
-  let sec = secBy(page, a.section);
-  const fresh = !sec;
-  if (!sec) { sec = figma.createSection(); sec.name = a.section; page.appendChild(sec); }
-  sec.fills = [paintFor({ v: 'Colour/surface' }, ctx).paint];
-  for (const c of [...sec.children]) if (c.type === 'TEXT' && c.name.startsWith('· ')) c.remove();
-  for (const it of a.items) {
-    let y = it.y;
-    for (const [i, l] of it.lines.entries()) {
-      const n = await mkLabel(sec, l.s, l.style, l.style === 'Type/title' ? 'Colour/text' : 'Colour/textMuted', ctx, it.w);
-      n.name = i ? `${it.name} ${i + 1}` : it.name; n.x = it.x; n.y = y; y += n.height + 8;
-    }
-  }
-  if (fresh) { sec.x = 0; sec.y = a.y; } // a partial run (--screens, --only) plans from y 0: an existing section keeps its place
-  const kids = sec.children, right = kids.reduce((m, c) => Math.max(m, c.x + c.width), 0), low = kids.reduce((m, c) => Math.max(m, c.y + c.height), 0);
-  sec.resizeWithoutConstraints(Math.max(a.w, right + MARGIN), Math.max(a.h, low + MARGIN)); // never smaller than its content plus the margin
-  return { section: sec.id };
-}
-
-// ---- page 02 layout: a tidy grid per section, label and one-line description above each set, an example beside slot widgets
-const ROW_W = 2000, GAP_SETS = 80, MARGIN = 48;
-async function mkLabel(parent, s, style, colour, ctx, width) {
-  const n = figma.createText(); parent.appendChild(n);
-  const st = ctx.styles[style];
-  n.fontName = st ? st.fontName : { family: 'Montserrat', style: 'Regular' };
-  n.characters = s;
-  if (st) await n.setTextStyleIdAsync(st.id);
-  n.fills = [paintFor({ v: colour }, ctx).paint];
-  if (width) { n.textAutoResize = 'HEIGHT'; n.resize(width, n.height || 20); }
-  n.name = '· ' + s.slice(0, 30);
-  return n;
-}
-// Versions in a set: one in each row when wider than 300, small ones side by side. The set is resized first (without constraints, so
-// nothing is dragged along), then every version gets its place.
-function gridVariants(set, maxW = 1100, gap = 24, pad = 24, small = 300) {
-  let x = pad, y = pad, rowH = 0, right = 0, lone = false;
-  const at = [];
-  for (const v of set.children) {
-    const big = v.width > small;
-    if (x > pad && (big || lone || x + v.width > maxW)) { x = pad; y += rowH + gap; rowH = 0; }
-    lone = big;
-    at.push([v, x, y]); x += v.width + gap; rowH = Math.max(rowH, v.height); right = Math.max(right, x - gap);
-  }
-  set.resizeWithoutConstraints(right + pad, y + rowH + pad);
-  for (const [v, vx, vy] of at) { v.x = vx; v.y = vy; }
-}
-// a = {section, label?, intro, items:[{cls, doc, example?: tree}]}. Helper nodes ('· ', 'Example: ') are redrawn, components stay.
+// a = {section, label?, items:[{cls, example?: tree}]}. Draws the "Example: " instances and names the section; layout_kit.js places everything.
 async function arrange(a) {
   const ctx = await getCtx();
   await sigIndex(ctx);
@@ -1009,48 +959,15 @@ async function arrange(a) {
   const sec = secBy(page, a.section, a.label), st = newStats(), missing = [];
   if (!sec) throw new Error('no section ' + a.section);
   for (const c of [...sec.children]) if (c.name.startsWith('· ') || c.name.startsWith('Example: ')) c.remove();
-  const t1 = await mkLabel(sec, a.label || a.section, 'Type/title', 'Colour/text', ctx); t1.x = MARGIN; t1.y = 40;
-  const t2 = await mkLabel(sec, a.intro, 'Type/body', 'Colour/textMuted', ctx, 1500); t2.x = MARGIN; t2.y = 84;
-  let x = MARGIN, y = 84 + t2.height + 60, rowH = 0, right = 0;
   const placed = [];
-  // tall things (WeekView, PageFrame) go last in their section
-  const ownerOf = (it) => sec.children.find((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === a.section + '/' + it.cls);
-  const tall = (it) => { const o = ownerOf(it); return o && o.height > 900 ? 1 : 0; };
-  const items = a.items.map((it, i) => [it, i]).sort((p, q) => tall(p[0]) - tall(q[0]) || p[1] - q[1]).map((p) => p[0]);
-  for (const it of items) {
+  for (const it of a.items) {
     const owner = sec.children.find((n) => (n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && n.name === a.section + '/' + it.cls);
     if (!owner) { missing.push(it.cls); continue; }
-    if (owner.type === 'COMPONENT_SET') gridVariants(owner);
-    let ex = null;
-    if (it.example) { prep(it.example, null); ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
-    const cw = Math.max(420, owner.width + (ex ? 60 + ex.width : 0));
-    if (x > MARGIN) { x = MARGIN; y += rowH + GAP_SETS; rowH = 0; } // one column: every widget on its own row, no empty areas
-    const lab = await mkLabel(sec, it.cls, 'Type/section', 'Colour/text', ctx); lab.x = x; lab.y = y;
-    const doc = await mkLabel(sec, it.hint || it.doc || ' ', 'Type/caption', 'Colour/textMuted', ctx, Math.max(360, Math.min(cw, 640))); doc.x = x; doc.y = y + lab.height + 4;
-    const top = doc.y + doc.height + 16;
-    owner.x = x; owner.y = top;
-    if (ex) { ex.x = x + owner.width + 60; ex.y = top; }
-    rowH = Math.max(rowH, top - y + Math.max(owner.height, ex ? ex.height : 0));
-    right = Math.max(right, x + cw);
-    x += cw + GAP_SETS;
+    if (it.example) { prep(it.example, null); const ex = await build(it.example, sec, ctx, st, null, null); ex.name = 'Example: ' + it.cls; }
     placed.push(owner.id);
   }
   sec.name = a.label || a.section;
-  sec.fills = [paintFor({ v: 'Colour/background' }, ctx).paint];
-  sec.resizeWithoutConstraints(Math.max(right, ROW_W) + MARGIN, y + rowH + 60);
-  return { id: sec.id, placed: placed.length, missing, unlinked: st.unlinked, missingSlots: st.missingSlots, missingIcons: st.missingIcons, nestedMismatch: st.nestedMismatch, fontFailed: st.fontFailed, refused: st.refused, w: sec.width, h: sec.height };
-}
-// Sections one under the other, in the given order.
-async function stack(names) {
-  const page = pageByPrefix('02');
-  await figma.setCurrentPageAsync(page);
-  let y = 0; const out = [];
-  for (const nm of names) {
-    const sec = secBy(page, nm);
-    if (!sec) { out.push(nm + ': missing'); continue; }
-    sec.x = 0; sec.y = y; y += sec.height + 200; out.push(sec.id);
-  }
-  return out;
+  return { id: sec.id, placed: placed.length, missing, unlinked: st.unlinked, missingSlots: st.missingSlots, missingIcons: st.missingIcons, nestedMismatch: st.nestedMismatch, fontFailed: st.fontFailed, refused: st.refused };
 }
 // The rectangles upload_assets leaves on the page: top-level nodes carrying one of these image hashes.
 async function removeCarriers(hashes, prefix = '02') {
@@ -1085,7 +1002,7 @@ async function lint(sectionName) {
       for (const c of sec.children) {
         await visit(c);
         if (p === '03' && c.type === 'FRAME') {
-          const l = (c.annotations || []).map((x) => x.label).find((x) => x.startsWith('id: '));
+          const l = c.getSharedPluginData('pointer', 'id');
           if (!l) r.missingIds++; else if (seen.has(l)) r.duplicateIds++; else seen.add(l);
         }
       }
@@ -1134,5 +1051,5 @@ async function setMode(ids, name) {
   }
   return done;
 }
-const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, placeTexts, lint, propagationSelfTest, run, pure: { fit0, wrapsInColumn, inferExpanded, gridVariants, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, cellRow, startPad, inferCross, fixLayout } };
+const PB = { setMode, arrange, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { fit0, wrapsInColumn, inferExpanded, layoutProps, paintFor, isDefaultName, gradientPaint, pickFrame, sharesRow, offsetKids, cellRow, startPad, inferCross, fixLayout } };
 return data && data.kind ? PB.run(data) : PB;

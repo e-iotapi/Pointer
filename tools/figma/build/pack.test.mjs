@@ -79,7 +79,7 @@ test('screen_is_not_duplicated', async () => {
   const s1 = await PB.placeScreen(screen(), 'Home');
   const s2 = await PB.placeScreen(screen(), 'Home');
   assert.equal(s2.frameId, s1.frameId);
-  const frames = f.page('03').findAll((n) => n.type === 'FRAME' && n.annotations.some((a) => a.label === 'id: home · state: full · device: Phone'));
+  const frames = f.page('03').findAll((n) => n.type === 'FRAME' && n.getSharedPluginData('pointer', 'id') === 'id: home · state: full · device: Phone');
   assert.equal(frames.length, 1);
   assert.equal(f.page('03').findAll((n) => n.type === 'INSTANCE').length, 1);
 });
@@ -643,16 +643,15 @@ test('text_property_default_is_the_most_common_sample', async () => {
   assert.deepEqual(Object.values(set.componentPropertyDefinitions).map((d) => d.defaultValue), ['Save']);
 });
 
-test('arrange_titles_section_by_label_and_items_by_class', async () => {
+test('arrange_names_section_by_label_and_draws_no_text', async () => {
   const f = makeFigma({ variables: [...VARS, 'Colour/textMuted', 'Colour/background'] }), PB = load(f);
   await PB.upsertComponent({ ...rowDef([['a', 'sa', [txt('x')]]]), cls: 'Roster', section: 'Feature parts/roster', textProps: [] });
-  const r = (await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', intro: 'intro', items: [{ cls: 'Roster', doc: 'd', hint: 'A hint.' }] }));
+  const r = (await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', items: [{ cls: 'Roster' }] }));
   const sec = f.page('02').findOne((n) => n.type === 'SECTION');
-  const titles = sec.children.filter((n) => n.type === 'TEXT').map((n) => n.characters);
-  assert.ok(titles.includes('Admin: roster') && titles.includes('Roster') && !titles.some((t) => /Feature parts/.test(t)), titles.join('|'));
+  assert.equal(sec.children.filter((n) => n.type === 'TEXT').length, 0, 'layout_kit.js writes every label');
   assert.deepEqual(r.missing, []);
   assert.equal(sec.name, 'Admin: roster');
-  await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', intro: 'i', items: [] }); // a second draw finds it by label, no second section
+  await PB.arrange({ section: 'Feature parts/roster', label: 'Admin: roster', items: [] }); // a second draw finds it by label, no second section
   assert.equal(f.page('02').findAll((n) => n.type === 'SECTION').length, 1);
 });
 
@@ -970,16 +969,6 @@ test('an empty slot is 32 high and the card round it hugs', async () => {
   assert.equal(rg.findOne((n) => n.type === 'INSTANCE').layoutSizingVertical, 'HUG');
 });
 
-test('versions stand in one column: wide ones alone, small ones side by side', async () => {
-  const { PB } = setup();
-  const mk = (n, w) => ({ type: 'COMPONENT', width: w, height: 40, x: -24, y: 451, name: n });
-  const kids = [mk('a', 400), mk('b', 100), mk('c', 100), mk('d', 350)];
-  const fake = { children: kids, resizeWithoutConstraints(w, h) { this.size = [w, h]; } };
-  PB.pure.gridVariants(fake);
-  assert.deepEqual(kids.map((k) => [k.x, k.y]), [[24, 24], [24, 88], [148, 88], [24, 152]]);
-  assert.deepEqual(fake.size, [448, 216]);
-});
-
 // ---- task 9g part F
 test('F1 a component that is one picture or text keeps its layer on a placed copy', async () => {
   const { f, PB } = setup();
@@ -1000,7 +989,7 @@ test('F2 an example in arrange gets its slot gaps and visible slots', async () =
   await PB.upsertComponent(card('One'));
   const row = (s, y) => ({ ...txt(s), x: 0, y, w_: 50, h: 18, slot: [{ of: 'AppCard', f: 'child' }] });
   const ex = { t: 'frame', w: 'AppCard', comp: 'AppCard', sig: 'sig-card', x: 0, y: 0, w_: 200, h: 100, c: [txt('Hello'), row('a', 20), row('b', 50)] };
-  await PB.arrange({ section: 'Cards', intro: 'i', items: [{ cls: 'AppCard', doc: 'd', example: ex }] });
+  await PB.arrange({ section: 'Cards', items: [{ cls: 'AppCard', example: ex }] });
   const slot = f.page('02').findOne((n) => n.name === 'Example: AppCard').findOne((n) => n.type === 'SLOT');
   assert.equal(slot.visible, true);
   assert.equal(slot.itemSpacing, 12, 'gap 50 - (20 + 18)');
@@ -1191,4 +1180,32 @@ test('9k 4: the picture of a one-picture main follows the instance (stretch cons
   const r = await PB.upsertComponent({ cls: 'Bar', section: 'S', slots: [], variants: [{ name: 'a', sig: 'sb', tree: bar(322) }] });
   const main = await f.getNodeByIdAsync(r.id);
   assert.deepEqual([main.children[0].constraints.horizontal, main.children[0].constraints.vertical], ['STRETCH', 'STRETCH']);
+});
+
+test('layout_kit: every widget stands in its section, nothing overlaps, a second run changes nothing', async () => {
+  const { layoutKit } = await import('./run_kit.mjs');
+  const notes = JSON.parse(readFileSync(new URL('../design/widget_notes.json', import.meta.url), 'utf8'));
+  const f = makeFigma({ variables: ['Colour/text', 'Colour/textMuted', 'Colour/surface', 'Colour/background'] });
+  const page = f.page('02'); f.loaded.add(page);
+  const kit = { components: [] }, secs = {};
+  Object.keys(notes).forEach((k, i) => {
+    const [section, cls] = k.split('/');
+    kit.components.push({ section, cls });
+    const sec = secs[section] ||= Object.assign(f.createSection(), { name: section });
+    page.appendChild(sec);
+    const o = f.createComponent(); sec.appendChild(o); o.name = section + '/' + cls; o.resize(200 + (i % 5) * 150, 80 + (i % 7) * 40);
+    if (i % 3 === 0) { const ex = f.createFrame(); sec.appendChild(ex); ex.name = 'Example: ' + cls; ex.resize(300, 120); }
+  });
+  const run = () => new Function('return Object.getPrototypeOf(async function () {}).constructor')()('figma', layoutKit(kit)).call(null, f);
+  const r = await run();
+  assert.deepEqual([r.noNote, r.overlaps], [[], []]);
+  const secList = page.children.filter((n) => n.type === 'SECTION');
+  assert.equal(secList.length, Object.keys(secs).length);
+  const tops = page.children.map((n) => [n.name, n.x, n.y, n.width, n.height]);
+  for (let i = 0; i < tops.length; i++) for (let j = i + 1; j < tops.length; j++) {
+    const [, ax, ay, aw, ah] = tops[i], [, bx, by, bw, bh] = tops[j];
+    assert.ok(ax + aw <= bx || bx + bw <= ax || ay + ah <= by || by + bh <= ay, `${tops[i][0]} overlaps ${tops[j][0]}`);
+  }
+  const snap = () => JSON.stringify(page.children.map((n) => [n.name, n.x, n.y, n.width, n.height, n.children.length]));
+  const before = snap(); await run(); assert.equal(snap(), before);
 });
