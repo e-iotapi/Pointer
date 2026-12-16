@@ -465,6 +465,7 @@ async function nestedPair(tc, ic, owners, ctx, st, path) {
       for (const k of [...slot.children]) k.remove();
       const done = new Set();
       for (const it of groups[f]) { const whole = it.carrier || it.node; if (done.has(whole)) continue; done.add(whole); await build(whole, slot, ctx, st, null, tc); }
+      try { slot.minHeight = 0; } catch (e) { /* none to drop */ }
     }
   } else if (tc.t === 'image') { // the main holds a sample picture: this placement has its own size and picture
     if (ic.type !== 'RECTANGLE') return bad('image vs ' + ic.type);
@@ -542,6 +543,7 @@ async function buildInstance(t, comp, parent, ctx, st, opts) {
       const gm = gapMemo.get(slot);
       if (gm.n > 0 && gm.gl[gm.n - 1] > 0) await build(spacerNode(gm.gl[gm.n - 1], row), slot, ctx, st, null, null);
       gm.n++;
+      try { slot.minHeight = 0; } catch (e) { /* only a slot with a minimum (a big sample slot) has one to drop */ } // real content: the grab-me minimum of the empty main goes
       await build(target, slot, ctx, st, null, t);
     }
   }
@@ -899,5 +901,15 @@ async function run(d) {
   return out;
 }
 
-const PB = { arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName, gradientPaint } };
+// A frame shows another colour mode (Light / Dark) of every collection that has it: for checking, and what the owner does by hand.
+async function setMode(ids, name) {
+  const cols = await figma.variables.getLocalVariableCollectionsAsync(), done = [];
+  for (const id of ids) {
+    const n = await figma.getNodeByIdAsync(id);
+    for (const c of cols) { const m = c.modes.find((x) => x.name.toLowerCase() === name.toLowerCase()); if (m) n.setExplicitVariableModeForCollection(c, m.modeId); }
+    done.push(id);
+  }
+  return done;
+}
+const PB = { setMode, arrange, stack, removeCarriers, setImages: async (m) => { (await getCtx()).images = m; }, context, upsertComponent, placeScreen, lint, propagationSelfTest, run, pure: { layoutProps, paintFor, isDefaultName, gradientPaint } };
 return data && data.kind ? PB.run(data) : PB;
