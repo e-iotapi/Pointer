@@ -122,10 +122,27 @@ function inferColumn(t) {
     c.layout = { ...(c.layout || {}), pad: [num(p[0]) + e, p[1], p[2], p[3]] }; c.h += e;
   });
   const end = s[s.length - 1].y + s[s.length - 1].h;
-  t.layout = { dir: 'col', gap: base, pad: [s[0].y, Math.max(0, t.w_ - x - w), Math.max(0, t.h - end), x], cross: 'stretch' };
+  t.layout = { dir: 'col', gap: base, pad: [s[0].y, Math.max(0, t.w_ - x - w), Math.max(0, t.h - end), x], cross: 'stretch', inferred: true };
+}
+// The same for a row the emitter could not describe (gaps differ by more than it allows): children in one line, centred or top-aligned.
+// A gap larger than the smallest is a spacer frame; the Expanded mark stays, the parent was a real Row.
+function inferRow(t) {
+  const k = t.c || [];
+  if (t.t !== 'frame' || k.length < 2 || (t.layout && t.layout.dir) || k.some((c) => ![c.x, c.y, c.w_, c.h].every(Number.isFinite))) return;
+  const s = [...k].sort((a, b) => a.x - b.x), gaps = s.slice(1).map((c, i) => c.x - (s[i].x + s[i].w_));
+  if (gaps.some((g) => g < -0.6)) return;
+  const mid = (c) => c.y + c.h / 2, centred = s.every((c) => Math.abs(mid(c) - mid(s[0])) < 0.6), top = s.every((c) => Math.abs(c.y - s[0].y) < 0.6);
+  if (!centred && !top) return;
+  const base = Math.max(0, Math.min(...gaps)), end = s[s.length - 1].x + s[s.length - 1].w_;
+  const out = [s[0]];
+  gaps.forEach((g, i) => { if (g - base > 0.6) out.push({ t: 'frame', w: '· gap', x: s[i].x + s[i].w_, y: s[i].y, w_: g - base, h: 1, c: [] }); out.push(s[i + 1]); });
+  t.c = out;
+  t.layout = { ...(t.layout || {}), dir: 'row', gap: base, cross: centred ? 'center' : 'start' };
+  if (!t.layout.pad) t.layout.pad = [centred ? 0 : s[0].y, Math.max(0, t.w_ - end), 0, s[0].x];
 }
 function fixLayout(t) {
   inferColumn(t);
+  inferRow(t);
   const l = t.layout;
   if (!l || l.dir) return;
   const k = t.c || [];
@@ -195,7 +212,8 @@ function fit0(n, t, parent, pt, st) {
   // rows placed in a vertical slot fill its width
   if (parent.type === 'SLOT' && pl === 'VERTICAL') fill('w', false);
   // an Expanded or Flexible-tight child fills its parent's main axis
-  if (t.flex && t.fit !== 'loose' && pt && pt.layout) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
+  if (t.flex && t.fit !== 'loose' && pt && pt.layout && !pt.layout.inferred) fill(pt.layout.dir === 'row' ? 'w' : 'h', true);
+  if (t.wrap) fill('w', true);
   if (!pt || !pt.layout || n.type === 'SLOT') return ex;
   const row = pt.layout.dir === 'row', pad = pt.layout.pad || [0, 0, 0, 0];
   const inner = (row ? pt.h - num(pad[0]) - num(pad[2]) : pt.w_ - num(pad[1]) - num(pad[3]));
@@ -272,7 +290,10 @@ async function buildText(t, parent, ctx, st, opts, pt) {
     const col = pt && pt.layout && pt.layout.dir !== 'row', pad = (pt && pt.layout && pt.layout.pad) || [0, 0, 0, 0];
     const fills = col && (pt.layout.cross === 'stretch' || t.w_ >= pt.w_ - num(pad[1]) - num(pad[3]) - 0.5);
     // a one-line label that does not fill its parent hugs its content, so a longer override is not cut off
-    if (t.h <= lineH * 1.5 && (!fills || !tx.align || tx.align === 'left' || tx.align === 'start') && !/\n/.test(tx.s)) n.textAutoResize = 'WIDTH_AND_HEIGHT';
+    const left = !tx.align || tx.align === 'left' || tx.align === 'start', oneLine = t.h <= lineH * 1.5 && !/\n/.test(tx.s);
+    // a one-line left-aligned text in a column takes the column's width, so a longer text wraps instead of running out of the box
+    if (oneLine && col && left && pt.layout.cross !== 'center' && pt.layout.cross !== 'end') { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); t.wrap = true; }
+    else if (oneLine && (!fills || left)) n.textAutoResize = 'WIDTH_AND_HEIGHT';
     else { n.textAutoResize = 'HEIGHT'; n.resize(t.w_, n.height || t.h || 1); }
   }
   if (t.src) n.annotations = [{ label: 'src: ' + t.src }];

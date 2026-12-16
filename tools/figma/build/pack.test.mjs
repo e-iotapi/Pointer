@@ -613,11 +613,15 @@ test('texts_outside_textProps_keep_their_own_text', async () => {
   assert.deepEqual(st.nestedMismatch, []);
 });
 
-test('one_line_text_that_fills_a_column_still_hugs_when_left_aligned', async () => {
+test('one_line_left_text_in_a_column_fills_and_wraps', async () => {
   const { f, PB } = setup();
-  const col = { t: 'frame', w: 'Col', x: 0, y: 0, w_: 100, h: 40, layout: { dir: 'col', cross: 'stretch' }, c: [{ t: 'text', w: 'Text', w_: 100, h: 18, x: 0, y: 0, text: { s: 'Got it', size: 14, weight: 400, align: 'left', color: { hex: '#000000FF' } } }] };
-  await PB.placeScreen(scr([col]), 'S');
-  assert.equal(f.page('03').findOne((n) => n.type === 'TEXT').textAutoResize, 'WIDTH_AND_HEIGHT');
+  const text = (extra) => ({ t: 'text', w: 'Text', w_: 60, h: 18, x: 0, y: 0, hug: 'w', text: { s: 'Got it', size: 14, weight: 400, align: 'left', color: { hex: '#000000FF' } }, ...extra });
+  const col = (cross, kid) => ({ t: 'frame', w: 'Col' + cross, x: 0, y: 0, w_: 200, h: 40, layout: { dir: 'col', cross }, c: [kid] });
+  await PB.placeScreen(scr([col('start', text()), col('center', text()), col('start', text({ text: { s: 'Mid', size: 14, weight: 400, align: 'center', color: { hex: '#000000FF' } } }))]), 'S');
+  const [a, b, c] = f.page('03').findAll((n) => n.type === 'TEXT');
+  assert.deepEqual([a.textAutoResize, a.layoutSizingHorizontal], ['HEIGHT', 'FILL'], 'a longer text wraps at the column width');
+  assert.equal(b.textAutoResize, 'WIDTH_AND_HEIGHT', 'a centred column keeps its text hugging');
+  assert.equal(c.textAutoResize, 'WIDTH_AND_HEIGHT', 'centred text hugs');
 });
 
 test('hug_and_maxW_set_the_sizing', async () => {
@@ -749,13 +753,14 @@ test('a version the data no longer has goes away', async () => {
 test('children_stacked_with_no_layout_become_a_column', async () => {
   const { f, PB } = setup();
   const kid = (name, y, h, extra = {}) => ({ t: 'frame', w: name, x: 18, y, w_: 354, h, c: [txt(name)], layout: { pad: [4, 0, 0, 0] }, ...extra });
-  const tree = { t: 'frame', w: 'Page', x: 0, y: 0, w_: 390, h: 200, c: [kid('A', 16, 40), kid('B', 68, 40), kid('C', 108, 40)] };
+  const tree = { t: 'frame', w: 'Page', x: 0, y: 0, w_: 390, h: 200, c: [kid('A', 16, 40, { flex: 1 }), kid('B', 68, 40), kid('C', 108, 40)] };
   await PB.placeScreen(scr([tree]), 'S');
   const page = f.page('03').findOne((n) => n.name === 'Page');
   assert.equal(page.layoutMode, 'VERTICAL');
   assert.deepEqual([page.paddingTop, page.paddingLeft, page.paddingRight, page.itemSpacing], [16, 18, 18, 0]);
   const [a, b, c] = page.children;
   assert.equal(a.layoutSizingHorizontal, 'FILL');
+  assert.notEqual(a.layoutSizingVertical, 'FILL', 'a flex mark belongs to the real parent, not to a column we inferred');
   assert.deepEqual([a.paddingTop, b.paddingTop, c.paddingTop], [4, 16, 4], 'a larger gap goes into the child top padding');
 });
 test('overlapping_or_unaligned_children_keep_free_placement', async () => {
@@ -763,4 +768,17 @@ test('overlapping_or_unaligned_children_keep_free_placement', async () => {
   const tree = { t: 'frame', w: 'Free', x: 0, y: 0, w_: 300, h: 200, c: [{ t: 'frame', w: 'A', x: 0, y: 0, w_: 100, h: 100, c: [] }, { t: 'frame', w: 'B', x: 50, y: 50, w_: 100, h: 100, c: [] }] };
   await PB.placeScreen(scr([tree]), 'S');
   assert.equal(f.page('03').findOne((n) => n.name === 'Free').layoutMode, 'NONE');
+});
+
+test('a padded row the emitter gave no direction (gaps differ) is a row, flex included', async () => {
+  const { f, PB } = setup();
+  const box = (name, x, w, extra = {}) => ({ t: 'frame', w: name, x, y: 22, w_: w, h: 32, c: [], ...extra });
+  // pad 16 each side; gaps 13 and 8; the middle child is Expanded
+  const tree = { t: 'frame', w: 'Card', x: 0, y: 0, w_: 354, h: 76, layout: { pad: [10, 16, 10, 16] }, c: [box('Icon', 16, 44, { y: 16, h: 44 }), box('Body', 73, 241, { flex: 1 }), box('Chev', 322, 16, { y: 30, h: 16 })] };
+  await PB.placeScreen(scr([tree]), 'S');
+  const card = f.page('03').findOne((n) => n.name === 'Card');
+  assert.deepEqual([card.layoutMode, card.itemSpacing, card.counterAxisAlignItems, card.paddingLeft, card.paddingRight], ['HORIZONTAL', 8, 'CENTER', 16, 16]);
+  const kids = card.children.map((c) => c.name);
+  assert.deepEqual(kids, ['Icon', '· gap', 'Body', 'Chev'], 'the 5 px extra gap is a spacer');
+  assert.equal(card.children[2].layoutSizingHorizontal, 'FILL', 'the Expanded child fills');
 });
