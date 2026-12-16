@@ -222,7 +222,10 @@ function fit(n, t, parent, pt, st) {
 }
 // a text of several lines as wide as its column's inside: the column's width is not the text's, so a longer text must wrap, not grow
 function wrapsInColumn(t, pt) {
-  if (!pt || !pt.layout || pt.layout.dir !== 'col' || t.t !== 'text' || !t.text || !(t.text.lines > 1)) return false;
+  if (!pt || !pt.layout || pt.layout.dir !== 'col' || t.t !== 'text' || !t.text) return false;
+  // a text the page can change (a property) in a column that takes its width from outside wraps too, whatever the sample was
+  if (t.prop && pt.flex && pt.fit !== 'loose' && !/w/.test(pt.hug || '')) return true;
+  if (!(t.text.lines > 1)) return false;
   const pad = pt.layout.pad || [0, 0, 0, 0];
   return Math.abs(t.w_ - (pt.w_ - num(pad[1]) - num(pad[3]))) < 0.6;
 }

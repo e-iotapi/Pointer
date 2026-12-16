@@ -968,3 +968,11 @@ test('a several-line text as wide as its column fills it, so a longer text wraps
   assert.equal(b.layoutSizingHorizontal, 'FILL');
   assert.notEqual(a.layoutSizingHorizontal, 'FILL', 'the one-line title keeps its own width');
 });
+
+test('a property text in a column that fills its row wraps when the text grows', async () => {
+  const { f, PB } = setup();
+  const tx = { s: 'Title', size: 12, weight: 400, lines: 1, color: { hex: '#000000FF' } };
+  const c = fr('Col', 233, 18, { flex: 1, layout: { dir: 'col', gap: 0 }, c: [T({ w_: 60, h: 18, prop: 'title', text: tx })] });
+  await PB.placeScreen(scr([fr('Row', 300, 18, { layout: { dir: 'row', gap: 0 }, c: [c] })]), 'S');
+  assert.equal(col(f.page('03'), 'Col').children[0].layoutSizingHorizontal, 'FILL');
+});
