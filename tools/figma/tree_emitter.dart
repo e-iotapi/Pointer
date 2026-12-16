@@ -536,6 +536,7 @@ class _Emitter {
       return [];
     }
     if (o is RenderParagraph && r != null) return _paragraph(o, r, origin);
+    if (o is RenderEditable && r != null) return _editable(o, r, origin);
 
     final kids = _kids(o);
     if (o is RenderViewportBase &&
@@ -968,6 +969,33 @@ class _Emitter {
       boxHeightStyle: ui.BoxHeightStyle.max,
     );
     return math.max(1, {for (final b in boxes) b.top.round()}.length);
+  }
+
+  /// What a person typed: the field paints it itself, so it is a text node here.
+  /// Hidden (obscured) text and empty fields give nothing.
+  List<Node> _editable(RenderEditable e, Rect r, Offset origin) {
+    final plain = e.text?.toPlainText() ?? '';
+    if (plain.isEmpty || e.obscureText) return [];
+    final st = e.text?.style;
+    final boxes = e.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: plain.length),
+    );
+    return [
+      _base(e, r, origin, 'text')
+        ..['text'] = {
+          's': plain,
+          if (st?.fontFamily != null) 'family': st!.fontFamily,
+          if (st?.fontSize != null) 'size': _n(st!.fontSize!),
+          if (st?.fontWeight != null) 'weight': st!.fontWeight!.value,
+          if (st?.letterSpacing != null && st!.letterSpacing != 0)
+            'ls': _n(st.letterSpacing!),
+          if (st?.height != null) 'lh': _n(st!.height!),
+          if (st?.color != null) 'color': _hex(st!.color!),
+          if (e.textAlign != TextAlign.left && e.textAlign != TextAlign.start)
+            'align': e.textAlign.name,
+          'lines': math.max(1, {for (final b in boxes) b.top.round()}.length),
+        },
+    ];
   }
 
   /// One entry per run of the text, only what differs from the text's own

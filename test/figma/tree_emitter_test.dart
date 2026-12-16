@@ -466,6 +466,26 @@ void main() {
     expect(((row['c'] as List).first as Map)['x'], 0);
   });
 
+  testWidgets('typed_text_of_a_text_field_is_a_text_node', (t) async {
+    final tree = await _tree(
+      t,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 200,
+          child: TextField(
+            controller: TextEditingController(text: 'typed value'),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+    final n = _text(tree, 'typed value');
+    final tx = n['text'] as Map;
+    expect([tx['size'], tx['weight'], tx['lines']], [15, 600, 1]);
+    expect(n['t'], 'text');
+  });
+
   testWidgets('max_width_box_marks_maxW', (t) async {
     final tree = await _tree(
       t,
