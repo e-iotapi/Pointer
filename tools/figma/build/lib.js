@@ -476,7 +476,7 @@ async function build(t, parent, ctx, st, opts, pt) {
   fit(n, t, parent, pt, st);
   return n;
 }
-const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, refused: [], missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
+const newStats = () => ({ nodes: 0, instances: 0, unlinked: 0, boundPaints: 0, rawPaints: 0, refused: [], removed: [], missingSlots: [], nestedMismatch: [], approxJustify: 0, overrides: 0, missingIcons: [], missingImages: 0, fontFailed: [] });
 const clear = (n) => { for (const c of [...n.children]) c.remove(); };
 // A rebuilt component keeps its slot nodes: each createSlot adds a SLOT property, and re-runs would pile them up.
 // A bare slot stacks nothing: its content would pile up at 0,0. It lays out like the parent it sits in.
@@ -510,6 +510,9 @@ async function upsertComponent(def) {
   });
   if (owner && comps[0] === null && !used.has(pool[0]) && (owner.type === 'COMPONENT' || single)) { comps[0] = pool[0]; used.add(pool[0]); }
   for (let i = 0; i < comps.length; i++) if (!comps[i]) { comps[i] = figma.createComponent(); fresh.push(comps[i]); }
+  // a version the data no longer has goes away (its instances detach, and the next screen draw links the new one)
+  const gone = pool.filter((x) => !comps.includes(x));
+  for (const x of gone) { st.removed.push(x.name); x.remove(); }
   let texts = [];
   for (let i = 0; i < comps.length; i++) {
     const c = comps[i], v = def.variants[i];

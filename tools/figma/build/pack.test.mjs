@@ -733,3 +733,14 @@ test('what_figma_refuses_is_reported', async () => {
   assert.equal(st.refused.length, 1);
   assert.match(st.refused[0], /maxWidth on Col.*no maxWidth here/);
 });
+
+test('a version the data no longer has goes away', async () => {
+  const { f, PB } = setup();
+  const v = (n) => ({ name: n, sig: 's' + n, tree: { t: 'frame', w: 'Chip', comp: 'Chip', sig: 's' + n, w_: 50, h: 20, c: [] } });
+  const r1 = await PB.upsertComponent({ cls: 'Chip', section: 'S', slots: [], variants: [v('a'), v('b')] });
+  const r2 = await PB.upsertComponent({ cls: 'Chip', section: 'S', slots: [], variants: [v('a'), v('c')] });
+  assert.equal(r2.id, r1.id);
+  assert.deepEqual(r2.stats.removed, ['b']);
+  const set = await f.getNodeByIdAsync(r1.id);
+  assert.deepEqual(set.children.map((c) => c.name).sort(), ['a', 'c']);
+});
