@@ -48,7 +48,8 @@ jobs:
           build() {
             (cd "$1" && flutter pub get && flutter build web --release --base-href "/$2/" \
               --dart-define=POINTER_HEADS_URL=${{ vars.PROD_POINTER_HEADS_URL }} \
-              --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }})
+              --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }} \
+              --dart-define=POINTER_CONTRIB_LOG=true)
             # Test sign-in must never reach a public build.
             if grep -q 'pointer-test-only' "$1/build/web/main.dart.js"; then
               echo "Test-only sign-in leaked into the $1 build." >&2
