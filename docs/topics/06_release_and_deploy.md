@@ -37,6 +37,7 @@ Manual (`workflow_dispatch`), input `to` = `pointer-beta` (default) or `master`.
 | First release to a missing branch | pushes the branch directly, no PR, no workflow; run `deploy.yml` by hand once |
 
 - The repo setting "Allow GitHub Actions to create and approve pull requests" must be on.
+- `release.yml` grants `contents: write`, `pull-requests: write` and `actions: read`. The last is for `check.yml`'s `staging` job: GitHub refuses to start a run (startup failure) when a called job asks for a permission the caller does not grant, even a job that would be skipped.
 - Each release leaves a bot commit and a merge commit on the target. It is not squashed.
 - T2 runs in the release to `master` (`qa_master`), not in the release to `pointer-beta`; run it by hand before a beta release (debt: REL-01, REL-02).
 - After `DEV_ONLY` grows, release to `pointer-beta` again before `master`: the tree check compares against the current list.

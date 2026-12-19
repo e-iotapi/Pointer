@@ -22,6 +22,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # check.yml's staging job asks for actions: read; a called job may not ask for more than this grants.
+  actions: read
 
 env:
   # Kept on pointer-dev only. Must equal pointer.toml [repo].dev_only (tools/state/config.py check).
