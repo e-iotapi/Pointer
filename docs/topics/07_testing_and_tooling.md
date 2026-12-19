@@ -19,6 +19,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 
 - Steps start at once. `tools/qa/heavy.sh` queues them in two lanes (`emu`, `compute`), one job per lane, and waits for free RAM (`HEAVY_MIN_GB`, default 2) with no timeout. It runs on Linux (`/proc/meminfo`, `flock`) and macOS (`sysctl`, `lockf`). `run.sh` symlinks `/tmp/pointer-heavy.sh` to it if absent.
 - T3 and T4 both serve `build/web`, so they run one after the other.
+- Each tier needs nothing an earlier tier leaves behind (the release runs only 3 and 4, on a fresh runner): `run.sh` links `tools/prod_mirror/node_modules` to `tools/test_env`'s before any step, and `e2e_build.sh` makes `build/backtest`.
 - Output: a table of STEP, RESULT, RUN_S, QUEUED, LOG; logs in `build/qa/run/<step>.log`. Exit 0 only if every step passed. A tier outside 0-4 (or `"0, 1"` with a space) prints usage and exits 2.
 - The analyzer gate (`tools/check_analyze_baseline.mjs`) fails a log that has no "issues found" line, and any issue count above the baseline in `ratchet.toml` `[analyzer].baseline` (per file and rule, not per line).
 - T4 builds with `--profile`. `deploy-staging-profile.yml` says a `--profile` build hangs in `firebase_auth_web`; whether the emulator build is exempt is not determined (debt: TOOL-21).

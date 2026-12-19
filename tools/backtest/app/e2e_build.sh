@@ -5,6 +5,7 @@
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/development/flutter/bin:$PATH"
 cd "$(dirname "$0")/../../.."
+mkdir -p build/backtest # T4 alone runs no app backtest, which would have made it
 OLD="$1"; H=/tmp/pointer-heavy.sh; [ -x $H ] || H=
 DEFS="--profile --dart-define=POINTER_ENV=emulator --dart-define=POINTER_EMULATOR_HOST=127.0.0.1" # the host T3 uses
 POINTER_SEED=1 $H flutter test --no-pub tools/test_env/build_snapshots_test.dart
