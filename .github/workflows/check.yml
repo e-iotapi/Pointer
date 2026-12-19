@@ -63,7 +63,11 @@ jobs:
       - name: Fetch the PR's current head (gitleaks range)
         if: github.event_name == 'pull_request'
         run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head"
+      # Not when release.yml calls this: the action then scans all history and fails on the
+      # Firebase web keys committed before gitleaks ran (public client config). Every commit
+      # it would release was already scanned by its PR and its push here.
       - uses: gitleaks/gitleaks-action@v2
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
