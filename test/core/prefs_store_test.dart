@@ -19,6 +19,7 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('prefs');
     Hive.init(tmp.path);
     await Hive.openBox(deviceBoxName);
+    await Hive.openBox('settingsBox');
     db = FakeFirebaseFirestore();
     stub.stubChannel = null;
     stub.stubOverridden = false;
@@ -28,6 +29,28 @@ void main() {
   tearDown(() async {
     await Hive.close();
     tmp.deleteSync(recursive: true);
+  });
+
+  test('stars sit in the synced settingsBox', () {
+    toggleStar('CS F111');
+    toggleStar('BITS F112');
+    expect(starredCourses(), {'CS F111', 'BITS F112'});
+    expect(Hive.box('settingsBox').get('starredCourses'), [
+      'BITS F112',
+      'CS F111',
+    ]);
+    toggleStar('CS F111');
+    expect(starredCourses(), {'BITS F112'});
+  });
+
+  test('device-only stars join the account\'s once', () async {
+    await Hive.box('settingsBox').put('starredCourses', ['MATH F111']);
+    await Hive.box(deviceBoxName).put('pref.starred', ['CS F111', 'MATH F111']);
+    await adoptDeviceStars();
+    expect(starredCourses(), {'CS F111', 'MATH F111'});
+    expect(Hive.box(deviceBoxName).get('pref.starred'), isNull);
+    await adoptDeviceStars(); // nothing left to adopt: no change
+    expect(starredCourses(), {'CS F111', 'MATH F111'});
   });
 
   test('a NEW tag opened on this device stays seen, once', () {

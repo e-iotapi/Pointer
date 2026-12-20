@@ -14,11 +14,14 @@ const _kBeta = 'betaOptIn';
 /// [PrefsStore] only; read straight from deviceBox when the store is built.
 final offshootHiddenNow = ValueNotifier<bool>(false);
 
-/// Courses starred on Course resources, on this device only.
-// ponytail: device-local; sync via `prefs` (rules allow-list) if asked.
+const _settings = 'settingsBox';
+const _kStarred = 'starredCourses';
+
+/// Courses starred on Course resources. They sit in `settingsBox`, which
+/// syncs with users/{uid}, so every device of the account has them.
 Set<String> starredCourses() => {
-  ...?(Hive.isBoxOpen(deviceBoxName)
-          ? Hive.box(deviceBoxName).get('pref.starred') as List?
+  ...?(Hive.isBoxOpen(_settings)
+          ? Hive.box(_settings).get(_kStarred) as List?
           : null)
       ?.cast<String>(),
 };
@@ -26,10 +29,23 @@ Set<String> starredCourses() => {
 /// Stars or unstars [id]. The box updates in memory at once; the disk write
 /// is not awaited (UI path).
 void toggleStar(String id) {
-  if (!Hive.isBoxOpen(deviceBoxName)) return;
+  if (!Hive.isBoxOpen(_settings)) return;
   final s = starredCourses();
   if (!s.remove(id)) s.add(id);
-  Hive.box(deviceBoxName).put('pref.starred', s.toList()..sort());
+  Hive.box(_settings).put(_kStarred, s.toList()..sort());
+}
+
+/// Stars an older app kept on this device only (`deviceBox` `pref.starred`)
+/// join the account's, once. Call after `Sync.init`, so they join what the
+/// server has instead of being replaced by it.
+// shortcut: if this first run is offline and another device pushes first, the server copy wins and these stars sit in Sync's backup; merge from there if anyone loses stars.
+Future<void> adoptDeviceStars() async {
+  if (!Hive.isBoxOpen(deviceBoxName) || !Hive.isBoxOpen(_settings)) return;
+  final old = Hive.box(deviceBoxName).get('pref.starred') as List?;
+  if (old == null) return;
+  final s = starredCourses()..addAll(old.cast<String>());
+  await Hive.box(_settings).put(_kStarred, s.toList()..sort());
+  await Hive.box(deviceBoxName).delete('pref.starred');
 }
 
 /// Features whose NEW tag this device has opened (`CountBadge.newUntil`).

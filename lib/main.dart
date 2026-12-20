@@ -149,6 +149,7 @@ Future<void> startApp(User user) async {
   await deviceDone;
   await runMigrations(); // M1; Sync.init sees the change and pushes it
   await Perf.time('startup.syncInit', () => Sync.init(user.uid));
+  await adoptDeviceStars(); // after the pull, so they join the account's stars
   await offeringsDone;
   await sharedCacheDone; // before anything reads a campus head
   offeringSource = FirestoreOfferingSource();

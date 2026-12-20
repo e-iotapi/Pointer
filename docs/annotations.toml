@@ -54,7 +54,7 @@ used = { flutter = "app, Dart tests", java = "Firestore emulator", node = "rules
 
 # Per Hive box: hand facts the code cannot show. Keys must equal the boxes tools/fresh/gen.mjs finds in lib/.
 [docs.annotations.hive_boxes]
-settingsBox = { kind = 'personal', synced = 'yes', cleared = 'yes' }
+settingsBox = { kind = 'personal, also `starredCourses` (Course resources stars)', synced = 'yes', cleared = 'yes' }
 coursesBox = { kind = 'personal', synced = 'yes', cleared = 'yes',label = '`coursesBox` (`Course`)' }
 offshootBox = { kind = 'personal', synced = 'yes', cleared = 'yes',label = '`offshootBox` (`Course`)' }
 marksBox = { kind = 'personal', synced = 'yes', cleared = 'yes',label = '`marksBox` (typeIds 1-3)' }
@@ -62,7 +62,7 @@ syncMeta = { kind = 'per-device sync state: `uid`, `rev`, `last`, `backup`, `pul
 catalogBox = { kind = 'shared cache', synced = 'no', cleared = 'no (kept on purpose)' }
 offeringsBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
 sharedCache = { kind = 'shared cache (`cacheFirst` entries, heads)', synced = 'no', cleared = 'yes' }
-deviceBox = { kind = 'per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, `pref.newSeen`, campus preview, recents', synced = 'only two bool prefs', cleared = 'yes' }
+deviceBox = { kind = 'per-device: roles cache, `pref.*` mirrors, `pref.bookmarks`, `pref.newSeen`, campus preview, recents', synced = 'only two bool prefs', cleared = 'yes' }
 resourcesBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
 reviewsBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
 timetable = { kind = 'shared cache, opened lazily', synced = 'no', cleared = 'yes' }
