@@ -52,7 +52,7 @@ jobs:
           # move it with them (a newer stable deprecates package:flutter/material.dart).
           flutter-version: 3.47.5
           cache: true
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
