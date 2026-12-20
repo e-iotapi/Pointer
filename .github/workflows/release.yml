@@ -58,7 +58,7 @@ jobs:
       beta: ${{ steps.g.outputs.beta }}
     steps:
       # pointer-dev's copy, so tools/ and pointer.toml (dev-only) are here when this runs from pointer-beta.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: pointer-dev
           fetch-depth: 0
@@ -117,7 +117,7 @@ jobs:
         (inputs.to == 'master' && needs.gate.result == 'success' && needs.check_master.result == 'success' && needs.qa_master.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Build the release commit and open its pull request

@@ -19,7 +19,7 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: master
           path: prod
@@ -29,7 +29,7 @@ jobs:
           if git -C prod ls-remote --exit-code --heads origin pointer-beta >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.beta.outputs.exists == 'true'
         with:
           ref: pointer-beta
