@@ -11,6 +11,7 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
 import 'package:cgpa_calculator/core/catalog/publish.dart';
+import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/role_label.dart';
@@ -44,6 +45,10 @@ String termSpan(int days) {
   if (sems > 0 && (days - sems * 183).abs() <= 3) return _n(sems, 'semester');
   return _n(days, 'day');
 }
+
+/// The Controls tools that reached stable on 20 Dec 2026 are NEW for 30 days,
+/// or until the person opens one.
+final controlsNewUntil = DateTime(2027, 1, 20);
 
 /// Board `AdminHome` (§10.2): tier and scope on an ink card, then the
 /// sections this person can reach, each row with a live subtitle.
@@ -113,6 +118,14 @@ class _AdminHomeState extends State<AdminHome> {
     final name = roleStore?.myName ?? '';
     final live = _live;
     void go(String to) => context.push(to);
+    final seen = newSeen();
+    CountBadge? fresh(String to) =>
+        CountBadge.newUntil(controlsNewUntil, seen: seen.contains(to));
+    // Opening a tool takes its NEW tag away.
+    void open(String to) {
+      if (fresh(to) != null) setState(() => markNewSeen(to));
+      go(to);
+    }
 
     String? people() {
       if (live == null) return null;
@@ -247,32 +260,32 @@ class _AdminHomeState extends State<AdminHome> {
             Icons.build_outlined,
             'Course tools',
             'Courses, eval schemes, professors, resources',
-            () => go(Routes.adminCourseTools),
-            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+            () => open(Routes.adminCourseTools),
+            titleBadge: fresh(Routes.adminCourseTools),
           ),
           if (can(reviewsCaps))
           _Row(
             Icons.rate_review_outlined,
             'Reviews',
             'Moderation and compulsory reviews',
-            () => go(Routes.adminReviews),
-            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+            () => open(Routes.adminReviews),
+            titleBadge: fresh(Routes.adminReviews),
           ),
           if (can(const [Capability.approveContributors]))
           _Row(
             Icons.volunteer_activism_outlined,
             'Contributors',
             'Requests, contributors, their links and activity',
-            () => go(Routes.adminContributors),
-            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+            () => open(Routes.adminContributors),
+            titleBadge: fresh(Routes.adminContributors),
           ),
           if (can(const [Capability.publishTimetable]))
           _Row(
             Icons.calendar_month_outlined,
             'Timetable',
             'Upload or edit a campus timetable',
-            () => go(Routes.adminTimetable),
-            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+            () => open(Routes.adminTimetable),
+            titleBadge: fresh(Routes.adminTimetable),
           ),
         ]),
         ],
@@ -294,8 +307,8 @@ class _AdminHomeState extends State<AdminHome> {
             Icons.shield_outlined,
             'Roles',
             'What each role may do, its scope and term',
-            () => go(Routes.adminRoles),
-            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+            () => open(Routes.adminRoles),
+            titleBadge: fresh(Routes.adminRoles),
           ),
           if (can([Capability.publicContact]))
           _Row(
