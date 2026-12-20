@@ -19,14 +19,14 @@ covers: [.github/workflows/**, .github/CODEOWNERS, pointer.toml, netlify.toml, s
 
 ## `release.yml`
 
-Manual (`workflow_dispatch`), input `to` = `pointer-beta` (default) or `master`. Run it from `pointer-dev`: the copy on `master` is older and lacks the `qa` job (debt: REL-03).
+Manual (`workflow_dispatch`), input `to` = `pointer-beta` (default) or `master`. Run it from `pointer-dev` or `pointer-beta` (the `gate` job checks out `pointer-dev` for `tools/` and `pointer.toml`, which stay off `pointer-beta`; `pointer-beta`'s copy has this from the next beta release). The copy on `master` is older and lacks the `qa` job (debt: REL-03).
 
 | Step | Behaviour |
 |---|---|
 | Source | `pointer-dev` when `to` is `pointer-beta`; `pointer-beta` when `to` is `master` |
 | `check` job | `to = pointer-beta`: runs `check.yml` (T0 + T1, npm audit, prod-build guard) on `pointer-dev`; gitleaks is skipped there, since each commit was scanned on its PR and push |
 | `qa` job | `to = pointer-beta`: runs `qa.yml` tiers 3 and 4 |
-| `gate` job | `to = master`: reads the source sha12 from the latest `Release from pointer-dev (<sha12>)` commit on `pointer-beta`; it must be on `pointer-dev`; `pointer-beta`'s tree must equal that sha's tree minus `DEV_ONLY`; the `pointer-beta` head must be at least `pointer.toml` `[release].min_beta_days` (0) old |
+| `gate` job | `to = master`: reads the source sha12 from the latest `Release from pointer-dev (<sha12>)` commit on `pointer-beta`; it must be on `pointer-dev`; `pointer-beta`'s tree must equal that sha's tree minus `DEV_ONLY`; the `pointer-beta` head must be at least `pointer.toml` `[release].min_beta_days` (0, read from `pointer-dev`) old |
 | `check_master`, `qa_master` | `to = master`: `check.yml` and `qa.yml` tiers 0,1,2 (`--base origin/master`) at that sha |
 | Gate | `release` runs only if the jobs for its target all concluded `success`. Skipped or cancelled counts as failure |
 | Branch | `release/<TO>-<UTC YYYYmmdd-HHMM>`, cut from `origin/<TO>` |

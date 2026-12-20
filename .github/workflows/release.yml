@@ -57,8 +57,10 @@ jobs:
       sha: ${{ steps.g.outputs.sha }}
       beta: ${{ steps.g.outputs.beta }}
     steps:
+      # pointer-dev's copy, so tools/ and pointer.toml (dev-only) are here when this runs from pointer-beta.
       - uses: actions/checkout@v4
         with:
+          ref: pointer-dev
           fetch-depth: 0
       - id: g
         name: Source commit, beta tree, beta age
