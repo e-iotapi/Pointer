@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
+import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/reviews/gate_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/contacts.dart';
@@ -64,6 +65,16 @@ void main() {
     expect(workingAs.value?.id, 'dept|goa|ELEC|$pres');
     expect(dev.get('pref.starred'), ['EEE F211', 'CS F111']);
   });
+
+  test(
+    'stars the old app kept on the device join the synced settings',
+    () async {
+      await Hive.openBox('settingsBox');
+      await adoptDeviceStars();
+      expect(starredCourses(), {'EEE F211', 'CS F111'});
+      expect(dev.get('pref.starred'), isNull);
+    },
+  );
 
   test('the old cached roles JSON round-trips through new refresh code', () {
     restoreMyRoles(email: pres);
