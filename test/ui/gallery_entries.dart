@@ -299,6 +299,7 @@ final galleryEntries = <GalleryEntry>[
     variants: [
       for (final t in CountTone.values) CountBadge('3', tone: t),
       const CountBadge('99+ pending approvals now'),
+      const CountBadge('NEW', tone: CountTone.on, small: true),
     ],
   ),
   (

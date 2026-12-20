@@ -30,6 +30,14 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
+  test('a NEW tag opened on this device stays seen, once', () {
+    expect(newSeen(), isEmpty);
+    markNewSeen('/admin/roles');
+    markNewSeen('/admin/roles');
+    expect(newSeen(), {'/admin/roles'});
+    expect(Hive.box(deviceBoxName).get('pref.newSeen'), ['/admin/roles']);
+  });
+
   test(
     'defaults are false and the setters merge into users/{uid}.prefs',
     () async {

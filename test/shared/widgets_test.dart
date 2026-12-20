@@ -170,6 +170,33 @@ void main() {
     });
   });
 
+  group('CountBadge.newUntil', () {
+    final until = DateTime(2027, 1, 20);
+    test('small NEW before the date, gone on it or once seen', () {
+      final b = CountBadge.newUntil(until, now: DateTime(2027, 1, 19, 23));
+      expect((b?.text, b?.small, b?.tone), ('NEW', true, CountTone.on));
+      expect(CountBadge.newUntil(until, now: until), isNull);
+      expect(
+        CountBadge.newUntil(until, seen: true, now: DateTime(2026, 12, 20)),
+        isNull,
+      );
+    });
+    testWidgets('small is 16 high, a count is 24', (t) async {
+      await t.pumpWidget(
+        _host(
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [CountBadge('3'), CountBadge('NEW', small: true)],
+          ),
+        ),
+      );
+      final h = t
+          .widgetList<CountBadge>(find.byType(CountBadge))
+          .map((b) => t.getSize(find.byWidget(b)).height);
+      expect(h, [24, 16]);
+    });
+  });
+
   group('T3.9: small helpers', () {
     test('ago() pluralises minutes and hours', () {
       final now = DateTime(2026, 9, 28, 12, 0);

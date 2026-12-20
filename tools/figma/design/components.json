@@ -780,6 +780,10 @@
         {
           "name": "tone",
           "kind": "enum"
+        },
+        {
+          "name": "small",
+          "kind": "bool"
         }
       ],
       "texts": [

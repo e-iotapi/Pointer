@@ -36,7 +36,7 @@ Personal data lives on the device in Hive (IndexedDB) and syncs as one doc per u
 | `catalogBox` | shared cache | no | no (kept on purpose) |
 | `offeringsBox` | shared cache | no | yes |
 | `sharedCache` | shared cache (`cacheFirst` entries, heads) | no | yes |
-| `deviceBox` | per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, campus preview, recents | only two bool prefs | yes |
+| `deviceBox` | per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, `pref.newSeen`, campus preview, recents | only two bool prefs | yes |
 | `resourcesBox` | shared cache | no | yes |
 | `reviewsBox` | shared cache | no | yes |
 | `timetable` | shared cache, opened lazily | no | yes |

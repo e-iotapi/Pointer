@@ -32,6 +32,24 @@ void toggleStar(String id) {
   Hive.box(deviceBoxName).put('pref.starred', s.toList()..sort());
 }
 
+/// Features whose NEW tag this device has opened (`CountBadge.newUntil`).
+// shortcut: device-local, so another device shows the tag again until its date; sync via `prefs` if asked.
+Set<String> newSeen() => {
+  ...?(Hive.isBoxOpen(deviceBoxName)
+          ? Hive.box(deviceBoxName).get('pref.newSeen') as List?
+          : null)
+      ?.cast<String>(),
+};
+
+/// Marks [id] opened, so its NEW tag goes. Not awaited (UI path).
+void markNewSeen(String id) {
+  if (!Hive.isBoxOpen(deviceBoxName)) return;
+  final s = newSeen();
+  if (s.add(id)) {
+    Hive.box(deviceBoxName).put('pref.newSeen', s.toList()..sort());
+  }
+}
+
 /// The signed-in user's store; set in `startApp`, null before.
 PrefsStore? prefsStore;
 

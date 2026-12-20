@@ -62,7 +62,7 @@ syncMeta = { kind = 'per-device sync state: `uid`, `rev`, `last`, `backup`, `pul
 catalogBox = { kind = 'shared cache', synced = 'no', cleared = 'no (kept on purpose)' }
 offeringsBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
 sharedCache = { kind = 'shared cache (`cacheFirst` entries, heads)', synced = 'no', cleared = 'yes' }
-deviceBox = { kind = 'per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, campus preview, recents', synced = 'only two bool prefs', cleared = 'yes' }
+deviceBox = { kind = 'per-device: roles cache, `pref.*` mirrors, `pref.starred`, `pref.bookmarks`, `pref.newSeen`, campus preview, recents', synced = 'only two bool prefs', cleared = 'yes' }
 resourcesBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
 reviewsBox = { kind = 'shared cache', synced = 'no', cleared = 'yes' }
 timetable = { kind = 'shared cache, opened lazily', synced = 'no', cleared = 'yes' }

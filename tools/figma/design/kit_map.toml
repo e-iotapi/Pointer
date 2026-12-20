@@ -113,7 +113,7 @@ props = ["title", "body", "content", "actions", "maxWidth"]
 file = "lib/shared/widgets/count_badge.dart"
 import = "package:cgpa_calculator/shared/widgets/count_badge.dart"
 gallery = "count_badge"
-props = ["tone"]
+props = ["tone", "small"]
 
 [CountPill]
 file = "lib/shared/widgets/count_pill.dart"
