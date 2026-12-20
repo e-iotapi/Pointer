@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:flutter/material.dart';
 
@@ -68,7 +68,7 @@ class _GradeScrubberState extends State<GradeScrubber> {
           (_) => Positioned(
             left: left,
             top: top,
-            // Its own layer: the wheel turns under a finger (UI_OPT O4.3).
+            // Its own layer: the wheel turns under a finger (docs/topics/05_ui_and_routing.md).
             child: RepaintBoundary(
               child: Material(
                 color: p.surface,
@@ -88,19 +88,26 @@ class _GradeScrubberState extends State<GradeScrubber> {
                             builder: (_, selected, _) {
                               final on = i == selected;
                               return Center(
-                                child: Text(
-                                  pickerGrades[i].isEmpty
-                                      ? '–'
-                                      : pickerGrades[i],
-                                  style: TextStyle(
-                                    fontFamily: TypeScale.family,
-                                    fontSize: on ? 24 : 18,
-                                    fontWeight:
-                                        on ? FontWeight.w700 : FontWeight.w500,
-                                    color:
-                                        on
-                                            ? p.accent
-                                            : p.text.withValues(alpha: 0.5),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    pickerGrades[i].isEmpty
+                                        ? '–'
+                                        : pickerGrades[i],
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontFamily: TypeScale.family,
+                                      fontSize: on ? 24 : 18,
+                                      fontWeight:
+                                          on
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                      color:
+                                          on
+                                              ? p.accent
+                                              : p.text.withValues(alpha: 0.5),
+                                    ),
                                   ),
                                 ),
                               );

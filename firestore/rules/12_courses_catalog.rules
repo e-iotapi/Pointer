@@ -1,0 +1,69 @@
+    // ---- Shared course data ------------------------------------------------
+
+    // The published catalogue (§1): not secret, one read per new version.
+    // Written only by an owner's Publish: a new v{n}, never rewritten, and the
+    // marker moved to it with an audit entry in the same batch (§11).
+    match /catalog/{doc} {
+      allow read: if mayUse();
+      allow create: if doc != 'marker' && may('publish', 'all', 'all', '')
+        && doc == 'v' + string(request.resource.data.version)
+        && request.resource.data.json is string
+        && getAfter(afterPath('catalog/marker')).data.version
+             == request.resource.data.version;
+      allow create, update: if doc == 'marker' && may('publish', 'all', 'all', '')
+        && request.resource.data.keys().hasOnly(['version', 'schema', 'auditId'])
+        && existsAfter(afterPath('catalog/v' + string(request.resource.data.version)))
+        && audited('catalog/marker');
+      allow delete: if false;
+    }
+
+    // ---- Maintainer writes (§13.2, §13.3) -----------------------------------
+
+    function stamped() {
+      return request.resource.data.updatedBy.email == me()
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Course identity: drafts until an owner publishes (§11). Admins, and
+    // presidents in scope, may draft; nothing here reaches students until Publish.
+    match /courses/{courseId} {
+      allow read: if isOwner() || isAdmin();
+      allow create, update: if mayUse()
+        && may('courseStructures', campusOf(me()), managingDept(campusOf(me()), courseId), '')
+        && request.resource.data.id == courseId
+        && request.resource.data.draft == true
+        && request.resource.data.keys().hasOnly(['id', 'title', 'credits',
+             'retired', 'elective', 'draft', 'auditId', 'updatedBy', 'updatedAt'])
+        && stamped()
+        && audited('courses/' + courseId);
+      // Publish clears the flag.
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['draft'])
+        && request.resource.data.draft == false;
+      allow delete: if false;
+    }
+
+    // Offerings: a course as taught on one campus in one term (§4, §10.1).
+    // Read by that campus; written by whoever maintains it there, logged.
+    // The courses a professor teaches (Reviews search), across courses on
+    // the reader's own campus.
+    match /{path=**}/offerings/{offering} {
+      allow list: if mayUse() && (resource.data.campus == campusOf(me()) || isOwner());
+    }
+
+    match /courses/{courseId}/offerings/{offering} {
+      allow read: if mayUse()
+        && (offering.split('_')[0] == campusOf(me()) || isOwner());
+      allow create, update: if mayUse()
+        && mayOffering(offering.split('_')[0], courseId,
+             resource != null && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['courseAverage', 'updatedAt', 'updatedBy', 'auditId']))
+        && request.resource.data.courseId == courseId
+        && offering == request.resource.data.campus + '_' + request.resource.data.term
+        && request.resource.data.components is list
+        && request.resource.data.components.size() <= 30
+        && stamped()
+        && audited('courses/' + courseId + '/offerings/' + offering);
+      allow delete: if false;
+    }
+

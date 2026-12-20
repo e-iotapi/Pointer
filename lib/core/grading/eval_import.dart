@@ -1,4 +1,4 @@
-/// Bulk upload of evaluation schemes as `pointer.eval.v1` JSON (ARCHITECTURE.md
+/// Bulk upload of evaluation schemes as `pointer.eval.v1` JSON (docs/topics/02_data_sync_and_hive.md
 /// §13.2). It behaves like the ERP importer, not a save button: parse, check
 /// the whole file, then preview exactly what is created, changed and left
 /// alone. One bad row rejects the file, and the error names the row.

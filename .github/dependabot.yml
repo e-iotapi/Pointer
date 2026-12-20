@@ -1,0 +1,28 @@
+# Weekly dependency PRs into pointer-dev (never into master or pointer-beta).
+# Dependabot reads this file from the default branch, so it ships with releases; target-branch routes the PRs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /server
+    schedule: {interval: weekly}
+    target-branch: pointer-dev
+  - package-ecosystem: npm
+    directory: /test/rules
+    schedule: {interval: weekly}
+    target-branch: pointer-dev
+  - package-ecosystem: npm
+    directory: /tools/test_env
+    schedule: {interval: weekly}
+    target-branch: pointer-dev
+  - package-ecosystem: npm
+    directory: /tools/e2e
+    schedule: {interval: weekly}
+    target-branch: pointer-dev
+  - package-ecosystem: pub
+    directory: /
+    schedule: {interval: weekly}
+    target-branch: pointer-dev
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    target-branch: pointer-dev

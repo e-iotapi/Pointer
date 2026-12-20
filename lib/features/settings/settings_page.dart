@@ -1,33 +1,43 @@
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/shared/theme/theme_state.dart';
+import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/auth_util.dart';
+import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
-import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
+import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
-import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
-import 'package:cgpa_calculator/features/import/erp_import_page.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/core/roles/role_label.dart';
+import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
+import 'package:cgpa_calculator/features/settings/channel_switch.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
-import 'package:cgpa_calculator/features/tour/tour.dart';
-import 'package:cgpa_calculator/features/setup/programme_pick_page.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cgpa_calculator/features/settings/install_guide.dart';
-import 'package:cgpa_calculator/features/contribute/apply_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
+import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
 /// Settings. Discipline changes only set [erase]; the home screen applies
 /// them through initializeCourses when this page closes, as before.
+/// Where the page gets the module rows; `registerModules` sets it to
+/// `settingsEntries`. The page must not import the registry: registry ->
+/// features -> settings_module -> this page would be an import cycle.
+List<SettingsEntry> Function() settingsEntriesOf = () => const [];
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -35,12 +45,24 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+bool? _onBeta() =>
+    betaSwitchOn(appChannel(), prefsStore?.betaOptIn ?? false);
+
+/// Opted in but running stable: the loader fell back after two failed loads.
+bool _betaFailed() =>
+    appChannel() == AppChannel.stable &&
+    !channelOverridden() &&
+    (prefsStore?.betaOptIn ?? false);
+
 /// Signs out, clears this device's copy and starts over.
 Future<void> signOut() async {
+  await Sync.flush();
   await Sync.stop();
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
+  clearBetaMirror();
   await clearAccountCaches();
+  ScreenScore.resetAll();
   reloadPage();
 }
 
@@ -54,7 +76,7 @@ Future<String?> pickDisciplineHalf(
 }) {
   final choices = disciplineOptions(dual: dual, current: half);
   final options = [
-    for (final p in programmesAt(campus))
+    for (final p in programmesAt(AppSettings.instance.campus))
       if (dual ? p.isMsc : !p.isMsc && p.code != 'A5') p,
   ];
   if (programmeFor(half) case final cur? when !options.contains(cur)) {
@@ -87,12 +109,14 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     contribState.addListener(_again);
+    myRoles.addListener(_again); // an appointment or revoke lands while this is open
     refreshContribState();
   }
 
   @override
   void dispose() {
     contribState.removeListener(_again);
+    myRoles.removeListener(_again);
     super.dispose();
   }
 
@@ -109,32 +133,41 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? user!.displayName!.trim()
                       : firstNameOf(user),
               email: user?.email ?? 'Not signed in',
-              discipline: selecteddiscipline,
-              batch: batch,
+              discipline: AppSettings.instance.discipline,
+              batch: AppSettings.instance.batch,
               isDark: thm.isDark,
               profiles: profileNames,
               onClose: () => Navigator.of(context).maybePop(),
               onPickDiscipline: (dual) => _pickDiscipline(context, dual),
-              campus: campus?.label,
+              campus: AppSettings.instance.campus?.label,
               onTheme: _setTheme,
-              showOffshoot: !offshootHiddenNow.value,
-              onShowOffshoot: prefsStore == null ? null : _setShowOffshoot,
+              entries: settingsEntriesOf(),
               onRenameProfile: (i) => _renameProfile(context, i),
               onExport: () => _exportCsv(context),
               onImportOld: () => _importFromOldSite(context),
-              onImportErp: kIsWeb ? () => _importFromErp(context) : null,
               onReport: () => _submitReport(context),
               onReset: () => _reset(context),
               onSignOut: _signOut,
               onInstall: kIsWeb ? () => _install(context) : null,
-              // U8: students only, like the first-run tour.
-              onReplayTour: (workingAs.value == null && viewAs.value == null)
-                  ? () => replayTour(context)
-                  : null,
               installed: kIsWeb && isStandalone(),
+              onBeta: _onBeta(),
+              betaFailed: _betaFailed(),
+              onSwitchChannel: () => askAndSwitch(
+                context,
+                toBeta: !(_onBeta() ?? false),
+                overridden: channelIsOneOff(
+                  overridden: channelOverridden(),
+                  optedIn: prefsStore?.betaOptIn ?? false,
+                ),
+                save: (beta) async {
+                  if (beta) clearBetaTries();
+                  setBetaMirror(beta);
+                  await prefsStore?.setBetaOptIn(beta);
+                },
+              ),
               onEmail: () => openUrl('mailto:mishra.siddharth@icloud.com'),
               onGithub: () => openUrl('https://github.com/e-iotapi'),
-              // Your roles (ARCHITECTURE.md §16.4): owners and live grants.
+              // Your roles (docs/topics/03_roles_and_rules.md): owners and live grants.
               workingAs: myRoles.value.owner
                   ? (viewAs.value?.label ?? 'Owner')
                   : roleLabel(workingAs.value),
@@ -143,14 +176,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       await openRoute(
                         context,
                         myRoles.value.owner ? Routes.openAs : Routes.roles,
-                        () => const RoleSwitchPage(),
                       );
                       if (mounted) setState(() {});
                     }
                   : null,
               onContribute:
                   roleStore == null ||
-                          myRoles.value.staff ||
+                          contributesDirectly ||
                           const [
                             ContribState.applied,
                             ContribState.approved,
@@ -159,7 +191,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       : () => openRoute(
                         context,
                         Routes.contributeApply,
-                        () => const ApplyPage(),
                       ),
               contactSummary: myContactSummary.value ?? 'Not set',
               onContact: myRoles.value.privileged
@@ -167,13 +198,27 @@ class _SettingsPageState extends State<SettingsPage> {
                       await openRoute(
                         context,
                         Routes.welcome,
-                        () => const RepProfilePage(),
                       );
                       if (mounted) setState(() {});
                     }
                   : null,
+              // The door to Controls: the screens inside ask for their rows.
               onControls: myRoles.value.reachesAdmin
                   ? () => openRoute(context, Routes.admin, () => const SizedBox())
+                  : null,
+              // Owners and admins switch the campus the student pages show.
+              campusLabel: switch (viewCampus()) {
+                final c? => campusName(c),
+                null => null,
+              },
+              onCampus: myRoles.value.reachesAdmin
+                  ? () async {
+                      await openRoute(
+                        context,
+                        Routes.previewCampus,
+                      );
+                      if (mounted) setState(() {});
+                    }
                   : null,
             ),
       ),
@@ -192,12 +237,12 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _pickDiscipline(BuildContext context, bool dual) async {
     final half =
         dual
-            ? selecteddiscipline.substring(0, 2)
-            : selecteddiscipline.substring(2, 4);
+            ? AppSettings.instance.discipline.substring(0, 2)
+            : AppSettings.instance.discipline.substring(2, 4);
     final v = await pickDisciplineHalf(context, dual: dual, half: half);
     if (v == null || v == half || !context.mounted) return;
     final change = changeDiscipline(
-      selecteddiscipline,
+      AppSettings.instance.discipline,
       dual: dual,
       value: v,
       erase: erase,
@@ -210,25 +255,11 @@ class _SettingsPageState extends State<SettingsPage> {
     }
     setState(() {
       erase = change.erase;
-      selecteddiscipline = change.discipline;
-      selectdual = selecteddiscipline.substring(0, 2);
-      selecengg = selecteddiscipline.substring(2, 4);
+      AppSettings.instance.discipline = change.discipline;
     });
   }
 
   Future<void> _install(BuildContext context) => offerInstall(context);
-
-  /// Tap only; the store writes the device copy first, so a failed sync
-  /// leaves the switch where the person put it.
-  Future<void> _setShowOffshoot(bool show) async {
-    final done = prefsStore!.setOffshootHidden(!show);
-    setState(() {});
-    try {
-      await done;
-    } catch (e) {
-      debugPrint('prefs: $e');
-    }
-  }
 
   Future<void> _setTheme(bool dark) => switchTheme(
     dark,
@@ -273,14 +304,14 @@ class _SettingsPageState extends State<SettingsPage> {
       final n = profileName(name, 'Profile $i');
       switch (i) {
         case 1:
-          profile1n = n;
+          AppSettings.instance.profile1 = n;
         case 2:
-          profile2n = n;
+          AppSettings.instance.profile2 = n;
         default:
-          moreProfileNames[i - 3] = n;
+          AppSettings.instance.moreProfiles[i - 3] = n;
       }
     });
-    await setprof();
+    await AppSettings.instance.saveProfiles();
     // A spaces-only name is silently dropped to the default (BUG-28): say so.
     if (blank && context.mounted) {
       _toast(context, "A blank name isn't allowed — kept 'Profile $i'.");
@@ -316,15 +347,6 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (e) {
       _toast(context, 'Export failed: $e');
     }
-  }
-
-  /// Reads the ERP performance sheet PDF, shows what it changes, then sets
-  /// Actual grades from it.
-  Future<void> _importFromErp(BuildContext context) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const ErpImportPage()),
-    );
-    if (mounted) setState(() {});
   }
 
   Future<void> _importFromOldSite(BuildContext context) async {
@@ -450,8 +472,8 @@ class _SettingsPageState extends State<SettingsPage> {
         'email': user.email ?? '',
         'type': type,
         'message': message,
-        'discipline': selecteddiscipline,
-        'batch': batch,
+        'discipline': AppSettings.instance.discipline,
+        'batch': AppSettings.instance.batch,
         'appVersion': '2.3.1+131',
         'userAgent': userAgent(),
         'createdAt': FieldValue.serverTimestamp(),

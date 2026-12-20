@@ -1,10 +1,10 @@
-// Which settings Home saves for which change (UI_OPT O3.1). Home's build
+// Which settings Home saves for which change (docs/topics/05_ui_and_routing.md). Home's build
 // saves nothing; each handler saves what it changed, via `writesFor`.
 
 /// What changed on Home.
 enum HomeChange { semester, sort, profile, rebuild }
 
-/// A settings write, one per `script.dart` setter: `sem` is `setsem`, `sort`
+/// A settings write, one per settings setter (formerly in `script.dart`): `sem` is `setsem`, `sort`
 /// is `setsort`, `profile` is `setprof`.
 enum HomeWrite { sem, sort, profile }
 

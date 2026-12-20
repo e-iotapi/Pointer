@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
+import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// When staff last made a meaningful edit, per course and department
@@ -36,10 +37,10 @@ class ActivityStore {
 
   String _key(String campus) => 'act|$campus';
 
-  /// Not a marker: a plain age keeps it one read per 10 minutes.
+  /// Not a marker: a plain age keeps it one read a day (semesters, not minutes).
   Future<Activity> of(String campus) => cacheFirst<Activity>(
     key: _key(campus),
-    maxAge: const Duration(minutes: 10),
+    maxAge: loadOnOpenMaxAge,
     fetch: () async =>
         Activity.fromMap((await db.collection('activity').doc(campus).get())
             .data()),

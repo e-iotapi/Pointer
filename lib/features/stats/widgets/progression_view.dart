@@ -1,9 +1,9 @@
 import 'package:cgpa_calculator/shared/tour_key.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
-import 'package:cgpa_calculator/features/semester/semester_controller.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/stats/stats_controller.dart';
-import 'package:cgpa_calculator/features/stats/stats_page.dart';
+import 'package:cgpa_calculator/features/stats/widgets/stats_frame.dart';
 import 'package:cgpa_calculator/features/stats/widgets/cgpa_chart.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
@@ -27,7 +27,7 @@ class ProgressionView extends StatelessWidget {
   /// Every slider tick: redraw only.
   final void Function(String sem, double sgpa) onPlanChanged;
 
-  /// The slider let go: save the plan here, once per drag (UI_OPT O3.5).
+  /// The slider let go: save the plan here, once per drag (docs/topics/05_ui_and_routing.md).
   final void Function(String sem, double sgpa)? onPlanChangeEnd;
 
   /// Null hides the tick boxes: every future semester is forecast.
@@ -91,49 +91,49 @@ class ProgressionView extends StatelessWidget {
                   ),
                 ),
       ),
-      children: [
-        KeyedSubtree(
-          key: tourKey('page.stats'),
-          child: AppCard(
-            radius: Radii.card,
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: Space.md,
-                  runSpacing: Space.xs,
-                  children: [
-                    Text(
-                      'CGPA by semester',
-                      style: TypeScale.body.copyWith(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: p.text,
-                      ),
+      pinned: KeyedSubtree(
+        key: tourKey('page.stats'),
+        child: AppCard(
+          radius: Radii.card,
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: Space.md,
+                runSpacing: Space.xs,
+                children: [
+                  Text(
+                    'CGPA by semester',
+                    style: TypeScale.body.copyWith(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: p.text,
                     ),
-                    Wrap(
-                      spacing: 10,
-                      children: [
-                        _key('Actual', p.text, muted),
-                        _key('Forecast', CgpaChart.forecastColor(p), muted),
-                        _key('Target', p.behind, muted),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                CgpaChart(
-                  actual: data.actual,
-                  forecast: data.forecast,
-                  target: data.target,
-                ),
-              ],
-            ),
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    children: [
+                      _key('Actual', p.text, muted),
+                      _key('Forecast', CgpaChart.forecastColor(p), muted),
+                      _key('Target', p.behind, muted),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              CgpaChart(
+                height: 170,
+                actual: data.actual,
+                forecast: data.forecast,
+                target: data.target,
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
+      ),
+      children: [
         KeyedSubtree(key: tourKey('stats.target'), child: _ask(p)),
         if (data.planned.isNotEmpty) ...[
           const SizedBox(height: 14),

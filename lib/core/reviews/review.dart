@@ -1,4 +1,4 @@
-/// Reviews (ARCHITECTURE.md §10.3, §16.3 fixes 4–6): per professor and per
+/// Reviews (docs/topics/03_roles_and_rules.md): per professor and per
 /// term, pseudonymous by construction, counted by counters rather than
 /// queries.
 library;
@@ -110,6 +110,8 @@ class Review {
     if (grade != null) 'grade': grade,
     if (marks != null) 'marks': marks,
     'hidden': hidden,
+    if (reason != null) 'reason': reason,
+    if (hiddenByName != null) 'hiddenBy': {'name': hiddenByName},
     'helpful': helpful,
     'reports': reports,
     'createdAt': createdAt,

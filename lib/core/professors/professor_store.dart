@@ -9,7 +9,7 @@ import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// `professors/{id}` (ARCHITECTURE.md §10.1). Presidents in scope, admins
+/// `professors/{id}` (docs/topics/03_roles_and_rules.md). Presidents in scope, admins
 /// and owners add, rename and merge; CRs pick; students read. Every write
 /// carries its audit entry.
 class ProfessorStore {
@@ -102,7 +102,7 @@ class ProfessorStore {
   Future<Map<String, List<String>>> _taught(Professor p, String campus) =>
       cacheFirst<Map<String, List<String>>>(
         key: 'taught|$campus|${p.id}',
-        maxAge: reviewIndexMaxAge,
+        maxAge: loadOnOpenMaxAge,
         fetch: () async {
           final q =
               await db
@@ -147,7 +147,7 @@ class ProfessorStore {
     var p = sharedCacheBox == null ? _names[id] : null;
     p ??= await cacheFirst<Professor?>(
       key: 'pid|$id',
-      maxAge: reviewIndexMaxAge,
+      maxAge: loadOnOpenMaxAge,
       fetch: () async {
         final d = await Perf.time('professors.get', () => _col.doc(id).get());
         final m = d.data();

@@ -1,8 +1,10 @@
-import 'package:cgpa_calculator/app/theme/circle_reveal.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/app/module.dart';
+import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/features/settings/settings_controller.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
+import 'package:cgpa_calculator/shared/settings_item.dart';
 import 'package:cgpa_calculator/shared/short_email.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/material.dart';
@@ -24,12 +26,14 @@ class SettingsView extends StatelessWidget {
     required this.onRenameProfile,
     required this.onExport,
     required this.onImportOld,
-    this.onImportErp,
     required this.onReport,
     required this.onReset,
     required this.onSignOut,
     this.onEmail,
     this.onInstall,
+    this.onBeta,
+    this.betaFailed = false,
+    this.onSwitchChannel,
     this.installed = false,
     this.onGithub,
     this.workingAs,
@@ -38,9 +42,9 @@ class SettingsView extends StatelessWidget {
     this.contactSummary,
     this.onContact,
     this.onControls,
-    this.showOffshoot = true,
-    this.onShowOffshoot,
-    this.onReplayTour,
+    this.campusLabel,
+    this.onCampus,
+    this.entries = const [],
   });
 
   final String name;
@@ -61,7 +65,7 @@ class SettingsView extends StatelessWidget {
   final ValueChanged<bool> onPickDiscipline;
 
   /// "Goa"; null until known. Read from the sign-in address and final, like
-  /// the batch, so neither row can be tapped (ARCHITECTURE.md §11).
+  /// the batch, so neither row can be tapped (docs/topics/02_data_sync_and_hive.md).
   final String? campus;
   final ValueChanged<bool> onTheme;
 
@@ -71,7 +75,6 @@ class SettingsView extends StatelessWidget {
   final VoidCallback onImportOld;
 
   /// Imports grades from the ERP performance sheet PDF; web only.
-  final VoidCallback? onImportErp;
   final VoidCallback onReport;
   final VoidCallback onReset;
   final VoidCallback onSignOut;
@@ -79,6 +82,14 @@ class SettingsView extends StatelessWidget {
 
   /// Null hides the row: not on the web.
   final VoidCallback? onInstall;
+
+  /// QA-25: null hides EARLY ACCESS (staging, localhost); false is stable,
+  /// true the beta. [onSwitchChannel] flips it.
+  final bool? onBeta;
+  final VoidCallback? onSwitchChannel;
+
+  /// Opted in but the beta did not load, so stable is running.
+  final bool betaFailed;
 
   /// Running from the home screen; the row still shows, for another device.
   final bool installed;
@@ -100,12 +111,19 @@ class SettingsView extends StatelessWidget {
   /// Owners and admins: the /admin controls.
   final VoidCallback? onControls;
 
-  /// The "Show Offshoot tab" switch (B1 pref); null hides the row.
-  final bool showOffshoot;
-  final ValueChanged<bool>? onShowOffshoot;
+  /// Owners and admins: the campus Reviews, Resources and Representatives
+  /// show (a view on this device); null hides the row.
+  final String? campusLabel;
+  final VoidCallback? onCampus;
 
-  /// "Replay the tour" (U8): null for roles and owners, who never get it.
-  final VoidCallback? onReplayTour;
+  /// The rows features own (the offshoot switch, replay the tour, ERP
+  /// import), from `settingsEntries()`; hidden ones are skipped.
+  final List<SettingsEntry> entries;
+
+  Iterable<Widget> _rows(BuildContext context, SettingsSection section) => [
+    for (final e in entries)
+      if (e.section == section && e.visible()) e.builder(context),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +186,13 @@ class SettingsView extends StatelessWidget {
                         value: 'Admin',
                         icon: Icons.admin_panel_settings_outlined,
                         onTap: onControls,
+                      ),
+                    if (onCampus != null)
+                      _Item(
+                        label: 'Campus',
+                        value: campusLabel ?? 'Pick one',
+                        icon: Icons.location_city_outlined,
+                        onTap: onCampus,
                       ),
                   ]),
                 ],
@@ -238,6 +263,36 @@ class SettingsView extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onBeta != null && onSwitchChannel != null) ...[
+                  _SectionLabel('EARLY ACCESS'),
+                  _Group([
+                    SettingsSwitchItem(
+                      icon: Icons.science_outlined,
+                      label:
+                          onBeta!
+                              ? (betaFailed
+                                  ? 'Beta is on'
+                                  : 'You are on the beta')
+                              : 'Try the beta',
+                      subtitle:
+                          onBeta!
+                              ? (betaFailed
+                                  ? 'The beta did not load, so you are on '
+                                      'stable. Turn it off to stop trying.'
+                                  : 'Something broken? Use Report a bug below.')
+                              : 'New features before everyone else. '
+                                  'Things may break.',
+                      value: onBeta!,
+                      onChanged: (_) => onSwitchChannel!(),
+                    ),
+                    if (onBeta!)
+                      _Item(
+                        icon: Icons.undo_rounded,
+                        label: 'Go back to stable',
+                        onTap: onSwitchChannel!,
+                      ),
+                  ]),
+                ],
                 _SectionLabel('GRADE PROFILES'),
                 KeyedSubtree(
                   key: tourKey('set.profiles'),
@@ -258,8 +313,7 @@ class SettingsView extends StatelessWidget {
                 ),
                 // Board FlS_Settings: one APP card.
                 if (onInstall != null ||
-                    onReplayTour != null ||
-                    onShowOffshoot != null ||
+                    _rows(context, SettingsSection.app).isNotEmpty ||
                     onContribute != null) ...[
                   _SectionLabel('APP'),
                   _Group([
@@ -273,24 +327,7 @@ class SettingsView extends StatelessWidget {
                           onTap: onInstall!,
                         ),
                       ),
-                    if (onShowOffshoot != null)
-                      _SwitchItem(
-                        icon: Icons.visibility_outlined,
-                        label: 'Show Offshoot tab',
-                        subtitle: 'On by default. Off puts More in its place.',
-                        value: showOffshoot,
-                        onChanged: onShowOffshoot!,
-                      ),
-                    if (onReplayTour != null)
-                      KeyedSubtree(
-                        key: tourKey('set.replay'),
-                        child: _Item(
-                          icon: Icons.play_circle_outline_rounded,
-                          label: 'Replay the tour',
-                          subtitle: 'Whole tour or one chapter',
-                          onTap: onReplayTour!,
-                        ),
-                      ),
+                    ..._rows(context, SettingsSection.app),
                     if (onContribute != null)
                       _Item(
                         icon: Icons.add_rounded,
@@ -310,17 +347,7 @@ class SettingsView extends StatelessWidget {
                     chevron: false,
                     onTap: onExport,
                   ),
-                  if (onImportErp != null)
-                    KeyedSubtree(
-                      key: tourKey('set.erp'),
-                      child: _Item(
-                        icon: Icons.school_outlined,
-                        label: 'Import grades from ERP',
-                        value: '.pdf',
-                        chevron: false,
-                        onTap: onImportErp!,
-                      ),
-                    ),
+                  ..._rows(context, SettingsSection.data),
                   _Item(
                     icon: Icons.content_paste_rounded,
                     label: 'Import from old site',
@@ -532,168 +559,6 @@ class _Group extends StatelessWidget {
   }
 }
 
-/// A row with a switch; the whole row toggles it.
-class _SwitchItem extends StatelessWidget {
-  const _SwitchItem({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.subtitle,
-    this.icon,
-  });
-
-  final String label;
-  final String? subtitle;
-  final IconData? icon;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return MergeSemantics(
-      child: InkWell(
-        onTap: () => onChanged(!value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Sizes.minTouch),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18, color: p.text),
-                  const SizedBox(width: 11),
-                ],
-                Expanded(
-                  child: _Subtitled(
-                    subtitle,
-                    Text(
-                      label,
-                      style: TypeScale.body.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: p.text,
-                      ),
-                    ),
-                  ),
-                ),
-                Switch(value: value, onChanged: onChanged),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// [child] with a muted line under it, when there is one (Settings board).
-class _Subtitled extends StatelessWidget {
-  const _Subtitled(this.subtitle, this.child);
-  final String? subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = subtitle;
-    if (s == null) return child;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        child,
-        const SizedBox(height: 2),
-        Text(
-          s,
-          style: TypeScale.caption.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppPalette.of(context).textMuted,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Item extends StatelessWidget {
-  const _Item({
-    required this.label,
-    this.onTap,
-    this.value,
-    this.valueTooltip,
-    this.strong = false,
-    this.icon,
-    this.swatch,
-    this.chevron = true,
-    this.subtitle,
-  });
-
-  final String label;
-  final String? subtitle;
-  final String? value;
-
-  /// The full text, when [value] is shortened (e.g. the discipline code).
-  final String? valueTooltip;
-
-  /// Accent the value, for the settings that define the degree.
-  final bool strong;
-  final IconData? icon;
-  final Color? swatch;
-  final bool chevron;
-
-  /// Null for a read-only row: not tappable, and no chevron.
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Sizes.minTouch),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: p.text),
-              const SizedBox(width: 11),
-            ],
-            if (swatch != null) ...[
-              Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: swatch,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: _Subtitled(
-                subtitle,
-                _LabelValue(
-                  label: label,
-                  value: value,
-                  valueTooltip: valueTooltip,
-                  strong: strong,
-                ),
-              ),
-            ),
-            if (chevron && onTap != null) ...[
-              const SizedBox(width: Space.xs),
-              Icon(Icons.chevron_right_rounded, size: 18, color: p.textMuted),
-            ],
-          ],
-        ),
-      ),
-    );
-    return onTap == null
-        ? MergeSemantics(child: row)
-        : InkWell(onTap: onTap, child: row);
-  }
-}
-
 /// Outlined or filled 44px button, two to a row.
 class _Choice extends StatelessWidget {
   const _Choice({
@@ -767,84 +632,8 @@ class _Choice extends StatelessWidget {
   }
 }
 
-/// A settings label and its value on one line. The label keeps its natural
-/// width (up to 60% of the row) so a word like "Discipline" never breaks
-/// mid-word; the value takes the rest, right-aligned, and ellipsizes.
-class _LabelValue extends StatelessWidget {
-  const _LabelValue({
-    required this.label,
-    this.value,
-    this.valueTooltip,
-    this.strong = false,
-  });
-
-  final String label;
-  final String? value;
-
-  /// The full text, when [value] is shortened (e.g. the discipline code).
-  final String? valueTooltip;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final labelStyle = TypeScale.body.copyWith(
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      color: p.text,
-    );
-    final v = value;
-    if (v == null) return Text(label, style: labelStyle);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final painter = TextPainter(
-          // Merged as Text merges it, or the measure misses the theme's
-          // letter spacing.
-          text: TextSpan(
-            text: label,
-            style: DefaultTextStyle.of(context).style.merge(labelStyle),
-          ),
-          maxLines: 1,
-          textScaler: MediaQuery.textScalerOf(context),
-          textDirection: Directionality.of(context),
-        )..layout();
-        final natural = painter.width + 1;
-        painter.dispose();
-        return Row(
-          children: [
-            SizedBox(
-              width: natural.clamp(0, c.maxWidth * 0.6).toDouble(),
-              child: Text(label, style: labelStyle),
-            ),
-            const SizedBox(width: Space.sm),
-            Expanded(
-              child: Builder(
-                builder: (context) {
-                  final text = Text(
-                    v,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    semanticsLabel: valueTooltip ?? v,
-                    style: TypeScale.caption.copyWith(
-                      fontSize: 12.5,
-                      fontWeight: strong ? FontWeight.w700 : FontWeight.w600,
-                      color: strong ? p.accent : p.textMuted,
-                    ),
-                  );
-                  return valueTooltip == null
-                      ? text
-                      : Tooltip(message: valueTooltip, child: text);
-                },
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 /// Only the choice that would switch the theme captures ahead of the click.
 Widget _warmIf(bool switches, Widget child) =>
     switches ? ThemeReveal.warm(child) : child;
+
+typedef _Item = SettingsItem;

@@ -1,0 +1,219 @@
+    // ---- Reviews (§10.3, §16.3 fixes 4–6) --------------------------------------
+
+    // Pseudonymous by construction: the id is sha256(uid + course), and the
+    // review stores no uid. Votes and reports use sha256(uid + review id).
+    function hashOf(key) {
+      return hashing.sha256(request.auth.uid + key).toHexString().lower();
+    }
+
+    function statsPath(c, s) {
+      return /databases/$(db)/documents/courses/$(c)/stats/$(s);
+    }
+
+    // The counter at s moved by exactly these amounts in this batch.
+    function statMoved(c, s, dc, ds, dr) {
+      let p = statsPath(c, s);
+      let after = getAfter(p).data;
+      return exists(p)
+        ? after.count == get(p).data.count + dc
+          && after.starSum == get(p).data.starSum + ds
+          && after.recommendCount == get(p).data.recommendCount + dr
+        : after.count == dc && after.starSum == ds && after.recommendCount == dr;
+    }
+
+    // The course's counter, and the professor's when there is one.
+    function counted(c, d, dc, ds, dr) {
+      return statMoved(c, d.campus, dc, ds, dr)
+        && (d.professorId == null || statMoved(c, d.campus + '_' + d.professorId, dc, ds, dr));
+    }
+
+    function rec(d) { return d.recommend ? 1 : 0; }
+
+    function reviewOk(d) {
+      return d.stars is int && d.stars >= 1 && d.stars <= 5
+        && d.recommend is bool
+        && (!('text' in d) || (d.text is string && d.text.size() <= 600))
+        && (!('grade' in d) || d.grade in ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E',
+             'NC', 'RC', 'W', 'ND'])
+        && (!('marks' in d) || ((d.marks is int || d.marks is float)
+             && d.marks >= 0 && d.marks <= 1000));
+    }
+
+    // Taking a course is self-declared (fix 5). A review is of the course
+    // under a professor: one named must be a professor on the writer's
+    // campus. The term, or whether it was offered, does not matter.
+    function professorNamed(d) {
+      let p = /databases/$(db)/documents/professors/$(d.professorId);
+      return d.professorId == null
+        || (d.professorId is string && exists(p) && get(p).data.campus == d.campus);
+    }
+
+    function readsModeration(d) {
+      return may('moderateReviews', d.campus, d.department, '');
+    }
+
+    function reviewPath(c, id) {
+      return /databases/$(db)/documents/reviews/$(c)/entries/$(id);
+    }
+
+    // DeptReviews lists a department's reviews across its courses.
+    match /{path=**}/entries/{id} {
+      allow list: if mayUse() && readsModeration(resource.data);
+    }
+
+    // The student-visible copy of a campus's reviews of a course, one doc:
+    // an entry mirrors its review after the batch, and a hidden review has
+    // none.
+    match /reviews/{c}/campus/{campus} {
+      allow get: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow create, update: if mayUse()
+        && request.resource.data.keys().hasOnly(['k', 'r', 'base'])
+        // The imported class averages (`base`) are the import script's alone.
+        && request.resource.data.get('base', null)
+             == (resource == null ? null : resource.data.get('base', null))
+        && mirrors(c, campus)
+        && pathBumped(campus, 'reviews/' + c);
+      allow delete: if false;
+    }
+
+    function mirrors(c, campus) {
+      let k = request.resource.data.k;
+      let was = resource == null ? {} : resource.data.get('r', {});
+      let now = request.resource.data.r;
+      let e = getAfter(reviewPath(c, k)).data;
+      return now.diff(was).affectedKeys().hasOnly([k])
+        && e.campus == campus
+        && (e.hidden
+            ? !(k in now)
+            : now[k].keys().hasOnly(['stars', 'recommend', 'text', 'term',
+                  'professorId', 'helpful', 'createdAt', 'updatedAt', 'grade', 'marks'])
+              && now[k].get('grade', null) == e.get('grade', null)
+              && now[k].get('marks', null) == e.get('marks', null)
+              && now[k].stars == e.stars
+              && now[k].recommend == e.recommend
+              && now[k].get('text', null) == e.get('text', null)
+              && now[k].term == e.term
+              && now[k].professorId == e.professorId
+              && now[k].helpful == e.helpful);
+    }
+
+    match /reviews/{c}/entries/{id} {
+      allow get: if mayUse()
+        && (id == hashOf(c)
+            || (resource.data.campus == campusOf(me()) && resource.data.hidden == false)
+            || readsModeration(resource.data));
+      allow list: if mayUse()
+        && ((resource.data.campus == campusOf(me()) && resource.data.hidden == false)
+            || readsModeration(resource.data));
+
+      allow create: if isBits() && id == hashOf(c)
+        && request.resource.data.keys().hasOnly(['courseId', 'department', 'stars',
+             'recommend', 'text', 'campus', 'term', 'professorId', 'hidden',
+             'helpful', 'reports', 'createdAt', 'updatedAt', 'grade', 'marks'])
+        && reviewOk(request.resource.data)
+        && request.resource.data.courseId == c
+        && request.resource.data.department == deptOf(c)
+        && request.resource.data.campus == campusOf(me())
+        && request.resource.data.hidden == false
+        && request.resource.data.helpful == 0
+        && request.resource.data.reports == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && professorNamed(request.resource.data)
+        && counted(c, request.resource.data, 1, request.resource.data.stars,
+                   rec(request.resource.data));
+
+      // The author edits: the counters move by the difference, not at all
+      // while it is hidden. Votes are kept (fix 6).
+      allow update: if isBits() && id == hashOf(c)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['stars', 'recommend', 'text', 'grade', 'marks', 'updatedAt'])
+        && reviewOk(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (resource.data.hidden
+            || counted(c, resource.data, 0,
+                       request.resource.data.stars - resource.data.stars,
+                       rec(request.resource.data) - rec(resource.data)));
+
+      // Helpful and report: one each per person, the counter by one.
+      allow update: if isBits() && resource.data.campus == campusOf(me())
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['helpful'])
+             && request.resource.data.helpful == resource.data.helpful + 1
+             && existsAfter(/databases/$(db)/documents/reviews/$(c)/entries/$(id)/votes/$(hashOf(id)))
+             && !exists(/databases/$(db)/documents/reviews/$(c)/entries/$(id)/votes/$(hashOf(id))))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports'])
+             && request.resource.data.reports == resource.data.reports + 1
+             && existsAfter(/databases/$(db)/documents/reviews/$(c)/entries/$(id)/reports/$(hashOf(id)))
+             && !exists(/databases/$(db)/documents/reviews/$(c)/entries/$(id)/reports/$(hashOf(id)))));
+
+      // Moderation is hide-only, with a reason and an audit entry; a hide
+      // takes the review off the counters and an unhide puts it back.
+      allow update: if mayUse()
+        && may('moderateReviews', resource.data.campus, managingDept(resource.data.campus, c), '')
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['hidden', 'reason', 'hiddenBy', 'reports', 'auditId', 'moderatedAt'])
+        && request.resource.data.moderatedAt == request.time
+        && audited('reviews/' + c + '/entries/' + id)
+        && (request.resource.data.hidden == resource.data.hidden
+            || (request.resource.data.hidden
+                ? request.resource.data.reason is string
+                  && request.resource.data.reason.size() > 0
+                  && request.resource.data.hiddenBy.email == me()
+                  && counted(c, resource.data, -1, -resource.data.stars, -rec(resource.data))
+                : counted(c, resource.data, 1, resource.data.stars, rec(resource.data))));
+
+      // Edit only: nobody deletes a review, its author included (fix 6,
+      // decided 27 Sep 2026).
+      allow delete: if false;
+
+      match /votes/{v} {
+        allow get: if isBits() && v == hashOf(id);
+        allow create: if isBits() && v == hashOf(id)
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && getAfter(reviewPath(c, id)).data.helpful == get(reviewPath(c, id)).data.helpful + 1;
+      }
+
+      match /reports/{v} {
+        allow create: if isBits() && v == hashOf(id)
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && getAfter(reviewPath(c, id)).data.reports == get(reviewPath(c, id)).data.reports + 1;
+      }
+    }
+
+    // Counters: written only in a batch that also writes the review they
+    // count, whose rule checks the amounts.
+    function reviewTouched(c, rid) {
+      let p = reviewPath(c, rid);
+      return !existsAfter(p)
+        ? exists(p)
+        : getAfter(p).data.updatedAt == request.time
+          || getAfter(p).data.get('moderatedAt', null) == request.time;
+    }
+
+    // A counter moves only beside the review it counts: that review's campus,
+    // or its campus and professor, and only while the review is shown or is
+    // being moderated (an edit of a hidden review counts nothing).
+    function statsBound(c, s, rid) {
+      let r = getAfter(reviewPath(c, rid)).data;
+      return (s == r.campus
+          || (r.get('professorId', null) is string && s == r.campus + '_' + r.professorId))
+        && (r.hidden == false || r.get('moderatedAt', null) == request.time);
+    }
+
+    // Most reviewed on a campus (§16.3 fix 14): counters are public to
+    // anyone signed in, across courses too.
+    match /{path=**}/stats/{s} {
+      allow list: if mayUse();
+    }
+
+    match /courses/{c}/stats/{s} {
+      allow read: if mayUse();
+      allow create, update: if mayUse()
+        && request.resource.data.keys().hasOnly(['count', 'starSum', 'recommendCount',
+             'campus', 'courseId', 'scope', 'professorId', 'touchedBy'])
+        && request.resource.data.courseId == c
+        && reviewTouched(c, request.resource.data.touchedBy)
+        && statsBound(c, s, request.resource.data.touchedBy);
+      allow delete: if false;
+    }
+

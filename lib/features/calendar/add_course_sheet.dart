@@ -1,9 +1,9 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
+import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/features/calendar/class_sheet.dart' show typeWord;
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
@@ -77,7 +77,7 @@ class _AddSheetState extends State<AddSheet> {
   final _learner = QueryLearner();
 
   void _pick(TtCourse c) {
-    _learner.picked(_q.text);
+    _learner.picked(c.id);
     if (c.sections.isEmpty) return Navigator.pop<Object>(context, (course: c, keys: <String>[]));
     _pickSections(c);
   }
@@ -97,12 +97,11 @@ class _AddSheetState extends State<AddSheet> {
   List<TtCourse> get _results {
     final t = widget.timetable;
     if (_q.text.trim().isNotEmpty) {
-      final found = widen(
+      final found = _learner.widen(
         _q.text,
         (ph) => searchCourses(_all, ph),
         (c) => c.id,
       ).take(50).toList();
-      _learner.typed(_q.text, found: found.isNotEmpty);
       return found;
     }
     return [for (final id in widget.suggested.toList()..sort()) if (t.courses[id] != null) t.courses[id]!];

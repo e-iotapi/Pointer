@@ -1,16 +1,17 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/contrib/link_depts.dart';
+import 'package:cgpa_calculator/features/contribute/add_controller.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/select_row.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/core/resources/resource.dart';
-import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
-import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
-import 'package:cgpa_calculator/features/resources/link_sheet.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/core/catalog/course_labels.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -20,15 +21,6 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:flutter/material.dart';
-
-class _Row {
-  final name = TextEditingController(), url = TextEditingController();
-  String? nameError, urlError;
-  void dispose() {
-    name.dispose();
-    url.dispose();
-  }
-}
 
 /// Board `ContributeAdd`: one batch of links for a department or a course.
 /// A student's batch waits for approval as one entry; staff publish at once.
@@ -43,18 +35,19 @@ class AddPage extends StatefulWidget {
 }
 
 class _AddPageState extends State<AddPage> {
-  final _rows = [_Row()];
-  final _search = TextEditingController();
-  late bool _course = widget.course;
-  bool _busy = false;
-  String? _dept, _courseId, _error;
+  late final _c = AddController(course: widget.course);
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
-    for (final r in _rows) {
-      r.dispose();
-    }
-    _search.dispose();
+    _c.dispose();
     super.dispose();
   }
 
@@ -75,81 +68,14 @@ class _AddPageState extends State<AddPage> {
             ),
           ),
     );
-    if (v != null && mounted) {
-      setState(() {
-        _dept = v;
-        // The picked course belongs to the old department.
-        if (_course && _courseId != null && deptOf(_courseId!) != v) {
-          _courseId = null;
-        }
-      });
-    }
+    if (v != null && mounted) _c.pickDept(v);
   }
 
-  Future<void> _publish(String campus, bool direct) async {
-    var ok = true;
-    final filled = <_Row>[];
-    for (final r in _rows) {
-      final n = r.name.text.trim(), u = r.url.text.trim();
-      if (n.isEmpty && u.isEmpty && _rows.length > 1) continue;
-      r.nameError = n.isEmpty ? 'Give the link a name.' : null;
-      r.urlError = isWebLink(u) ? null : 'Paste a full web address.';
-      ok &= r.nameError == null && r.urlError == null;
-      filled.add(r);
-    }
-    final dept =
-        _course ? (_courseId == null ? null : deptOf(_courseId!)) : _dept;
-    setState(
-      () => _error = dept == null ? 'Choose where these links belong.' : null,
-    );
-    if (!ok || dept == null || filled.isEmpty) {
-      setState(() {});
-      return;
-    }
-    final links = [
-      for (final r in filled)
-        Resource(
-          id: '',
-          title: r.name.text.trim(),
-          url: r.url.text.trim(),
-          campus: campus,
-          department: dept,
-          scope: _course ? 'course' : 'department',
-          courseIds: _course ? [_courseId!] : const [],
-        ),
-    ];
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final store = resourceStore!;
-    try {
-      if (direct) {
-        for (final l in links) {
-          await store.add(l, actingFor: _course ? _courseId : null);
-        }
-      } else {
-        await store.addBatchAsContributor(links);
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            direct
-                ? (links.length == 1 ? 'Link published' : 'Links published')
-                : 'Sent for approval. Your links are live now.',
-          ),
-        ),
-      );
-      Navigator.of(context).maybePop();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = problem(e);
-        });
-      }
-    }
+  Future<void> _publish(String campus) async {
+    final msg = await _c.publish(campus);
+    if (msg == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    Navigator.of(context).maybePop();
   }
 
   @override
@@ -171,27 +97,19 @@ class _AddPageState extends State<AddPage> {
     // Staff publish at once, so only where they may; and they pick it, the
     // first one is no default (owner, 2026-10-06).
     final depts = direct ? linkDepts(campus) : departmentsAt(campus);
-    final n = _rows
-        .where(
-          (r) => r.name.text.trim().isNotEmpty || r.url.text.trim().isNotEmpty,
-        )
-        .length
-        .clamp(1, 999);
-    if (!direct) {
-      _dept ??=
-          depts.contains(myContribDept()) ? myContribDept() : depts.firstOrNull;
-    }
+    final n = _c.count;
+    if (!direct) _c.defaultDept(depts);
     return PageFrame(
       header: header,
       bottom: BottomAction(
         child: PrimaryButton(
           label:
-              _busy
+              _c.busy
                   ? 'Publishing…'
-                  : _error != null && !_error!.startsWith('Choose')
+                  : _c.error != null && !_c.error!.startsWith('Choose')
                   ? 'Try again'
                   : 'Publish $n ${n == 1 ? 'link' : 'links'}',
-          onPressed: _busy ? null : () => _publish(campus, direct),
+          onPressed: _c.busy ? null : () => _publish(campus),
         ),
       ),
       children: [
@@ -199,31 +117,28 @@ class _AddPageState extends State<AddPage> {
         SegmentedTrack<bool>(
           height: 42,
           tabs: const [(false, 'Department'), (true, 'A course')],
-          value: _course,
-          onChanged: (v) => setState(() => _course = v),
+          value: _c.isCourse,
+          onChanged: (v) => _c.setCourse(v),
         ),
         const SizedBox(height: Space.xs),
         _Labelled(
           'DEPARTMENT · ANY ON CAMPUS',
           SelectRow(
             text:
-                _dept == null ? 'Choose' : '$_dept · ${departmentName(_dept!)}',
+                _c.dept == null ? 'Choose' : '${_c.dept} · ${departmentName(_c.dept!)}',
             onTap: () => _pickDept(depts),
             fill: p.surface,
           ),
         ),
-        if (_course)
+        if (_c.isCourse)
           _Labelled(
             'COURSE · ANY ON CAMPUS',
             _CoursePicker(
-              search: _search,
-              dept: _dept,
-              picked: _courseId,
+              search: _c.search,
+              dept: _c.dept,
+              picked: _c.courseId,
               onPick:
-                  (c) => setState(() {
-                    _courseId = c;
-                    if (c != null) _dept = deptOf(c);
-                  }),
+                  _c.pickCourse,
             ),
           ),
         const Note(
@@ -237,7 +152,7 @@ class _AddPageState extends State<AddPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (i, r) in _rows.indexed) ...[
+              for (final (i, r) in _c.rows.indexed) ...[
                 if (i > 0) ...[
                   const SizedBox(height: 10),
                   Divider(height: 1, color: p.divider),
@@ -252,7 +167,7 @@ class _AddPageState extends State<AddPage> {
                   labelAbove: true,
                   fill: p.surface,
                   error: r.nameError,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _c.changed(),
                 ),
                 const SizedBox(height: 10),
                 AppTextField(
@@ -262,14 +177,14 @@ class _AddPageState extends State<AddPage> {
                   labelAbove: true,
                   fill: p.surface,
                   error: r.urlError,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _c.changed(),
                 ),
               ],
             ],
           ),
         ),
         TextButton.icon(
-          onPressed: () => setState(() => _rows.add(_Row())),
+          onPressed: () => _c.addRow(),
           style: TextButton.styleFrom(
             alignment: Alignment.centerLeft,
             minimumSize: const Size(0, Sizes.minTouch),
@@ -285,9 +200,9 @@ class _AddPageState extends State<AddPage> {
             ),
           ),
         ),
-        if (_error != null) ...[
+        if (_c.error != null) ...[
           const SizedBox(height: Space.sm),
-          Notice(warning: true, text: TextSpan(text: _error)),
+          Notice(warning: true, text: TextSpan(text: _c.error)),
         ],
         Note(
           direct
@@ -299,17 +214,6 @@ class _AddPageState extends State<AddPage> {
     );
   }
 }
-
-/// The departments on [campus] where I publish links at once.
-List<String> linkDepts(String campus) => [
-  for (final d in departmentsAt(campus))
-    if (myRoles.value.may(
-      Capability.departmentResources,
-      campus: campus,
-      scope: d,
-    ))
-      d,
-];
 
 /// The small upper-case caption above a field or a card (board `.lbl`).
 class _Cap extends StatelessWidget {
@@ -383,7 +287,7 @@ class _CoursePickerState extends State<_CoursePicker> {
     final hits =
         q.isEmpty
             ? const <String>[]
-            : widen(
+            : _learner.widen(
               q,
               (ph) => [
                 for (final m in catalog.master)
@@ -393,7 +297,6 @@ class _CoursePickerState extends State<_CoursePicker> {
               ],
               (id) => id,
             ).take(8).toList();
-    if (q.isNotEmpty) _learner.typed(q, found: hits.isNotEmpty);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -405,7 +308,7 @@ class _CoursePickerState extends State<_CoursePicker> {
         for (final id in hits)
           InkWell(
             onTap: () {
-              _learner.picked(q);
+              _learner.picked(id);
               widget.onPick(id);
             },
             child: ConstrainedBox(

@@ -1,14 +1,19 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/features/resources/resources_common.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/shared/sheets/link_row.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -31,9 +36,10 @@ class ResourceDegreePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final campus = viewCampus();
-    final dual = programmesOf(selecteddiscipline).length > 1;
+    final dual = programmesOf(AppSettings.instance.discipline).length > 1;
     final now = takingNow();
     return Loaded<List<ResourceDegreeData>>(
+      serverOnly: true,
       cacheKey: degreesKey(campus),
       load: loadDegrees,
       peek: peekDegrees,
@@ -81,7 +87,7 @@ class ResourceDegreePage extends StatelessWidget {
                   _CodeTile(
                     d.code,
                     second:
-                        programmesOf(selecteddiscipline).indexOf(d.code) > 0,
+                        programmesOf(AppSettings.instance.discipline).indexOf(d.code) > 0,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

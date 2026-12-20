@@ -1,15 +1,24 @@
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/admin/bulk_resources.dart';
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/text_link.dart';
+import 'package:cgpa_calculator/shared/widgets/amber_pill.dart';
+import 'package:cgpa_calculator/shared/widgets/ink_card.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/resources/resource_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/resources/link_sheet.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/shared/sheets/link_row.dart';
+import 'package:cgpa_calculator/shared/sheets/link_sheet.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
@@ -30,7 +39,7 @@ void _say(BuildContext context, String text) =>
 /// Drives a reported pulse: runs only while [active] and its page is on top
 /// (a pushed page pauses it). Under reduced motion it keeps a slower, dot-only
 /// pulse, 1 ↔ 0.4 over 2400 ms: the board keeps the Reported dot pulsing
-/// (UI.md §10.1.2; UI_OPT O6.1).
+/// (docs/topics/05_ui_and_routing.md).
 mixin _Pulse<T extends StatefulWidget>
     on State<T>, SingleTickerProviderStateMixin<T> {
   late final pulse = AnimationController(vsync: this);
@@ -72,7 +81,7 @@ mixin _Pulse<T extends StatefulWidget>
 
 /// A tab label that turns amber and pulses while anything is reported
 /// (§16.3 fix 17). Only a ring layer and the dot animate, by transform and
-/// opacity; the pill itself never rebuilds per tick (UI_OPT O6.1).
+/// opacity; the pill itself never rebuilds per tick (docs/topics/05_ui_and_routing.md).
 class PulsingTab extends StatefulWidget {
   const PulsingTab({super.key, required this.label, required this.active});
   final String label;
@@ -451,13 +460,12 @@ class _DeptResourcesState extends State<DeptResources> {
                   tooltip: 'Bulk add links',
                   size: 44,
                   onPressed: _w(() async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder:
-                            (_) => BulkResourcesPage(
-                              campus: widget.campus,
-                              dept: widget.dept,
-                            ),
+                    await openRoute(
+                      context,
+                      Routes.deptResourcesBulk(widget.campus, widget.dept),
+                      () => BulkResourcesPage(
+                        campus: widget.campus,
+                        dept: widget.dept,
                       ),
                     );
                     _reload();

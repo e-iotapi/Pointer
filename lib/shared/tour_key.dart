@@ -1,5 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+/// True while the guided tour is on screen; the install popup waits for it.
+bool tourActive = false;
+
 final _keys = <String, GlobalKey>{};
 
 /// The one [GlobalKey] the guided tour uses for control [id]. Put it on a

@@ -1,13 +1,13 @@
-import 'package:cgpa_calculator/admin/widgets.dart' show LabelRow;
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/label_row.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/professors/professor_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:flutter/material.dart';
 
-/// Board `Marks`' "Taken by" row (ARCHITECTURE.md §10.2): who teaches it
+/// Board `Marks`' "Taken by" row (docs/topics/03_roles_and_rules.md): who teaches it
 /// this term, read-only — if it is wrong, the CR fixes it once for everyone.
 /// Where nobody is set yet, it says so rather than disappearing.
 class TakenByRow extends StatefulWidget {

@@ -1,6 +1,6 @@
 // GENERATED FILE - do not edit by hand.
 // Regenerate with: node tools/test_env/gen_accounts.mjs
-// Source: test_env/accounts.json (PERF_TEST_PLAN.md T3).
+// Source: test_env/accounts.json (docs/topics/07_testing_and_tooling.md).
 library;
 
 const testAccounts = <String, String>{
@@ -19,6 +19,17 @@ const testAccounts = <String, String>{
   'electiveContributor': 'f20249913@goa.bits-pilani.ac.in',
   'gateStudent': 'f20249914@goa.bits-pilani.ac.in',
   'gateExempt': 'f20259915@goa.bits-pilani.ac.in',
+  'mirror_owner': 'f20239985@goa.bits-pilani.ac.in',
+  'mirror_admin': 'f20205113@goa.bits-pilani.ac.in',
+  'mirror_president': 'f20259001@goa.bits-pilani.ac.in',
+  'mirror_secretary': 'f20219002@hyderabad.bits-pilani.ac.in',
+  'mirror_cr': 'f20239003@pilani.bits-pilani.ac.in',
+  'mirror_contributor': 'f20229004@goa.bits-pilani.ac.in',
+  'mirror_custom': 'f20219005@hyderabad.bits-pilani.ac.in',
+  'mirror_expired': 'f20207477@pilani.bits-pilani.ac.in',
+  'mirror_student_goa': 'f20200056@goa.bits-pilani.ac.in',
+  'mirror_student_pilani': 'f20200051@pilani.bits-pilani.ac.in',
+  'mirror_student_hyderabad': 'h20200083@hyderabad.bits-pilani.ac.in',
 };
 
 const testAccountPassword = 'pointer-test-only';

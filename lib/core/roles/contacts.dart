@@ -1,4 +1,4 @@
-/// Contact details (ARCHITECTURE.md §13.5, §16.3 fix 8) and CR volunteers
+/// Contact details (docs/topics/03_roles_and_rules.md) and CR volunteers
 /// (fix 16). Two documents, two audiences: `staffContacts/{email}` is for
 /// other privileged roles; `directory/{email}` is what a president or CR
 /// chose to show the students of their campus.
@@ -11,6 +11,7 @@ import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -569,3 +570,9 @@ class ContactStore {
     await forget('vol|');
   }
 }
+
+/// The signed-in user's contact store, or `null` before sign-in.
+ContactStore? get contactStore => switch (roleStore) {
+  final r? => ContactStore(r),
+  null => null,
+};

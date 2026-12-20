@@ -3,8 +3,8 @@
 import 'dart:async';
 
 import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
-import 'package:cgpa_calculator/app/theme/circle_reveal.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/perf/device_tier.dart';
@@ -16,10 +16,11 @@ import 'package:cgpa_calculator/core/env/test_sign_in.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/storage/course_link.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
+import 'package:cgpa_calculator/core/storage/migrations.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/core/resources/resource_store.dart';
 import 'package:cgpa_calculator/core/reviews/review_store.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
+import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -28,12 +29,14 @@ import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/firebase_options.dart';
 import 'package:cgpa_calculator/firebase_options_staging.dart';
+import 'package:cgpa_calculator/app/tier_loader.dart';
+import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
-import 'package:cgpa_calculator/core/prefetch/prefetch.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart' show viewCampus;
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/core/storage/startup.dart';
+import 'package:cgpa_calculator/shared/theme/theme_state.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -49,7 +52,7 @@ import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
 
 void main() async {
-  // Real paths (/calculator/stats), not #/stats (ARCHITECTURE.md §7).
+  // Real paths (/calculator/stats), not #/stats (docs/topics/05_ui_and_routing.md).
   usePathUrlStrategy();
   // Pages opened with push show their path too, so they can be bookmarked.
   GoRouter.optionURLReflectsImperativeAPIs = true;
@@ -66,10 +69,11 @@ void main() async {
   await Perf.time('startup.firebaseInit', () => Firebase.initializeApp(
     options: appEnv == AppEnv.staging
         ? StagingFirebaseOptions.currentPlatform
-        // The emulators hold one project's data per id: the seed's.
+        // The emulators hold one project's data per id: the seed's, or a
+        // parallel E2E worker's own (tools/e2e/specs/helpers.mjs).
         : appEnv == AppEnv.emulator
         ? DefaultFirebaseOptions.currentPlatform
-            .copyWith(projectId: 'demo-pointer')
+            .copyWith(projectId: emulatorProject() ?? 'demo-pointer')
         : DefaultFirebaseOptions.currentPlatform,
   ));
   configureEnv();
@@ -78,6 +82,7 @@ void main() async {
   registerMarksAdapters();
   await Perf.time('startup.openBoxes', Sync.openBoxes);
   String? message;
+  User? testUser;
   if (takeSignInRedirect()) {
     // Back from Google on a fresh load: the result, or why it failed.
     try {
@@ -91,7 +96,7 @@ void main() async {
     // A refused test sign-in (a stale password) must not stop the app
     // before its first frame: say why and fall through to sign-in.
     try {
-      await Perf.time('startup.testSignIn', testSignIn);
+      testUser = await Perf.time('startup.testSignIn', testSignIn);
     } on FirebaseAuthException catch (e) {
       debugPrint('[Pointer test] ?as= sign-in refused: ${e.code}');
       message = 'Test sign-in refused (${e.code}). Re-run the staging seed.';
@@ -100,7 +105,10 @@ void main() async {
       await FirebaseAuth.instance.signOut();
     }
   }
-  final user = await Perf.time(
+  // A ?as= sign-in already holds its user: waiting for authStateChanges
+  // after it hung some emulator loads for good (the first state never
+  // reached FlutterFire; tools/qa T3/T4, 2026-11-23).
+  final user = testUser ?? await Perf.time(
     'startup.authState',
     () => FirebaseAuth.instance.authStateChanges().first,
   );
@@ -122,8 +130,9 @@ void main() async {
 
 /// Pulls the user's data down before basicStartup() reads settings into globals.
 Future<void> startApp(User user) async {
+  registerModules();
   // Boot from the cached or shipped catalogue; a newer published one is
-  // fetched in the background and used from then on (ARCHITECTURE.md §3).
+  // fetched in the background and used from then on (docs/topics/02_data_sync_and_hive.md).
   // Before Sync: stored courses link to it by id.
   // Budget: timing only (P0); loadCatalog/Sync.init read no Firestore
   // documents worth counting on their own — Sync.pull's users/{uid} get is
@@ -133,7 +142,12 @@ Future<void> startApp(User user) async {
   final catalogDone = Perf.time('startup.loadCatalog', loadCatalog);
   final offeringsDone = openOfferings();
   final sharedCacheDone = openSharedCache();
+  // deviceBox before Sync.init: pull restores scores into it, and a uid
+  // switch clears it.
+  final deviceDone = openDeviceBox();
   await catalogDone;
+  await deviceDone;
+  await runMigrations(); // M1; Sync.init sees the change and pushes it
   await Perf.time('startup.syncInit', () => Sync.init(user.uid));
   await offeringsDone;
   await sharedCacheDone; // before anything reads a campus head
@@ -145,11 +159,11 @@ Future<void> startApp(User user) async {
   ));
   await Perf.time('startup.basicStartup', basicStartup);
   unawaited(refreshCurrentOfferings());
-  // Roles (ARCHITECTURE.md §4): the last known set opens at once, the live
+  // Roles (docs/topics/03_roles_and_rules.md): the last known set opens at once, the live
   // one follows.
   await Perf.time(
     'startup.openLocalBoxes',
-    () => Future.wait([openDeviceBox(), openResources(), openReviews()]),
+    () => Future.wait([openResources(), openReviews()]),
   );
   myUid = user.uid;
   // Prefs (B1): the device copy is read at once; the server's follows after
@@ -172,36 +186,55 @@ Future<void> startApp(User user) async {
       name: user.displayName ?? '',
     );
     final rolesDone = refreshMyRolesIfDue().then((_) => checkProfile());
-    // ARCHITECTURE.md §13: screens load ahead, level by level, after the
+    // Each module's code arrives a tier at a time, after the first frame
+    // (lib/app/tier_loader.dart; admin only for a grant holder).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(
+        loadTiers(rolesReady: rolesDone.then((_) {}, onError: (Object _) {})),
+      ),
+    );
+    // docs/topics/05_ui_and_routing.md: screens load ahead, level by level, after the
     // first frame.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(rolesDone.then((_) {}, onError: (Object _) {}).whenComplete(() {
         try {
-          return runPrefetch(prefetchLevels());
+          return runLearnedPrefetch();
         } catch (e) {
           debugPrint('prefetch: $e');
           return null;
         }
       })),
     );
-    // The live socket (LOADING_SERVER_PLAN.md D3): moved markers and this
+    // The live socket (docs/topics/04_quota_and_perf.md): moved markers and this
     // account's version, after the first frame. Off without POINTER_LIVE_URL.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final campus = viewCampus();
-      if (campus != null) {
-        LiveHeads.start(
+    // An owner's address names no campus and their pick counts only once
+    // roles load: wait for them, then take any hub — grants and roles frames
+    // reach every campus (BRK-011).
+    void startLive(String campus) => LiveHeads.start(
           campus,
           () => user.getIdToken(),
           onMe: Sync.pullLive,
           loadMe: () => Sync.liveMe,
           saveMe: Sync.setLiveMe,
+          onRoles: () => refreshMyRoles().then((_) => checkProfile()), // BRK-012
+          loadRoles: liveRolesSeen,
+          saveRoles: setLiveRolesSeen,
         );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final campus = viewCampus();
+      if (campus != null) {
+        startLive(campus);
+      } else {
+        unawaited(rolesDone.then((_) {}, onError: (Object _) {}).whenComplete(
+          () => startLive(viewCampus() ?? 'goa'),
+        ));
       }
     });
     // A deep link on a first sign-in has no cached roles yet, and its guard
     // (/maintain, /admin) would send it Home: wait for them (BUG-51).
     // Match the guarded routes, not "any path": prod serves the app at /calculator/.
-    final guarded = RegExp(r'/(maintain|admin)(/|$)').hasMatch(Uri.base.path);
+    // /roles and /campus are gated too (BRK-010).
+    final guarded = RegExp(r'/(maintain|admin|roles|campus)(/|$)').hasMatch(Uri.base.path);
     if (guarded && !myRoles.value.privileged) {
       await rolesDone.catchError((Object _) {});
     } else {
@@ -241,6 +274,10 @@ Future<void> _redirect(AuthProvider provider) {
 /// Why [user] was turned away; [allowed] is what mayUseApp said.
 String refusal(User user, bool? allowed) {
   final rejected = user.email ?? 'that account';
+  if (allowed == false) {
+    final removed = removedCampusRefusal(user.email);
+    if (removed != null) return removed;
+  }
   if (allowed == false && isBitsEmail(rejected)) {
     return "Pointer is for BITS students. Faculty and staff accounts can't "
         'use it.';
@@ -297,7 +334,7 @@ class _SignInAppState extends State<SignInApp>
     );
     // Reduced motion: everything is in place at once.
     if (MediaQuery.disableAnimationsOf(context)) return child;
-    // UI_OPT O4.1: the fade is a FadeTransition (no Opacity layer per frame);
+    // docs/topics/05_ui_and_routing.md: the fade is a FadeTransition (no Opacity layer per frame);
     // only the 18 px lift is a transform.
     return FadeTransition(
       opacity: curve,
@@ -443,7 +480,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // UI_OPT O0.2: once per app run, after the first frame, never from
+    // docs/topics/05_ui_and_routing.md: once per app run, after the first frame, never from
     // startApp.
     if (!_tierMeasured) {
       _tierMeasured = true;

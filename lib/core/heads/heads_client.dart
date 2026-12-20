@@ -1,5 +1,5 @@
 /// The Worker's `GET /heads/<campus>`: a hint for `headFor`; Firestore stays
-/// the source of truth (LOADING_SERVER_PLAN.md).
+/// the source of truth (docs/topics/04_quota_and_perf.md).
 library;
 
 import 'dart:convert';

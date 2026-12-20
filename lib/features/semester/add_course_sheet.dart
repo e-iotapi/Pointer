@@ -1,23 +1,27 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/debounce.dart';
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
+import 'package:cgpa_calculator/core/models/course_graph.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
+import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
-import 'package:cgpa_calculator/features/semester/add_course_controller.dart';
-import 'package:cgpa_calculator/features/semester/semester_controller.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
+import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
+import 'package:cgpa_calculator/core/catalog/add_course.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_fields.dart';
+import 'package:cgpa_calculator/shared/widgets/category_dropdown.dart';
 import 'package:cgpa_calculator/features/semester/widgets/grade_menu.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/script.dart' as app;
 import 'package:flutter/material.dart';
 
 /// Opens the add sheet. Resolves to the course to store, or null.
@@ -89,7 +93,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   String? _manualCategory;
   int _manualGrade = GradeCode.clr;
 
-  /// Hits follow the search after a pause in typing (UI_OPT O5.2).
+  /// Hits follow the search after a pause in typing (docs/topics/05_ui_and_routing.md).
   final _typed = Debouncer();
 
   /// Every course's rating on my campus: the saved copy at once, the fresh
@@ -131,8 +135,14 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   String get _manualId =>
       '${_dept.text.trim().toUpperCase()} ${_number.text.trim().toUpperCase()}';
 
-  String? get _manualHeldIn =>
-      widget.held.where((c) => sameCourseId(c.id, _manualId)).firstOrNull?.sem;
+  bool _same(Course c, String id) =>
+      sameCourseId(c.id, id) || courseGraph.same(c.id, id);
+
+  /// The course is already in this semester: it cannot be added twice.
+  bool _heldHere(String id) =>
+      widget.held.any((c) => c.sem == widget.sem && _same(c, id));
+
+  String? get _manualHeldIn => _heldHere(_manualId) ? widget.sem : null;
 
   Course? get _manualCourse {
     if (_dept.text.trim().isEmpty ||
@@ -158,7 +168,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
     );
   }
 
-  // The debounced search (UI_OPT O5.2) means the box can outrun _hits while
+  // The debounced search (docs/topics/05_ui_and_routing.md) means the box can outrun _hits while
   // typing; track which query _hits answers so a still-pending search can't
   // leave the previous query's rows on screen and tappable (BUG-17).
   String _hitsQuery = '';
@@ -172,8 +182,8 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
       held: widget.held,
       discipline: widget.discipline,
       master: widget.master,
+      learner: _learner,
     );
-    _learner.typed(q, found: _hits.isNotEmpty);
     if (_picked != null && !_hits.any((h) => h.id == _picked!.id)) {
       _picked = null;
     }
@@ -183,7 +193,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
       _hitsQuery == _query.text ? _hits : const [];
 
   void _pick(CourseHit h) => setState(() {
-    _learner.picked(_query.text);
+    _learner.picked(h.id);
     _picked = h;
     _category = h.category;
     _grade = GradeCode.clr;
@@ -309,7 +319,7 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
                         rated: _ratings != null,
                         picked: h.id == _picked?.id,
                         discipline: widget.discipline,
-                        onTap: h.heldIn == null ? () => _pick(h) : null,
+                        onTap: _heldHere(h.id) ? null : () => _pick(h),
                       ),
                       if (h.id == _picked?.id) _selectedCard(context, h),
                       const SizedBox(height: Space.sm - 1),
@@ -553,8 +563,33 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
   /// [maxSemesterCredits]. The U group has no cap: their load is counted in
   /// credit hours, and no limit for those is published yet.
   Future<void> _add(BuildContext context, Course course) async {
+    final others = [
+      for (final c in widget.held)
+        if (c.sem != widget.sem && _same(c, course.id)) c,
+    ];
+    if (others.isNotEmpty) {
+      final where = [
+        for (final c in others) '${semLabel(c.sem)}${_gradeNote(c)}',
+      ].join(' and ');
+      final marks =
+          hasMarksFor([course.id, for (final c in others) c.id])
+              ? ' Its marks will be cleared too.'
+              : '';
+      final go = await confirmDialog(
+        context,
+        title: 'Replace the earlier ${course.id}?',
+        body:
+            '${course.id} ${others.first.title} is already in $where. '
+            'Adding it to ${semLabel(widget.sem)} removes that entry, and '
+            'this one is the one that counts.$marks',
+        action: 'Add here',
+        cancel: 'Cancel',
+      );
+      if (!go || !context.mounted) return;
+    }
     final total = semesterCredits(widget.held, widget.sem) + course.credits;
-    if (app.batch < firstUBatch && total > maxSemesterCredits) {
+    if (AppSettings.instance.batch < firstUBatch &&
+        total > maxSemesterCredits) {
       String f(double v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
       final go = await confirmDialog(
         context,
@@ -568,6 +603,11 @@ class _AddCourseSheetState extends State<AddCourseSheet> {
       if (!go) return;
     }
     if (context.mounted) Navigator.pop(context, course);
+  }
+
+  String _gradeNote(Course c) {
+    final g = c.gradeFor(widget.profile.id);
+    return g == GradeCode.clr ? '' : ' (grade ${gradecalc(g)})';
   }
 
   Widget _submit(BuildContext context, Course? course, String sem) {
@@ -754,8 +794,8 @@ class _HitRow extends StatelessWidget {
             ? '${hit.id} · already in ${semLabel(held)}'
             : '${hit.id} · $cr credit${cr == '1' ? '' : 's'} · '
                 '${categoryLabel(hit.category, discipline)}';
-    // Held: a "not counted" card, surface at 55% with muted text (UI.md
-    // §2.1), in colour rather than an Opacity layer (UI_OPT O4.1).
+    // Held: a "not counted" card, surface at 55% with muted text (docs/topics/05_ui_and_routing.md
+    // §2.1), in colour rather than an Opacity layer (docs/topics/05_ui_and_routing.md).
     return AppCard(
       onTap: onTap,
       color: held != null ? p.surface.withValues(alpha: 0.55) : null,

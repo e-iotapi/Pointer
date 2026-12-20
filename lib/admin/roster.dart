@@ -1,10 +1,18 @@
 import 'package:cgpa_calculator/admin/people.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/admin/volunteers.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/roles/contacts.dart';
+import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
@@ -39,19 +47,29 @@ class _RosterPageState extends State<RosterPage> {
   late bool _volunteers = widget.initialVolunteers;
 
   bool _shows(Grant g) => switch (_filter) {
-    'Presidents' => g.role == GrantRole.dept,
+    'Presidents' => g.role == GrantRole.dept && !g.secretary,
+    'Secretaries' => g.role == GrantRole.dept && g.secretary,
     'CRs' => g.role == GrantRole.course,
     'Expiring' =>
       g.active && g.expiresAt.difference(DateTime.now()).inDays <= 14,
-    _ => true,
+    'All' => true,
+    // A custom role's own name.
+    final name =>
+      g.role == GrantRole.custom &&
+          myRoles.value.roleDefs[g.roleId ?? '']?.name == name,
   };
 
   @override
   Widget build(BuildContext context) {
     final r = myRoles.value;
+    // Where I may read the roster: every campus, or the first campus I reach.
+    final reach = r.reach(Capability.readAuditAndRoster);
+    final campus =
+        reach.any((x) => x.campus == 'all') ? null : reach.firstOrNull?.campus;
+    final tabCampus = campus ?? 'goa';
+    // Display: the president's campus and branch pills.
     final pres = r.presidencies.firstOrNull;
-    final campus = r.owner || r.admin ? null : pres?.campus;
-    final tabCampus = campus ?? pres?.campus ?? 'goa';
+    final appoints = r.may(Capability.appointPresidents);
     return Loaded<
       (List<Grant>, Map<String, String>, List<Map<String, dynamic>>, int)
     >(
@@ -77,13 +95,20 @@ class _RosterPageState extends State<RosterPage> {
         return (all, phones, owners, offers);
       },
       builder: (context, data, reload) {
-        final (all, phones, owners, offers) = data;
+        final (grants, phones, owners, offers) = data;
+        // Contributors have their own page (Controls › Contributors).
+        final all = [
+          for (final g in grants)
+            if (g.role != GrantRole.contributor) g,
+        ];
         final live =
             all.where((g) => g.active).where(_shows).toList()..sort((a, b) {
               final c = a.campus.compareTo(b.campus);
               if (c != 0) return c;
               final t = a.role.index.compareTo(b.role.index);
-              return t != 0 ? t : a.name.compareTo(b.name);
+              if (t != 0) return t;
+              if (a.secretary != b.secretary) return a.secretary ? 1 : -1;
+              return a.name.compareTo(b.name);
             });
         final admins = live.where((g) => g.campus == 'all').toList();
         final activeOwners = [
@@ -105,7 +130,7 @@ class _RosterPageState extends State<RosterPage> {
           ),
           bottom: BottomAction(
             child: PrimaryButton(
-              label: r.owner || r.admin ? 'Appoint someone' : 'Appoint a CR',
+              label: appoints ? 'Appoint someone' : 'Appoint a CR',
               icon: Icons.add_rounded,
               onPressed: () async {
                 await context.push(Routes.adminGrant);
@@ -130,10 +155,18 @@ class _RosterPageState extends State<RosterPage> {
               widget.volunteersTab!(tabCampus)
             else ...[
               ChoicePills<String>(
-                values: const ['All', 'Presidents', 'CRs', 'Expiring'],
+                values: [
+                'All',
+                'Presidents',
+                'Secretaries',
+                'CRs',
+                for (final d in r.roleDefs.byId.values)
+                  if (!d.builtin) d.name,
+                'Expiring',
+              ],
                 selected: _filter,
                 label: (v) => v,
-                equal: true,
+                equal: false,
                 onSelected: (v) => setState(() => _filter = v),
               ),
               if (activeOwners.isNotEmpty || admins.isNotEmpty) ...[
@@ -171,7 +204,7 @@ class _RosterPageState extends State<RosterPage> {
                         phone: phones[g.email],
                         showPhone: true,
                         onTap:
-                            r.owner || r.admin
+                            appoints
                                 ? () async {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute(

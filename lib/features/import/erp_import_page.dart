@@ -1,15 +1,12 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
-import 'package:cgpa_calculator/core/models/programmes.dart';
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
-import 'package:cgpa_calculator/core/storage/courses.dart';
-import 'package:cgpa_calculator/core/storage/stats.dart';
-import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/import/import_plan.dart';
+import 'package:cgpa_calculator/features/import/erp_import_controller.dart';
 import 'package:cgpa_calculator/features/import/import_preview.dart';
-import 'package:cgpa_calculator/features/import/performance_sheet.dart';
-import 'package:cgpa_calculator/features/settings/install_guide.dart';
-import 'package:cgpa_calculator/script.dart';
+import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
@@ -18,7 +15,6 @@ import 'package:cgpa_calculator/shared/widgets/pointer_mark.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:hive_ce/hive.dart';
 
 /// ERP → My Academics. A component link rather than a report, so a
 /// signed-out user goes through SSO and still lands in the right place.
@@ -44,15 +40,52 @@ class ErpImportPage extends StatefulWidget {
   State<ErpImportPage> createState() => _ErpImportPageState();
 }
 
-/// A marked line per import stage, so a failure on a phone can be read off
-/// chrome://inspect rather than guessed at.
-void importLog(String stage) => debugPrint('[Pointer import] $stage');
-
 class _ErpImportPageState extends State<ErpImportPage> {
-  var _busy = false;
+  late final _c = ErpImportController(
+    setup: widget.onDone != null,
+    toast: _toast,
+    preview:
+        (sheet, plan, newNeeds) => showImportPreview(
+          context,
+          sheet: sheet,
+          plan: plan,
+          newNeeds: newNeeds,
+        ),
+    confirmDegree: _confirmDegree,
+    switchDegree: (d, b) async {
+      AppSettings.instance.discipline = d;
+      AppSettings.instance.batch = b;
+      erase = 1;
+      await AppSettings.instance.saveDiscipline();
+      await initializeCourses();
+      erase = 0;
+    },
+  );
 
-  /// What went wrong last time, shown on the page itself.
-  String? _error;
+  /// Stops reading files dropped on the page.
+  void Function()? _stopDrop;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_changed);
+    if (kIsWeb) {
+      _stopDrop = watchPdfDrop((read) {
+        if (!_c.busy) _choose(read);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _stopDrop?.call();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
 
   bool get _setup => widget.onDone != null;
 
@@ -62,6 +95,7 @@ class _ErpImportPageState extends State<ErpImportPage> {
       _setup && (widget.installable ?? (kIsWeb && !isStandalone()));
 
   void _toast(String msg) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(behavior: SnackBarBehavior.floating, content: Text(msg)),
     );
@@ -70,117 +104,19 @@ class _ErpImportPageState extends State<ErpImportPage> {
   void _finish() =>
       _setup ? widget.onDone!() : Navigator.of(context).maybePop();
 
-  Future<void> _choose() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      if (await _import() && mounted) {
-        importLog('saved');
-        _toast('Imported from your ERP sheet');
-        _finish();
-      }
-    } catch (e, st) {
-      // No failure may leave a blank screen: the page stays, and says so.
-      importLog('failed: $e\n$st');
-      if (mounted) {
-        setState(
-          () =>
-              _error =
-                  'Something went wrong reading that sheet, and nothing was '
-                  'changed. Try again, or enter grades by hand. ($e)',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  /// Imports the sheet [read] returns: a picked file by default, or one
+  /// dropped on the page.
+  Future<void> _choose([Future<String?> Function() read = pickPdfText]) =>
+      _c.choose(read, () {
+        if (mounted) _finish();
+      });
 
-  /// True once the sheet's grades are saved.
-  Future<bool> _import() async {
-    importLog('picking');
-    String? json;
-    try {
-      json = await pickPdfText();
-    } catch (e) {
-      importLog('pdf unreadable: $e');
-      if (mounted) _toast('Could not read that PDF. Is it the one from ERP?');
-      return false;
-    }
-    if (json == null || !mounted) return false;
-    importLog('read ${json.length} chars');
-    final (:width, :items) = pdfTextFromJson(json);
-    // The text is parsed from here on; let the raw copy go.
-    json = null;
-    importLog('parsing ${items.length} items');
-    var sheet = parsePerformanceSheet(
-      items,
-      pageWidth: width,
-      batch: batch,
-      discipline: selecteddiscipline,
-    );
-    if (sheet.rows.isEmpty) {
-      _toast('No courses found. Use the Performance Sheet from ERP.');
-      return false;
-    }
-    final d = sheet.discipline, b = sheet.batch;
-    if ((d != null && d != selecteddiscipline) || (b != null && b != batch)) {
-      if (!await _adoptSheetDegree(d ?? selecteddiscipline, b ?? batch)) {
-        return false;
-      }
-      sheet = parsePerformanceSheet(
-        items,
-        pageWidth: width,
-        batch: batch,
-        discipline: selecteddiscipline,
-      );
-    }
-    if (!mounted) return false;
-    importLog('parsed ${sheet.rows.length} rows; planning');
-    final box = Hive.box<Course>(coursesBoxName);
-    final plan = planImport(sheet, box.toMap(), discipline: selecteddiscipline);
-    importLog('previewing');
-    final needs = sheet.degreeNeeds(selecteddiscipline);
-    final newNeeds = needs != null && needs != degreeNeeds;
-    if (!await showImportPreview(
-      context,
-      sheet: sheet,
-      plan: plan,
-      newNeeds: newNeeds,
-    )) {
-      return false;
-    }
-    importLog('applying');
-    if (newNeeds) await setDegreeNeeds(needs);
-    await box.deleteAll(plan.remove);
-    await box.putAll(plan.put);
-    for (final c in plan.add) {
-      await box.add(c);
-    }
-    await box.flush();
-    return true;
-  }
-
-  /// The sheet is for another degree or batch. During setup nothing is lost
-  /// by switching to it; from Settings it would clear grades, so the student
-  /// changes it there on purpose.
-  Future<bool> _adoptSheetDegree(String d, int b) async {
-    final names = [
-      d.substring(0, 2),
-      d.substring(2, 4),
-    ].where((h) => h != '--').map(programmeName).join(' + ');
-    final body =
-        'This sheet is for $names, 20$b batch. ${_setup ? 'Pointer will set '
-                'that up instead, then import.' : 'Change your degree and batch '
-                'in Settings, then import again. Changing them clears your '
-                'grades.'}';
+  Future<bool> _confirmDegree(String title, String body) async {
     final ok = await showDialog<bool>(
       context: context,
       builder:
           (c) => AppDialog(
-            title:
-                _setup ? 'Use your sheet\'s degree?' : 'Set your degree first',
+            title: title,
             body: body,
             actions: [
               DialogAction(
@@ -197,14 +133,7 @@ class _ErpImportPageState extends State<ErpImportPage> {
             ],
           ),
     );
-    if (ok != true) return false;
-    selecteddiscipline = d;
-    batch = b;
-    erase = 1;
-    await setdis();
-    await initializeCourses();
-    erase = 0;
-    return true;
+    return ok == true;
   }
 
   @override
@@ -362,7 +291,7 @@ class _ErpImportPageState extends State<ErpImportPage> {
                       ),
                     ]),
                     const SizedBox(height: Space.md),
-                    if (_error != null) ...[
+                    if (_c.error != null) ...[
                       Semantics(
                         liveRegion: true,
                         child: Container(
@@ -383,7 +312,7 @@ class _ErpImportPageState extends State<ErpImportPage> {
                               const SizedBox(width: 9),
                               Expanded(
                                 child: Text(
-                                  _error!,
+                                  _c.error!,
                                   style: body.copyWith(
                                     fontSize: 11.5,
                                     color: p.text,
@@ -397,8 +326,8 @@ class _ErpImportPageState extends State<ErpImportPage> {
                       const SizedBox(height: Space.md),
                     ],
                     _ChooseZone(
-                      busy: _busy,
-                      onTap: kIsWeb && !_busy ? _choose : null,
+                      busy: _c.busy,
+                      onTap: kIsWeb && !_c.busy ? _choose : null,
                     ),
                     const SizedBox(height: Space.md),
                     card([
@@ -490,7 +419,7 @@ class _InstallStripState extends State<_InstallStrip>
   late final _scaled = _scale.animate(_nudge);
   late final _turned = _turn.animate(_nudge);
 
-  /// Runs only while motion is allowed and the page is on top (UI_OPT O6.2).
+  /// Runs only while motion is allowed and the page is on top (docs/topics/05_ui_and_routing.md).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -511,7 +440,7 @@ class _InstallStripState extends State<_InstallStrip>
   }
 
   // Built once: the nudge scales and turns layers through transitions, so
-  // nothing rebuilds per frame (UI_OPT O6.2).
+  // nothing rebuilds per frame (docs/topics/05_ui_and_routing.md).
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);

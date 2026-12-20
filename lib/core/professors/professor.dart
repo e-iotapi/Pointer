@@ -1,4 +1,4 @@
-/// Professors are entities, never text on a course (ARCHITECTURE.md §10.1):
+/// Professors are entities, never text on a course (docs/topics/03_roles_and_rules.md):
 /// one document per person per campus, ids immutable, duplicates merged by
 /// pointer (§16.3 fix 7).
 library;

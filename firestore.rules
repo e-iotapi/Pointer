@@ -16,33 +16,37 @@ service cloud.firestore {
     function isBits() {
       return signedIn()
         && request.auth.token.email.matches(
-             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+             '(?i)^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)[.]bits-pilani[.]ac[.]in$');
     }
 
     function me() { return request.auth.token.email.lower(); }
     function myName() { return request.auth.token.get('name', ''); }
 
     function isBitsAddress(email) {
-      return email.matches('^[^@]+@(goa|pilani|dubai|hyderabad)[.]bits-pilani[.]ac[.]in$');
+      return email.matches('^[^@]+@(goa|pilani|hyderabad)[.]bits-pilani[.]ac[.]in$');
     }
 
     // A student: a letter, the four-digit batch year, the serial, a campus
-    // (ARCHITECTURE.md §4). Faculty and alumni addresses do not match.
+    // (docs/topics/03_roles_and_rules.md). Faculty and alumni addresses do not match.
     function isStudent(email) {
-      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani|dubai)[.]bits-pilani[.]ac[.]in$');
+      return email.matches('^[fhp][0-9]{4}[0-9]+@(goa|hyderabad|pilani)[.]bits-pilani[.]ac[.]in$');
     }
 
-    // 'goa' from f20230802@goa.bits-pilani.ac.in.
+    // 'goa' from f20230802@goa.bits-pilani.ac.in. pii-ok
     function campusOf(email) { return email.split('@')[1].split('[.]')[0]; }
 
     // Departments are keyed by course prefix; electronics is one (§4). A
     // prefix no department owns belongs to GEN, the electives department (B2).
     function deptOf(course) {
+      // Strings, not list literals: every list element costs an expression,
+      // and this runs several times in an appointment. p is letters only
+      // before it is used as a pattern.
       let p = course.trim().upper().split(' ')[0];
-      return p in ['EEE', 'ECE', 'INSTR', 'ECOM'] ? 'ELEC'
+      return !p.matches('[A-Z]{2,5}') ? 'GEN'
+        : '|EEE|ECE|INSTR|ECOM|'.matches('.*[|]' + p + '[|].*') ? 'ELEC'
         : p == 'FIN' ? 'ECON'
-        : p in ['BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC', 'ENVS',
-                'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS'] ? p : 'GEN';
+        : '|BIO|BIOT|CE|CHE|CHEM|CS|ECON|ELEC|ENVS|MAC|MATH|ME|MF|PHA|PHY|SNS|'
+            .matches('.*[|]' + p + '[|].*') ? p : 'GEN';
     }
 
     // Who manages a course: its department, or, for a GEN course a department
@@ -51,16 +55,21 @@ service cloud.firestore {
       return /databases/$(db)/documents/courseClaims/$(campus + '|' + course);
     }
     function managingDept(campus, course) {
-      return deptOf(course) == 'GEN' && exists(claimPath(campus, course))
-        ? get(claimPath(campus, course)).data.dept : deptOf(course);
+      let d = deptOf(course);
+      let c = claimPath(campus, course);
+      return d == 'GEN' && exists(c) ? get(c).data.dept : d;
     }
 
     // An owner need not be a BITS account: the list in owners/{email} is the
     // only way a non-BITS address gets in. A get() on a missing document is an
     // error, and an error denies — so no exists() first (lookups are capped).
+    // A missing document is a clean false, not an error: an error on the left
+    // of && does not stop the right side from being evaluated, and a failing
+    // identity check was costing the budget its whole chain (the same holds
+    // for holds, live, customMay and the other readers of one grant below).
     function isOwner() {
-      return signedIn()
-        && get(/databases/$(db)/documents/owners/$(me())).data.active == true;
+      let o = /databases/$(db)/documents/owners/$(me());
+      return signedIn() && exists(o) && get(o).data.active == true;
     }
 
     function mayUse() { return isBits() || isOwner(); }
@@ -72,8 +81,9 @@ service cloud.firestore {
     // A live grant, used on the holder's own campus (checked on use as well as
     // on write, which catches a grant typed by hand in the console).
     function holds(role, campus, scope) {
-      let g = get(grantPath(role, campus, scope, me())).data;
-      return g.active == true && request.time < g.expiresAt
+      let p = grantPath(role, campus, scope, me());
+      let g = get(p).data;
+      return exists(p) && g.active == true && request.time < g.expiresAt
         && (campus == 'all' || campusOf(me()) == campus);
     }
 
@@ -81,44 +91,221 @@ service cloud.firestore {
     function isPresident(c, dept) { return isStudent(me()) && holds('dept', c, dept); }
     function isCr(c, course) { return isStudent(me()) && holds('course', c, course); }
 
+    // ---- Roles as data (docs/topics/03_roles_and_rules.md) ----------------------------
+
+    // roles/builtin holds the rows of admin, president and CR. Until an owner
+    // saves it, the defaults below apply, so no deploy can lock staff out.
+    // THE DEFAULTS: they must equal defaultBuiltinCaps() and defaultTermDays in
+    // lib/core/roles/capabilities.dart (the ticked cells of docs/topics/03_roles_and_rules.md;
+    // "✓ own campus" and the like count as ticked). Change them together.
+    function builtin() {
+      let p = /databases/$(db)/documents/roles/builtin;
+      return exists(p) ? get(p).data : {
+        'admin': {'termDays': 730, 'caps': [
+          'appointPresidents', 'appointCrs', 'publicContact', 'grantTermsCrPresident',
+          'mergeProfessors', 'courseStructures', 'bulkUpload', 'degreeRequirements',
+          'departmentResources', 'courseResources', 'averages', 'professors',
+          'moderateReviews', 'readAuditAndRoster', 'contribute', 'manageRoles',
+          'approveContributors', 'claimElectives', 'reviewGateSwitch',
+          'publishTimetable', 'publishDirectly', 'postNotices']},
+        'president': {'termDays': 365, 'caps': [
+          'appointCrs', 'mergeProfessors', 'courseStructures', 'bulkUpload',
+          'degreeRequirements', 'departmentResources', 'courseResources', 'averages',
+          'professors', 'moderateReviews', 'readAuditAndRoster', 'contribute',
+          'approveContributors', 'claimElectives', 'publishDirectly', 'postNotices']},
+        'cr': {'termDays': 183, 'caps': [
+          'courseStructures', 'courseResources', 'averages', 'contribute']}};
+    }
+
+    // [cap] is a row of built-in role [r]. The seeded document is read alone
+    // (one lookup: a batch gets 20, and exists() on top of get() tipped a
+    // two-link approval over it); the defaults are asked only when it is
+    // absent, and only the one role's list, not the whole map of builtin().
+    // ponytail: these lists repeat builtin()'s defaults; change them together.
+    function capIn(r, cap) {
+      let p = /databases/$(db)/documents/roles/builtin;
+      // The defaults as one string, not a list: every list element counts as an
+      // evaluated expression, and a request has only 1000 of them. exists()
+      // first: a get() of the missing doc cost an admin who is also a
+      // president their renewals on the stable app (backtest renew-president).
+      return cap in get(p).data[r].caps || (!exists(p) && (r == 'admin'
+        ? '|appointPresidents|appointCrs|publicContact|grantTermsCrPresident|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|manageRoles|approveContributors|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|postNotices|'
+        : r == 'president'
+        ? '|appointCrs|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|readAuditAndRoster|contribute|approveContributors|claimElectives|publishDirectly|postNotices|'
+        : '|courseStructures|courseResources|averages|contribute|').matches('.*[|]' + cap + '[|].*'));
+    }
+
+    // The CAMPUS DATA rows of §4 (Decision 11): every non-owner acts on the
+    // campus of their own address only (approveContributors is the exception:
+    // the built-in admin approves on every campus, 8b-13). One expression, not a list literal.
+    function campusData(cap) {
+      return '|mergeProfessors|courseStructures|bulkUpload|degreeRequirements|departmentResources|courseResources|averages|professors|moderateReviews|claimElectives|reviewGateSwitch|publishTimetable|publishDirectly|contribute|'
+        .matches('.*[|]' + cap + '[|].*');
+    }
+
+    function customGrantPath() {
+      return /databases/$(db)/documents/grants/$('custom|' + me());
+    }
+
+    // A grant that is active and unexpired. (Rules count every expression
+    // evaluated in a request, 1000 at most, so may() below is written lean:
+    // one me(), no repeated signedIn(), no grantPath() round trips.)
+    function live(p) {
+      let g = get(p).data;
+      return exists(p) && g.active == true && request.time < g.expiresAt;
+    }
+
+    // The signed-in person's live custom grant covers [cap] at campus [c],
+    // department [d]. An everywhere row is asked with c == 'all'; a campus row
+    // with d == 'all'. Someone with no custom grant gets false.
+    function customMay(cap, c, d) {
+      let e = me();
+      let gp = /databases/$(db)/documents/grants/$('custom|' + e);
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(e)
+        && cap in r.caps
+        && ((c == 'all' && !campusData(cap) && cap != 'approveContributors')
+            || (campusOf(e) == c && (r.campus == 'all'
+                || (r.campus == c && (r.dept == 'all' || r.dept == d || d == 'all')))));
+    }
+
+    // [customMay] for any of several rows (a site that takes either): one
+    // read of the grant and role, however many rows.
+    function customMayAny(caps, c, d) {
+      let e = me();
+      let gp = /databases/$(db)/documents/grants/$('custom|' + e);
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(e)
+        && r.caps.hasAny(caps)
+        // An everywhere ask ('all') needs a row held in BOTH lists that is not campus data,
+        // as customMay does. EVERYWHERE ROWS = the rows of the table outside campusData();
+        // test/rules/parity.test.mjs keeps the two lists whole.
+        && (c == 'all'
+            ? r.caps.toSet().intersection(caps.toSet()).hasAny(['addRemoveOwners', 'appointAdmins',
+                'appointPresidents', 'appointCrs', 'publish', 'publicContact', 'grantTermsCrPresident',
+                'grantTermsAdmin', 'readAuditAndRoster', 'manageRoles', 'openAs', 'postNotices'])
+            : (campusOf(e) == c && (r.campus == 'all'
+                || (r.campus == c && (r.dept == 'all' || r.dept == d || d == 'all')))));
+    }
+
+    // The one check every §4 row goes through. '' for d or k means "no
+    // department / course at this site". Cap tests come before the grant
+    // reads, so an unticked role costs no lookup. Worst case: owners 1 +
+    // roles/builtin 1 + admin, president and CR grants 3 + custom grant and
+    // role 2 = 7 lookups, before the site's own.
+    function may(cap, c, d, k) {
+      let e = me();
+      return signedIn() && (
+        get(/databases/$(db)/documents/owners/$(e)).data.active == true
+        || (capIn('admin', cap) && isStudent(e)
+            && live(/databases/$(db)/documents/grants/$('admin|all|all|' + e))
+            && (c == campusOf(e) || !campusData(cap)))
+        || (d != '' && capIn('president', cap) && isStudent(e) && campusOf(e) == c
+            && live(/databases/$(db)/documents/grants/$('dept|' + c + '|' + d + '|' + e)))
+        || (k != '' && capIn('cr', cap) && isStudent(e) && campusOf(e) == c
+            && live(/databases/$(db)/documents/grants/$('course|' + c + '|' + k + '|' + e)))
+        || customMay(cap, c, d));
+    }
+
+    function staffCrOn(c) {
+      let s = get(staffPath(me())).data;
+      return s.campus == c && request.time < s.expiresAt && s.get('courses', []).size() > 0;
+    }
+
+    // A row of campus reach (docs/topics/03_roles_and_rules.md and the like):
+    // sites pass d == 'all', which only a campus or everywhere role covers. A
+    // built-in president reaches it on their own campus through the
+    // department grant [pd] the site names ('' when it names none).
+    function mayCampus(cap, c, pd) {
+      return may(cap, c, 'all', '')
+        || (pd != '' && capIn('president', cap) && isPresident(c, pd))
+        // A CR on that campus, from the staff index (read-trusted, as in readsRoster).
+        || (capIn('cr', cap) && staffCrOn(c));
+    }
+
+    // A course's structure and class averages. Saves of the whole scheme (and
+    // a bulk upload, which writes the same documents) need courseStructures,
+    // bulkUpload or averages; a save that moves only courseAverage needs
+    // averages. ponytail: component and part averages live inside the
+    // components list, which rules cannot compare field by field, so an
+    // averages-only holder can also edit a scheme; the app only offers them
+    // the averages.
+    function mayOffering(campus, course, avgOnly) {
+      let d = managingDept(campus, course);
+      return avgOnly ? may('averages', campus, d, course)
+        : (may('courseStructures', campus, d, course)
+           || may('bulkUpload', campus, d, course)
+           || may('averages', campus, d, course));
+    }
+
+    // [caps] lie inside the rows the signed-in author holds (an admin's current
+    // rows, or those of their live custom role) and [campus]/[dept] inside that
+    // role's scope; an admin's reach is everywhere. (Each side may error when the
+    // author is not that kind of holder; || shrugs that off.) Owners skip it.
+    function withinMyRows(caps, campus, dept) {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return (isAdmin() && caps.hasOnly(capsOf('admin')))
+        || (exists(gp) && g.active == true && request.time < g.expiresAt && caps.hasOnly(r.caps)
+            && ((r.campus == 'all' && (campus == 'all' || campus == campusOf(me())))
+                || (r.campus == campus && (r.dept == 'all' || r.dept == dept))));
+    }
+
     function staffPath(email) { return /databases/$(db)/documents/staff/$(email); }
 
     // The staff index says who is a president where. It is trusted for reads
     // only; every write checks the grant itself.
     function isPresidentOn(campus) {
       let s = get(staffPath(me())).data;
-      return s.presidentOf.size() > 0 && s.campus == campus
+      return isBits() && s.presidentOf.size() > 0 && s.campus == campus
         && request.time < s.expiresAt;
     }
 
     function readsRoster(campus) {
-      return isOwner() || isAdmin() || isPresidentOn(campus)
-        || (campus == 'all' && isPresidentOn(campusOf(me())));
+      return isOwner()
+        || (capIn('admin', 'readAuditAndRoster') && isAdmin())
+        // Built-in presidents and CRs: student addresses, own campus (as may()).
+        || (capIn('president', 'readAuditAndRoster') && isStudent(me())
+            && (campus == campusOf(me()) || campus == 'all') && isPresidentOn(campusOf(me())))
+        || (capIn('cr', 'readAuditAndRoster') && isStudent(me())
+            && campus == campusOf(me()) && staffCrOn(campus))
+        || customMay('readAuditAndRoster', campus, 'all');
     }
 
     // ---- The audit log (§4) ------------------------------------------------
 
     // A shared write carries auditId, and the entry it names describes this
     // very document, written by this very person, in the same batch.
+    // A contributor's own submissions and decisions may name an entry in
+    // contributorLog instead (09_contributors.rules); the stable app still
+    // writes the audit shape, so both are accepted.
     function audited(path) {
       let a = getAfter(/databases/$(db)/documents/audit/$(request.resource.data.auditId)).data;
-      return a.path == path && a.actor.email == me();
+      // at == request.time: an audit entry from an earlier batch cannot be reused.
+      return (a.path == path && a.actor.email == me() && a.at == request.time)
+        || contribLogged(path);
     }
 
     function afterPath(p) { return path('/databases/' + db + '/documents/' + p); }
 
-    match /audit/{id} {
-      allow create: if mayUse()
-        && request.resource.data.keys().hasAll(['actor', 'action', 'path', 'campus', 'at'])
-        && request.resource.data.actor.email == me()
-        && request.resource.data.actor.name == myName()
-        && request.resource.data.at == request.time
-        && request.resource.data.path is string
+    // An audit entry: [d] is the new document, bound once.
+    function auditOk(id, d) {
+      let ap = afterPath(d.path);
+      return d.keys().hasAll(['actor', 'action', 'path', 'campus', 'at'])
+        && d.actor.email == me()
+        && d.actor.name == myName()
+        && d.at == request.time
+        && d.path is string
         // The document it describes names it, or is deleted in this batch
         // (an unclaim, B2: the only delete in the build-out).
-        && (existsAfter(afterPath(request.resource.data.path))
-            ? getAfter(afterPath(request.resource.data.path)).data.auditId == id
-            : exists(afterPath(request.resource.data.path)));
+        && (existsAfter(ap) ? getAfter(ap).data.auditId == id : exists(ap));
+    }
+
+    match /audit/{id} {
+      allow create: if mayUse() && auditOk(id, request.resource.data);
       allow read: if readsRoster(resource.data.campus);
       allow update, delete: if false;
     }
@@ -152,7 +339,11 @@ service cloud.firestore {
     // Self-written on every first sign-in; checked, never browsed.
     match /people/{email} {
       allow get: if email == me() || isOwner() || isAdmin()
-        || isPresidentOn(campusOf(me()));
+        || (isPresidentOn(campusOf(me()))
+            && (resource == null || resource.data.campus == campusOf(me())))
+        // A custom appointer reads the directory name of someone in their scope.
+        || customMayAny(['manageRoles', 'appointAdmins', 'appointPresidents', 'appointCrs'],
+                        campusOf(email), 'all');
       // Owners only, for site analytics' count() queries.
       allow list: if isOwner();
       allow create, update: if mayUse() && email == me()
@@ -161,16 +352,16 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 80
         && (isBits() ? request.resource.data.campus == campusOf(me())
-                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']);
+                     : request.resource.data.campus in ['goa', 'hyderabad', 'pilani']);
     }
 
-    // ---- Site analytics (PERF_TEST_PLAN.md §D) ------------------------------
+    // ---- Site analytics (docs/topics/04_quota_and_perf.md) ------------------------------
 
     // One doc per IST day. A sampled client adds 1 to its own campus's day
     // count (once a day) and hour count; owners read it. ponytail: sampling
     // is not checked server-side; a forged ping only skews the estimate.
     match /analytics/{day} {
-      allow read: if isOwner();
+      allow read: if may('publish', 'all', 'all', '');
       allow create, update: if mayUse()
         && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.keys().hasOnly(['sample', 'goa', 'hyderabad', 'pilani'])
@@ -200,14 +391,14 @@ service cloud.firestore {
       allow get: if (signedIn() && me() == email) || isOwner();
       // The roster names the owners to everyone who may open it.
       allow list: if readsRoster('all');
-      allow create: if isOwner()
+      allow create: if may('addRemoveOwners', 'all', 'all', '')
         && request.resource.data.email == email
         && request.resource.data.active == true
         && request.resource.data.addedBy.email == me()
         && request.resource.data.addedAt == request.time
         && audited('owners/' + email)
         && pathBumped('goa', 'owners');
-      allow update: if isOwner()
+      allow update: if may('addRemoveOwners', 'all', 'all', '')
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['active', 'name', 'auditId'])
         && (email != me() || request.resource.data.active == true)
@@ -218,45 +409,140 @@ service cloud.firestore {
 
     // ---- Grants and the staff index (§4) -----------------------------------
 
-    // Until an owner saves config/grantTerms, the app's defaultTerms.
-    function terms() {
+    // The term of a grant. While config/grantTerms exists it is THE term, as
+    // before roles (the stable app's Grant terms page writes it; the new app
+    // mirrors every term change into it, RoleStore.saveBuiltin). Without it,
+    // roles/builtin termDays, else the defaults.
+    // ponytail: B12 drops the grantTerms read once stable carries B9.
+    // The built-in map is never read whole: its saved fields one at a time,
+    // and the defaults as plain numbers (each use of builtin() costs the
+    // budget dear, seeded or not).
+    function termFor(role) {
       let p = /databases/$(db)/documents/config/grantTerms;
-      return exists(p) ? get(p).data : {'crDays': 183, 'presidentDays': 365, 'adminDays': 730};
-    }
-
-    function termDays(role) {
-      return role == 'admin' ? terms().adminDays
-           : role == 'dept' ? terms().presidentDays
-           : terms().crDays;
+      let bp = /databases/$(db)/documents/roles/builtin;
+      return exists(p)
+        ? get(p).data.get(role == 'admin' ? 'adminDays'
+            : role == 'dept' ? 'presidentDays' : 'crDays', 0)
+        : exists(bp)
+          ? get(bp).data[role == 'admin' ? 'admin' : role == 'dept' ? 'president' : 'cr'].termDays
+          : role == 'admin' ? 730 : role == 'dept' ? 365 : 183;
     }
 
     // Counted from today; a grant can end sooner, never later.
     function expiryOk(d) {
       return d.role == 'contributor' ? d.expiresAt == timestamp.date(2100, 1, 1)
         : d.expiresAt is timestamp && d.expiresAt > request.time
-        && d.expiresAt <= request.time + duration.value(termDays(d.role), 'd');
+        && d.expiresAt <= request.time + duration.value(termFor(d.role), 'd');
+    }
+
+    // Who may give this grant, for this term: roles/builtin read once for both.
+    // [renew]: an update, where a revoke (active false) needs no term.
+    function grantOk(d, renew) {
+      return mayGrant(d) && (renew ? (d.active == false || expiryOk(d))
+                                    : (d.active == true && expiryOk(d)));
+    }
+
+    // ---- One appointment rule (M1) -----------------------------------------
+    function appointRow(d) {
+      return d.role == 'admin' ? 'appointAdmins'
+           : d.role == 'dept' ? 'appointPresidents'
+           : d.role == 'course' ? 'appointCrs' : 'manageRoles';
+    }
+
+    function targetRole(d) { return get(/databases/$(db)/documents/roles/$(d.roleId)).data; }
+
+    // The rows of built-in role [r]: as saved, else the defaults.
+    function capsOf(r) {
+      let p = /databases/$(db)/documents/roles/builtin;
+      return exists(p) ? get(p).data[r].caps : builtin()[r].caps;
+    }
+
+    function targetCaps(d) {
+      return d.role == 'admin' ? capsOf('admin')
+           : d.role == 'dept' ? capsOf('president')
+           : d.role == 'course' ? capsOf('cr') : targetRole(d).caps;
+    }
+
+    // The target's rows lie inside role [r]'s. With no roles/builtin saved,
+    // the defaults nest (CR inside president inside admin), so a built-in
+    // target needs no comparison.
+    function withinCaps(d, r) {
+      return (d.role != 'custom' && !exists(/databases/$(db)/documents/roles/builtin))
+        || targetCaps(d).hasOnly(capsOf(r));
+    }
+
+    function targetCampus(d) { return d.role == 'custom' ? targetRole(d).campus : d.campus; }
+
+    function targetDept(d) {
+      return d.role == 'admin' ? 'all'
+           : d.role == 'dept' ? d.scope
+           : d.role == 'course' ? managingDept(d.campus, d.scope) : targetRole(d).dept;
+    }
+
+    // A custom manager: a live custom grant whose role holds the appoint row
+    // and every row of the target, with a scope that covers the target's.
+    // Never for themselves.
+    function customAppoints(d, row) {
+      let e = me();
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      return exists(gp) && d.email != e && g.active == true && request.time < g.expiresAt
+        && row in r.caps && isStudent(e) && targetCaps(d).hasOnly(r.caps)
+        && campusOf(e) == d.campus
+        && (r.campus == 'all'
+            || (r.campus == targetCampus(d)
+                && (r.dept == 'all' || r.dept == targetDept(d))));
+    }
+
+    // Who may appoint [d]: an owner; an admin or a president holding the
+    // appoint row, for a role whose rows lie inside theirs; or a custom manager.
+    // Row tests come before grant reads, so a role without the row costs none.
+    function mayAppoint(d) {
+      let row = appointRow(d);
+      return isOwner()
+        // A president is the usual appointer of CRs, so that branch is asked
+        // first, and each branch asks who they are (their grant) before the
+        // row lists are compared: for anyone else it fails at once and the
+        // list work is never done.
+        // A custom role is mostly given by an admin: asked first, so that
+        // case never pays for the president's failing grant lookups.
+        || (d.role == 'custom'
+            && ((isAdmin() && capIn('admin', row) && withinCaps(d, 'admin'))
+                || customAppoints(d, row)))
+        || (d.role != 'admin' && capIn('president', row)
+            && isPresident(d.campus, targetDept(d))
+            && withinCaps(d, 'president'))
+        || (isAdmin() && capIn('admin', row) && withinCaps(d, 'admin'))
+        || customAppoints(d, row);
     }
 
     // Who may give or change a grant like [d].
     function mayGrant(d) {
       return d.role == 'admin'
-          ? isOwner() && d.campus == 'all' && d.scope == 'all' && isBitsAddress(d.email)
+          ? mayAppoint(d) && d.campus == 'all' && d.scope == 'all' && isBitsAddress(d.email)
         : d.role == 'dept'
           ? (d.get('secretary', false) == true
               // A secretary serves one branch: the appointing president's.
-              ? ((isOwner() || isAdmin())
-                  && (d.get('programme', null) == null || d.programme is string)
-                || presidentNotSecretary(d.campus, d.scope)
+              ? (presidentNotSecretary(d.campus, d.scope)
                   && d.get('programme', null) == get(grantPath('dept', d.campus,
-                       d.scope, me())).data.get('programme', null))
+                       d.scope, me())).data.get('programme', null)
+                || (mayAppoint(d)
+                  && (d.get('programme', null) == null || d.programme is string)))
               : d.scope == 'GEN'
                 // The electives department: no branch, no handover (B2).
-                ? (isOwner() || isAdmin()) && d.get('programme', null) == null
-                : (isOwner() || isAdmin() || handsOver(d) || cancelsHandover(d))
+                ? mayAppoint(d) && d.get('programme', null) == null
+                // An admin is asked first: an admin who is also this
+                // department's president must not pay for the handover
+                // lookups (budget; backtest renew-president).
+                : ((isAdmin() && capIn('admin', 'appointPresidents') && withinCaps(d, 'admin'))
+                   || (presidentNotSecretary(d.campus, d.scope)
+                     && (handsOver(d) || cancelsHandover(d)))
+                   || mayAppoint(d))
                   && d.programme is string)
             && isStudent(d.email) && campusOf(d.email) == d.campus
         : d.role == 'course'
-          ? (isOwner() || isAdmin() || isPresident(d.campus, managingDept(d.campus, d.scope)))
+          ? mayAppoint(d)
             && isStudent(d.email) && campusOf(d.email) == d.campus
         // B7: campus-wide, no expiry; `dept` names the president (or
         // secretary) whose request it answers. isPresident covers both.
@@ -277,10 +563,11 @@ service cloud.firestore {
     // Succession (§13.4): a live president names the next one. Their own
     // grant, in the same batch, records the successor — once: a second
     // handover while one runs is refused.
+    // (handsOver and cancelsHandover assume the caller asked presidentNotSecretary
+    // once, for both: a failing one is the expensive part for a non-president.)
     function handsOver(d) {
       let mine = grantPath('dept', d.campus, d.scope, me());
-      return presidentNotSecretary(d.campus, d.scope)
-        && d.get('secretary', false) == false
+      return d.get('secretary', false) == false
         && get(mine).data.get('handedTo', null) == null
         && getAfter(mine).data.get('handedTo', '') == d.email
         && d.get('programme', '') == get(mine).data.get('programme', '');
@@ -289,7 +576,7 @@ service cloud.firestore {
     // The outgoing president cancels while the overlap runs.
     function cancelsHandover(d) {
       let mine = grantPath('dept', d.campus, d.scope, me());
-      return d.active == false && presidentNotSecretary(d.campus, d.scope)
+      return d.active == false
         && get(mine).data.get('handedTo', '') == d.email
         && getAfter(mine).data.get('handedTo', null) == null;
     }
@@ -299,12 +586,51 @@ service cloud.firestore {
       return d.role == 'contributor' || staffListed(id, d);
     }
 
+    // A custom grant's staff entry: exactly its role's reach, there iff active.
+    // The built-in fields are held by staffWriteOk.
+    function customStaffAgrees(id, d) {
+      let s = getAfter(staffPath(d.email)).data;
+      return s.lastGrant == id && s.reach is list && (reachOf(d) in s.reach) == d.active;
+    }
+
+    // The staff index's reach entry for a grant (docs/topics/03_roles_and_rules.md): who,
+    // where. A custom grant's entry is its role's scope, not the holder's.
+    // ponytail: rules cannot scan a list of maps, so the readers (readsRoster,
+    // staffOn, isPresidentOn, readsFlags) keep using presidentOf / courses /
+    // admin, which every write still maintains beside reach; reach is checked
+    // here and read by the app. Custom holders are read from their grant.
+    function reachOf(g) {
+      return g.role == 'admin' ? {'role': 'admin', 'campus': 'all'}
+        : g.role == 'dept' ? {'role': 'president', 'campus': g.campus, 'dept': g.scope}
+        : g.role == 'course' ? {'role': 'cr', 'campus': g.campus, 'course': g.scope}
+        : customReach(get(/databases/$(db)/documents/roles/$(g.roleId)).data);
+    }
+
+    function customReach(r) { return {'role': 'custom', 'campus': r.campus, 'dept': r.dept}; }
+
     function staffListed(id, d) {
       let s = getAfter(staffPath(d.email)).data;
       return s.lastGrant == id
+        && (!('reach' in s) || (reachOf(d) in s.reach) == d.active)
         && (d.role == 'admin' ? s.admin == d.active
           : d.role == 'dept' ? (d.scope in s.presidentOf) == d.active
           : (d.scope in s.courses) == d.active);
+    }
+
+    // A built-in grant (admin, dept, course, contributor) is created: [d] is
+    // the new document, bound once (each request.resource.data costs three
+    // expressions, and this path is near the 1000-expression limit).
+    function builtinGrantOk(id, d) {
+      return id == d.role + '|' + d.campus + '|' + d.scope + '|' + d.email
+        && grantOk(d, false)
+        // Only someone who has signed in can be appointed; the name is theirs.
+        && d.name == get(/databases/$(db)/documents/people/$(d.email)).data.name
+        && d.grantedBy.email == me()
+        && d.grantedAt == request.time
+        && staffAgrees(id, d)
+        && (d.role != 'contributor' || contributorApproved(d))
+        && audited('grants/' + id)
+        && pathBumped(markerCampus(d.campus), 'grants');
     }
 
     match /grants/{id} {
@@ -318,30 +644,73 @@ service cloud.firestore {
             || readsRoster(resource.data.campus));
       allow list: if (signedIn() && resource.data.email == me())
         || readsRoster(resource.data.campus);
+      allow create: if mayUse() && builtinGrantOk(id, request.resource.data);
+      // A custom role's grant: one per person, id custom|{email}, scope 'role',
+      // on the holder's campus. granter by mayAppoint (customGrantOk).
       allow create: if mayUse()
-        && id == request.resource.data.role + '|' + request.resource.data.campus
-                 + '|' + request.resource.data.scope + '|' + request.resource.data.email
-        && mayGrant(request.resource.data)
+        && request.resource.data.role == 'custom'
+        && id == 'custom|' + request.resource.data.email
+        && customGrantOk(request.resource.data)
         && request.resource.data.active == true
-        && expiryOk(request.resource.data)
-        // Only someone who has signed in can be appointed; the name is theirs.
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(
+             get(/databases/$(db)/documents/roles/$(request.resource.data.roleId)).data.termDays, 'd')
         && request.resource.data.name
              == get(/databases/$(db)/documents/people/$(request.resource.data.email)).data.name
         && request.resource.data.grantedBy.email == me()
         && request.resource.data.grantedAt == request.time
-        && staffAgrees(id, request.resource.data)
-        && (request.resource.data.role != 'contributor' || contributorApproved(request.resource.data))
+        && customStaffAgrees(id, request.resource.data)
         && audited('grants/' + id)
-        && pathBumped(markerCampus(request.resource.data.campus), 'grants');
+        && pathBumped(request.resource.data.campus, 'grants');
+      // Revoke a custom grant whose role was deleted: nothing to read the old
+      // scope from, so an owner or admin may switch it off, and only that
+      // (active, grantedBy, grantedAt, auditId move), with a fresh audit entry
+      // and the grants marker. The staff write in the batch must drop exactly
+      // one reach entry (staffWriteOk lets a revoke only lose entries).
+      // ponytail: rules cannot tell which entry went; a holder has one custom
+      // entry, and the app removes it.
+      allow update: if resource.data.role == 'custom'
+        && !exists(/databases/$(db)/documents/roles/$(resource.data.roleId))
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['active', 'grantedBy', 'grantedAt', 'auditId'])
+        && sameButOff(resource.data, request.resource.data)
+        && (isOwner() || isAdmin())
+        && audited('grants/' + id)
+        && droppedOneReach(resource.data.email)
+        && pathBumped(request.resource.data.campus, 'grants');
+      // Revoke, renew or change the role of a custom grant.
+      allow update: if resource.data.role == 'custom'
+        // (no mayUse(): every way through mayAppoint is an owner, an admin or
+        // a BITS student, and the budget has no room for it twice. The
+        // deleted-role clause above goes first: its exists() answers for this
+        // clause too, from the same lookup.)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['active', 'expiresAt', 'name', 'grantedBy', 'grantedAt', 'auditId', 'roleId'])
+        && customGrantOk(request.resource.data)
+        && replaceOk(resource.data, request.resource.data)
+        && (request.resource.data.active == false
+            || (request.resource.data.expiresAt is timestamp
+                && request.resource.data.expiresAt > request.time
+                && request.resource.data.expiresAt <= request.time + duration.value(
+                     get(/databases/$(db)/documents/roles/$(request.resource.data.roleId)).data.termDays, 'd')))
+        && request.resource.data.grantedBy.email == me()
+        && request.resource.data.grantedAt == request.time
+        && customStaffAgrees(id, request.resource.data)
+        && audited('grants/' + id)
+        && pathBumped(request.resource.data.campus, 'grants');
       // Revoke (active false) or renew (a new expiry); who and what are fixed,
       // save the branch a renewed president is appointed for.
       allow update: if mayUse()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['active', 'expiresAt', 'name', 'grantedBy', 'grantedAt',
                        'auditId', 'programme'])
-        && mayGrant(request.resource.data)
-        && (request.resource.data.active == false || expiryOk(request.resource.data))
+        && grantOk(request.resource.data, true)
         && staffAgrees(id, request.resource.data)
+        // Re-activating a contributor needs a username and an approved request
+        // (as at create); a revoke or another role costs no lookup.
+        && (request.resource.data.role != 'contributor' || request.resource.data.active == false
+            || contributorApproved(request.resource.data))
         && audited('grants/' + id)
         && pathBumped(markerCampus(request.resource.data.campus), 'grants');
       // A president's own grant during succession: shortened to at most
@@ -360,6 +729,61 @@ service cloud.firestore {
         && audited('grants/' + id)
         && pathBumped(markerCampus(request.resource.data.campus), 'grants');
       allow delete: if false;
+    }
+
+    // The staff index loses exactly one reach entry in this batch.
+    // A missing list counts as empty: the stable app's staff write leaves
+    // `reach` out (backtest stable-app-wipes-reach), and there is then no
+    // entry left to drop.
+    function droppedOneReach(email) {
+      let b = get(staffPath(email)).data.get('reach', []).size();
+      return getAfter(staffPath(email)).data.get('reach', []).size()
+        == (b > 0 ? b - 1 : 0);
+    }
+
+    // A custom grant as it was, switched off by me now (the fields that name
+    // who, what and where are as they were).
+    function sameButOff(was, d) {
+      return d.active == false
+        && d.roleId == was.roleId && d.email == was.email
+        && d.campus == was.campus && d.role == was.role
+        && d.grantedBy.email == me() && d.grantedAt == request.time;
+    }
+
+    // Naming another role than the grant held: the manager covers the old role
+    // too (owners and admins need not), and the staff index drops the old
+    // role's reach entry. A deleted old role has nothing left to cover.
+    function replaceOk(was, d) {
+      let op = /databases/$(db)/documents/roles/$(was.roleId);
+      return was.roleId == d.roleId || !exists(op)
+        || (coversOld(get(op).data) && oldReachGone(d));
+    }
+
+    function coversOld(old) {
+      let g = get(customGrantPath()).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      // (g is live and a student's: customAppoints asked for the new role.)
+      return (old.caps.hasOnly(r.caps)
+            && (r.campus == 'all'
+                || (r.campus == old.campus && (r.dept == 'all' || r.dept == old.dept))))
+        || isOwner() || isAdmin();
+    }
+
+    // The old entry went as the new one came: the list is as long as it was.
+    // ponytail: rules cannot tell which entry went (the same limit as
+    // droppedOneReach); the readers do not use reach.
+    function oldReachGone(d) {
+      return getAfter(staffPath(d.email)).data.get('reach', []).size()
+        == get(staffPath(d.email)).data.get('reach', []).size();
+    }
+
+    // A custom grant: a student on their own campus, naming a role that
+    // exists and sits on that campus (or on every campus), by mayAppoint.
+    function customGrantOk(d) {
+      let r = get(/databases/$(db)/documents/roles/$(d.roleId)).data;
+      return d.email != me() && d.scope == 'role' && isStudent(d.email) && d.campus == campusOf(d.email)
+        && (r.campus == 'all' || r.campus == d.campus)
+        && mayAppoint(d);
     }
 
     function handingOver(before, d) {
@@ -398,14 +822,30 @@ service cloud.firestore {
       return after.get(field, empty) == before.get(field, empty);
     }
 
+    // The new `reach` list adds nothing, or only this grant's own entry.
+    function reachGains(d, before, g) {
+      let gained = d.reach.toSet().difference(before.get('reach', []).toSet());
+      return d.reach is list && (gained.size() == 0 || (g.active && gained.hasOnly([reachOf(g)])));
+    }
+
     function staffWriteOk(email) {
       let d = request.resource.data;
       let before = resource == null ? {} : resource.data;
       let g = getAfter(/databases/$(db)/documents/grants/$(d.lastGrant)).data;
       return g.email == email && d.email == email
-        && (resource == null || d.campus == before.campus)
+        // A new entry takes the grant's campus, and the campus never moves.
+        // The expiry stays as it was, or becomes this grant's (the app keeps the latest).
+        && d.campus == (resource == null ? g.campus : before.campus)
+        && d.expiresAt is timestamp
+        && (d.expiresAt == before.get('expiresAt', null) || d.expiresAt == g.expiresAt)
         && same(before, d, 'owner', false)
-        && (g.role == 'admin'
+        // reach, when written, gains at most this grant's own entry (an old
+        // build leaves it out, and the old fields still stand).
+        && (!('reach' in d) || reachGains(d, before, g))
+        && (g.role == 'custom'
+            ? same(before, d, 'presidentOf', []) && same(before, d, 'courses', [])
+              && same(before, d, 'admin', false)
+          : g.role == 'admin'
             ? same(before, d, 'presidentOf', []) && same(before, d, 'courses', [])
           : g.role == 'dept'
             ? moved(before, d, 'presidentOf').hasOnly([g.scope])
@@ -416,8 +856,11 @@ service cloud.firestore {
 
     match /staff/{email} {
       allow get: if (signedIn() && email == me()) || isOwner() || isAdmin()
-        || isPresidentOn(resource == null ? campusOf(me()) : resource.data.campus);
-      allow list: if isOwner() || isAdmin();
+        || isPresidentOn(resource == null ? campusOf(me()) : resource.data.campus)
+        // Custom appointers and roster readers, for people inside their scope.
+        || customMayAny(['manageRoles', 'appointAdmins', 'appointPresidents', 'appointCrs',
+                         'readAuditAndRoster'], campusOf(email), 'all');
+      allow list: if isOwner() || (isAdmin() && capIn('admin', 'readAuditAndRoster'));
       // Owners are trusted with the index outright (their own owner flag too).
       allow create, update: if isOwner()
         || (mayUse() && grantChanged(request.resource.data.lastGrant)
@@ -427,11 +870,19 @@ service cloud.firestore {
 
     // ---- Contacts (§13.5, §16.3 fix 8) --------------------------------------
 
-    // Privileged: an owner, or a live entry in the staff index.
+    // Privileged: an owner, or a live admin, president or CR in the staff index.
+    // A custom role's holder has an entry too (reach role 'custom') but stays
+    // out of the contacts directory, so only the built-in fields count.
     function privileged() {
       return isOwner()
         || (signedIn() && exists(staffPath(me()))
-            && request.time < get(staffPath(me())).data.expiresAt);
+            && privilegedEntry(get(staffPath(me())).data));
+    }
+
+    function privilegedEntry(s) {
+      return request.time < s.expiresAt
+        && (s.get('admin', false) == true || s.get('presidentOf', []).size() > 0
+            || s.get('courses', []).size() > 0);
     }
 
     function nameOk(n) { return n is string && n.size() > 0 && n.size() <= 80; }
@@ -467,7 +918,9 @@ service cloud.firestore {
     // Every listed person on a campus in one doc: each writes only their
     // own key, a copy of their directory entry after the batch.
     match /repIndex/{campus} {
-      allow get: if mayUse() && campus == campusOf(me());
+      // People data: owners and admins read every campus (Decision 11), so
+      // Representatives works for the campus they pick in Settings.
+      allow get: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
       // Any key may be refreshed, but only to a copy of that person's own
       // directory entry after the batch, which its own rules guard.
       allow create, update: if mayUse()
@@ -494,7 +947,7 @@ service cloud.firestore {
       allow get: if mayUse()
         && (resource == null || resource.data.campus == campusOf(me()));
       allow list: if mayUse() && resource.data.campus == campusOf(me());
-      allow create, update: if isStudent(me()) && email == me()
+      allow create, update: if isBits() && email == me()
         && request.resource.data.keys().hasOnly(
              ['name', 'campus', 'roles', 'email', 'whatsapp', 'phone', 'updatedAt'])
         && nameOk(request.resource.data.name)
@@ -526,7 +979,7 @@ service cloud.firestore {
       allow get: if (signedIn() && resource.data.email == me()) || readsOffers(resource.data);
       allow list: if readsOffers(resource.data);
       // Offered, or offered again, by the student themselves.
-      allow create, update: if isStudent(me())
+      allow create, update: if isBits()
         && id == request.resource.data.campus + '|' + request.resource.data.courseId + '|' + me()
         && request.resource.data.keys().hasOnly(
              ['name', 'email', 'campus', 'courseId', 'dept', 'term', 'open', 'createdAt', 'closedBy'])
@@ -547,18 +1000,68 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ---- Contributors (B7, DATA_SYNC_PLAN 5.2) ------------------------------
+    // ---- Contributors (B7, docs/topics/03_roles_and_rules.md) ------------------------------
 
     function contribDoc(p) { return afterPath(p); }
 
+    // A contributor grant needs an approved request and a claimed username
+    // (owner, 2026-12-13); other roles are not asked for one.
     function contributorApproved(d) {
       return getAfter(contribDoc('contributorRequests/' + d.campus + '|' + d.dept
-        + '|' + d.email)).data.status == 'approved';
+        + '|' + d.email)).data.status == 'approved'
+        && getAfter(contribDoc('contributors/' + d.email)).data.get('username', '') is string
+        && getAfter(contribDoc('contributors/' + d.email)).data.get('username', '').size() > 0;
     }
 
     // Owner, admin, or the dept's president or secretary (holds() covers both).
     function approves(campus, dept) {
-      return isOwner() || isAdmin() || isPresident(campus, dept);
+      return may('approveContributors', campus, dept, '');
+    }
+
+    // contributorLog/{id}: what contributors submitted and what approvers
+    // decided about them, kept apart from the main audit log so it does not
+    // flood it. A document names its entry in `auditId`, like an audit entry
+    // (audited() in 03 accepts either). Created in the batch of the write it
+    // describes and never changed. Read by who approves contributors there.
+    function contribLogged(path) {
+      let e = getAfter(/databases/$(db)/documents/contributorLog/$(request.resource.data.auditId)).data;
+      return e.path == path && e.actor.email == me() && e.at == request.time;
+    }
+
+    // The link a contributor queued is unapproved before or after this batch
+    // (submit, edit, reject; approve is unapproved before), or is their own.
+    function contribLink(ap, a) {
+      return a.get('approved', true) == false
+        || (exists(ap) && get(ap).data.get('approved', true) == false)
+        || (a.addedBy.email == me()
+            && (holds('contributor', a.campus, a.campus) || customMay('contribute', a.campus, 'all')));
+    }
+
+    function contribLogOk(id, d) {
+      let ap = afterPath(d.path);
+      let a = getAfter(ap).data;
+      return d.keys().hasOnly(['actor', 'action', 'summary', 'path', 'campus', 'dept',
+                               'subject', 'subjectName', 'viewingAs', 'at'])
+        && d.keys().hasAll(['actor', 'action', 'path', 'campus', 'dept', 'subject', 'at'])
+        && d.actor.email == me()
+        && d.actor.name == myName()
+        && d.at == request.time
+        && d.path is string && existsAfter(ap) && a.auditId == id
+        && d.campus == a.campus
+        && d.get('summary', '').size() <= 300
+        && d.get('subjectName', '').size() <= 100
+        && (((d.path.matches('contributorRequests/.*') || d.path.matches('grants/contributor[|].*'))
+              && d.dept == a.get('dept', '') && d.subject == a.email)
+            || (d.path.matches('resources/.*')
+              && d.dept == a.department && d.subject == a.addedBy.email
+              && contribLink(ap, a)));
+    }
+
+    match /contributorLog/{id} {
+      allow create: if mayUse() && contribLogOk(id, request.resource.data);
+      allow get, list: if mayUse()
+        && may('approveContributors', resource.data.campus, resource.data.dept, '');
+      allow update, delete: if false;
     }
 
     // volunteers pattern: id campus|dept|email.
@@ -571,10 +1074,22 @@ service cloud.firestore {
           || approves(resource.data.campus, resource.data.dept);
       allow list: if approves(resource.data.campus, resource.data.dept);
       // Apply, or apply again after a decline or a withdrawal.
-      allow create, update: if isStudent(me())
+      allow create, update: if isBits()
         && id == request.resource.data.campus + '|' + request.resource.data.dept + '|' + me()
         && request.resource.data.keys().hasOnly(
-             ['name', 'email', 'campus', 'dept', 'status', 'createdAt'])
+             ['name', 'email', 'campus', 'dept', 'status', 'createdAt', 'username'])
+        // QA-11: the request may carry the applicant's username, which must be
+        // the one on their contributors doc. Absent is allowed so the stable app
+        // keeps working.
+        && (!('username' in request.resource.data)
+            || (request.resource.data.username is string
+                && request.resource.data.username.size() >= 1
+                && request.resource.data.username
+                     == getAfter(contribDoc('contributors/' + me())).data.get('username', null)))
+        // Owner, 2026-12-13: no applicant without a claimed username, on the
+        // contributors doc after this write (claimed in this batch or before).
+        && getAfter(contribDoc('contributors/' + me())).data.get('username', '') is string
+        && getAfter(contribDoc('contributors/' + me())).data.get('username', '').size() >= 1
         && request.resource.data.email == me()
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.dept is string
@@ -593,7 +1108,9 @@ service cloud.firestore {
       // active:false, audited there) moves the request approved to withdrawn.
       allow update: if mayUse() && approves(resource.data.campus, resource.data.dept)
         && resource.data.status == 'approved'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reason'])
+        && request.resource.data.get('reason', '') is string
+        && request.resource.data.get('reason', '').size() <= 200
         && request.resource.data.status == 'withdrawn'
         && getAfter(grantPath('contributor', resource.data.campus, resource.data.campus,
              resource.data.email)).data.active == false
@@ -629,18 +1146,17 @@ service cloud.firestore {
       allow create: if mayUse()
         && id == request.resource.data.campus + '|' + request.resource.data.courseId
         && request.resource.data.keys().hasOnly(['campus', 'courseId', 'dept', 'by', 'at', 'auditId'])
-        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani', 'dubai']
+        && request.resource.data.campus in ['goa', 'hyderabad', 'pilani']
         && deptOf(request.resource.data.courseId) == 'GEN'
         && request.resource.data.dept is string && request.resource.data.dept != 'GEN'
-        && (isOwner() || isAdmin()
-            || isPresident(request.resource.data.campus, request.resource.data.dept))
+        && may('claimElectives', request.resource.data.campus, request.resource.data.dept, '')
         && request.resource.data.by.email == me()
         && request.resource.data.at == request.time
         && audited('courseClaims/' + id)
         && pathBumped(request.resource.data.campus, 'courseClaims');
       allow update: if false;
       allow delete: if mayUse()
-        && (isOwner() || isAdmin() || isPresident(resource.data.campus, resource.data.dept))
+        && may('claimElectives', resource.data.campus, resource.data.dept, '')
         // A deleted doc cannot name its audit entry; its id is derived.
         && getAfter(/databases/$(db)/documents/audit/$('del|' + id + '|' + string(resource.data.at.toMillis()))).data.path
              == 'courseClaims/' + id
@@ -771,7 +1287,8 @@ service cloud.firestore {
     // +2 beside the writer's new review.
     match /contributors/{email} {
       allow get: if resource == null ? mayUse()
-        : (signedIn() && email == me()) || readsRoster(resource.data.campus);
+        : (signedIn() && email == me()) || readsRoster(resource.data.campus)
+          || customMay('approveContributors', resource.data.campus, 'all');
       allow create: if isBits() && email == me()
         && request.resource.data.keys().hasOnly(['username', 'campus', 'points', 'd'])
         && request.resource.data.points == 0
@@ -803,7 +1320,8 @@ service cloud.firestore {
         && reviewedNow(request.resource.data.lastReview);
       // A president clears an offensive username (audited, points stay).
       allow update: if mayUse() && resource.data.get('username', null) != null
-        && (isOwner() || isAdmin() || isPresidentOn(resource.data.campus))
+        && (isOwner() || (isAdmin() && resource.data.campus == campusOf(me()))
+            || isPresidentOn(resource.data.campus))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'auditId'])
         && !('username' in request.resource.data)
         && audited('contributors/' + email);
@@ -827,7 +1345,8 @@ service cloud.firestore {
         && getAfter(contribDoc('contributors/' + me())).data.get('username', null)
              == pendingId(id, 1);
       allow delete: if mayUse()
-        && (isOwner() || isAdmin() || isPresidentOn(pendingId(id, 0))
+        && (isOwner() || (isAdmin() && pendingId(id, 0) == campusOf(me()))
+            || isPresidentOn(pendingId(id, 0))
             || declinedNow(pendingId(id, 0),
                  get(contribDoc('contributors/' + resource.data.email)).data.get('d', ''),
                  resource.data.email))
@@ -868,11 +1387,103 @@ service cloud.firestore {
 
     // ---- Configuration (§4, §10.5) -----------------------------------------
 
+    // ---- Roles (docs/topics/03_roles_and_rules.md) ------------------------------------
+
+    function capsOk(l) { return l is list && l.size() <= 60; }
+    function termOk(n) { return n is int && n >= 1 && n <= 1095; }
+    // Averages live inside the eval scheme, so a role holding Averages must
+    // hold Course structures too (the rules cannot tell the two apart).
+    function avgOk(l) { return !('averages' in l) || 'courseStructures' in l; }
+    function builtinRoleOk(x) { return x is map && capsOk(x.caps) && avgOk(x.caps) && termOk(x.termDays); }
+
+    // A custom role: a name, rows, a term and a scope (campus, department).
+    function customRoleOk(d) {
+      return d.keys().hasOnly(['name', 'caps', 'termDays', 'campus', 'dept',
+                               'createdBy', 'updatedAt', 'auditId', 'noticeDepts'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && capsOk(d.caps) && avgOk(d.caps) && termOk(d.termDays)
+        && d.campus in ['all', 'goa', 'pilani', 'hyderabad']
+        && d.dept in ['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
+                      'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS']
+        && (d.campus != 'all' || d.dept == 'all')
+        // Notice reach (spec N): 'all' = the holder's whole campus, or departments.
+        && (!('noticeDepts' in d) || (d.noticeDepts is list && d.noticeDepts.size() <= 20
+            && d.noticeDepts.hasOnly(['all', 'BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECON', 'ELEC',
+                                      'ENVS', 'GEN', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY', 'SNS'])))
+        && d.createdBy.email == me() && d.updatedAt == request.time;
+    }
+
+    // Only the terms differ: the rows of every role are as before.
+    function onlyTermsChanged() {
+      let n = request.resource.data;
+      let o = resource.data;
+      return (n.admin.termDays != o.admin.termDays || n.president.termDays != o.president.termDays
+              || n.cr.termDays != o.cr.termDays)
+        && n.admin.diff(o.admin).affectedKeys().hasOnly(['termDays'])
+        && n.president.diff(o.president).affectedKeys().hasOnly(['termDays'])
+        && n.cr.diff(o.cr).affectedKeys().hasOnly(['termDays'])
+        && (n.admin.termDays == o.admin.termDays
+            || may('grantTermsAdmin', 'all', 'all', ''))
+        && ((n.president.termDays == o.president.termDays && n.cr.termDays == o.cr.termDays)
+            || may('grantTermsCrPresident', 'all', 'all', ''));
+    }
+
+    match /roles/builtin {
+      allow read: if mayUse();
+      // All three roles at once, so a partial write can never leave a hole
+      // that denies every built-in check. An owner changes anything; an admin
+      // only the terms their rows grant (grantTermsCrPresident, grantTermsAdmin).
+      allow create, update: if (isOwner() || (resource != null && onlyTermsChanged()))
+        && request.resource.data.keys().hasOnly(['admin', 'president', 'cr', 'auditId'])
+        && builtinRoleOk(request.resource.data.get('admin', null))
+        && builtinRoleOk(request.resource.data.get('president', null))
+        && builtinRoleOk(request.resource.data.get('cr', null))
+        && audited('roles/builtin')
+        && pathBumped('goa', 'roles');
+      allow delete: if false;
+    }
+
+    // Custom roles: an owner, or a manager whose own rows include every row
+    // of the role, before and after.
+    match /roles/{id} {
+      allow read: if mayUse();
+      allow create: if id != 'builtin' && customRoleOk(request.resource.data)
+        && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          // noticeDepts (who a role may post notices to) is the owner's alone.
+                          && !('noticeDepts' in request.resource.data)
+                          && withinMyRows(request.resource.data.caps,
+                               request.resource.data.campus, request.resource.data.dept)))
+        && audited('roles/' + id)
+        && pathBumped('goa', 'roles');
+      allow update: if id != 'builtin' && customRoleOk(request.resource.data)
+        && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && request.resource.data.get('noticeDepts', null)
+                               == resource.data.get('noticeDepts', null)
+                          && withinMyRows(request.resource.data.caps,
+                               request.resource.data.campus, request.resource.data.dept)
+                          && withinMyRows(resource.data.caps, resource.data.campus,
+                               resource.data.dept)))
+        && audited('roles/' + id)
+        && pathBumped('goa', 'roles');
+      allow delete: if id != 'builtin'
+        && (isOwner() || (may('manageRoles', 'all', 'all', '')
+                          && withinMyRows(resource.data.caps, resource.data.campus,
+                               resource.data.dept)))
+        && pathBumped('goa', 'roles');
+    }
+
+    // Each term needs its row: CR and president terms grantTermsCrPresident,
+    // the admin term grantTermsAdmin (owners any). An unchanged term needs none.
     match /config/grantTerms {
       allow read: if mayUse();
       allow write: if (isOwner()
-          || (isAdmin() && request.resource.data.get('adminDays', 0)
-                == (resource == null ? 730 : resource.data.adminDays)))
+          || ((request.resource.data.get('crDays', 0) == (resource == null ? 183 : resource.data.crDays)
+               && request.resource.data.get('presidentDays', 0)
+                    == (resource == null ? 365 : resource.data.presidentDays)
+               || may('grantTermsCrPresident', 'all', 'all', ''))
+              && (request.resource.data.get('adminDays', 0)
+                    == (resource == null ? 730 : resource.data.adminDays)
+                  || may('grantTermsAdmin', 'all', 'all', ''))))
         && request.resource.data.crDays is int
         && request.resource.data.crDays > 0 && request.resource.data.crDays <= 400
         && request.resource.data.presidentDays is int
@@ -883,7 +1494,7 @@ service cloud.firestore {
         && pathBumped('goa', 'terms');
     }
 
-    // ---- Campus heads (PERF_TEST_PLAN.md §A) -----------------------------
+    // ---- Campus heads (docs/topics/04_quota_and_perf.md) -----------------------------
 
     // One small doc per campus says what moved, so an app open reads it
     // instead of polling the catalogue marker, the contact and each offering.
@@ -891,6 +1502,15 @@ service cloud.firestore {
       let s = get(staffPath(me())).data;
       return s.campus == campus && request.time < s.expiresAt
         && (s.presidentOf.size() > 0 || s.get('courses', []).size() > 0);
+    }
+
+    // A live custom role that spans every campus moves the markers of any
+    // campus (its holder's writes there carry a marker bump).
+    function wideCustom() {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(me())
+        && get(/databases/$(db)/documents/roles/$(g.roleId)).data.campus == 'all';
     }
 
     function headDiff() {
@@ -928,12 +1548,16 @@ service cloud.firestore {
     function headPath(campus) { return /databases/$(db)/documents/heads/$(campus); }
 
     // A write to a shared path moves that path's marker by exactly one in the
-    // same batch (DATA_SYNC_PLAN Stage 1).
+    // same batch (docs/topics/04_quota_and_perf.md).
     function pathBumped(campus, path) {
-      let was0 = exists(headPath(campus))
-        ? get(headPath(campus)).data.get('v', {}).get(path, 0) : 0;
-      let was = was0 is number ? was0 : 0;
-      return getAfter(headPath(campus)).data.get('v', {}).get(path, 0) == was + 1;
+      let h = headPath(campus);
+      let now = getAfter(h).data.get('v', {}).get(path, 0);
+      let w = get(h).data.get('v', {}).get(path, 0);
+      // From the head as it stands (a non-int counts as 0), or from no head
+      // at all. (The head is read first and exists() asked only when that
+      // finds none: the usual case is one lookup less of the twenty a batch
+      // gets.)
+      return (now == 1 && !exists(h)) || now == (w is number ? w : 0) + 1;
     }
 
     // Admin grants (campus 'all') count on the goa head, as owners and terms
@@ -941,8 +1565,9 @@ service cloud.firestore {
     function markerCampus(c) { return c == 'all' ? 'goa' : c; }
 
     // searchHints/{campus} (owner, 2026-10-06): what students taught the
-    // resource search, q: {query: {otherQuery: votes}}. A vote moves one
-    // pair by +1, named by k and t. A bad pair is removed in the console.
+    // search boxes, q: {query: {otherQuery: relevance}}. A vote moves one
+    // pair by +1 or -1 (owner, 2026-10-13), named by k and t. A bad pair is
+    // removed in the console.
     function hintKey(s) { return s is string && s.matches('^[a-z0-9 ]{1,40}$'); }
 
     function hintVote() {
@@ -955,7 +1580,7 @@ service cloud.firestore {
         && a.q.diff(b).affectedKeys().hasOnly([a.k])
         && a.q[a.k] is map && a.q[a.k].size() <= 20
         && a.q[a.k].diff(before).affectedKeys().hasOnly([a.t])
-        && a.q[a.k][a.t] == before.get(a.t, 0) + 1;
+        && a.q[a.k][a.t] in [before.get(a.t, 0) + 1, before.get(a.t, 0) - 1];
     }
 
     match /searchHints/{campus} {
@@ -964,23 +1589,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Who may move markers on [campus]'s head and how: [nv] is the new `v`
+    // map, its diff bound once (this runs in every batch that bumps a marker,
+    // and the diff and the head lookups are most of its expressions).
+    function markersOk(campus, nv) {
+      let dv = nv.diff(resource == null ? {} : resource.data.get('v', {}));
+      return (campus == campusOf(me()) || isOwner() || isAdmin() || wideCustom()
+                // The global roles marker lives on goa: any custom role manager
+                // may move it (that key only).
+                || (campus == 'goa' && dv.affectedKeys().hasOnly(['roles'])
+                    && customMay('manageRoles', 'all', 'all')))
+        // SEC-02: junk keys can fill the map to the cap, so the cap stops only
+        // NEW keys; a write that moves existing keys always passes, and every
+        // real shared write moves one. Only an owner removes keys (the clean-up).
+        // ponytail: rules cannot iterate keys, so a key's shape (and reviews/<course>,
+        // an open family) is not checked; seeding every reviews/<course> key and
+        // then refusing all new keys would close it.
+        && (dv.addedKeys().size() == 0 || nv.size() <= 3000)
+        && (dv.removedKeys().size() == 0 || isOwner())
+        && dv.affectedKeys().size() <= 4;
+    }
+
     match /heads/{campus} {
       allow read: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
       // Offering versions move in the batch that saves a scheme. ponytail:
       // not tied to the offering written; a stray bump only costs students
       // one re-read of that course, never wrong data.
-      allow create, update: if (
-          (isOwner() || isAdmin() || staffOn(campus))
-            && headDiff().hasOnly(['offerings'])
-            && request.resource.data.offerings is map)
-        || (isOwner() && headDiff().hasOnly(['catalog', 'catalogSchema'])
-            && request.resource.data.catalog
-                 == getAfter(/databases/$(db)/documents/catalog/marker).data.version)
-        || ((isOwner() || isAdmin()) && headDiff().hasOnly(['contact'])
-            && request.resource.data.contact.contactEnabled
-                 == getAfter(/databases/$(db)/documents/config/public).data.contactEnabled
-            && request.resource.data.contact.contactTarget
-                 == getAfter(/databases/$(db)/documents/config/public).data.contactTarget)
         // Markers move by writes that bumped them elsewhere (pathBumped, in
         // the source rule, enforces the exact +1). This only limits who moves
         // markers, how many at once, how big the map grows, and that none is
@@ -989,13 +1623,24 @@ service cloud.firestore {
         // equality, so a decrease costs a re-read, never a freeze. A stray
         // string is healed by pathBumped (a non-int counts as 0) and skipped
         // by Head.fromMap.
-        || (mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin())
-            && headDiff().hasOnly(['v']) && request.resource.data.v is map
-            && request.resource.data.v.size() <= 3000
-            && request.resource.data.v.diff(resource == null ? {} : resource.data.get('v', {}))
-                 .removedKeys().size() == 0
-            && request.resource.data.v.diff(resource == null ? {} : resource.data.get('v', {}))
-                 .affectedKeys().size() <= 4);
+      allow create, update: if (mayUse() && headDiff().hasOnly(['v']) && request.resource.data.v is map
+            && markersOk(campus, request.resource.data.v))
+        || (
+          headDiff().hasOnly(['offerings'])
+            && request.resource.data.offerings is map
+            && campus in ['goa', 'hyderabad', 'pilani']
+            && (isOwner() || isAdmin() || staffOn(campus)
+                || customMayAny(['courseStructures', 'bulkUpload', 'averages'], campus, 'all')))
+        || (headDiff().hasOnly(['catalog', 'catalogSchema'])
+            && request.resource.data.catalog
+                 == getAfter(/databases/$(db)/documents/catalog/marker).data.version
+            && may('publish', 'all', 'all', ''))
+        || (headDiff().hasOnly(['contact'])
+            && request.resource.data.contact.contactEnabled
+                 == getAfter(/databases/$(db)/documents/config/public).data.contactEnabled
+            && request.resource.data.contact.contactTarget
+                 == getAfter(/databases/$(db)/documents/config/public).data.contactTarget
+            && may('publicContact', 'all', 'all', ''));
       allow delete: if false;
     }
 
@@ -1003,10 +1648,10 @@ service cloud.firestore {
     // anyone on it. The unlock count is enforced in the app only.
     match /reviewGate/{campus} {
       allow read: if mayUse();
-      // A president or secretary (a dept grant; holds() covers both) names the
+      // Owners and admins (own campus) by default; a president only if an owner ticks the row. A dept grant names the
       // dept whose grant authorises the write; owners and admins need none.
-      allow create, update: if (isOwner() || isAdmin()
-          || isPresident(campus, request.resource.data.get('dept', '')))
+      allow create, update: if mayCampus('reviewGateSwitch', campus,
+            request.resource.data.get('dept', ''))
         && request.resource.data.keys().hasOnly(['on', 'by', 'at', 'auditId', 'dept'])
         && request.resource.data.on is bool
         && request.resource.data.by.email == me()
@@ -1018,7 +1663,7 @@ service cloud.firestore {
 
     match /config/public {
       allow read: if mayUse();
-      allow write: if (isOwner() || isAdmin())
+      allow write: if may('publicContact', 'all', 'all', '')
         && request.resource.data.contactMethod in ['whatsapp', 'phone', 'email']
         && request.resource.data.contactEnabled is bool
         && audited('config/public');
@@ -1030,7 +1675,7 @@ service cloud.firestore {
     // the pointer <campus>|current (marker equal to the head's after the batch).
     match /timetable/{id} {
       allow read: if mayUse();
-      allow create, update: if (isOwner() || isAdmin()) && ttOk(id);
+      allow create, update: if may('publishTimetable', id.split('[|]')[0], 'all', '') && ttOk(id);
       allow delete: if false;
     }
 
@@ -1067,12 +1712,12 @@ service cloud.firestore {
     // marker moved to it with an audit entry in the same batch (§11).
     match /catalog/{doc} {
       allow read: if mayUse();
-      allow create: if doc != 'marker' && isOwner()
+      allow create: if doc != 'marker' && may('publish', 'all', 'all', '')
         && doc == 'v' + string(request.resource.data.version)
         && request.resource.data.json is string
         && getAfter(afterPath('catalog/marker')).data.version
              == request.resource.data.version;
-      allow create, update: if doc == 'marker' && isOwner()
+      allow create, update: if doc == 'marker' && may('publish', 'all', 'all', '')
         && request.resource.data.keys().hasOnly(['version', 'schema', 'auditId'])
         && existsAfter(afterPath('catalog/v' + string(request.resource.data.version)))
         && audited('catalog/marker');
@@ -1081,24 +1726,17 @@ service cloud.firestore {
 
     // ---- Maintainer writes (§13.2, §13.3) -----------------------------------
 
-    // An owner, the department's president or the course's CR, on the
-    // campus in the path. Each is checked against the grant, not the index.
-    function maintains(campus, courseId) {
-      return isOwner() || isPresident(campus, managingDept(campus, courseId))
-        || isCr(campus, courseId);
-    }
-
     function stamped() {
       return request.resource.data.updatedBy.email == me()
         && request.resource.data.updatedAt == request.time;
     }
 
-    // Course identity: drafts until an owner publishes (§11). Presidents in
-    // scope may draft; nothing here reaches students until Publish.
+    // Course identity: drafts until an owner publishes (§11). Admins, and
+    // presidents in scope, may draft; nothing here reaches students until Publish.
     match /courses/{courseId} {
       allow read: if isOwner() || isAdmin();
       allow create, update: if mayUse()
-        && (isOwner() || isPresident(campusOf(me()), managingDept(campusOf(me()), courseId)))
+        && may('courseStructures', campusOf(me()), managingDept(campusOf(me()), courseId), '')
         && request.resource.data.id == courseId
         && request.resource.data.draft == true
         && request.resource.data.keys().hasOnly(['id', 'title', 'credits',
@@ -1117,14 +1755,16 @@ service cloud.firestore {
     // The courses a professor teaches (Reviews search), across courses on
     // the reader's own campus.
     match /{path=**}/offerings/{offering} {
-      allow list: if mayUse() && resource.data.campus == campusOf(me());
+      allow list: if mayUse() && (resource.data.campus == campusOf(me()) || isOwner());
     }
 
     match /courses/{courseId}/offerings/{offering} {
       allow read: if mayUse()
         && (offering.split('_')[0] == campusOf(me()) || isOwner());
       allow create, update: if mayUse()
-        && maintains(offering.split('_')[0], courseId)
+        && mayOffering(offering.split('_')[0], courseId,
+             resource != null && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['courseAverage', 'updatedAt', 'updatedBy', 'auditId']))
         && request.resource.data.courseId == courseId
         && offering == request.resource.data.campus + '_' + request.resource.data.term
         && request.resource.data.components is list
@@ -1138,8 +1778,8 @@ service cloud.firestore {
 
     // Presidents in scope, admins and owners add, rename and merge; CRs only
     // pick one for their offering.
-    function editsProfessors(campus, dept) {
-      return isOwner() || isAdmin() || isPresident(campus, dept);
+    function editsProfessors(campus, dept, merging) {
+      return may(merging ? 'mergeProfessors' : 'professors', campus, dept, '');
     }
 
     function professorOk(d) {
@@ -1147,7 +1787,7 @@ service cloud.firestore {
         && d.nameTokens is list && d.nameTokens.size() <= 200
         && d.aliases is list && d.aliases.size() <= 20
         && d.mergedIds is list && d.mergedIds.size() <= 20
-        && d.campus in ['goa', 'hyderabad', 'pilani', 'dubai'];
+        && d.campus in ['goa', 'hyderabad', 'pilani'];
     }
 
     // A survivor's change in a merge: the batch's audit entry names a
@@ -1184,7 +1824,7 @@ service cloud.firestore {
         && (resource.data.campus == campusOf(me()) || isOwner() || isAdmin());
       allow create: if mayUse()
         && professorOk(request.resource.data)
-        && editsProfessors(request.resource.data.campus, request.resource.data.department)
+        && editsProfessors(request.resource.data.campus, request.resource.data.department, false)
         && request.resource.data.mergedIds.size() == 0
         && !('mergedInto' in request.resource.data)
         && request.resource.data.get('removed', false) == false
@@ -1197,7 +1837,9 @@ service cloud.firestore {
         && request.resource.data.department == resource.data.department
         && !('mergedInto' in resource.data)
         && removalOk()
-        && editsProfessors(resource.data.campus, resource.data.department)
+        && editsProfessors(resource.data.campus, resource.data.department,
+             request.resource.data.mergedIds != resource.data.mergedIds
+             || 'mergedInto' in request.resource.data)
         && stamped()
         && (audited('professors/' + id) || mergedHere(id))
         && pathBumped(resource.data.campus, 'professors/' + resource.data.department);
@@ -1254,11 +1896,8 @@ service cloud.firestore {
         || (d.professorId is string && exists(p) && get(p).data.campus == d.campus);
     }
 
-    // Moderators read through the staff index; writes check the grant.
     function readsModeration(d) {
-      let s = get(staffPath(me())).data;
-      return isOwner() || (s.campus == d.campus && request.time < s.expiresAt
-        && d.department in s.presidentOf);
+      return may('moderateReviews', d.campus, d.department, '');
     }
 
     function reviewPath(c, id) {
@@ -1315,7 +1954,7 @@ service cloud.firestore {
         && ((resource.data.campus == campusOf(me()) && resource.data.hidden == false)
             || readsModeration(resource.data));
 
-      allow create: if isStudent(me()) && id == hashOf(c)
+      allow create: if isBits() && id == hashOf(c)
         && request.resource.data.keys().hasOnly(['courseId', 'department', 'stars',
              'recommend', 'text', 'campus', 'term', 'professorId', 'hidden',
              'helpful', 'reports', 'createdAt', 'updatedAt', 'grade', 'marks'])
@@ -1334,7 +1973,7 @@ service cloud.firestore {
 
       // The author edits: the counters move by the difference, not at all
       // while it is hidden. Votes are kept (fix 6).
-      allow update: if isStudent(me()) && id == hashOf(c)
+      allow update: if isBits() && id == hashOf(c)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['stars', 'recommend', 'text', 'grade', 'marks', 'updatedAt'])
         && reviewOk(request.resource.data)
@@ -1358,7 +1997,7 @@ service cloud.firestore {
       // Moderation is hide-only, with a reason and an audit entry; a hide
       // takes the review off the counters and an unhide puts it back.
       allow update: if mayUse()
-        && (isOwner() || isPresident(resource.data.campus, managingDept(resource.data.campus, c)))
+        && may('moderateReviews', resource.data.campus, managingDept(resource.data.campus, c), '')
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['hidden', 'reason', 'hiddenBy', 'reports', 'auditId', 'moderatedAt'])
         && request.resource.data.moderatedAt == request.time
@@ -1399,6 +2038,16 @@ service cloud.firestore {
           || getAfter(p).data.get('moderatedAt', null) == request.time;
     }
 
+    // A counter moves only beside the review it counts: that review's campus,
+    // or its campus and professor, and only while the review is shown or is
+    // being moderated (an edit of a hidden review counts nothing).
+    function statsBound(c, s, rid) {
+      let r = getAfter(reviewPath(c, rid)).data;
+      return (s == r.campus
+          || (r.get('professorId', null) is string && s == r.campus + '_' + r.professorId))
+        && (r.hidden == false || r.get('moderatedAt', null) == request.time);
+    }
+
     // Most reviewed on a campus (§16.3 fix 14): counters are public to
     // anyone signed in, across courses too.
     match /{path=**}/stats/{s} {
@@ -1411,7 +2060,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['count', 'starSum', 'recommendCount',
              'campus', 'courseId', 'scope', 'professorId', 'touchedBy'])
         && request.resource.data.courseId == c
-        && reviewTouched(c, request.resource.data.touchedBy);
+        && reviewTouched(c, request.resource.data.touchedBy)
+        && statsBound(c, s, request.resource.data.touchedBy);
       allow delete: if false;
     }
 
@@ -1420,7 +2070,7 @@ service cloud.firestore {
     // https links to known hosts only, the same list as lib/core/resources.
     function linkOk(url) {
       return url is string && url.size() <= 500
-        // Any website (UI_REBUILD_HANDOFF.md §3.10): http(s) and a dotted host.
+        // Any website (docs/topics/05_ui_and_routing.md): http(s) and a dotted host.
         && url.matches('^https?://[^/?#@\\s]+[.][^/?#@\\s]+([/?#].*)?$');
     }
 
@@ -1459,12 +2109,15 @@ service cloud.firestore {
         && mayUse()
         && resourceOk(request.resource.data)
         && (isOwner() || request.resource.data.campus == campusOf(me()))
-        && (isOwner() || isAdmin()
-            || isPresident(request.resource.data.campus, request.resource.data.department)
-            || (request.resource.data.scope == 'course'
-                && request.resource.data.actingFor == request.resource.data.courseIds[0]
-                && crOn(request.resource.data.campus, request.resource.data.actingFor,
-                        [], request.resource.data.courseIds)))
+        // The kind of link names the row; a role that publishes directly may
+        // add either kind. A CR acts for their course, named by actingFor.
+        && ((request.resource.data.scope == 'department'
+              ? may('departmentResources', request.resource.data.campus,
+                    request.resource.data.department, '')
+              : may('courseResources', request.resource.data.campus, request.resource.data.department,
+                    request.resource.data.get('actingFor', '') == request.resource.data.courseIds[0]
+                    ? request.resource.data.get('actingFor', '') : ''))
+            || may('publishDirectly', request.resource.data.campus, request.resource.data.department, ''))
         && request.resource.data.addedBy.email == me()
         && request.resource.data.addedAt == request.time
         && audited('resources/' + id)
@@ -1475,8 +2128,12 @@ service cloud.firestore {
         && mayUse()
         && resourceOk(request.resource.data)
         && request.resource.data.removed == false
-        && request.resource.data.campus == campusOf(me())
-        && holds('contributor', request.resource.data.campus, request.resource.data.campus)
+        && (isOwner() || request.resource.data.campus == campusOf(me()))
+        // Contributors queue links; so do a role ticked "Contribute links" and
+        // owners. Built-in staff publish directly instead.
+        && (holds('contributor', request.resource.data.campus, request.resource.data.campus)
+            || isOwner()
+            || customMay('contribute', request.resource.data.campus, 'all'))
         && request.resource.data.publishedAt == request.time
         && request.resource.data.batchId is string
         && getAfter(contribDoc('pending/' + request.resource.data.campus + '|'
@@ -1494,9 +2151,12 @@ service cloud.firestore {
         && resource.data.removed == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'auditId'])
         && resource.data.publishedAt + duration.value(15, 'd') > request.time
-        && getAfter(contribDoc('contributors/' + resource.data.addedBy.email)).data.points
-             == (exists(contribDoc('contributors/' + resource.data.addedBy.email))
-                 ? get(contribDoc('contributors/' + resource.data.addedBy.email)).data.points : 0) + 4
+        // +4 on the author's points: from their doc, or a first doc of 4. (The
+        // common case reads the doc once; exists() would be a lookup more.)
+        && (getAfter(contribDoc('contributors/' + resource.data.addedBy.email)).data.points
+              == get(contribDoc('contributors/' + resource.data.addedBy.email)).data.points + 4
+            || (getAfter(contribDoc('contributors/' + resource.data.addedBy.email)).data.points == 4
+                && !exists(contribDoc('contributors/' + resource.data.addedBy.email))))
         && audited('resources/' + id)
         && versionBumped(resource.data.campus)
         && pathBumped(resource.data.campus, 'resources');
@@ -1513,35 +2173,42 @@ service cloud.firestore {
         && audited('resources/' + id)
         && versionBumped(resource.data.campus)
         && pathBumped(resource.data.campus, 'resources');
-      allow update: if request.resource.data.get('approved', true) == resource.data.get('approved', true)
-        && mayUse()
-        && resourceOk(request.resource.data)
-        && request.resource.data.diff(resource.data).unchangedKeys()
-             .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt'])
-        && (isOwner() || isPresident(resource.data.campus, resource.data.department)
-            || (isAdmin() && resource.data.campus == campusOf(me()))
-            || (crOn(resource.data.campus, request.resource.data.actingFor,
-                     resource.data.courseIds, request.resource.data.courseIds)
-                && ((resource.data.scope == 'course'
-                     && resource.data.courseIds[0] == request.resource.data.actingFor)
-                    || request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['courseIds', 'actingFor', 'auditId']))))
-        && audited('resources/' + id)
-        && versionBumped(resource.data.campus)
-        && pathBumped(resource.data.campus, 'resources');
       // A contributor edits their own link: approval and window untouched
       // (an edited approved link stays approved, no new points), never removed.
       allow update: if mayUse()
         && resourceOk(request.resource.data)
         && resource.data.removed == false
         && resource.data.addedBy.email == me()
-        && holds('contributor', resource.data.campus, resource.data.campus)
+        && (holds('contributor', resource.data.campus, resource.data.campus)
+            || customMay('contribute', resource.data.campus, 'all'))
         && request.resource.data.diff(resource.data).unchangedKeys()
              .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt', 'removed',
                       'approved', 'publishedAt', 'batchId'])
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['title', 'url', 'host', 'kind', 'courseIds', 'pinnedToDepartment',
                        'actingFor', 'auditId'])
+        && audited('resources/' + id)
+        && versionBumped(resource.data.campus)
+        && pathBumped(resource.data.campus, 'resources');
+      allow update: if request.resource.data.get('approved', true) == resource.data.get('approved', true)
+        && mayUse()
+        && resourceOk(request.resource.data)
+        && request.resource.data.diff(resource.data).unchangedKeys()
+             .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt'])
+        && (resource.data.campus == campusOf(me()) || isOwner())
+        // The CR's act is cheap to rule out, so it goes first (rules stop at
+        // 1000 evaluated expressions per request).
+        && ((request.resource.data.get('actingFor', '') != ''
+                && capIn('cr', 'courseResources')
+                && crOn(resource.data.campus, request.resource.data.actingFor,
+                     resource.data.courseIds, request.resource.data.courseIds)
+                && ((resource.data.scope == 'course'
+                     && resource.data.courseIds[0] == request.resource.data.actingFor)
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['courseIds', 'actingFor', 'auditId'])))
+            || (resource.data.scope == 'department'
+              ? may('departmentResources', resource.data.campus, resource.data.department, '')
+              : may('courseResources', resource.data.campus, resource.data.department, '')))
         && audited('resources/' + id)
         && versionBumped(resource.data.campus)
         && pathBumped(resource.data.campus, 'resources');
@@ -1643,21 +2310,50 @@ service cloud.firestore {
 
     // ---- The user's own data -----------------------------------------------
 
+    // C5b: the screen-use scores (`use`, C5a) ride on the push. Rules cannot loop
+    // over map keys, so the ids are a fixed list that must equal the keys of
+    // `useKeys` in lib/core/usage/screen_score.dart (test/rules/parity.test.mjs checks it).
+    // Values are ints 1..100000 (export clamps to that) (what ScreenScore.restore accepts); `at` is an
+    // epoch day. Absent `use` is valid: the stable app never sends it.
+    function useVal(u, k) {
+      return u.get(k, 1) is int && u.get(k, 1) >= 1 && u.get(k, 1) <= 100000;
+    }
+    function useOk(u) {
+      return u is map && u.size() <= 15
+        && u.keys().hasOnly(['calendar', 'marks', 'more', 'settings', 'stats', 'admin', 'contribute', 'import', 'offshoot', 'resources', 'reviews', 'roles', 'setup', 'tour', 'at'])
+        && u.get('at', 0) is int && u.get('at', 0) >= 0
+        && useVal(u, 'calendar')
+        && useVal(u, 'marks')
+        && useVal(u, 'more')
+        && useVal(u, 'settings')
+        && useVal(u, 'stats')
+        && useVal(u, 'admin')
+        && useVal(u, 'contribute')
+        && useVal(u, 'import')
+        && useVal(u, 'offshoot')
+        && useVal(u, 'resources')
+        && useVal(u, 'reviews')
+        && useVal(u, 'roles')
+        && useVal(u, 'setup')
+        && useVal(u, 'tour');
+    }
+
     match /users/{uid} {
       allow get, delete: if mayUse() && request.auth.uid == uid;
       // The pull check: where uid == me and rev > mine (§A.4).
       allow list: if mayUse() && resource.data.uid == request.auth.uid;
       // Prefs (B1): an owner's update that touches only `prefs`, whose keys
-      // are the two known flags and whose values are bool, needs no rev/data.
+      // are the three known flags and whose values are bool, needs no rev/data.
       allow update: if mayUse() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['prefs'])
         && request.resource.data.prefs is map
-        && request.resource.data.prefs.keys().hasOnly(['offshootHidden', 'tourSeen'])
+        && request.resource.data.prefs.keys().hasOnly(['offshootHidden', 'tourSeen', 'betaOptIn'])
         && request.resource.data.prefs.get('offshootHidden', false) is bool
-        && request.resource.data.prefs.get('tourSeen', false) is bool;
+        && request.resource.data.prefs.get('tourSeen', false) is bool
+        && request.resource.data.prefs.get('betaOptIn', false) is bool;
       // rev moves by exactly one per push, so a plain update is safe without
       // a transaction read: another device's push makes this one fail, and
-      // the app pulls (PERF_TEST_PLAN.md §A.4).
+      // the app pulls (docs/topics/04_quota_and_perf.md).
       allow create, update: if mayUse() && request.auth.uid == uid
         && request.resource.data.rev is int
         && (resource == null || request.resource.data.rev == resource.data.rev + 1)
@@ -1667,7 +2363,13 @@ service cloud.firestore {
         // The pre-step-3 snapshot, kept once so the migration can be undone.
         && (!('v1' in request.resource.data)
             || (request.resource.data.v1 is string
-                && request.resource.data.v1.size() < 500000));
+                && request.resource.data.v1.size() < 500000))
+        // An untouched stored `use` is not re-checked, so a client that never
+        // sends it (stable) cannot be locked out by an old value.
+        && ((resource != null
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['use']))
+            || !('use' in request.resource.data)
+            || useOk(request.resource.data.use));
     }
 
     // Bug reports / course requests. Write-only from the app: a signed-in user
@@ -1680,6 +2382,170 @@ service cloud.firestore {
         && request.resource.data.message.size() > 0
         && request.resource.data.message.size() < 5000;
       allow read, update, delete: if false;
+    }
+
+    // QA-23b: counts of students' first manual category choice for a course,
+    // per degree and category. One document per counter, one int. The app only
+    // ever adds one and never reads; the owner's script reads with the admin SDK.
+    // Nothing identifies a student. No heads marker: no client reads it.
+    function catCountId(id) {
+      return id.matches('[A-Z0-9-]{4}[|][A-Z]{2,5} [A-Z]?[0-9]{3}[A-Z]?[|](DEL1|DEL2|OPEL|HEL)');
+    }
+
+    match /categoryCounts/{id} {
+      allow create: if mayUse() && catCountId(id)
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == 1;
+      allow update: if mayUse() && catCountId(id)
+        && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+      allow read, delete: if false;
+    }
+
+    // ---- Notices (docs/topics/03_roles_and_rules.md) ----------------------------
+
+    // [dept] is 'all' (the whole campus) or one department key. Owners post
+    // anywhere; an admin with the row anywhere; a president or secretary (a dept
+    // grant) with the row, to their own department on their own campus only
+    // (holds() checks both). A custom role with the row posts on its holder's
+    // own campus, where its noticeDepts allow: 'all' (the whole campus, and any
+    // department) or the listed departments.
+    function customNotify(campus, dept) {
+      let gp = customGrantPath();
+      let g = get(gp).data;
+      let r = get(/databases/$(db)/documents/roles/$(g.roleId)).data;
+      let nd = r.get('noticeDepts', []);
+      return exists(gp) && g.active == true && request.time < g.expiresAt && isStudent(me())
+        && campusOf(me()) == campus && 'postNotices' in r.caps
+        && ('all' in nd || (dept != 'all' && dept in nd));
+    }
+
+    function mayNotify(campus, dept) {
+      return isOwner()
+        || (isAdmin() && capIn('admin', 'postNotices'))
+        || (dept != 'all' && isPresident(campus, dept) && capIn('president', 'postNotices'))
+        || customNotify(campus, dept);
+    }
+
+    function textOk(it) {
+      return it.title is string && it.title.size() > 0 && it.title.size() <= 60
+        && it.body is string && it.body.size() <= 400
+        && it.get('prio', 'normal') in ['normal', 'high']
+        && it.get('kind', 'news') in ['news', 'update', 'alert', 'request']
+        && it.get('push', false) == false;
+    }
+
+    function btnOk(b) {
+      return b is map && b.keys().hasOnly(['label', 'route', 'url'])
+        && b.label is string && b.label.size() > 0 && b.label.size() <= 24
+        && (('route' in b) != ('url' in b))
+        && (!('route' in b) || (b.route is string && b.route.matches('^/([A-Za-z0-9_-][A-Za-z0-9/_-]{0,79})?$')))
+        && (!('url' in b) || (linkOk(b.url) && b.url.matches('^https://.*')));
+    }
+
+    function btnsOk(l) {
+      return l is list && l.size() <= 2
+        && (l.size() < 1 || btnOk(l[0])) && (l.size() < 2 || btnOk(l[1]));
+    }
+
+    // Who wrote it, when, until when: the caller, now, within 90 days.
+    function noticeStamped(it) {
+      return it.by is map && it.by.keys().hasOnly(['email', 'name'])
+        && it.by.email == me() && it.by.name == myName()
+        && it.at == request.time
+        && it.until is timestamp && it.until > request.time
+        && it.until <= request.time + duration.value(90, 'd');
+    }
+
+    function noticeOk(campus, it) {
+      return it is map
+        && it.keys().hasOnly(['title', 'body', 'dept', 'kind', 'btn', 'by', 'at', 'until', 'push', 'prio'])
+        && it.keys().hasAll(['title', 'body', 'dept', 'by', 'at', 'until'])
+        && textOk(it) && it.get('kind', 'news') != 'request'
+        && it.dept is string && (it.dept == 'all' || it.dept.matches('^[A-Z]{2,5}$'))
+        && btnsOk(it.get('btn', [])) && noticeStamped(it)
+        && mayNotify(campus, it.dept);
+    }
+
+    // The one item this write added (not in [was]) or removed (the author, or
+    // anyone who may post to its department).
+    function noticeMoved(campus) {
+      let a = request.resource.data;
+      let was = resource == null ? {} : resource.data.get('items', {});
+      let d = a.items.diff(was).affectedKeys();
+      return d.hasOnly([a.k]) && d.size() == 1
+        && (a.k in a.items
+            ? !(a.k in was) && noticeOk(campus, a.items[a.k])
+            : (a.k in was)
+              && (was[a.k].by.email == me() || mayNotify(campus, was[a.k].dept)));
+    }
+
+    // notices/{campus}: broadcast notices, read when heads/{campus}.v.notices
+    // moves. Targeting by department is not confidentiality.
+    match /notices/{campus} {
+      allow get: if campus in ['goa', 'hyderabad', 'pilani'] && mayUse()
+        && (campus == campusOf(me()) || isOwner() || isAdmin());
+      allow list: if false;
+      allow create, update: if campus in ['goa', 'hyderabad', 'pilani'] && mayUse()
+        && request.resource.data.keys().hasOnly(['items', 'k', 'auditId'])
+        && request.resource.data.k is string
+        && request.resource.data.k.matches('^[a-z0-9]{8,24}$')
+        && request.resource.data.items is map && request.resource.data.items.size() <= 20
+        && noticeMoved(campus)
+        && audited('notices/' + campus)
+        && pathBumped(campus, 'notices');
+      allow delete: if false;
+    }
+
+    // inbox/{email}/items/{id}: a notice for one person. No person writes these
+    // by hand: the app writes one only beside a system event (approve, decline,
+    // revoke), by the person who decided something about them, in the batch that decides it or soon
+    // after. Each [kind] needs its own clause here.
+    // The item's id is the audit id of the decision it describes: the request's
+    // `auditId` (approved or declined) or the grant's `auditId` (a revoke, which
+    // changes only `active` and `auditId` on the grant). A client knows that id
+    // before it commits, and one decision yields at most one item.
+    function decidedFor(email, ref, id) {
+      let r = getAfter(afterPath(ref)).data;
+      let g = getAfter(grantPath('contributor', r.campus, r.campus, email)).data;
+      return ref.matches('^contributorRequests/[^/]+$')
+        && r.email == email
+        && ((r.status in ['approved', 'declined']
+             && id == r.auditId
+             && r.decidedBy == me()
+             && r.decidedAt >= request.time - duration.value(1, 'h'))
+            // A revoke moves the request approved to withdrawn and switches the
+            // grant off, in this batch: its audit entry is the caller's, now.
+            || (r.status == 'withdrawn'
+                && g.active == false
+                && id == g.auditId
+                && revokeEntryMine(id)));
+    }
+
+    // The revoke's log entry, in audit or in contributorLog (09_contributors.rules).
+    function revokeEntryMine(id) {
+      let a = getAfter(/databases/$(db)/documents/audit/$(id)).data;
+      let c = getAfter(/databases/$(db)/documents/contributorLog/$(id)).data;
+      return (existsAfter(/databases/$(db)/documents/audit/$(id))
+                && a.actor.email == me() && a.at == request.time)
+        || (existsAfter(/databases/$(db)/documents/contributorLog/$(id))
+                && c.actor.email == me() && c.at == request.time);
+    }
+
+    function inboxOk(email, id, it) {
+      return it is map
+        && it.keys().hasOnly(['title', 'body', 'kind', 'ref', 'btn', 'by', 'at', 'until', 'push', 'prio'])
+        && it.keys().hasAll(['title', 'body', 'kind', 'ref', 'by', 'at', 'until'])
+        && textOk(it) && it.kind == 'request' && it.ref is string
+        && btnsOk(it.get('btn', [])) && noticeStamped(it)
+        && decidedFor(email, it.ref, id);
+    }
+
+    match /inbox/{email}/items/{id} {
+      allow get, list: if signedIn() && email == me();
+      allow create: if mayUse() && id.matches('^[A-Za-z0-9_-]{8,36}$')
+        && inboxOk(email, id, request.resource.data);
+      allow update, delete: if false;
     }
   }
 }

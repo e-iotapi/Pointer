@@ -4,7 +4,7 @@ import 'package:cgpa_calculator/core/professors/professor.dart';
 typedef DuplicatePair = ({Professor a, Professor b});
 
 /// Where Merge duplicates fetches its "Possible duplicates" (a UI seam,
-/// UI_REBUILD_HANDOFF.md §3). The logic branch points [duplicateSource] at
+/// docs/topics/05_ui_and_routing.md). The logic branch points [duplicateSource] at
 /// its endpoint; until then [NameDuplicates] pairs the names on screen.
 abstract interface class DuplicateSource {
   /// The likely pairs among [listed], the department's professors on

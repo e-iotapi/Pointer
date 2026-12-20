@@ -1,16 +1,26 @@
 import 'package:cgpa_calculator/admin/grant_form.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
-import 'package:cgpa_calculator/admin/maintain.dart';
+import 'package:cgpa_calculator/admin/maintain_basics.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
+import 'package:cgpa_calculator/shared/widgets/select_row.dart';
+import 'package:cgpa_calculator/shared/widgets/text_link.dart';
+import 'package:cgpa_calculator/shared/widgets/icon_tile.dart';
 import 'package:cgpa_calculator/admin/dept_list.dart';
 import 'package:cgpa_calculator/admin/duplicates.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/professors/professor.dart';
 import 'package:cgpa_calculator/core/professors/professor_store.dart';
 import 'package:cgpa_calculator/core/roles/maintain_store.dart';
+import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
@@ -133,10 +143,10 @@ _Data? _peekDept(String campus, String dept) {
 
 /// Opens `ProfessorMerge` for the department; the list reloads after.
 Future<void> _openMerge(BuildContext context, String campus, String dept) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfessorMerge(campus: campus, dept: dept),
-      ),
+    openRoute(
+      context,
+      Routes.deptProfessorsMerge(campus, dept),
+      () => ProfessorMerge(campus: campus, dept: dept),
     );
 
 /// Board `DeptProfessors`: one entry per person, reused every term. Add
@@ -160,7 +170,7 @@ class DeptProfessors extends StatefulWidget {
 class _DeptProfessorsState extends State<DeptProfessors> {
   final _search = TextEditingController();
 
-  /// The list follows the search after a pause in typing (UI_OPT O5.2).
+  /// The list follows the search after a pause in typing (docs/topics/05_ui_and_routing.md).
   final _typed = Debouncer();
   int _loads = 0;
 
@@ -560,13 +570,17 @@ class ProfessorMerge extends StatefulWidget {
 }
 
 class _ProfessorMergeState extends State<ProfessorMerge> {
+  /// Where I may merge: the first place with a narrower reach, if any.
+  late final _reach = myRoles.value.reach(Capability.mergeProfessors);
+  late final _narrow = _reach.where((x) => x.campus != 'all').firstOrNull;
   late String _campus =
       widget.campus ??
-      myRoles.value.presidencies.firstOrNull?.campus ??
+      _narrow?.campus ??
       campusOfAddress(roleStore!.me) ??
       'goa';
-  late String? _dept =
-      widget.dept ?? myRoles.value.presidencies.firstOrNull?.scope;
+  late final String? _fixedDept =
+      widget.dept ?? (_narrow?.dept == 'all' ? null : _narrow?.dept);
+  late String? _dept = _fixedDept;
 
   /// The row picked from the shared department list; its label.
   Branch? _branch;
@@ -582,7 +596,7 @@ class _ProfessorMergeState extends State<ProfessorMerge> {
           (_) => DeptSheet(
             campus: _campus,
             selected: _branch,
-            gen: myRoles.value.owner || myRoles.value.admin,
+            gen: _reach.any((x) => x.dept == null || x.dept == 'all'),
           ),
     );
     if (v == null || !mounted) return;
@@ -611,8 +625,9 @@ class _ProfessorMergeState extends State<ProfessorMerge> {
   }
 
   PageFrame _frame(List<Widget> children, {Widget? bottom}) {
-    final r = myRoles.value;
-    final free = (r.owner || r.admin) && widget.campus == null;
+    // Only owners reach every campus (Decision 11), so only they pick one.
+    final pickCampus =
+        _reach.any((x) => x.campus == 'all') && widget.campus == null;
     final dept = _dept;
     return PageFrame(
       header: const PageHeader(
@@ -621,9 +636,9 @@ class _ProfessorMergeState extends State<ProfessorMerge> {
       ),
       bottom: bottom,
       children: [
-        if (free) ...[
+        if (pickCampus) ...[
           ChoicePills<String>(
-            values: const ['goa', 'hyderabad', 'pilani', 'dubai'],
+            values: const ['goa', 'hyderabad', 'pilani'],
             selected: _campus,
             label: campusName,
             onSelected:
@@ -633,6 +648,10 @@ class _ProfessorMergeState extends State<ProfessorMerge> {
                 }),
           ),
           const SizedBox(height: Space.sm),
+        ],
+        // A whole-campus reach (an owner, an admin, a campus-wide custom
+        // role) picks the department; a president's is fixed.
+        if (_fixedDept == null) ...[
           SelectRow(
             text:
                 dept == null

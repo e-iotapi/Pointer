@@ -1,9 +1,9 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/grading/marks.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
-import 'package:cgpa_calculator/features/marks/marks_format.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
@@ -44,7 +44,7 @@ class AddEvaluativePage extends StatefulWidget {
   final String? existingKey;
 
   /// Set when [existing] follows this offering and is still official: a
-  /// change to what it publishes asks first (ARCHITECTURE.md §5).
+  /// change to what it publishes asks first (docs/topics/02_data_sync_and_hive.md).
   final Offering? official;
 
   /// The course's offering, for where each class average comes from and

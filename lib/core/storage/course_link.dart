@@ -1,5 +1,5 @@
 /// How a stored course is written to users/{uid}: linked to the catalogue by
-/// id, or whole as a custom entry (ARCHITECTURE.md §2, §5; step 3 of §9).
+/// id, or whole as a custom entry (docs/topics/02_data_sync_and_hive.md).
 ///
 /// A course whose title and credits are the catalogue's is marked `linked`;
 /// its title and credits are read from the catalogue when it is loaded, so a

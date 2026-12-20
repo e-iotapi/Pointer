@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/layout/breakpoints.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
 import 'package:flutter/material.dart';
@@ -112,7 +112,7 @@ class _FloatingPill extends StatelessWidget {
             ? Space.lg
             : Space.gutter;
     // Its own layer: static over a scrolling list, so a scroll doesn't
-    // repaint the fade (UI_OPT O4.3, and Safari's fixed layers, O8.3).
+    // repaint the fade (docs/topics/05_ui_and_routing.md, and Safari's fixed layers, O8.3).
     return RepaintBoundary(
       child: Stack(
         children: [

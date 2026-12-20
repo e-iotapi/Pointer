@@ -10,6 +10,7 @@ interface ServiceAccountJson {
 interface TokenCache {
   token: string;
   expiresAt: number; // ms epoch
+  sa: string; // the saJson it was minted for
 }
 
 let cache: TokenCache | null = null;
@@ -56,7 +57,7 @@ async function signJwt(sa: ServiceAccountJson, now: number): Promise<string> {
 }
 
 export async function getAccessToken(saJson: string, now: number = Date.now()): Promise<string> {
-  if (cache && cache.expiresAt - 60_000 > now) {
+  if (cache && cache.sa === saJson && cache.expiresAt - 60_000 > now) {
     return cache.token;
   }
 
@@ -76,6 +77,6 @@ export async function getAccessToken(saJson: string, now: number = Date.now()): 
   }
 
   const data = (await res.json()) as { access_token: string; expires_in: number };
-  cache = { token: data.access_token, expiresAt: now + data.expires_in * 1000 };
+  cache = { token: data.access_token, expiresAt: now + data.expires_in * 1000, sa: saJson };
   return cache.token;
 }

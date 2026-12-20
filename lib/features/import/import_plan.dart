@@ -11,7 +11,7 @@ import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/import/performance_sheet.dart';
-import 'package:cgpa_calculator/features/semester/add_course_controller.dart';
+import 'package:cgpa_calculator/core/catalog/add_course.dart';
 
 /// What an ERP import would change: grades to set, courses to add, move or
 /// remove, and the CGPA afterwards.

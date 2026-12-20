@@ -84,7 +84,7 @@ class Evaluative {
   double? average;
 
   /// The published component this one follows (OfferedComponent.id), or
-  /// null for the user's own (ARCHITECTURE.md §5).
+  /// null for the user's own (docs/topics/02_data_sync_and_hive.md).
   String? sourceId;
 
   /// A placeholder seeded when the course was added (Quiz 1…Compre at

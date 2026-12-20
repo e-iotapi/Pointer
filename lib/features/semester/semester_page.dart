@@ -1,8 +1,11 @@
-import 'package:cgpa_calculator/app/theme/circle_reveal.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'dart:async';
+import 'package:cgpa_calculator/app/module_registry.dart';
+import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/semester/semester_controller.dart';
+import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_row.dart';
 import 'package:cgpa_calculator/features/semester/widgets/semester_pills.dart';
 import 'package:cgpa_calculator/shared/layout/breakpoints.dart';
@@ -11,6 +14,7 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/stat_card.dart';
+import 'package:cgpa_calculator/shared/sheets/install_reminder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -31,8 +35,6 @@ class SemesterView extends StatefulWidget {
     required this.onGradePicked,
     required this.onClearRequested,
     required this.onSwipe,
-    required this.onOpenAnalytics,
-    required this.onOpenCalendar,
     required this.onOpenSettings,
     required this.onToggleTheme,
     this.offshoot,
@@ -74,8 +76,6 @@ class SemesterView extends StatefulWidget {
 
   /// +1 for the next tab, -1 for the previous.
   final ValueChanged<int> onSwipe;
-  final VoidCallback onOpenAnalytics;
-  final VoidCallback onOpenCalendar;
   final VoidCallback onOpenSettings;
 
   /// Flips between the light and dark palettes.
@@ -96,9 +96,21 @@ class SemesterView extends StatefulWidget {
 class _SemesterViewState extends State<SemesterView> {
   final _pull = ValueNotifier<double>(0);
   int _pullSession = 0;
+  Timer? _install;
+
+  @override
+  void initState() {
+    super.initState();
+    // The install popup, once Home has drawn (once per visit, see there).
+    _install = Timer(
+      const Duration(milliseconds: 600),
+      () => InstallReminder.maybeShow(context),
+    );
+  }
 
   @override
   void dispose() {
+    _install?.cancel();
     _pull.dispose();
     super.dispose();
   }
@@ -150,7 +162,7 @@ class _SemesterViewState extends State<SemesterView> {
         builder: (context, c) {
           final wide = Breakpoints.of(c.maxWidth) != WindowSize.compact;
           return AnimatedSwitcher(
-            // Reduced motion switches profile at once (UI.md §1.3 rule 2).
+            // Reduced motion switches profile at once (docs/topics/05_ui_and_routing.md).
             duration:
                 MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
@@ -170,7 +182,7 @@ class _SemesterViewState extends State<SemesterView> {
                 ),
             // The outgoing page takes no taps. Both pages are wrapped the
             // same way, keyed as the switcher keys them, so the outgoing
-            // one keeps its element (UI_OPT O3.4).
+            // one keeps its element (docs/topics/05_ui_and_routing.md).
             layoutBuilder:
                 (current, previous) => Stack(
                   alignment: Alignment.center,
@@ -286,7 +298,7 @@ class _SemesterViewState extends State<SemesterView> {
                 widget.onReorder?.call(order);
               },
               // Keyed by the Hive key, not the code: a dual degree holds two
-              // BITS F412 rows (UI_OPT O3.3).
+              // BITS F412 rows (docs/topics/05_ui_and_routing.md).
               itemBuilder:
                   (_, i) => RepaintBoundary(
                     key: rowKey(d.courses[i]),
@@ -422,25 +434,10 @@ class _SemesterViewState extends State<SemesterView> {
           ),
         ),
         const SizedBox(width: Space.md),
-        _t(
-          'calendar',
-          CircleIconButton(
-            icon: Icons.calendar_today_outlined,
-            tooltip: 'Calendar',
-            onPressed: widget.onOpenCalendar,
-            size: btn,
-          ),
-        ),
-        const SizedBox(width: Space.sm),
-        _t(
-          'statsbtn',
-          CircleIconButton(
-            icon: Icons.show_chart_rounded,
-            tooltip: 'Stats',
-            onPressed: widget.onOpenAnalytics,
-            size: btn,
-          ),
-        ),
+        for (final (i, e) in homeEntries().indexed) ...[
+          if (i > 0) const SizedBox(width: Space.sm),
+          _t(e.tourId ?? e.id, e.builder(context, btn)),
+        ],
         const SizedBox(width: Space.sm),
         ThemeReveal.warm(
           CircleIconButton(

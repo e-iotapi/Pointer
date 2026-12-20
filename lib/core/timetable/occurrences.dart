@@ -36,15 +36,16 @@ class Occurrence {
   final bool edited, stale;
 }
 
-/// [c]'s published [x] (its midsem or compre) as an occurrence.
-Occurrence examOccurrence(TtCourse c, TtExam x, OccKind kind) {
+/// [c]'s published [x] (its midsem or compre) as an occurrence, on [on] when
+/// the course's own date replaces the published one (the id stays).
+Occurrence examOccurrence(TtCourse c, TtExam x, OccKind kind, {String? on}) {
   final tag = kind == OccKind.midsem ? 'mid' : 'comp';
   return Occurrence(
     id: '${c.id}|$tag|${x.d}',
     courseId: c.id,
     title: '${c.title} ${kind == OccKind.midsem ? 'Midsem' : 'Compre'}',
     kind: kind,
-    date: x.d,
+    date: on ?? x.d,
     start: x.s,
     end: x.e,
   );
@@ -78,12 +79,14 @@ List<String> staleSections(Timetable t, CalendarState s) {
 
 /// Everything on the calendar from [from] to [to] (inclusive `YYYY-MM-DD`),
 /// sorted by date, start, id. [t] null: only custom items. No weekly class
-/// falls inside an exam window ([Timetable.examWindows]).
+/// falls inside an exam window ([Timetable.examWindows]). [examDates]: a
+/// course's own exam day per (course, kind) replaces the published one.
 List<Occurrence> expandOccurrences(
   Timetable? t,
   CalendarState s, {
   required String from,
   required String to,
+  Map<(String, OccKind), String> examDates = const {},
 }) {
   final out = <Occurrence>[];
   final exams = _live(t, s) ? t!.examWindows() : const <(String, String)>[];
@@ -126,8 +129,10 @@ List<Occurrence> expandOccurrences(
       }
       if (s.examsOff.contains(c.id)) continue;
       for (final (x, kind) in [(c.mid, OccKind.midsem), (c.compre, OccKind.compre)]) {
-        if (x == null || x.d.compareTo(from) < 0 || x.d.compareTo(to) > 0) continue;
-        out.add(examOccurrence(c, x, kind));
+        if (x == null) continue;
+        final on = examDates[(c.id, kind)] ?? x.d;
+        if (on.compareTo(from) < 0 || on.compareTo(to) > 0) continue;
+        out.add(examOccurrence(c, x, kind, on: on));
       }
     }
     for (final ev in tt.events) {

@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
+import 'package:cgpa_calculator/core/platform/app_channel.dart';
 import 'package:web/web.dart' as web;
 
 void downloadBytes(List<int> bytes, String filename, String mime) {
@@ -135,6 +136,31 @@ bool promptInstall() {
   }
 }
 
+bool installPromptReady() {
+  try {
+    return globalContext
+            .callMethod<JSAny?>('canPromptInstall'.toJS)
+            ?.dartify() ==
+        true;
+  } catch (_) {
+    return false;
+  }
+}
+
+void Function() onInstallEvent(void Function(bool installed) run) {
+  final added = <(String, JSFunction)>[];
+  for (final e in ['beforeinstallprompt', 'appinstalled']) {
+    final f = ((web.Event _) => run(e == 'appinstalled')).toJS;
+    web.window.addEventListener(e, f);
+    added.add((e, f));
+  }
+  return () {
+    for (final (e, f) in added) {
+      web.window.removeEventListener(e, f);
+    }
+  };
+}
+
 /// Calls window.pickPdfText from index.html.
 Future<String?> pickPdfText() async {
   final result =
@@ -142,6 +168,37 @@ Future<String?> pickPdfText() async {
           .callMethod<JSPromise<JSString?>>('pickPdfText'.toJS)
           .toDart;
   return result?.toDart;
+}
+
+JSObject? _tt;
+
+/// Imports web/tt/web_api.mjs once (window.pointerTtTool) and calls [fn] on it.
+Future<String> ttTool(String fn, List<String> args) async {
+  final m =
+      _tt ??=
+          await globalContext
+              .callMethod<JSPromise<JSObject>>('pointerTtTool'.toJS)
+              .toDart;
+  return m
+      .callMethodVarArgs<JSString>(fn.toJS, [for (final a in args) a.toJS])
+      .toDart;
+}
+
+/// Calls window.watchPdfDrop from index.html.
+void Function() watchPdfDrop(
+  void Function(Future<String?> Function() read) onDrop,
+) {
+  final stop = globalContext.callMethod<JSFunction>(
+    'watchPdfDrop'.toJS,
+    ((JSFunction read) {
+      onDrop(() async {
+        final text =
+            await (read.callAsFunction() as JSPromise<JSString?>).toDart;
+        return text?.toDart;
+      });
+    }).toJS,
+  );
+  return () => stop.callAsFunction();
 }
 
 void onPageHidden(void Function() run) {
@@ -174,4 +231,57 @@ void openUrl(String url) {
     app ? '_top' : '_blank',
     app ? '' : 'noopener,noreferrer',
   );
+}
+
+String? emulatorProject() =>
+    (globalContext['pointerEmulatorProject'] as JSString?)?.toDart;
+
+const _mirrorKey = 'pointer.betaOptIn';
+
+AppChannel? appChannel() =>
+    switch ((globalContext['__pointerChannel'] as JSString?)?.toDart) {
+      'beta' => AppChannel.beta,
+      'stable' => AppChannel.stable,
+      _ => null,
+    };
+
+bool channelOverridden() =>
+    (globalContext['__pointerOverride'] as JSBoolean?)?.toDart ?? false;
+
+bool? betaMirror() {
+  try {
+    return switch (web.window.localStorage.getItem(_mirrorKey)) {
+      '1' => true,
+      '0' => false,
+      _ => null,
+    };
+  } on Object {
+    return null;
+  }
+}
+
+void setBetaMirror(bool beta) {
+  try {
+    web.window.localStorage.setItem(_mirrorKey, beta ? '1' : '0');
+  } on Object {
+    // Storage blocked: the loader just never sees the choice.
+  }
+}
+
+/// Forgets the saved beta choice (sign-out on a shared browser).
+void clearBetaMirror() {
+  try {
+    web.window.localStorage.removeItem(_mirrorKey);
+  } on Object {
+    // Storage blocked: nothing was saved.
+  }
+}
+
+/// Forgets this tab's failed-beta count, so a new opt-in gets two tries.
+void clearBetaTries() {
+  try {
+    web.window.sessionStorage.removeItem('pointer.betaTries');
+  } on Object {
+    // Storage blocked: the loader counts nothing either.
+  }
 }

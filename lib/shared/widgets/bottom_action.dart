@@ -1,5 +1,6 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/style.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A CTA pinned above the safe bottom, over a fade to the background
@@ -64,7 +65,7 @@ class BottomAction extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       caption!,
-                      style: TypeScale.caption.copyWith(
+                      style: AppStyle.of(context).text.caption.copyWith(
                         fontSize: 10.5,
                         color: p.textMuted,
                       ),

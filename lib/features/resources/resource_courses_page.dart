@@ -1,16 +1,18 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/features/contribute/add_page.dart';
+import 'package:cgpa_calculator/core/contrib/link_depts.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/resources/resource_course_page.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/catalog/course_labels.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
@@ -72,7 +74,7 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
     // A search widens with synonyms and what students taught it.
     final courses =
         q.isNotEmpty
-            ? (widen(
+            ? (_learner.widen(
                 q,
                 // The typed query's own matches first.
                 (ph) => [
@@ -91,7 +93,6 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
                 })
                   e.key,
             ]..sort());
-    if (q.isNotEmpty) _learner.typed(q, found: courses.isNotEmpty);
     return PageFrame(
       header: header,
       bottom:
@@ -105,7 +106,6 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
                       () => openRoute(
                         context,
                         Routes.contributeAddCourse,
-                        () => const AddPage(course: true),
                       ),
                 ),
               ),
@@ -140,7 +140,7 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
             row:
                 (context, i) => InkWell(
                   onTap: () {
-                    _learner.picked(q);
+                    _learner.picked(courses[i]);
                     openRoute(
                       context,
                       Routes.resourceCourse(courses[i]),

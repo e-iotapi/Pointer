@@ -1,5 +1,6 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/style.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
@@ -84,7 +85,7 @@ class _TitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final titleStyle = TypeScale.title.copyWith(
+    final titleStyle = AppStyle.of(context).text.title.copyWith(
       fontSize: leading ? 21 : 22,
       letterSpacing: leading ? -0.5 : -0.7,
       color: p.text,
@@ -96,7 +97,7 @@ class _TitleBlock extends StatelessWidget {
           eyebrow,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TypeScale.label.copyWith(color: p.textMuted),
+          style: AppStyle.of(context).text.label.copyWith(color: p.textMuted),
         ),
         const SizedBox(height: 1),
         LayoutBuilder(
@@ -163,7 +164,7 @@ class PageFrame extends StatelessWidget {
     final p = AppPalette.of(context);
     // Box children run in lazy lists between any SliverRowGroup, which
     // goes in as the sliver it is: a long card builds only what is on
-    // screen (UI_OPT O5.1).
+    // screen (docs/topics/05_ui_and_routing.md).
     final slivers = <Widget>[];
     var boxes = <Widget>[];
     void flush() {

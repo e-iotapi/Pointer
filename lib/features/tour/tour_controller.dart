@@ -1,10 +1,15 @@
 import 'dart:async';
 
-import 'package:cgpa_calculator/features/tour/tour_overlay.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
+import 'package:flutter/services.dart';
 import 'package:cgpa_calculator/features/tour/tour_steps.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+
+part 'tour_overlay.dart';
 
 /// What the tour needs from the app, so the controller itself knows nothing
 /// of the router, Home or Hive (and tests can stand in for all three).
@@ -104,6 +109,7 @@ class TourController extends ChangeNotifier with WidgetsBindingObserver {
     _to = inChapter.last;
     _i = _from;
     _active = true;
+    tourActive = true;
     _busy = true;
     _hole = null;
     _page = TourPage.home;
@@ -330,6 +336,7 @@ class TourController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _end({bool navigate = true}) async {
     if (!_active) return;
     _active = false;
+    tourActive = false;
     _busy = false;
     _gen++;
     WidgetsBinding.instance.removeObserver(this);
@@ -361,6 +368,7 @@ class TourController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (_active) tourActive = false;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

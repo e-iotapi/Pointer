@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:cgpa_calculator/app/tier_map.g.dart' show tierOf;
 import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/core/storage/course_link.dart';
+import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -19,7 +22,7 @@ import 'package:hive_ce/hive.dart';
 /// optimistic `rev` counter that the rules enforce. On conflict the server
 /// wins and the un-pushed local snapshot is stashed in syncMeta['backup'].
 ///
-/// Budget (PERF_TEST_PLAN.md §A.4): a push is 1 write and 0 reads; the pull
+/// Budget (docs/topics/04_quota_and_perf.md): a push is 1 write and 0 reads; the pull
 /// check runs at most once a day (plus on a conflict) and returns nothing,
 /// billed as 1 read, when the server copy has not moved.
 class Sync {
@@ -42,6 +45,11 @@ class Sync {
   /// Tests point Sync at a fake Firestore.
   @visibleForTesting
   static FirebaseFirestore? db;
+
+  /// Tests: the code the next plain update fails with (the fake Firestore
+  /// has no rules that throw a FirebaseException).
+  @visibleForTesting
+  static String? failUpdateWith;
   static FirebaseFirestore get _db => db ?? FirebaseFirestore.instance;
   static final List<StreamSubscription> _subs = [];
 
@@ -70,6 +78,7 @@ class Sync {
     if (_meta.get('uid') != uid) {
       await clearLocal();
       await clearAccountCaches();
+      ScreenScore.resetAll();
       await _meta.put('uid', uid);
     }
     _doc = _db.collection('users').doc(uid);
@@ -80,6 +89,7 @@ class Sync {
       await pull();
     }
     _dirty = snapshot() != _meta.get('last');
+    if (_dirty) _debounce = Timer(syncPushDebounce, push);
     for (final n in _boxes) {
       _subs.add(
         _box(n).watch().listen((_) {
@@ -120,6 +130,20 @@ class Sync {
 
   static bool _dirty = false;
 
+  /// Pushes edits still waiting on the debounce (or flagged dirty), for
+  /// sign-out: [stop] only cancels. Never throws; gives up after [timeout].
+  static Future<void> flush({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    if (!(_debounce?.isActive ?? false) && !_dirty) return;
+    _debounce?.cancel();
+    try {
+      await push().timeout(timeout);
+    } catch (e) {
+      debugPrint('flush failed: $e');
+    }
+  }
+
   /// Cancels the listeners and any pending push.
   static Future<void> stop() async {
     for (final s in _subs) {
@@ -140,7 +164,7 @@ class Sync {
   });
 
   // Catalogue courses are stored by id; title and credits come from the
-  // catalogue (core/storage/course_link.dart, ARCHITECTURE.md §2).
+  // catalogue (core/storage/course_link.dart, docs/topics/02_data_sync_and_hive.md).
   static dynamic _enc(dynamic v) =>
       v is Course
           ? encodeCourse(v)
@@ -207,8 +231,16 @@ class Sync {
       // server wins; stash anything local that was never pushed
       if (last != null && cur != last) await _meta.put('backup', cur);
       await apply(s.data()!['data'] as String);
+      ScreenScore.instance.restore(s.data()!['use'], tierOf.keys);
       await _meta.putAll({'rev': rev, 'last': snapshot()});
       _dirty = false;
+      // Local migrations (M1) on what the server sent; a change is a local
+      // edit, pushed by the usual debounce.
+      if (await runMigrations() > 0) {
+        _dirty = true;
+        _debounce?.cancel();
+        _debounce = Timer(syncPushDebounce, push);
+      }
     } catch (e) {
       _pullFailed = true;
       debugPrint('pull failed: $e'); // offline: stay local
@@ -265,20 +297,31 @@ class Sync {
         _dirty = false;
         return;
       }
-      final int base = _meta.get('rev', defaultValue: 0);
+      // Screen scores ride on this write: never a write of their own.
+      final use = ScreenScore.instance.export(tierOf.keys);
+      int base = _meta.get('rev', defaultValue: 0);
+      var fast = base > 0 && _meta.get('v1ok') == true;
       // After one transaction push on this device (which keeps the one-time
       // v1 copy), a push is a plain update the rules accept only as rev + 1:
       // 1 write, no read. A refusal means another device moved on first.
-      if (base > 0 && _meta.get('v1ok') == true) {
+      if (fast) {
         try {
           await Perf.time(
             'sync.push.write',
-            () => _doc.update({
-              'rev': base + 1,
-              'uid': _doc.id,
-              'data': cur,
-              'updatedAt': FieldValue.serverTimestamp(),
-            }),
+            () async {
+              final f = failUpdateWith;
+              if (f != null) {
+                failUpdateWith = null;
+                throw FirebaseException(plugin: 'cloud_firestore', code: f);
+              }
+              return _doc.update({
+                'rev': base + 1,
+                'uid': _doc.id,
+                'data': cur,
+                if (use != null) 'use': use,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            },
           );
           Perf.markWrite('sync.push.write');
           await _meta.putAll({'rev': base + 1, 'last': cur});
@@ -286,10 +329,28 @@ class Sync {
           LiveHeads.pokeMe();
           _rearmIfEdited(cur);
         } on FirebaseException catch (e) {
-          if (e.code != 'permission-denied' && e.code != 'not-found') rethrow;
-          await pull(full: true);
+          if (e.code == 'not-found') {
+            // The doc is gone: recreate it once through the first-push
+            // transaction, from rev 0.
+            base = 0;
+            fast = false;
+            await _meta.putAll({'rev': 0, 'v1ok': false});
+          } else if (e.code == 'permission-denied') {
+            final s = await _doc.get();
+            final server = (s.data()?['rev'] as num?)?.toInt() ?? 0;
+            if (server != base) {
+              await pull(full: true); // another device moved on
+            } else {
+              // Not a conflict: leave it dirty, retry on the next local
+              // change (no loop, no pull).
+              debugPrint('push denied at rev $base; retried on next change');
+            }
+            return;
+          } else {
+            rethrow;
+          }
         }
-        return;
+        if (fast) return;
       }
       final newRev = await _db.runTransaction<int?>((tx) async {
         final s = await tx.get(_doc);
@@ -297,7 +358,7 @@ class Sync {
         final int serverRev = (s.data()?['rev'] as num?)?.toInt() ?? 0;
         if (serverRev != base) return null; // conflict
         // The last whole-course snapshot is kept once, so the move to
-        // courses stored by id can be undone (ARCHITECTURE.md §9 step 3).
+        // courses stored by id can be undone (docs/topics/02_data_sync_and_hive.md).
         final String? old = s.data()?['data'];
         final v1 =
             s.data()?['v1'] ??
@@ -306,6 +367,7 @@ class Sync {
           'rev': base + 1,
           'uid': _doc.id,
           'data': cur,
+          if (use != null) 'use': use,
           if (v1 != null) 'v1': v1,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true)); // keeps `prefs` (B1)
@@ -349,21 +411,27 @@ class Sync {
   static Future<void> apply(String json) async {
     validate(json);
     final data = Map<String, dynamic>.from(jsonDecode(json));
-    for (final n in _boxes) {
-      if (data[n] is! List) continue;
-      final rows = data[n] as List;
-      final box = _box(n);
+    // Decode every box before clearing any: a bad row must throw while the
+    // local data is still intact (BRK-004), not after a clear.
+    final decoded = <String, Map<dynamic, dynamic>>{
+      for (final n in _boxes)
+        if (data[n] is List)
+          n: {
+            for (final r in data[n] as List)
+              r[0]: n == 'settingsBox'
+                  ? r[1]
+                  : n == 'marksBox'
+                      ? marksFromJson(Map.from(r[1]))
+                      : _course(Map.from(r[1])),
+          },
+    };
+    for (final e in decoded.entries) {
+      final box = _box(e.key);
       await box.clear();
-      if (n == 'settingsBox') {
-        await box.putAll({for (final r in rows) r[0]: r[1]});
-      } else if (n == 'marksBox') {
-        await box.putAll({
-          for (final r in rows) r[0]: marksFromJson(Map.from(r[1])),
-        });
+      if (box is Box<Course>) {
+        await box.putAll(e.value.cast<dynamic, Course>());
       } else {
-        await (box as Box<Course>).putAll({
-          for (final r in rows) r[0]: _course(Map.from(r[1])),
-        });
+        await box.putAll(e.value);
       }
     }
   }

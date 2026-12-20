@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/features/stats/stats_controller.dart';
 import 'package:flutter/material.dart';
 
@@ -13,6 +13,7 @@ class CgpaChart extends StatelessWidget {
     required this.actual,
     required this.forecast,
     required this.target,
+    this.height = 170,
   });
 
   final List<CgpaPoint> actual;
@@ -20,6 +21,7 @@ class CgpaChart extends StatelessWidget {
   /// Starts at the last actual point.
   final List<CgpaPoint> forecast;
   final double target;
+  final double height;
 
   /// The forecast line's colour, between the accent and the hero tone.
   static Color forecastColor(AppPalette p) =>
@@ -41,7 +43,7 @@ class CgpaChart extends StatelessWidget {
       // Its own layer: the sliders below repaint on every drag.
       child: RepaintBoundary(
         child: SizedBox(
-          height: 170,
+          height: height,
           child: CustomPaint(
             size: Size.infinite,
             painter: CgpaChartPainter(
@@ -255,7 +257,7 @@ class CgpaChartPainter extends CustomPainter {
       o.actual != actual ||
       o.forecast != forecast ||
       o.target != target ||
-      // Every colour, so a palette switch repaints it once (UI_OPT O3.5).
+      // Every colour, so a palette switch repaints it once (docs/topics/05_ui_and_routing.md).
       o.line != line ||
       o.forecastLine != forecastLine ||
       o.targetLine != targetLine ||
