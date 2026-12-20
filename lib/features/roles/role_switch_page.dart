@@ -1,10 +1,15 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/roles/tier_tags.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
+import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
+import 'package:cgpa_calculator/core/roles/role_label.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
@@ -17,17 +22,7 @@ String homeFor(Grant? g) => switch (g?.role) {
   null || GrantRole.admin => g == null ? Routes.home : Routes.admin,
   GrantRole.dept => Routes.dept(g!.campus, g.scope),
   GrantRole.course => Routes.crCourse(g!.campus, g.scope),
-  GrantRole.contributor => Routes.home,
-};
-
-/// "Student", "President · A3", "CR · CS F301".
-String roleLabel(Grant? g) => switch (g?.role) {
-  null => 'Student',
-  GrantRole.admin => 'Admin',
-  GrantRole.dept when g!.scope == genDept => 'Electives',
-  GrantRole.dept => 'President · ${g!.scopeLabel}',
-  GrantRole.course => 'CR · ${g!.scopeLabel}',
-  GrantRole.contributor => 'Contributor',
+  GrantRole.contributor || GrantRole.custom => Routes.home,
 };
 
 /// Board `RoleSwitch`: a president or CR picks the role Pointer works in
@@ -66,7 +61,9 @@ class RoleSwitchPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    g == null ? const TierTag('STUDENT') : TierTag.of(g.role),
+                    g == null
+                        ? const TierTag('STUDENT')
+                        : tierTagOfGrant(g, myRoles.value.roleDefs),
                     const SizedBox(height: 6),
                     Text(
                       g == null

@@ -37,3 +37,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /calculator/canvaskit/*
   Cache-Control: public, max-age=604800
+# The offline worker and its manifest must always be revalidated (web/pointer_sw.js).
+/calculator/pointer_sw.js
+  Cache-Control: no-cache
+/calculator/pointer_manifest.json
+  Cache-Control: no-cache
+# Part files are not content-hashed: never serve a stale one next to a new main.
+/calculator/main.dart.js_*
+  Cache-Control: no-cache

@@ -1,0 +1,24 @@
+    // ---- Owners ------------------------------------------------------------
+
+    // Anyone may ask whether they are on the list, so sign-in can decide. An
+    // owner can never deactivate themselves, so there is always one.
+    match /owners/{email} {
+      allow get: if (signedIn() && me() == email) || isOwner();
+      // The roster names the owners to everyone who may open it.
+      allow list: if readsRoster('all');
+      allow create: if may('addRemoveOwners', 'all', 'all', '')
+        && request.resource.data.email == email
+        && request.resource.data.active == true
+        && request.resource.data.addedBy.email == me()
+        && request.resource.data.addedAt == request.time
+        && audited('owners/' + email)
+        && pathBumped('goa', 'owners');
+      allow update: if may('addRemoveOwners', 'all', 'all', '')
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['active', 'name', 'auditId'])
+        && (email != me() || request.resource.data.active == true)
+        && audited('owners/' + email)
+        && pathBumped('goa', 'owners');
+      allow delete: if false;
+    }
+

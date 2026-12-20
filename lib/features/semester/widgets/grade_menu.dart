@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:flutter/material.dart';
 
@@ -10,7 +10,7 @@ const letterGrades = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'];
 /// is where a wrong tap costs a believable CGPA, so the menu says it.
 const specialGrades = [
   ('NC', 'Not cleared. No credits, and no effect on the CGPA until repeated.'),
-  ('RC', 'Repeat course. The credits leave the CGPA entirely.'),
+  ('RC', 'Registration cancelled. The credits leave the CGPA entirely.'),
   ('W', 'Withdrawn. The credits leave the CGPA entirely.'),
   ('GD', 'Passed without points. Credits count, the CGPA does not change.'),
 ];
@@ -168,7 +168,7 @@ class GradeMenu extends StatelessWidget {
     Widget rule() => Container(height: 1, color: p.divider);
 
     // The open animation scales a cached layer instead of re-blurring the
-    // 34 px shadow each frame (UI_OPT O4.4).
+    // 34 px shadow each frame (docs/topics/05_ui_and_routing.md).
     return RepaintBoundary(
       child: Container(
         width: 216 * scale,

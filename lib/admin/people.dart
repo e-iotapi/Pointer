@@ -1,8 +1,20 @@
 import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/core/roles/tier_tags.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
@@ -40,6 +52,12 @@ class GrantTile extends StatelessWidget {
     final left = g.expiresAt.difference(now).inDays;
     final soon = expiresSoon(g);
     final live = g.liveAt(now);
+    // A contributor holds until revoked: no end date to show.
+    final open = g.role == GrantRole.contributor && live;
+    final def =
+        g.role == GrantRole.custom
+            ? myRoles.value.roleDefs[g.roleId ?? '']
+            : null;
     final right = TypeScale.label.copyWith(
       color:
           !live
@@ -66,8 +84,22 @@ class GrantTile extends StatelessWidget {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      TierTag.of(g.role),
-                      if (g.role != GrantRole.admin) ...[
+                      // A custom grant goes by its role's name and scope.
+                      g.role == GrantRole.dept && g.secretary
+                          ? const TierTag('SECRETARY')
+                          : tierTagOfGrant(g, myRoles.value.roleDefs),
+                      if (def != null) ...[
+                        ScopeChip(
+                          campusName(def.campus ?? g.campus),
+                          icon: Icons.place_outlined,
+                        ),
+                        ScopeChip(
+                          def.dept == null || def.dept == 'all'
+                              ? 'Every dept'
+                              : def.dept!,
+                          muted: true,
+                        ),
+                      ] else if (g.role != GrantRole.admin) ...[
                         ScopeChip(
                           campusName(g.campus),
                           icon: Icons.place_outlined,
@@ -84,7 +116,9 @@ class GrantTile extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 5),
                     child: Text(
-                      !live
+                      open
+                          ? ''
+                          : !live
                           ? (g.active ? 'EXPIRED' : 'REVOKED')
                           : soon
                           ? 'EXPIRES IN $left DAY${left == 1 ? '' : 'S'}'
@@ -105,11 +139,17 @@ class GrantTile extends StatelessWidget {
                   child: Text(
                     line ??
                         [
-                          if (g.grantedByName.isNotEmpty)
+                          if (g.role == GrantRole.custom)
+                            g.grantedByName.isEmpty
+                                ? 'Custom role'
+                                : 'Custom role · appointed by '
+                                    '${g.grantedByName}'
+                          else if (g.grantedByName.isNotEmpty)
                             'Appointed by ${g.grantedByName}',
-                          live
-                              ? 'until ${shortDay(g.expiresAt, year: true)}'
-                              : 'ended',
+                          if (!live)
+                            'ended'
+                          else if (!open)
+                            'until ${shortDay(g.expiresAt, year: true)}',
                         ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -163,9 +203,18 @@ bool expiresSoon(Grant g, [DateTime? now]) {
   return g.active && left >= 0 && left <= 7;
 }
 
-List<Grant> _byRole(List<Grant> all) => all..sort((a, b) {
+/// Maintainer grants, ordered admin, president, secretary, CR, custom.
+/// Contributors have their own page (Controls › Contributors).
+List<Grant> _byRole(List<Grant> all) => [
+  for (final g in all)
+    if (g.role != GrantRole.contributor) g,
+]..sort((a, b) {
   final r = a.role.index.compareTo(b.role.index);
-  return r != 0 ? r : a.name.compareTo(b.name);
+  if (r != 0) return r;
+  if (a.secretary != b.secretary) return a.secretary ? 1 : -1;
+  // Custom grants sit together under their role's name.
+  final byRole = (a.roleId ?? '').compareTo(b.roleId ?? '');
+  return byRole != 0 ? byRole : a.name.compareTo(b.name);
 });
 
 /// Board `AdminPeople`: every grant, filtered by campus or expiring soon;
@@ -221,7 +270,6 @@ class _AdminPeopleState extends State<AdminPeople> {
               'Goa',
               'Hyderabad',
               'Pilani',
-              'Dubai',
               'Expiring',
             ],
             selected: _filter,
@@ -233,7 +281,7 @@ class _AdminPeopleState extends State<AdminPeople> {
           if (shown.isEmpty)
             const Note('Nobody here yet.')
           else
-            // Lazy: a campus roster runs to hundreds (UI_OPT O5.1).
+            // Lazy: a campus roster runs to hundreds (docs/topics/05_ui_and_routing.md).
             SliverRowGroup(
               count: shown.length,
               row: (context, i) {
@@ -274,12 +322,14 @@ class _PersonPageState extends State<PersonPage> {
   bool _busy = false;
   late Grant _g = widget.grant;
 
+  bool get secretary => _g.role == GrantRole.dept && _g.secretary;
+
   Future<void> _revoke() async {
     final ok = await confirmDialog(
       context,
       title: 'Revoke ${_g.name}?',
       body:
-          'Their ${_g.role.label.toLowerCase()} access for ${_g.scopeLabel} '
+          'Their ${secretary ? 'department secretary' : _g.role.label.toLowerCase()} access for ${_g.scopeLabel} '
           'ends now. What they changed stays; revert a bad edit separately.',
       action: 'Revoke',
       cancel: 'Keep',
@@ -288,7 +338,11 @@ class _PersonPageState extends State<PersonPage> {
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      await roleStore!.revoke(_g);
+      if (_g.role == GrantRole.contributor) {
+        await ContributorStore(roleStore!).revoke(_g);
+      } else {
+        await roleStore!.revoke(_g);
+      }
       _g = Grant(
         role: _g.role,
         email: _g.email,
@@ -299,6 +353,9 @@ class _PersonPageState extends State<PersonPage> {
         active: false,
         expiresAt: _g.expiresAt,
         grantedByName: _g.grantedByName,
+        secretary: _g.secretary,
+        dept: _g.dept,
+        roleId: _g.roleId,
       );
     } on Object catch (e) {
       if (mounted) {
@@ -314,29 +371,51 @@ class _PersonPageState extends State<PersonPage> {
   @override
   Widget build(BuildContext context) {
     final r = myRoles.value;
+    final defs = r.roleDefs;
+    // M1: the one appointment check; contributors are approved, not appointed.
     final mayRevoke = switch (_g.role) {
-      GrantRole.admin => r.owner,
-      GrantRole.dept => r.owner || r.admin,
-      GrantRole.contributor =>
-        r.owner ||
-            r.admin ||
-            r.presidencies.any((p) => p.campus == _g.campus),
-      GrantRole.course =>
-        r.owner ||
-            r.admin ||
-            r.presidencies.any(
-              (p) => p.campus == _g.campus && p.scope == deptOf(_g.scope),
-            ),
+      GrantRole.contributor => r.may(
+        Capability.approveContributors,
+        campus: _g.campus,
+      ),
+      GrantRole.custom => switch (defs[_g.roleId ?? '']) {
+        final d? => r.mayAppoint(d),
+        null => r.owner || r.admin,
+      },
+      GrantRole.admin => r.mayAppoint(defs['admin']!),
+      GrantRole.dept => r.mayAppoint(
+        defs['president']!,
+        at: Reach(role: 'president', campus: _g.campus, dept: _g.scope),
+      ),
+      GrantRole.course => r.mayAppoint(
+        defs['cr']!,
+        at: Reach(
+          role: 'cr',
+          campus: _g.campus,
+          dept: deptOf(_g.scope),
+          course: _g.scope,
+        ),
+      ),
     };
     final revoke = mayRevoke && _g.active;
     // "CR" is an acronym, not a sentence-case word (BUG-51): keep it as is,
     // sentence-case everything else instead of the tag's raw ALL-CAPS form.
     final roleWord =
-        _g.role == GrantRole.course
+        secretary
+            ? 'Secretary'
+            : _g.role == GrantRole.course
             ? 'CR'
             : '${_g.role.tag[0]}${_g.role.tag.substring(1).toLowerCase()}';
     return PageFrame(
-      header: PageHeader(eyebrow: _g.role.tag, title: _g.name),
+      header: PageHeader(
+        eyebrow:
+            secretary
+                ? 'SECRETARY'
+                : _g.role == GrantRole.custom
+                ? (defs[_g.roleId ?? '']?.name.toUpperCase() ?? 'DELETED ROLE')
+                : _g.role.tag,
+        title: _g.name,
+      ),
       bottom:
           revoke
               ? BottomAction(
@@ -344,7 +423,7 @@ class _PersonPageState extends State<PersonPage> {
                     'Revoking deactivates the grant; it is kept, with the '
                     'audit log pointing at it.'
                     // Only a president grant leaves CRs behind (BUG-51).
-                    '${_g.role == GrantRole.dept ? ' Their CRs stay in place.' : ''}',
+                    '${_g.role == GrantRole.dept && !_g.secretary ? ' Their CRs stay in place.' : ''}',
                 child: PrimaryButton(
                   label: _busy ? 'Revoking…' : 'Revoke $roleWord',
                   onPressed: _busy ? null : _revoke,

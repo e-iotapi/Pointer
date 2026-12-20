@@ -1,0 +1,28 @@
+    // ---- Site analytics (docs/topics/04_quota_and_perf.md) ------------------------------
+
+    // One doc per IST day. A sampled client adds 1 to its own campus's day
+    // count (once a day) and hour count; owners read it. ponytail: sampling
+    // is not checked server-side; a forged ping only skews the estimate.
+    match /analytics/{day} {
+      allow read: if may('publish', 'all', 'all', '');
+      allow create, update: if mayUse()
+        && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['sample', 'goa', 'hyderabad', 'pilani'])
+        && request.resource.data.sample == 20
+        && request.resource.data.diff(resource == null ? {} : resource.data)
+             .affectedKeys().hasOnly(['sample', campusOf(me())])
+        && pinged(resource == null ? {} : resource.data.get(campusOf(me()), {}),
+                  request.resource.data.get(campusOf(me()), {}));
+      allow delete: if false;
+    }
+
+    function pinged(was, now) {
+      let h0 = was.get('h', {});
+      let h1 = now.get('h', {});
+      let at = now.at;
+      return now.keys().hasOnly(['dau', 'h', 'at'])
+        && now.get('dau', 0) - was.get('dau', 0) in [0, 1]
+        && h1.diff(h0).affectedKeys().hasOnly([at])
+        && h1[at] == h0.get(at, 0) + 1;
+    }
+

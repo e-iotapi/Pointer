@@ -1,4 +1,4 @@
-/// Which published values a student has made theirs (ARCHITECTURE.md §5).
+/// Which published values a student has made theirs (docs/topics/02_data_sync_and_hive.md).
 ///
 /// A sparse map per course, `{granule: basedOn}`, where `basedOn` is the
 /// offering's `updatedAt` when it detached (§16.3 fix 9). It lives in

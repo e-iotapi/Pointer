@@ -7,16 +7,28 @@ import 'package:firebase_auth/firebase_auth.dart';
 /// Enforced again in
 /// firestore.rules — a client-side check alone is trivially bypassed.
 final RegExp _bitsEmail = RegExp(
-  r'^[^@]+@(goa|pilani|dubai|hyderabad)\.bits-pilani\.ac\.in$',
+  r'^[^@]+@(goa|pilani|hyderabad)\.bits-pilani\.ac\.in$',
   caseSensitive: false,
 );
+
+/// A student address on the campus Pointer no longer serves.
+final RegExp _removedCampus = RegExp(
+  r'^[fhp]\d{4}\d+@dubai\.bits-pilani\.ac\.in$',
+  caseSensitive: false,
+);
+
+/// The refusal shown for a student address on the removed campus, else null.
+String? removedCampusRefusal(String? email) =>
+    email != null && _removedCampus.hasMatch(email.trim())
+        ? 'Pointer is for the Goa, Hyderabad and Pilani campuses.'
+        : null;
 
 /// Whether [email] is a BITS campus address, student or staff.
 bool isBitsEmail(String? email) =>
     email != null && _bitsEmail.hasMatch(email.trim());
 
 /// A non-BITS account gets in only as an owner: `owners/{email}` exists and
-/// is active (ARCHITECTURE.md §5). Null when Firestore could not say, so a
+/// is active (docs/topics/03_roles_and_rules.md). Null when Firestore could not say, so a
 /// dropped connection does not sign an owner out.
 Future<bool?> isOwner(User user, {FirebaseFirestore? db}) async {
   final email = user.email?.trim().toLowerCase();
@@ -36,7 +48,7 @@ Future<bool?> isOwner(User user, {FirebaseFirestore? db}) async {
 Future<bool?> mayUseApp(User user, {FirebaseFirestore? db}) async =>
     isStudentAddress(user.email ?? '') ? true : isOwner(user, db: db);
 
-/// What a BITS address says: f20230802@goa.bits-pilani.ac.in is a first
+/// What a BITS address says: f20230802@goa.bits-pilani.ac.in is a first pii-ok
 /// degree, 2023 batch, at Goa.
 enum DegreeLevel { first, higher, phd }
 

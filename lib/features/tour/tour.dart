@@ -1,23 +1,29 @@
 // The guided tour, wired to the app: the router, Home, prefs and who the
 // person is. The behaviour itself is in tour_controller.dart.
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'dart:async';
 
-import 'package:cgpa_calculator/app/router.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/app/role_paths.dart';
+import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/app/router_ref.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/semester/widgets/course_row.dart';
 import 'package:cgpa_calculator/features/tour/tour_controller.dart';
 import 'package:cgpa_calculator/features/tour/tour_steps.dart';
-import 'package:cgpa_calculator/script.dart';
 import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:flutter/material.dart';
 
 /// The page on top. `uri` ignores pages pushed over Home, so ask the last
 /// match (an imperative push is a match of its own).
 String _location() =>
-    appRouter.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation ??
+    appRouterRef
+        ?.routerDelegate
+        .currentConfiguration
+        .lastOrNull
+        ?.matchedLocation ??
     Routes.home;
 
 String _pagePath(TourPage page, String? courseId) => switch (page) {
@@ -41,14 +47,17 @@ final TourController tour = _build();
 
 TourController _build() => TourController(
   TourEnv(
-    overlay: () => appRouter.routerDelegate.navigatorKey.currentState?.overlay,
-    push: (page, id) => unawaited(appRouter.push(_pagePath(page, id))),
-    pop: appRouter.pop,
+    overlay:
+        () => appRouterRef?.routerDelegate.navigatorKey.currentState?.overlay,
+    push: (page, id) => unawaited(appRouterRef?.push(_pagePath(page, id))),
+    pop: () => appRouterRef?.pop(),
     onPage: (page, id) => _location() == _pagePath(page, id),
     selectProfile: (p) => tourSelectProfile?.call(p),
     profile: () => selectedprofile,
     firstCourseId:
-        () => (tourKey('row', 1).currentWidget as CourseRow?)?.course.id,
+        // A CourseRow; read by shape so the tour imports no other feature.
+        () =>
+            (tourKey('row', 1).currentWidget as dynamic)?.course.id as String?,
     offshootHidden: () => offshootHiddenNow.value,
     seen: () => prefsStore?.tourSeen ?? true,
     markSeen: () async => prefsStore?.setTourSeen(true),
@@ -58,7 +67,7 @@ TourController _build() => TourController(
 void _wire() {
   if (_wired) return;
   _wired = true;
-  appRouter.routerDelegate.addListener(tour.routeChanged);
+  appRouterRef?.routerDelegate.addListener(tour.routeChanged);
 }
 
 /// Students only: never as an owner, president or CR working in a role, never
@@ -77,7 +86,10 @@ bool tourAllowedAt(String location) =>
 @visibleForTesting
 bool firstTourDue() {
   final s = prefsStore;
-  return s != null && !s.tourSeen && degree_selected && !tour.active;
+  return s != null &&
+      !s.tourSeen &&
+      AppSettings.instance.degreeSelected &&
+      !tour.active;
 }
 
 bool _waiting = false;
@@ -154,7 +166,7 @@ Future<void> replayTour(BuildContext context) async {
         ),
   );
   if (picked == null || !context.mounted) return;
-  appRouter.pop(); // Settings
+  appRouterRef?.pop(); // Settings
   await Future<void>.delayed(const Duration(milliseconds: 400));
   if (!tourAllowedHere()) return;
   _wire();

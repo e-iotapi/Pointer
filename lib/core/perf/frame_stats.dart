@@ -1,4 +1,4 @@
-/// Frame timings for the performance work (UI_OPT.md §3). Compiled in only
+/// Frame timings for the performance work (docs/topics/05_ui_and_routing.md). Compiled in only
 /// with --dart-define=POINTER_FRAMES=true; release builds never carry it.
 library;
 

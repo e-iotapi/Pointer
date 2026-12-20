@@ -1,18 +1,23 @@
 // Contains code from CGPA_Calculator by Srijen Raja (Apache License 2.0),
 // modified by Siddharth Mishra. See NOTICE.
+import 'package:cgpa_calculator/core/grading/semester_figures.dart';
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/shared/theme/theme_state.dart';
+import 'package:cgpa_calculator/core/storage/course_sort.dart';
+import 'package:cgpa_calculator/shared/export/semester_image.dart';
 import 'dart:async';
-import 'package:cgpa_calculator/app/router.dart';
+import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/core/grading/minor_progress.dart';
 import 'package:cgpa_calculator/core/storage/minor.dart';
 import 'package:cgpa_calculator/core/storage/offshoot.dart';
 import 'package:cgpa_calculator/core/storage/course_order.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
 import 'package:cgpa_calculator/features/marks/marks_page.dart';
 import 'package:cgpa_calculator/features/more/more_page.dart';
 import 'package:cgpa_calculator/features/offshoot/minor_panel.dart';
 import 'package:cgpa_calculator/features/offshoot/offshoot_panel.dart';
-import 'package:cgpa_calculator/features/stats/stats_page.dart';
 import 'package:cgpa_calculator/features/setup/degree_setup_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cgpa_calculator/auth_util.dart';
@@ -22,8 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
-import 'package:cgpa_calculator/script.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/features/semester/semester_controller.dart';
@@ -78,8 +82,8 @@ class _MyHomePageState extends State<MyHomePage> {
       Hive.box<Course>('coursesBox').values
           .where(
             (course) =>
-                course.sem == currentsem &&
-                inDiscipline(course, selecteddiscipline),
+                course.sem == AppSettings.instance.sem &&
+                inDiscipline(course, AppSettings.instance.discipline),
           )
           .toList();
 
@@ -94,6 +98,7 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
     setnavcolor();
     offshootHiddenNow.addListener(_offshootChanged);
+    homeStale.addListener(_homeStale);
     // A saved Offshoot profile from before it was hidden (or from another
     // device): land on Actual instead of an unhighlighted nav.
     _follow(widget.profile);
@@ -137,12 +142,17 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void dispose() {
     offshootHiddenNow.removeListener(_offshootChanged);
+    homeStale.removeListener(_homeStale);
     if (tourSelectProfile == _tourSelectProfile) tourSelectProfile = null;
     super.dispose();
   }
 
   /// The Show Offshoot tab switch (Settings) or a pull changed. Only Home
   /// rebuilds, and only for this.
+  void _homeStale() {
+    if (mounted) setState(() {});
+  }
+
   void _offshootChanged() {
     if (!mounted) return;
     setState(() {
@@ -159,12 +169,12 @@ class _MyHomePageState extends State<MyHomePage> {
   NavDestination _navDestination(int id) => switch (id) {
     1 => NavDestination(
       icon: Icons.home_outlined,
-      label: profile1n,
+      label: AppSettings.instance.profile1,
       tourId: 'nav.1',
     ),
     2 => NavDestination(
       icon: Icons.bar_chart_rounded,
-      label: profile2n,
+      label: AppSettings.instance.profile2,
       tourId: 'nav.2',
     ),
     3 => const NavDestination(
@@ -184,16 +194,16 @@ class _MyHomePageState extends State<MyHomePage> {
     ),
   };
 
-  /// Saves what [c] changed. Build saves nothing (UI_OPT O3.1).
+  /// Saves what [c] changed. Build saves nothing (docs/topics/05_ui_and_routing.md).
   void _persist(HomeChange c) {
     for (final w in writesFor(c)) {
       switch (w) {
         case HomeWrite.sem:
-          setsem();
+          AppSettings.instance.saveSem();
         case HomeWrite.sort:
-          setsort();
+          AppSettings.instance.saveSort();
         case HomeWrite.profile:
-          setprof();
+          AppSettings.instance.saveProfiles();
       }
     }
   }
@@ -201,18 +211,18 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     // First run: the setup screens, before anything is saved.
-    if (!degree_selected) {
+    if (!AppSettings.instance.degreeSelected) {
       return DegreeSetupPage(
         email: FirebaseAuth.instance.currentUser?.email,
         onDone: () {
-          setState(() => degree_selected = true);
+          setState(() => AppSettings.instance.degreeSelected = true);
           maybeStartFirstTour();
         },
       );
     }
     List<Course> sitems = items.toList();
-    sort(sitems, currentsort);
-    sgpa = sgcalc(currentsem);
+    sort(sitems, AppSettings.instance.sort);
+    sgpa = sgcalc(AppSettings.instance.sem);
     cgpa = cgcalc();
     creditTotals();
     // No Theme of its own: the app theme already carries the palette and is
@@ -244,7 +254,7 @@ class _MyHomePageState extends State<MyHomePage> {
             // rail they do not, so they are shown the body's width instead.
             // Height is left alone until the MediaQuery × n sizing goes.
             // Size only: a keyboard opening in a sheet re-runs _Resized
-            // below, not this builder (UI_OPT O3.2).
+            // below, not this builder (docs/topics/05_ui_and_routing.md).
             var wid = c.maxWidth;
             final hei = MediaQuery.sizeOf(context).height;
             if (kIsWeb && hei < wid) {
@@ -280,8 +290,8 @@ class _MyHomePageState extends State<MyHomePage> {
               selectedprofile == 2
                   ? CopyProfileButton(
                     key: const ValueKey("Button"),
-                    from: profile1n,
-                    to: profile2n,
+                    from: AppSettings.instance.profile1,
+                    to: AppSettings.instance.profile2,
                     onCopy: () async {
                       await copyGrades();
                       if (mounted) setState(() {});
@@ -297,17 +307,17 @@ class _MyHomePageState extends State<MyHomePage> {
   /// Shows profile [profile] in Compare's [slot]. A profile with no grades
   /// yet can start as a copy of one that has some.
   Future<void> _changeCompared(int slot, int profile) async {
-    final (a, b) = comparePair;
+    final (a, b) = AppSettings.instance.comparePair;
     final other = slot == 0 ? b : a;
     setState(() {
-      comparePair =
+      AppSettings.instance.comparePair =
           profile == other
               ? (b, a)
               : slot == 0
               ? (profile, b)
               : (a, profile);
     });
-    await setprof();
+    await AppSettings.instance.saveProfiles();
     if (!mounted || !profileIsEmpty(profile)) return;
     final names = profileNames;
     final from = await showDialog<int>(
@@ -340,33 +350,33 @@ class _MyHomePageState extends State<MyHomePage> {
       data: SemesterData.from(
         allCourses: Hive.box<Course>('coursesBox').values,
         visible: sitems,
-        sem: currentsem,
-        semesters: semestersFor(selecteddiscipline),
-        discipline: selecteddiscipline,
+        sem: AppSettings.instance.sem,
+        semesters: semestersFor(AppSettings.instance.discipline),
+        discipline: AppSettings.instance.discipline,
         mode: SemesterMode.fromProfileId(selectedprofile),
-        sort: CourseSort.fromKey(currentsort),
+        sort: CourseSort.fromKey(AppSettings.instance.sort),
         profileNames: profileNames,
-        compared: comparePair,
+        compared: AppSettings.instance.comparePair,
       ),
       greeting: parts.first,
       name: parts.skip(1).join(', '),
       slideFromRight: _isrightswipe,
       onSemesterSelected: (s) {
         setState(() {
-          currentsem = s;
+          AppSettings.instance.sem = s;
           sgpa = sgcalc(s);
           cgpa = cgcalc();
         });
         _persist(HomeChange.semester);
       },
       onSortSelected: (s) {
-        setState(() => currentsort = s.key);
+        setState(() => AppSettings.instance.sort = s.key);
         _persist(HomeChange.sort);
       },
       onReorder: (order) async {
-        await setCourseOrder(currentsem, [for (final c in order) c.id]);
+        await setCourseOrder(AppSettings.instance.sem, [for (final c in order) c.id]);
         if (!mounted) return;
-        setState(() => currentsort = CourseSort.custom.key);
+        setState(() => AppSettings.instance.sort = CourseSort.custom.key);
         _persist(HomeChange.sort);
       },
       onExport: () => _exportSemester(sitems),
@@ -374,18 +384,18 @@ class _MyHomePageState extends State<MyHomePage> {
         final c = await showAddCourseSheet(
           context,
           held: Hive.box<Course>('coursesBox').values,
-          sem: currentsem,
-          discipline: selecteddiscipline,
+          sem: AppSettings.instance.sem,
+          discipline: AppSettings.instance.discipline,
           profile:
               SemesterMode.fromProfileId(selectedprofile).profile ??
               Profile.actual,
         );
         if (c == null) return;
-        await addOrUpdateCourse(c);
+        await addCourseReplacingRepeats(c);
         await seedDefaultComponents(c.id, c.title);
         if (mounted) {
           setState(() {
-            sgpa = sgcalc(currentsem);
+            sgpa = sgcalc(AppSettings.instance.sem);
             cgpa = cgcalc();
           });
         }
@@ -395,14 +405,14 @@ class _MyHomePageState extends State<MyHomePage> {
           final e = await showEditCourseSheet(
             context,
             course: c,
-            discipline: selecteddiscipline,
+            discipline: AppSettings.instance.discipline,
             profile: SemesterMode.fromProfileId(selectedprofile).profile,
           );
           if (e == null) return;
           await applyCourseEdit(c, e);
           if (mounted) {
             setState(() {
-              sgpa = sgcalc(currentsem);
+              sgpa = sgcalc(AppSettings.instance.sem);
               cgpa = cgcalc();
             });
           }
@@ -412,11 +422,11 @@ class _MyHomePageState extends State<MyHomePage> {
           context,
           Routes.course(c.id),
           () => MarksPage(course: c, onEditCourse: edit),
-          extra: edit,
+          edit,
         );
         if (mounted) {
           setState(() {
-            sgpa = sgcalc(currentsem);
+            sgpa = sgcalc(AppSettings.instance.sem);
             cgpa = cgcalc();
           });
         }
@@ -446,18 +456,8 @@ class _MyHomePageState extends State<MyHomePage> {
         _persist(HomeChange.profile);
         _showPath();
       },
-      onOpenAnalytics:
-          () => openRoute(
-            context,
-            Routes.stats,
-            () => StatsPage(discipline: selecteddiscipline),
-          ),
-      onOpenCalendar: () async {
-        await openRoute(context, Routes.calendar, () => const CalendarPage());
-        if (mounted) setState(() {});
-      },
       onOpenSettings: _openSettings,
-      // UI_OPT O1.7: no Home rebuild here until O3.1 makes that build cheap;
+      // docs/topics/05_ui_and_routing.md: no Home rebuild here until O3.1 makes that build cheap;
       // the theme still flips because MyApp rebuilds this subtree already.
       onToggleTheme: () => switchTheme(!thm.isDark),
       offshoot:
@@ -481,11 +481,11 @@ class _MyHomePageState extends State<MyHomePage> {
                     final m? => minorProgress(
                       m,
                       allCourses(),
-                      selecteddiscipline,
+                      AppSettings.instance.discipline,
                     ),
                     null => null,
                   },
-                  discipline: selecteddiscipline,
+                  discipline: AppSettings.instance.discipline,
                   onChoose: (m) async {
                     await setChosenMinor(m);
                     setState(() {});
@@ -501,18 +501,18 @@ class _MyHomePageState extends State<MyHomePage> {
     await openRoute(context, Routes.settings, () => const SettingsPage()).then((
       value,
     ) async {
-      selected_theme = selected_theme;
-      thm = AppPalette.byName(selected_theme);
-      profile1n = profile1n;
-      profile2n = profile2n;
-      currentsem = currentsem;
-      batch = batch;
-      selecteddiscipline = selecteddiscipline;
-      await setdis();
+      AppSettings.instance.theme = AppSettings.instance.theme;
+      thm = AppPalette.byName(AppSettings.instance.theme);
+      AppSettings.instance.profile1 = AppSettings.instance.profile1;
+      AppSettings.instance.profile2 = AppSettings.instance.profile2;
+      AppSettings.instance.sem = AppSettings.instance.sem;
+      AppSettings.instance.batch = AppSettings.instance.batch;
+      AppSettings.instance.discipline = AppSettings.instance.discipline;
+      await AppSettings.instance.saveDiscipline();
       await initializeCourses();
       setnavcolor();
       setState(() {
-        thm = AppPalette.byName(selected_theme);
+        thm = AppPalette.byName(AppSettings.instance.theme);
       });
     });
   }
@@ -531,10 +531,10 @@ class _MyHomePageState extends State<MyHomePage> {
     var imgpath = await saveDataAsImage(
       isOffshoot: false,
       sitemsAsMaps,
-      semester: currentsem,
+      semester: AppSettings.instance.sem,
       thisSemCredits: (selectedprofile == 1) ? scred1 : scred2,
       totalCredits: (selectedprofile == 1) ? ccred1 : ccred2,
-      gpa: sgcalc(currentsem),
+      gpa: sgcalc(AppSettings.instance.sem),
       cgpa: cgcalc(),
     );
     if (!mounted) return;
@@ -562,9 +562,9 @@ class _MyHomePageState extends State<MyHomePage> {
       danger: true,
     );
     if (!clear) return;
-    await clearSemesterGrades(currentsem, selectedprofile);
+    await clearSemesterGrades(AppSettings.instance.sem, selectedprofile);
     setState(() {
-      sgpa = sgcalc(currentsem);
+      sgpa = sgcalc(AppSettings.instance.sem);
       cgpa = cgcalc();
     });
   }

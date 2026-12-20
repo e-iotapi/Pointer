@@ -13,7 +13,7 @@ List<Course> outstandingCourses(Iterable<Course> all, String discipline) {
   final mine = all.where((c) => inDiscipline(c, discipline)).toList();
   final covered = {
     for (final c in mine)
-      if (c.grade1 > 0 || c.grade1 == GradeCode.gd || _pending(c))
+      if (c.grade1 > 0 || creditsWithoutPoints(c.grade1) || _pending(c))
         normalizeCourseId(c.id),
   };
   return [

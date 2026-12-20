@@ -1,31 +1,36 @@
-import 'package:cgpa_calculator/admin/volunteers.dart' show defaultDept;
-import 'package:cgpa_calculator/admin/widgets.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/admin/volunteers.dart' show deptsReached;
+import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/card_row.dart';
+import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/select_row.dart';
+import 'package:cgpa_calculator/shared/widgets/icon_tile.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
+import 'package:cgpa_calculator/core/models/programmes.dart' show Campus;
+import 'package:cgpa_calculator/shared/widgets/search_box.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
+import 'package:cgpa_calculator/core/roles/capabilities.dart';
+import 'package:cgpa_calculator/core/roles/role_store.dart' show contribLogOn;
 import 'package:cgpa_calculator/core/resources/resource_store.dart'
     show LinkExpired;
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart'
-    show resourceStore;
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
-import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:flutter/material.dart';
-
-typedef _Data =
-    ({
-      List<ContributorRequest> requests,
-      List<PendingBatch> batches,
-      List<Grant> contributors,
-    });
 
 /// Presets on the Reason sheet when links are rejected.
 const reasonPresets = ['Needs access', 'Wrong course', 'Not useful', 'Other'];
@@ -36,6 +41,7 @@ const declinePresets = [
   'Broken or private link',
   'Wrong department or course',
   'Duplicate of an existing link',
+  'Other',
 ];
 
 /// Asks why: a preset or a note, then Send. Null when dismissed.
@@ -229,130 +235,559 @@ class _Cap extends StatelessWidget {
   );
 }
 
-/// Board `Approvals`: contributor applications and link requests for one
-/// department. Presidents and secretaries open it for their own; an admin
-/// picks a department.
-class Approvals extends StatefulWidget {
-  const Approvals({super.key, this.campus, this.dept});
-  final String? campus, dept;
+/// What the Contributors hub lists, in order (the owner may reorder or
+/// relabel them here); each row opens its own page.
+enum ContribPage {
+  applications('Applications', Icons.how_to_reg_outlined),
+  links('Links', Icons.link_rounded),
+  list('Contributors', Icons.group_outlined),
+  log('Activity log', Icons.history_rounded);
 
-  @override
-  State<Approvals> createState() => _ApprovalsState();
+  const ContribPage(this.label, this.icon);
+  final String label;
+  final IconData icon;
 }
 
-class _ApprovalsState extends State<Approvals> {
-  late String? _dept = widget.dept ?? defaultDept(_campus ?? '');
-  bool _links = false;
-  int _loads = 0, _done = 0, _total = 0;
-  bool _busy = false;
-  String? _error;
-  final _failed = <String>[];
+/// What the Activity log says while contributors still write to the main
+/// audit log (the `POINTER_CONTRIB_LOG` define is off).
+const activityOffNote = 'Activity starts once the contributor log is live.';
 
-  String? get _campus => widget.campus ?? viewCampus();
+/// "Name (username)", or just the name or the username when only one is known.
+String nameWithUsername(String name, String username) =>
+    name.isEmpty
+        ? username
+        : username.isEmpty
+        ? name
+        : '$name ($username)';
 
-  ContributorStore get _contrib => ContributorStore(roleStore!);
+/// What approvers call a contributor who has no username (never a real name
+/// or an address).
+const noUsername = 'a contributor';
 
-  Future<_Data> _load(String campus, String dept) async {
-    final reqs = await _contrib.requests(campus, dept);
-    final batches = await resourceStore!.pending(campus, dept);
-    final roster = await roleStore!.roster(campus: campus);
-    return _data(reqs, batches, roster, dept);
-  }
+/// What the Activity log shows for a contributor: their username, else
+/// [noUsername].
+String activityWho(ContribLogEntry e, String username) =>
+    username.isNotEmpty ? username : noUsername;
 
-  _Data? _peek(String campus, String dept) {
-    final r = _contrib.peekRequests(campus, dept);
-    final b = resourceStore?.peekPending(campus, dept);
-    final g = roleStore?.peekRoster(campus: campus);
-    return r == null || b == null || g == null ? null : _data(r, b, g, dept);
-  }
+/// What happened, with the contributor named by username (or [noUsername]):
+/// the stored text carries their name, so the name is swapped out.
+String activityText(ContribLogEntry e, String username) =>
+    e.subjectName.isEmpty
+        ? e.summary
+        : e.summary.replaceAll(
+          e.subjectName,
+          username.isEmpty ? noUsername : username,
+        );
 
-  _Data _data(
-    List<ContributorRequest> r,
-    List<PendingBatch> b,
-    List<Grant> g,
-    String dept,
-  ) {
-    final now = DateTime.now();
-    return (
-      requests: r,
-      batches: b,
-      contributors: [
-        for (final x in g)
-          if (x.role == GrantRole.contributor &&
-              x.liveAt(now) &&
-              x.dept == dept)
-            x,
+/// The "All departments" choice of the Department dropdown.
+const _allDepts = '*';
+
+/// The departments of [campus] I approve in.
+List<String> _deptsFor(String campus) => [
+  for (final d in deptsReached(Capability.approveContributors, campus))
+    if (departmentsAt(campus).contains(d)) d,
+];
+
+/// The campuses I approve on (the dropdown offers only these).
+List<String> _myCampuses() => [
+  for (final c in Campus.values)
+    if (_deptsFor(c.name).isNotEmpty) c.name,
+];
+
+/// Controls › Tools › Contributors: the hub. One card, one row per page.
+class ContributorsPage extends StatelessWidget {
+  const ContributorsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final go = {
+      ContribPage.applications: Routes.adminContribApplications,
+      ContribPage.links: Routes.adminContribLinks,
+      ContribPage.list: Routes.adminContribList,
+      ContribPage.log: Routes.adminContribLog,
+    };
+    return PageFrame(
+      header: const PageHeader(
+        eyebrow: 'CONTROLS · TOOLS',
+        title: 'Contributors',
+      ),
+      children: [
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, pg) in ContribPage.values.indexed) ...[
+                if (i > 0) const CardDivider(),
+                CardRow(
+                  leading: IconTile(pg.icon),
+                  title: pg.label,
+                  minHeight: 56,
+                  onTap: () => openRoute(context, go[pg]!),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
+}
 
-  void _say(String text) =>
+/// A labelled select as the reviews filters draw it: the label over a
+/// [SelectRow] that opens [pickSheet]. With [onChanged] null (one choice) the
+/// row is plain.
+Widget _select(
+  BuildContext context,
+  String label,
+  String value,
+  List<(String, String)> items,
+  ValueChanged<String>? onChanged,
+) => Expanded(
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionLabel(label),
+      SelectRow(
+        text:
+            items.where((i) => i.$1 == value).map((i) => i.$2).firstOrNull ??
+            value,
+        onTap:
+            onChanged == null
+                ? null
+                : () async {
+                  final v = await pickSheet<String>(
+                    context,
+                    title: label,
+                    selected: value,
+                    options: items,
+                  );
+                  if (v != null) onChanged(v.value);
+                },
+      ),
+    ],
+  ),
+);
+
+/// A page of the Contributors tools: its header, the Campus and Department
+/// dropdowns (only what I may approve; disabled when there is one choice),
+/// then [body] for the chosen scope. [campus] and [dept] pin the start.
+class _ScopePage extends StatefulWidget {
+  const _ScopePage({
+    required this.title,
+    required this.body,
+    this.campus,
+    this.dept,
+  });
+  final String title;
+  final String? campus, dept;
+  final Widget Function(String campus, List<String> depts) body;
+
+  @override
+  State<_ScopePage> createState() => _ScopePageState();
+}
+
+class _ScopePageState extends State<_ScopePage> {
+  // A pinned campus or department (the maintain route gates it) is kept even
+  // when my reach list does not name it.
+  late final List<String> _campuses = [
+    ..._myCampuses(),
+    if (widget.campus != null && !_myCampuses().contains(widget.campus))
+      widget.campus!,
+  ];
+  late String _campus =
+      _campuses.contains(widget.campus)
+          ? widget.campus!
+          : _campuses.contains(viewCampus())
+          ? viewCampus()!
+          : (_campuses.firstOrNull ?? 'goa');
+  late String _dept = widget.dept ?? _allDepts;
+
+  List<String> get _depts => [
+    ..._deptsFor(_campus),
+    if (widget.dept != null && !_deptsFor(_campus).contains(widget.dept))
+      widget.dept!,
+  ];
+
+  /// The dropdown's value: [_dept] when it is one of mine, else All (or the
+  /// only department).
+  String get _deptValue =>
+      _depts.contains(_dept)
+          ? _dept
+          : (_depts.length == 1 ? _depts.first : _allDepts);
+
+  @override
+  Widget build(BuildContext context) {
+    final header = PageHeader(eyebrow: 'CONTRIBUTORS', title: widget.title);
+    if (_campuses.isEmpty) {
+      return PageFrame(
+        header: header,
+        children: const [Note('You do not approve contributors anywhere.')],
+      );
+    }
+    final depts = _depts;
+    final value = _deptValue;
+    final chosen = value == _allDepts ? depts : [value];
+    return PageFrame(
+      header: header,
+      children: [
+        Row(
+          spacing: Space.sm,
+          children: [
+            _select(
+              context,
+              'Campus',
+              _campus,
+              [for (final c in _campuses) (c, campusName(c))],
+              _campuses.length > 1 && widget.campus == null
+                  ? (c) => setState(() {
+                    _campus = c;
+                    _dept = _allDepts;
+                  })
+                  : null,
+            ),
+            _select(
+              context,
+              'Department',
+              value,
+              [
+                if (depts.length > 1) (_allDepts, 'All'),
+                for (final d in depts) (d, departmentName(d)),
+              ],
+              depts.length > 1 && widget.dept == null
+                  ? (d) => setState(() => _dept = d)
+                  : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        widget.body(_campus, chosen),
+      ],
+    );
+  }
+}
+
+/// What the pages share: a locked screen while writes run, a count, a
+/// refusal shown, and a reload.
+mixin _Busy<T extends StatefulWidget> on State<T> {
+  int loads = 0, done = 0, total = 0;
+  bool busy = false;
+  String? error;
+  final failed = <String>[];
+
+  void say(String text) =>
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(text)));
 
-  /// Runs [f] with the screen locked; a refusal is shown, then reloads.
-  Future<void> _run(int total, Future<void> Function() f, String done) async {
+  Future<void> run(
+    int n,
+    Future<void> Function() f,
+    String doneText, {
+    int skipped = 0,
+  }) async {
     setState(() {
-      _busy = true;
-      _total = total;
-      _done = 0;
-      _error = null;
-      _failed.clear();
+      busy = true;
+      total = n;
+      done = 0;
+      error = null;
+      failed.clear();
     });
     try {
       await f();
-      if (_failed.isNotEmpty) {
+      final skip = skipped > 0 ? ' $skipped skipped (no username).' : '';
+      if (failed.isNotEmpty) {
         if (mounted) {
-          setState(() => _error = 'Not approved: ${_failed.join('; ')}.');
+          setState(
+            () =>
+                error =
+                    '${n - failed.length} of $n done, ${failed.length} failed: '
+                    '${failed.join('; ')}.$skip',
+          );
         }
       } else if (mounted) {
-        _say(done);
+        say('$doneText.$skip'.trim());
       }
     } catch (e) {
-      if (mounted) setState(() => _error = problem(e));
+      if (mounted) setState(() => error = problem(e));
     }
     if (mounted) {
       setState(() {
-        _busy = false;
-        _loads++;
+        busy = false;
+        loads++;
       });
     }
   }
 
-  /// Approves every link of [b], one at a time so progress shows. A link
-  /// that cannot be approved (past its 15 days, or refused) is noted in
-  /// [_failed] and the rest go on.
-  Future<void> _approveBatch(PendingBatch b) async {
-    var queued = b.links;
-    for (final l in b.links) {
-      try {
-        await resourceStore!.approve(_with(b, queued), linkIds: {l.id});
-        queued = [
-          for (final q in queued)
-            if (q.id != l.id) q,
-        ];
-      } on LinkExpired {
-        _failed.add('${l.title} (expired, reject it)');
-      } catch (e) {
-        debugPrint('$e');
-        _failed.add(l.title);
-      }
-      if (mounted) setState(() => _done++);
-    }
+  Widget get status => Column(
+    children: [
+      if (busy) Notice(text: TextSpan(text: 'Working on $done of $total…')),
+      if (error != null) Notice(warning: true, text: TextSpan(text: error)),
+    ],
+  );
+
+  /// Asks to confirm a bulk action on [n] [what]; true when confirmed.
+  Future<bool> confirm(String verb, int n, String what) async =>
+      await showDialog<bool>(
+        context: context,
+        builder:
+            (_) => IconDialog(
+              icon: Icons.fact_check_outlined,
+              title:
+                  '$verb $n ${n == 1 ? what.substring(0, what.length - 1) : what}?',
+              body: 'This acts on the $n shown now, one by one.',
+              primary: verb,
+              secondary: 'Cancel',
+            ),
+      ) ==
+      true;
+}
+
+// ---- Applications ----------------------------------------------------------
+
+/// Controls › Contributors › Applications: who applied, in the chosen scope.
+class ApplicationsPage extends StatelessWidget {
+  const ApplicationsPage({super.key, this.campus, this.dept});
+  final String? campus, dept;
+
+  @override
+  Widget build(BuildContext context) => _ScopePage(
+    title: 'Applications',
+    campus: campus,
+    dept: dept,
+    body: (c, ds) => _AppsBody(campus: c, depts: ds),
+  );
+}
+
+typedef _Apps = ({List<ContributorRequest> reqs, Map<String, String> names});
+
+class _AppsBody extends StatefulWidget {
+  const _AppsBody({required this.campus, required this.depts});
+  final String campus;
+  final List<String> depts;
+
+  @override
+  State<_AppsBody> createState() => _AppsBodyState();
+}
+
+class _AppsBodyState extends State<_AppsBody> with _Busy {
+  ContributorStore get _contrib => ContributorStore(roleStore!);
+
+  Future<_Apps> _load() async {
+    final reqs = [
+      for (final d in widget.depts)
+        ...await _contrib.requests(widget.campus, d),
+    ]..sort((a, b) => a.createdAt - b.createdAt);
+    return (
+      reqs: reqs,
+      names: await _contrib.usernames([for (final r in reqs) r.email]),
+    );
   }
 
-  Future<void> _rejectBatch(PendingBatch b, String reason) async {
-    var rest = b.links;
-    while (rest.isNotEmpty) {
-      await resourceStore!.reject(
-        _with(b, rest),
-        linkIds: {rest.first.id},
-        reason: reason,
-      );
-      rest = rest.sublist(1);
-      if (mounted) setState(() => _done++);
+  _Apps? _peek() {
+    final all = <ContributorRequest>[];
+    for (final d in widget.depts) {
+      final r = _contrib.peekRequests(widget.campus, d);
+      if (r == null) return null;
+      all.addAll(r);
     }
+    return (
+      reqs: all,
+      names: _contrib.peekUsernames([for (final r in all) r.email]),
+    );
+  }
+
+  Future<void> _decline(ContributorRequest r, String who) async {
+    final why = await askReason(
+      context,
+      title: 'Decline $who',
+      subtitle: r.email,
+      presets: declinePresets,
+    );
+    if (why == null || !mounted) return;
+    await run(1, () => _contrib.decline(r, reason: why), 'Declined');
+  }
+
+  Future<void> _approveAll(_Apps d) async {
+    final rs = [
+      for (final r in d.reqs)
+        if ((d.names[r.email] ?? '').isNotEmpty) r,
+    ];
+    if (rs.isEmpty ||
+        !await confirm('Approve all', rs.length, 'applications')) {
+      return;
+    }
+    await run(
+      rs.length,
+      () async {
+        for (final r in rs) {
+          try {
+            await _contrib.approve(r);
+          } catch (e) {
+            debugPrint('$e');
+            failed.add(d.names[r.email]!);
+          }
+          if (mounted) setState(() => done++);
+        }
+      },
+      'Approved',
+      skipped: d.reqs.length - rs.length,
+    );
+  }
+
+  Future<void> _rejectAll(
+    List<ContributorRequest> rs,
+    Map<String, String> names,
+  ) async {
+    if (!await confirm('Reject all', rs.length, 'applications')) return;
+    if (!mounted) return;
+    final why = await askReason(
+      context,
+      title: 'Reject ${rs.length} applications',
+      subtitle: 'One reason for all of them',
+      presets: declinePresets,
+    );
+    if (why == null || !mounted) return;
+    await run(rs.length, () async {
+      for (final r in rs) {
+        try {
+          await _contrib.decline(r, reason: why);
+        } catch (e) {
+          debugPrint('$e');
+          failed.add(
+            (names[r.email] ?? '').isEmpty ? noUsername : names[r.email]!,
+          );
+        }
+        if (mounted) setState(() => done++);
+      }
+    }, 'Rejected');
+  }
+
+  @override
+  Widget build(BuildContext context) => Loaded<_Apps>(
+    key: ValueKey('${widget.campus}|${widget.depts.join(',')}|$loads'),
+    cacheKey: 'apps|${widget.campus}|${widget.depts.join(',')}',
+    load: _load,
+    peek: _peek,
+    gated: (context, d, reload, saved) {
+      final off = saved || busy;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          status,
+          if (d.reqs.isNotEmpty) ...[
+            _Duo(
+              yes: 'Approve all',
+              no: 'Reject all',
+              onYes: () => _approveAll(d),
+              onNo: () => _rejectAll(d.reqs, d.names),
+              off: off,
+              yesOff: !d.reqs.any((r) => (d.names[r.email] ?? '').isNotEmpty),
+            ),
+            const SizedBox(height: Space.sm),
+          ],
+          if (d.reqs.isEmpty) const Note('No applications are waiting.'),
+          for (final r in d.reqs)
+            _RequestCard(
+              r,
+              username: d.names[r.email] ?? '',
+              off: off,
+              onApprove: () => run(1, () => _contrib.approve(r), 'Approved'),
+              onDecline:
+                  () => _decline(
+                    r,
+                    nameWithUsername(r.name, d.names[r.email] ?? ''),
+                  ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+// ---- Links -----------------------------------------------------------------
+
+/// Controls › Contributors › Links: the links waiting, with course and type
+/// filters and a search.
+class ContribLinksPage extends StatelessWidget {
+  const ContribLinksPage({super.key, this.campus, this.dept});
+  final String? campus, dept;
+
+  @override
+  Widget build(BuildContext context) => _ScopePage(
+    title: 'Links',
+    campus: campus,
+    dept: dept,
+    body: (c, ds) => _LinksBody(campus: c, depts: ds),
+  );
+}
+
+typedef _LinkRow =
+    ({PendingBatch b, ({String id, String title, String url}) l});
+typedef _Links =
+    ({List<PendingBatch> batches, Map<String, List<String>> courses});
+
+const _allChoice = '*';
+
+class _LinksBody extends StatefulWidget {
+  const _LinksBody({required this.campus, required this.depts});
+  final String campus;
+  final List<String> depts;
+
+  @override
+  State<_LinksBody> createState() => _LinksBodyState();
+}
+
+class _LinksBodyState extends State<_LinksBody> with _Busy {
+  final _search = TextEditingController();
+  String _course = _allChoice, _type = _allChoice;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<_Links> _load() async {
+    final batches = [
+      for (final d in widget.depts)
+        ...await resourceStore!.pending(widget.campus, d),
+    ]..sort((a, b) => a.at - b.at);
+    return (
+      batches: batches,
+      courses: await resourceStore!.pendingCourses([
+        for (final b in batches)
+          for (final l in b.links) l.id,
+      ]),
+    );
+  }
+
+  _Links? _peek() {
+    final all = <PendingBatch>[];
+    for (final d in widget.depts) {
+      final b = resourceStore?.peekPending(widget.campus, d);
+      if (b == null) return null;
+      all.addAll(b);
+    }
+    return (batches: all, courses: const {});
+  }
+
+  /// The link's type: the kind its address says (YouTube, Drive, ...).
+  String _kind(String url) => kindOf(Uri.tryParse(url)?.host ?? '');
+
+  /// [d]'s links that pass the course and type filters and the search (a
+  /// username, name, title, address or link name; not a course or a type).
+  List<_LinkRow> _shown(_Links d) {
+    final q = _search.text.trim().toLowerCase();
+    bool has(String s) => s.toLowerCase().contains(q);
+    return [
+      for (final b in d.batches)
+        for (final l in b.links)
+          if ((_course == _allChoice ||
+                  (d.courses[l.id] ?? const []).contains(_course)) &&
+              (_type == _allChoice || _kind(l.url) == _type) &&
+              (q.isEmpty || has(b.username) || has(l.title) || has(l.url)))
+            (b: b, l: l),
+    ];
   }
 
   PendingBatch _with(
@@ -368,217 +803,417 @@ class _ApprovalsState extends State<Approvals> {
     links: links,
   );
 
-  Future<void> _decline(ContributorRequest r) async {
-    final why = await askReason(
-      context,
-      title: 'Decline ${r.name.isEmpty ? r.email : r.name}',
-      subtitle: r.email,
-      presets: declinePresets,
-    );
-    if (why == null || !mounted) return;
-    await _run(1, () => _contrib.decline(r, reason: why), 'Declined');
+  /// Approves the [ids] links of [b], one at a time so progress shows. The
+  /// store is given the batch as it stands, so the last link clears it. One
+  /// that cannot be approved (past its 15 days, or refused) is noted in
+  /// [failed] and the rest go on.
+  Future<void> _approve(PendingBatch b, Set<String> ids) async {
+    var queued = b.links;
+    for (final l in b.links.where((l) => ids.contains(l.id))) {
+      try {
+        await resourceStore!.approve(_with(b, queued), linkIds: {l.id});
+        queued = [
+          for (final q in queued)
+            if (q.id != l.id) q,
+        ];
+      } on LinkExpired {
+        failed.add('${l.title} (expired, reject it)');
+      } catch (e) {
+        debugPrint('$e');
+        failed.add(l.title);
+      }
+      if (mounted) setState(() => done++);
+    }
   }
 
-  Future<void> _reject(PendingBatch b) async {
-    final n = b.links.length;
+  Future<void> _reject(PendingBatch b, Set<String> ids, String reason) async {
+    var rest = b.links;
+    for (final l in b.links.where((l) => ids.contains(l.id))) {
+      try {
+        await resourceStore!.reject(
+          _with(b, rest),
+          linkIds: {l.id},
+          reason: reason,
+        );
+        rest = [
+          for (final q in rest)
+            if (q.id != l.id) q,
+        ];
+      } catch (e) {
+        debugPrint('$e');
+        failed.add(l.title);
+      }
+      if (mounted) setState(() => done++);
+    }
+  }
+
+  /// [rows] grouped back into their batches, as (batch, link ids).
+  List<(PendingBatch, Set<String>)> _groups(List<_LinkRow> rows) {
+    final by = <String, (PendingBatch, Set<String>)>{};
+    for (final r in rows) {
+      by
+          .putIfAbsent('${r.b.dept}|${r.b.id}', () => (r.b, <String>{}))
+          .$2
+          .add(r.l.id);
+    }
+    return by.values.toList();
+  }
+
+  Future<void> _approveRows(List<_LinkRow> rows) async {
+    if (!await confirm('Approve all', rows.length, 'links')) return;
+    await run(rows.length, () async {
+      for (final (b, ids) in _groups(rows)) {
+        await _approve(b, ids);
+      }
+    }, 'Approved');
+  }
+
+  Future<void> _rejectRows(List<_LinkRow> rows, {String? who}) async {
+    final n = rows.length;
+    if (who == null && !await confirm('Reject all', n, 'links')) return;
+    if (!mounted) return;
     final why = await askReason(
       context,
       title: 'Reject $n ${n == 1 ? 'link' : 'links'}',
-      subtitle: '${b.username.isEmpty ? b.email : b.username} · ${b.dept}',
+      subtitle: who ?? 'One reason for all of them',
     );
     if (why == null || !mounted) return;
-    await _run(
-      b.links.length,
-      () => _rejectBatch(b, why),
-      b.links.length == 1 ? 'Link rejected' : 'Links rejected',
-    );
-  }
-
-  Future<void> _revoke(Grant g) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => _RevokeDialog(g.name.isEmpty ? g.email : g.name),
-    );
-    if (ok != true || !mounted) return;
-    await _run(1, () => _contrib.revoke(g), 'Revoked');
+    await run(n, () async {
+      for (final (b, ids) in _groups(rows)) {
+        await _reject(b, ids, why);
+      }
+    }, n == 1 ? 'Link rejected' : 'Links rejected');
   }
 
   @override
-  Widget build(BuildContext context) {
-    final campus = _campus;
-    final dept = _dept;
-    final header = PageHeader(
-      eyebrow:
-          campus == null
-              ? 'Admin'
-              : '${campusName(campus).toUpperCase()} · ${dept ?? ''}',
-      title: 'Contributor approvals',
-    );
-    if (campus == null || dept == null) {
-      return PageFrame(
-        header: header,
-        children: const [Note('Pick a campus and department first.')],
-      );
-    }
-    return Loaded<_Data>(
-      key: ValueKey('$dept|$_loads'),
-      cacheKey: 'approvals|$campus|$dept',
-      load: () => _load(campus, dept),
-      peek: () => _peek(campus, dept),
-      gated: (context, d, reload, saved) {
-        final off = saved || _busy;
-        final n = _links ? d.batches.length : d.requests.length;
-        return PageFrame(
-          header: header,
-          children: [
-            if (widget.dept == null)
-              _DeptPicker(
-                campus: campus,
-                dept: dept,
-                onChanged: (v) => setState(() => _dept = v),
+  Widget build(BuildContext context) => Loaded<_Links>(
+    key: ValueKey('${widget.campus}|${widget.depts.join(',')}|$loads'),
+    cacheKey: 'plinks|${widget.campus}|${widget.depts.join(',')}',
+    load: _load,
+    peek: _peek,
+    gated: (context, d, reload, saved) {
+      final off = saved || busy;
+      final rows = _shown(d);
+      final courses =
+          ({for (final c in d.courses.values) ...c}.toList()..sort());
+      final types =
+          ({
+              for (final b in d.batches)
+                for (final l in b.links) _kind(l.url),
+            }.toList()
+            ..sort());
+      if (_course != _allChoice && !courses.contains(_course)) {
+        _course = _allChoice;
+      }
+      if (_type != _allChoice && !types.contains(_type)) {
+        _type = _allChoice;
+      }
+      Widget pick(
+        String label,
+        String v,
+        List<String> opts,
+        ValueChanged<String> on,
+      ) => _select(context, label, v, [
+        (_allChoice, 'All'),
+        for (final o in opts) (o, o),
+      ], on);
+      final byBatch = <String, List<_LinkRow>>{};
+      for (final r in rows) {
+        (byBatch['${r.b.dept}|${r.b.id}'] ??= []).add(r);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: Space.sm,
+            children: [
+              pick(
+                'Course',
+                _course,
+                courses,
+                (v) => setState(() => _course = v),
               ),
-            SegmentedTrack<bool>(
-              height: 44,
-              tabs: [
-                (false, 'Applications · ${d.requests.length}'),
-                (true, 'Links · ${d.batches.length}'),
-              ],
-              value: _links,
-              onChanged: (v) => setState(() => _links = v),
+              pick('Link type', _type, types, (v) => setState(() => _type = v)),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          SearchBox(
+            controller: _search,
+            hint: 'Search username, title or link',
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: Space.sm),
+          status,
+          if (rows.isNotEmpty) ...[
+            _Duo(
+              yes: 'Approve all',
+              no: 'Reject all',
+              onYes: () => _approveRows(rows),
+              onNo: () => _rejectRows(rows),
+              off: off,
             ),
             const SizedBox(height: Space.sm),
-            if (_busy)
-              Notice(text: TextSpan(text: 'Working on $_done of $_total…')),
-            if (_error != null)
-              Notice(warning: true, text: TextSpan(text: _error)),
-            if (n > 0)
-              _ApproveAll(
-                off: off,
-                onTap:
-                    () =>
-                        _links
-                            ? _run(
-                              d.batches.fold(0, (a, b) => a + b.links.length),
-                              () async {
-                                for (final b in d.batches) {
-                                  await _approveBatch(b);
-                                }
-                              },
-                              'Approved',
-                            )
-                            : _run(d.requests.length, () async {
-                              for (final r in d.requests) {
-                                await _contrib.approve(r);
-                                if (mounted) setState(() => _done++);
-                              }
-                            }, 'Approved'),
-              ),
-            if (_links) ...[
-              if (d.batches.isEmpty) const Note('No links are waiting.'),
-              for (final b in d.batches)
-                _BatchCard(
-                  b,
-                  off: off,
-                  onApprove:
-                      () => _run(
-                        b.links.length,
-                        () => _approveBatch(b),
-                        'Approved',
-                      ),
-                  onReject: () => _reject(b),
-                ),
-            ] else ...[
-              if (d.requests.isEmpty)
-                const Note('No applications are waiting.'),
-              for (final r in d.requests)
-                _RequestCard(
-                  r,
-                  off: off,
-                  onApprove:
-                      () => _run(1, () => _contrib.approve(r), 'Approved'),
-                  onDecline: () => _decline(r),
-                ),
-              if (d.contributors.isNotEmpty) ...[
-                const SectionLabel('Contributors'),
-                for (final g in d.contributors)
-                  _ContributorRow(g, off: off, onRevoke: () => _revoke(g)),
-                const Note(
-                  'Approvers are not named; everyone else sees usernames only.',
-                ),
-              ],
-            ],
           ],
-        );
-      },
-    );
-  }
+          if (rows.isEmpty) const Note('No links are waiting.'),
+          for (final rs in byBatch.values)
+            _BatchCard(
+              rs.first.b,
+              shown: [for (final r in rs) r.l],
+              off: off,
+              onApprove: () => _approveRows2(rs),
+              onReject:
+                  () => _rejectRows(
+                    rs,
+                    who:
+                        rs.first.b.username.isEmpty
+                            ? noUsername
+                            : rs.first.b.username,
+                  ),
+            ),
+        ],
+      );
+    },
+  );
+
+  /// One card's Approve: no confirmation, as before.
+  Future<void> _approveRows2(List<_LinkRow> rows) => run(rows.length, () async {
+    for (final (b, ids) in _groups(rows)) {
+      await _approve(b, ids);
+    }
+  }, 'Approved');
 }
 
-class _DeptPicker extends StatelessWidget {
-  const _DeptPicker({
-    required this.campus,
-    required this.dept,
-    required this.onChanged,
-  });
-  final String campus, dept;
-  final ValueChanged<String?> onChanged;
+// ---- Contributors list -----------------------------------------------------
+
+/// Controls › Contributors › Contributors: who holds the role, with Revoke.
+class ContribListPage extends StatelessWidget {
+  const ContribListPage({super.key, this.campus, this.dept});
+  final String? campus, dept;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.sm),
-    child: DropdownButtonFormField<String>(
-      initialValue: dept,
-      isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Department'),
-      items: [
-        for (final d in departmentsAt(campus))
-          DropdownMenuItem(value: d, child: Text(departmentName(d))),
-      ],
-      onChanged: onChanged,
-    ),
+  Widget build(BuildContext context) => _ScopePage(
+    title: 'Contributors',
+    campus: campus,
+    dept: dept,
+    body: (c, ds) => _ListBody(campus: c, depts: ds),
   );
 }
 
-class _ApproveAll extends StatelessWidget {
-  const _ApproveAll({required this.off, required this.onTap});
-  final bool off;
-  final VoidCallback onTap;
+typedef _Who = ({List<Grant> grants, Map<String, String> names});
+
+class _ListBody extends StatefulWidget {
+  const _ListBody({required this.campus, required this.depts});
+  final String campus;
+  final List<String> depts;
 
   @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final a = off ? .5 : 1.0;
-    return Material(
-      color: p.hero.withValues(alpha: a),
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: off ? null : onTap,
-        child: SizedBox(
-          height: 46,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.check_rounded,
-                size: 18,
-                color: p.onHero.withValues(alpha: a),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Approve all',
-                style: TypeScale.body.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: p.onHero.withValues(alpha: a),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  State<_ListBody> createState() => _ListBodyState();
+}
+
+class _ListBodyState extends State<_ListBody> with _Busy {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  ContributorStore get _contrib => ContributorStore(roleStore!);
+
+  List<Grant> _live(List<Grant> g) {
+    final now = DateTime.now();
+    return [
+      for (final x in g)
+        if (x.role == GrantRole.contributor &&
+            x.liveAt(now) &&
+            widget.depts.contains(x.dept))
+          x,
+    ];
+  }
+
+  Future<_Who> _load() async {
+    final g = _live(await roleStore!.roster(campus: widget.campus));
+    return (
+      grants: g,
+      names: await _contrib.usernames([for (final x in g) x.email]),
     );
   }
+
+  _Who? _peek() {
+    final g = roleStore?.peekRoster(campus: widget.campus);
+    if (g == null) return null;
+    final l = _live(g);
+    return (
+      grants: l,
+      names: _contrib.peekUsernames([for (final x in l) x.email]),
+    );
+  }
+
+  Future<void> _revoke(Grant g, String who) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => _RevokeDialog(who),
+    );
+    if (ok != true || !mounted) return;
+    await run(1, () => _contrib.revoke(g), 'Revoked');
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      // The list is the roster, which a role without readAuditAndRoster is
+      // refused.
+      !myRoles.value.may(Capability.readAuditAndRoster, campus: widget.campus)
+          ? const Note('Your role cannot see the list of contributors.')
+          : _list();
+
+  Widget _list() => Loaded<_Who>(
+    key: ValueKey('${widget.campus}|${widget.depts.join(',')}|$loads'),
+    cacheKey: 'clist|${widget.campus}|${widget.depts.join(',')}',
+    load: _load,
+    peek: _peek,
+    gated: (context, d, reload, saved) {
+      final off = saved || busy;
+      final q = _search.text.trim().toLowerCase();
+      final rows = [
+        for (final g in d.grants)
+          if (q.isEmpty ||
+              g.name.toLowerCase().contains(q) ||
+              (d.names[g.email] ?? '').toLowerCase().contains(q))
+            g,
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SearchBox(
+            controller: _search,
+            hint: 'Search name or username',
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: Space.sm),
+          status,
+          if (rows.isEmpty) const Note('No contributors here.'),
+          for (final g in rows)
+            _ContributorRow(
+              g,
+              who: nameWithUsername(g.name, d.names[g.email] ?? ''),
+              off: off,
+              onRevoke:
+                  () => _revoke(
+                    g,
+                    nameWithUsername(g.name, d.names[g.email] ?? ''),
+                  ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+// ---- Activity log ----------------------------------------------------------
+
+/// Controls › Contributors › Activity log: the contributor log, like the
+/// audit log but by username.
+class ContribLogPage extends StatelessWidget {
+  const ContribLogPage({super.key, this.campus, this.dept});
+  final String? campus, dept;
+
+  @override
+  Widget build(BuildContext context) => _ScopePage(
+    title: 'Activity log',
+    campus: campus,
+    dept: dept,
+    body:
+        (c, ds) =>
+            contribLogOn
+                ? _LogBody(campus: c, depts: ds)
+                : const Note(activityOffNote),
+  );
+}
+
+typedef _Log = ({List<ContribLogEntry> log, Map<String, String> names});
+
+class _LogBody extends StatelessWidget {
+  const _LogBody({required this.campus, required this.depts});
+  final String campus;
+  final List<String> depts;
+
+  ContributorStore get _contrib => ContributorStore(roleStore!);
+
+  @override
+  Widget build(BuildContext context) => Loaded<_Log>(
+    key: ValueKey('log|$campus|${depts.join(',')}'),
+    cacheKey: 'alog|$campus|${depts.join(',')}',
+    load: () async {
+      final log = [for (final d in depts) ...await _contrib.activity(campus, d)]
+        ..sort((a, b) => b.at - a.at);
+      final shown = log.take(activityCap).toList();
+      return (
+        log: shown,
+        names: await _contrib.usernames([for (final e in shown) e.subject]),
+      );
+    },
+    peek: () {
+      final all = <ContribLogEntry>[];
+      for (final d in depts) {
+        final l = _contrib.peekActivity(campus, d);
+        if (l == null) return null;
+        all.addAll(l);
+      }
+      all.sort((a, b) => b.at - a.at);
+      final shown = all.take(activityCap).toList();
+      return (
+        log: shown,
+        names: _contrib.peekUsernames([for (final e in shown) e.subject]),
+      );
+    },
+    builder: (context, d, reload) {
+      final p = AppPalette.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (d.log.isEmpty) const Note('No contributor activity yet.'),
+          if (d.log.isNotEmpty)
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, e) in d.log.indexed) ...[
+                    if (i > 0) const CardDivider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(15, 11, 15, 11),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            activityWho(e, d.names[e.subject] ?? ''),
+                            style: TypeScale.section.copyWith(color: p.text),
+                          ),
+                          Text(
+                            activityText(e, d.names[e.subject] ?? ''),
+                            style: TypeScale.body.copyWith(color: p.text),
+                          ),
+                          Text(
+                            ago(DateTime.fromMillisecondsSinceEpoch(e.at)),
+                            style: TypeScale.caption.copyWith(
+                              color: p.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          if (d.log.length >= activityCap)
+            const Note('Showing the latest $activityCap entries.'),
+        ],
+      );
+    },
+  );
 }
 
 /// A board card (radius 20, 12 / 14 padding) holding its content.
@@ -673,46 +1308,51 @@ class _Duo extends StatelessWidget {
     required this.onYes,
     required this.onNo,
     required this.off,
+    this.yesOff = false,
   });
   final String yes, no;
   final VoidCallback onYes, onNo;
-  final bool off;
+  final bool off, yesOff;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final a = off ? .5 : 1.0;
-    Widget pill(String label, VoidCallback tap, bool ink) => Expanded(
-      child: Material(
-        color: (ink ? p.inverse : p.surface).withValues(alpha: a),
-        shape: StadiumBorder(
-          side:
-              ink
-                  ? BorderSide.none
-                  : BorderSide(color: p.outline.withValues(alpha: a)),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: off ? null : tap,
-          child: SizedBox(
-            height: 42,
-            child: Center(
-              child: Text(
-                label,
-                style: TypeScale.body.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: (ink ? p.onInverse : p.text).withValues(alpha: a),
+    Widget pill(String label, VoidCallback tap, bool ink) {
+      final dim = off || (ink && yesOff);
+      final a = dim ? .5 : 1.0;
+      return Expanded(
+        child: Material(
+          color: (ink ? p.inverse : p.surface).withValues(alpha: a),
+          shape: StadiumBorder(
+            side:
+                ink
+                    ? BorderSide.none
+                    : BorderSide(color: p.outline.withValues(alpha: a)),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: dim ? null : tap,
+            child: SizedBox(
+              height: 42,
+              child: Center(
+                child: Text(
+                  label,
+                  style: TypeScale.body.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: (ink ? p.onInverse : p.text).withValues(alpha: a),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
     return Row(
       spacing: 8,
-      children: [pill(no, onNo, false), pill(yes, onYes, true)],
+      children: [pill(yes, onYes, true), pill(no, onNo, false)],
     );
   }
 }
@@ -720,11 +1360,13 @@ class _Duo extends StatelessWidget {
 class _RequestCard extends StatelessWidget {
   const _RequestCard(
     this.r, {
+    required this.username,
     required this.off,
     required this.onApprove,
     required this.onDecline,
   });
   final ContributorRequest r;
+  final String username;
   final bool off;
   final VoidCallback onApprove, onDecline;
 
@@ -732,16 +1374,26 @@ class _RequestCard extends StatelessWidget {
   Widget build(BuildContext context) => _Card(
     children: [
       _Head(
-        r.name.isEmpty ? r.email : r.name,
+        nameWithUsername(r.name, username).isEmpty
+            ? r.email
+            : nameWithUsername(r.name, username),
         '${r.email} · ${ago(DateTime.fromMillisecondsSinceEpoch(r.createdAt))}',
       ),
       _Duo(
         yes: 'Approve',
-        no: 'Decline',
+        no: 'Deny',
         onYes: onApprove,
         onNo: onDecline,
         off: off,
+        yesOff: username.isEmpty,
       ),
+      if (username.isEmpty)
+        Text(
+          'No username yet: they need to apply again.',
+          style: TypeScale.caption.copyWith(
+            color: AppPalette.of(context).textMuted,
+          ),
+        ),
     ],
   );
 }
@@ -749,18 +1401,20 @@ class _RequestCard extends StatelessWidget {
 class _BatchCard extends StatelessWidget {
   const _BatchCard(
     this.b, {
+    required this.shown,
     required this.off,
     required this.onApprove,
     required this.onReject,
   });
   final PendingBatch b;
+  final List<({String id, String title, String url})> shown;
   final bool off;
   final VoidCallback onApprove, onReject;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final n = b.links.length;
+    final n = shown.length;
     final used = DateTime.now().millisecondsSinceEpoch - b.at;
     final left = ((contributorWindow.inMilliseconds - used) /
             Duration.millisecondsPerDay)
@@ -771,7 +1425,7 @@ class _BatchCard extends StatelessWidget {
     return _Card(
       children: [
         _Head(
-          '${b.username.isEmpty ? b.email : b.username} · $n ${n == 1 ? 'link' : 'links'}',
+          '${b.username.isEmpty ? noUsername : b.username} · $n ${n == 1 ? 'link' : 'links'}',
           '${b.dept} Department · $left ${left == 1 ? 'day' : 'days'} left',
           tag: urgent ? 'URGENT' : 'WAITING',
           tone: urgent ? p.rejectedTone : p.waitingTone,
@@ -779,7 +1433,7 @@ class _BatchCard extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final l in b.links)
+            for (final l in shown)
               InkWell(
                 onTap: () => openUrl(l.url),
                 child: ConstrainedBox(
@@ -819,8 +1473,14 @@ class _BatchCard extends StatelessWidget {
 }
 
 class _ContributorRow extends StatelessWidget {
-  const _ContributorRow(this.g, {required this.off, required this.onRevoke});
+  const _ContributorRow(
+    this.g, {
+    required this.who,
+    required this.off,
+    required this.onRevoke,
+  });
   final Grant g;
+  final String who;
   final bool off;
   final VoidCallback onRevoke;
 
@@ -835,8 +1495,8 @@ class _ContributorRow extends StatelessWidget {
           children: [
             Expanded(
               child: _Head(
-                g.name.isEmpty ? g.email : g.name,
-                at == null ? g.email : 'approved ${shortDay(at)}',
+                who.isEmpty ? g.name : who,
+                at == null ? '' : 'approved ${shortDay(at)}',
               ),
             ),
             Material(

@@ -1,15 +1,16 @@
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/settings/home_state.dart';
+import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/admin/widgets.dart' show ScopeChip;
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/storage/seed.dart';
-import 'package:cgpa_calculator/features/import/erp_import_page.dart';
-import 'package:cgpa_calculator/features/setup/programme_pick_page.dart'
-    hide CodeBadge;
-import 'package:cgpa_calculator/script.dart' as app;
+import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/shared/sheets/programme_pick_page.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart'
     show PrimaryButton;
@@ -21,7 +22,7 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/short_email.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:cgpa_calculator/core/storage/settings_prefs.dart';
 
 /// What a discipline seeds: core courses, the semesters they span, and
 /// their credits.
@@ -51,11 +52,9 @@ bool _hasNoChart(String code, int year) {
 /// the one question the address cannot answer: what the student reads.
 /// Campus and batch are final once set: shared by owner setup.
 Future<void> saveCampusAndBatch(Campus campus, int year) async {
-  app.campus = campus;
-  app.batch = year % 100;
-  final box = await Hive.openBox('settingsBox');
-  await box.put('campus', campus.name);
-  await box.put('batch', app.batch);
+  AppSettings.instance.campus = campus;
+  AppSettings.instance.batch = year % 100;
+  await saveCampusBatchPrefs(campus.name, AppSettings.instance.batch);
 }
 
 /// The one-time setup: campus, batch and degree, then the starting courses.
@@ -78,7 +77,7 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     text: _address.year?.toString() ?? '',
   );
 
-  /// Campus and batch are final once read from the address (ARCHITECTURE.md
+  /// Campus and batch are final once read from the address (docs/topics/02_data_sync_and_hive.md
   /// §11); they are asked only when the address has neither, as an owner's
   /// non-BITS account does.
   late final bool _asks = _campus == null || _address.year == null;
@@ -131,7 +130,7 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
       for (final p in programmes)
         if (!all.contains(p) && (p.campuses?.isNotEmpty ?? false)) p,
     ];
-    final year = _yearValue ?? 2000 + app.batch;
+    final year = _yearValue ?? 2000 + AppSettings.instance.batch;
     final code = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder:
@@ -165,29 +164,22 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     if (d == null || y == null || _campus == null) return;
     setState(() => _busy = true);
     await saveCampusAndBatch(_campus!, y);
-    app.selecteddiscipline = d;
+    AppSettings.instance.discipline = d;
     // A fresh profile has nothing to lose: seed from clean.
-    app.erase = 1;
-    await app.setdis();
-    await app.initializeCourses();
-    app.erase = 0;
+    erase = 1;
+    await AppSettings.instance.saveDiscipline();
+    await initializeCourses();
+    erase = 0;
     // Push now rather than trust the debounced watcher: Skip finishes in
     // one tap, and a reload straight after can tear the page down before an
     // unload-time push completes, losing the whole setup (BUG-43).
     await Sync.push();
     if (!mounted) return;
     setState(() => _busy = false);
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder:
-            (c) => ErpImportPage(
-              onDone: () {
-                Navigator.of(c).pop();
-                widget.onDone();
-              },
-            ),
-      ),
-    );
+    await openRoute(context, Routes.erpImport, null, () {
+      Navigator.of(context).pop();
+      widget.onDone();
+    });
   }
 
   @override

@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -108,7 +108,7 @@ class _SemesterPillsState extends State<SemesterPills> {
                 return false;
               },
               // It scrolls on its own; the page around it doesn't repaint
-              // (UI_OPT O4.3).
+              // (docs/topics/05_ui_and_routing.md).
               child: RepaintBoundary(child: strip),
             ),
           ),

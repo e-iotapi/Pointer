@@ -1,17 +1,23 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/select_row.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/core/search/hints.dart';
 import 'package:cgpa_calculator/core/professors/professor.dart';
 import 'package:cgpa_calculator/core/reviews/gate.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
-import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
-import 'package:cgpa_calculator/features/reviews/pick_sheet.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
+import 'package:cgpa_calculator/features/reviews/review_tick.dart';
+import 'package:cgpa_calculator/core/reviews/gate_state.dart';
+import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';
-import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
+import 'package:cgpa_calculator/shared/sheets/say_review.dart';
+import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -95,6 +101,13 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
     for (final c in pool) {
       _drafts[c.id] = _Draft(c);
       if (at(c) == last) _tick(c.id);
+    }
+    // No prefetch job loads the gate: the saved copy draws now, a changed one
+    // lands behind it.
+    if (myCampus case final c?) {
+      refreshGate(c).then((_) {
+        if (mounted) setState(() {});
+      });
     }
   }
 
@@ -202,7 +215,7 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
     final found =
         q.length < 2
             ? const <Course>[]
-            : widen(
+            : _learner.widen(
               q,
               (ph) => [
                 for (final c in allCourses())
@@ -214,7 +227,6 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
               ],
               (c) => c.id,
             ).take(5).toList();
-    if (q.length >= 2) _learner.typed(q, found: found.isNotEmpty);
     return PageFrame(
       header: const PageHeader(
         eyebrow: 'COMPULSORY REVIEWS',
@@ -289,7 +301,7 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
                   icon: Icons.add_rounded,
                   title: '${c.id} · ${c.title}',
                   onTap: () {
-                    _learner.picked(q);
+                    _learner.picked(c.id);
                     _search.clear();
                     setState(() {
                       _drafts[c.id] = _Draft(c);

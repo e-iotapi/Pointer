@@ -1,50 +1,12 @@
-import 'package:cgpa_calculator/admin/widgets.dart' show Note;
-import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
-import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
-import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:hive_ce/hive.dart';
 
-const _previewKey = 'previewCampus';
-const _campuses = ['goa', 'hyderabad', 'pilani', 'dubai'];
-
-/// The campus More's pages show: the address's own, else the owner's preview
-/// pick on this device. View only: never written to the profile or Firestore
-/// (BUG-16).
-String? viewCampus() {
-  if (campusOfAddress(roleStore?.me ?? '') case final own?) return own;
-  if (!Hive.isBoxOpen(deviceBoxName)) return null;
-  final raw = Hive.box(deviceBoxName).get(_previewKey);
-  return _campuses.contains(raw) ? raw as String : null;
-}
-
-/// What an empty More page shows when [viewCampus] is null: a row to pick
-/// one (an owner's address names no campus). The page is rebuilt on return.
-Widget campusPrompt(BuildContext context) => Column(
-  children: [
-    const Note('Your address names no campus. Pick one to preview.'),
-    AppCard(
-      padding: EdgeInsets.zero,
-      child: CardRow(
-        title: 'Choose a campus',
-        onTap: () async {
-          final router = GoRouter.of(context);
-          final where = router.state.uri.toString();
-          if (await router.push<String>(Routes.previewCampus) != null) {
-            router.pushReplacement(where);
-          }
-        },
-      ),
-    ),
-  ],
-);
+const _campuses = ['goa', 'hyderabad', 'pilani'];
 
 /// A pushed list of campuses; copy of the programme picker. Saves the pick
 /// on this device and pops with it.
@@ -83,7 +45,7 @@ class CampusPickPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'OWNER · PREVIEW ONLY',
+                            'OWNERS AND ADMINS · VIEW ONLY',
                             style: TypeScale.label.copyWith(color: p.textMuted),
                           ),
                           Semantics(
@@ -123,11 +85,7 @@ class CampusPickPage extends StatelessWidget {
                                     ? Icon(Icons.check_rounded, color: p.text)
                                     : const SizedBox.shrink(),
                             onTap: () async {
-                              if (Hive.isBoxOpen(deviceBoxName)) {
-                                await Hive.box(
-                                  deviceBoxName,
-                                ).put(_previewKey, c);
-                              }
+                              await setViewCampus(c);
                               if (context.mounted) Navigator.pop(context, c);
                             },
                           ),

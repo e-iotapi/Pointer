@@ -1,5 +1,5 @@
 /// Publishes Perf's counters as `window.pointerPerf`, for the T6 perf and
-/// quota specs (PERF_TEST_PLAN.md P0). Follows the pattern in
+/// quota specs (docs/topics/04_quota_and_perf.md). Follows the pattern in
 /// core/platform/browser_web.dart.
 library;
 

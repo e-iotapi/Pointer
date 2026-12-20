@@ -1,7 +1,7 @@
-/// A cache-first helper (PERF_TEST_PLAN.md P1): the stores that read shared
+/// A cache-first helper (docs/topics/04_quota_and_perf.md): the stores that read shared
 /// Firestore data (contacts, resources, reviews, professors, roles) wrap
 /// their network calls with this instead of hand-rolling a `Box` cache each
-/// time. `sharedCacheBox` (ARCHITECTURE.md §16.3) never syncs to the user
+/// time. `sharedCacheBox` (docs/topics/02_data_sync_and_hive.md) never syncs to the user
 /// document, so this is only for data everyone reads the same way.
 library;
 

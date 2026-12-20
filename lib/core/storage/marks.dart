@@ -72,6 +72,29 @@ Future<void> seedDefaultComponents(String courseId, String title) async {
 /// Deletes the stored component under [key].
 Future<void> deleteEvaluative(String key) => _box.delete(key);
 
+/// A seeded placeholder nobody has edited: no scheme at all (§5). Older data
+/// has no flag, so a Quiz 1 / Quiz 2 / Midsem / Compre at weight 0 with no
+/// marks is one too.
+bool isSeed(Evaluative e) =>
+    e.sourceId == null &&
+    e.weight == 0 &&
+    defaultComponents.contains(e.name) &&
+    e.parts.every((p) => p.marks == null);
+
+/// Whether any of [courseIds] has a real mark or an edited scheme: unedited
+/// seeded placeholders do not count. False when the box is not open.
+bool hasMarksFor(Iterable<String> courseIds) =>
+    Hive.isBoxOpen(marksBoxName) &&
+    courseIds.any((id) => evaluativesFor(id).any((e) => !isSeed(e.$2)));
+
+/// Deletes every component and the configuration of [courseId].
+Future<void> clearMarks(String courseId) async {
+  for (final (k, _) in evaluativesFor(courseId)) {
+    await deleteEvaluative(k);
+  }
+  await _box.delete('config:$courseId');
+}
+
 /// The stored marking configuration of [courseId], or `null`.
 CourseConfig? configFor(String courseId) {
   final v = _box.get('config:$courseId');

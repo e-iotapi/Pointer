@@ -1,5 +1,5 @@
 /// Switches to a named test account via `?as=<key>` before the app reads
-/// `authStateChanges()` (PERF_TEST_PLAN.md T1). Callers must guard this with
+/// `authStateChanges()` (docs/topics/01_topology_and_env.md). Callers must guard this with
 /// `isTestEnv`, which is `const false` in production, so dart2js drops the
 /// whole call site (and this file) from the prod build.
 library;

@@ -17,7 +17,7 @@ const reviewsBoxName = 'reviewsBox';
 /// Opens the [reviewsBoxName] box.
 Future<void> openReviews() => Hive.openBox(reviewsBoxName);
 
-/// Reviews and their counters (ARCHITECTURE.md §10.3). Every write moves the
+/// Reviews and their counters (docs/topics/03_roles_and_rules.md). Every write moves the
 /// course counter — and the professor's, when there is one — in the same
 /// batch; the rules check the delta. Read live, only on the screens that
 /// show them, never on app open.
@@ -107,11 +107,12 @@ class ReviewStore {
     }
 
     if (fresh) return fetch();
-    // The professor counters move in the batch that moves the index.
+    // The professor counters move in the batch that moves the course mirror,
+    // so this course's own marker versions them.
     return cacheFirst(
       key: _rstKey(courseId, campus, professorIds),
       maxAge: reviewIndexMaxAge,
-      version: await markerOf(db, campus, Paths.reviews),
+      version: await markerOf(db, campus, Paths.reviewsOf(courseId)),
       fetch: fetch,
       encode: _statsToMap,
       decode: (o) => ReviewStats.fromMap(o as Map),
@@ -159,7 +160,7 @@ class ReviewStore {
   ) async => cacheFirst(
     key: 'rbp|$campus|$courseId',
     maxAge: reviewIndexMaxAge,
-    version: await markerOf(db, campus, Paths.reviews),
+    version: await markerOf(db, campus, Paths.reviewsOf(courseId)),
     fetch: () async {
       final q = await Perf.time(
         'reviews.byProfessor',
@@ -365,7 +366,7 @@ class ReviewStore {
     if (id == null) return null;
     return cacheFirst<Review?>(
       key: 'rmine|$courseId|$id',
-      maxAge: reviewPageMaxAge,
+      maxAge: loadOnOpenMaxAge,
       fetch: () async {
         final d = await Perf.time(
           'reviews.mine',
@@ -675,6 +676,8 @@ class ReviewStore {
               'stars': r.stars,
               'recommend': r.recommend,
               if (r.text != null) 'text': r.text,
+              if (r.grade != null) 'grade': r.grade,
+              if (r.marks != null) 'marks': r.marks,
               'term': r.term,
               'professorId': r.professorId,
               'helpful': r.helpful,

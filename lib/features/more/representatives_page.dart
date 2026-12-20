@@ -1,27 +1,33 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/roles/activity_store.dart';
 import 'package:cgpa_calculator/core/roles/contacts.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/marks/official.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/roles/rep_profile.dart';
-import 'package:cgpa_calculator/script.dart' as app;
+import 'package:cgpa_calculator/core/catalog/official.dart';
+import 'package:cgpa_calculator/shared/sheets/public_contact.dart';
+import 'package:cgpa_calculator/core/catalog/course_labels.dart';
+import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 
-typedef _Data = ({
-  List<DirectoryEntry> people,
-  Map<String, Volunteer?> offers,
-  Activity activity,
-});
+typedef _Data =
+    ({
+      List<DirectoryEntry> people,
+      Map<String, Volunteer?> offers,
+      Activity activity,
+    });
 
 /// Board `Representatives` (§13.5): the department president and the CR of
 /// each course the student is taking, with only what each chose to show.
@@ -90,8 +96,8 @@ class _RepresentativesPageState extends State<RepresentativesPage> {
           [
             campus == null ? 'Representatives' : campusName(campus),
             [
-              app.selecteddiscipline.substring(0, 2),
-              app.selecteddiscipline.substring(2),
+              AppSettings.instance.discipline.substring(0, 2),
+              AppSettings.instance.discipline.substring(2),
             ].where((h) => h != '--' && h != 'B-').join(' '),
           ].where((s) => s.isNotEmpty).join(' · ').toUpperCase(),
       title: 'Representatives',
@@ -111,8 +117,8 @@ class _RepresentativesPageState extends State<RepresentativesPage> {
     }
     final courses = takingNow().toList()..sort();
     final degrees = [
-      app.selecteddiscipline.substring(0, 2),
-      app.selecteddiscipline.substring(2),
+      AppSettings.instance.discipline.substring(0, 2),
+      AppSettings.instance.discipline.substring(2),
     ];
     final depts = myDepartments(courses, degrees);
     final crFor = [
@@ -121,6 +127,9 @@ class _RepresentativesPageState extends State<RepresentativesPage> {
     ];
     return Loaded<_Data>(
       key: ValueKey(_loads),
+      serverOnly: true,
+      liveReload: false,
+      frame: (body) => PageFrame(header: header, children: [body]),
       cacheKey: 'representatives|$_campus|${courses.join(',')}',
       load: () => _load(courses),
       peek: () {

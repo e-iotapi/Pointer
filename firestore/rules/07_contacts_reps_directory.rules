@@ -1,0 +1,101 @@
+    // ---- Contacts (§13.5, §16.3 fix 8) --------------------------------------
+
+    // Privileged: an owner, or a live admin, president or CR in the staff index.
+    // A custom role's holder has an entry too (reach role 'custom') but stays
+    // out of the contacts directory, so only the built-in fields count.
+    function privileged() {
+      return isOwner()
+        || (signedIn() && exists(staffPath(me()))
+            && privilegedEntry(get(staffPath(me())).data));
+    }
+
+    function privilegedEntry(s) {
+      return request.time < s.expiresAt
+        && (s.get('admin', false) == true || s.get('presidentOf', []).size() > 0
+            || s.get('courses', []).size() > 0);
+    }
+
+    function nameOk(n) { return n is string && n.size() > 0 && n.size() <= 80; }
+    function phoneOk(n) { return n is string && n.matches('^[+0-9 ()-]{7,20}$'); }
+
+    // Owners, admins, presidents and CRs reach each other here.
+    match /staffContacts/{email} {
+      allow read: if privileged();
+      allow create, update: if email == me() && privileged()
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'updatedAt'])
+        && request.resource.data.email == me()
+        && nameOk(request.resource.data.name)
+        && phoneOk(request.resource.data.phone)
+        && request.resource.data.updatedAt == request.time
+        && pathBumped(isBits() ? campusOf(me()) : 'goa', 'staff');
+      allow delete: if false;
+    }
+
+    // A listed role: a live grant of the writer's, with its expiry as it
+    // stands after this batch (a handover rewrites it).
+    function listed(r) {
+      let g = getAfter(grantPath(r.role, campusOf(me()), r.scope, me())).data;
+      return r.role in ['dept', 'course'] && g.active == true
+        && request.time < g.expiresAt && r.until == g.expiresAt
+        && r.get('secretary', false) == g.get('secretary', false)
+        && r.get('programme', null) == g.get('programme', null);
+    }
+
+    function listedAt(l, i) { return l.size() <= i || listed(l[i]); }
+
+    // What a president or CR shows the students of their campus: at least
+    // one way to reach them, each chosen separately.
+    // Every listed person on a campus in one doc: each writes only their
+    // own key, a copy of their directory entry after the batch.
+    match /repIndex/{campus} {
+      // People data: owners and admins read every campus (Decision 11), so
+      // Representatives works for the campus they pick in Settings.
+      allow get: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
+      // Any key may be refreshed, but only to a copy of that person's own
+      // directory entry after the batch, which its own rules guard.
+      allow create, update: if mayUse()
+        && request.resource.data.keys().hasOnly(['k', 'p'])
+        && repCopy(request.resource.data.k,
+                   resource == null ? {} : resource.data.get('p', {}))
+        && pathBumped(campus, 'reps');
+      allow delete: if false;
+    }
+
+    function repCopy(k, was) {
+      let now = request.resource.data.p;
+      let d = /databases/$(db)/documents/directory/$(k);
+      return now.diff(was).affectedKeys().hasOnly([k])
+        && (existsAfter(d)
+            ? now[k] == getAfter(d).data
+            : !(k in now));
+    }
+
+    match /directory/{email} {
+      // A get() on a directory entry that does not exist yet is how a
+      // handover's _relist checks whether there is one to update; nothing
+      // to leak when there is no document.
+      allow get: if mayUse()
+        && (resource == null || resource.data.campus == campusOf(me()));
+      allow list: if mayUse() && resource.data.campus == campusOf(me());
+      allow create, update: if isBits() && email == me()
+        && request.resource.data.keys().hasOnly(
+             ['name', 'campus', 'roles', 'email', 'whatsapp', 'phone', 'updatedAt'])
+        && nameOk(request.resource.data.name)
+        && request.resource.data.campus == campusOf(me())
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.roles is list
+        && request.resource.data.roles.size() > 0
+        && request.resource.data.roles.size() <= 4
+        && listedAt(request.resource.data.roles, 0)
+        && listedAt(request.resource.data.roles, 1)
+        && listedAt(request.resource.data.roles, 2)
+        && listedAt(request.resource.data.roles, 3)
+        && ('email' in request.resource.data || 'whatsapp' in request.resource.data
+            || 'phone' in request.resource.data)
+        && request.resource.data.get('email', me()) == me()
+        && (!('whatsapp' in request.resource.data) || phoneOk(request.resource.data.whatsapp))
+        && (!('phone' in request.resource.data) || phoneOk(request.resource.data.phone))
+        && pathBumped(request.resource.data.campus, 'staff');
+      allow delete: if signedIn() && email == me();
+    }
+

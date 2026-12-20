@@ -1,9 +1,4 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
-import 'package:cgpa_calculator/features/tour/tour_controller.dart';
-import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+part of 'tour_controller.dart';
 
 /// The tour's whole screen: a dim scrim with a hole over the highlighted
 /// control, and the step card. It sits in the root Navigator overlay and

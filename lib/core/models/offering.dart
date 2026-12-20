@@ -1,5 +1,5 @@
 /// One course as taught on one campus in one term: the published evaluation
-/// scheme, averages and professors (ARCHITECTURE.md §4, §8, §10.1).
+/// scheme, averages and professors (docs/topics/03_roles_and_rules.md).
 ///
 /// Stored at `courses/{courseId}/offerings/{campus}_{term}`, written by the
 /// course's CRs and the department's presidents, read live by students of
@@ -154,8 +154,8 @@ class Offering {
   final double? courseAverage;
 
   /// The scale a weighted course is graded out of (e.g. 200), set by whoever
-  /// maintains it; students' "Shown out of" follows it (UI_REBUILD_HANDOFF
-  /// §3.2). Null: the course's own units.
+  /// maintains it; students' "Shown out of" follows it (docs/topics/02_data_sync_and_hive.md).
+  /// Null: the course's own units.
   final double? outOf;
 
   /// Professor ids (§10.1); a course can have two in one term.

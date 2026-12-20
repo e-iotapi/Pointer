@@ -94,7 +94,6 @@ class SemesterData {
     // The CGPA as it stood after [sem]: an earlier semester's tab leaves out
     // the semesters after it.
     final after = semesters.skipWhile((s) => s != sem).skip(1).toSet();
-    final upToSem = allCourses.where((c) => !after.contains(c.sem));
     ProfileFigures figures(Profile p) => ProfileFigures(
       term: semesterTally(
         allCourses,
@@ -102,7 +101,12 @@ class SemesterData {
         discipline: discipline,
         profile: p,
       ),
-      overall: cumulativeTally(upToSem, discipline: discipline, profile: p),
+      overall: cumulativeTally(
+        allCourses,
+        discipline: discipline,
+        profile: p,
+        leaveOut: after,
+      ),
       previous:
           progression(
             allCourses,
@@ -183,10 +187,6 @@ class SemesterData {
     return m?.group(0);
   }
 }
-
-/// "24", "0.5", "3.5" — credits without a trailing ".0".
-String formatCredits(double c) =>
-    c == c.roundToDouble() ? c.toInt().toString() : c.toString();
 
 /// A GPA for display: "–" when nothing is graded.
 String formatGpa(GpaTally t) => t.gradedCredits == 0 ? '–' : t.fixed;

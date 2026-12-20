@@ -2,7 +2,7 @@
 // whoever maintains the course's structure. Every offering save and scale
 // read in the UI goes through this file; `Offering.outOf` stores it and
 // core/grading/official_scheme.dart carries it to students
-// (UI_REBUILD_HANDOFF.md §3.2).
+// (docs/topics/02_data_sync_and_hive.md).
 import 'package:cgpa_calculator/core/models/offering.dart';
 
 /// The units marks and the stored course average are kept in: percent for a

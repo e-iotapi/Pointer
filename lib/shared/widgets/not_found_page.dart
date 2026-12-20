@@ -1,6 +1,7 @@
+import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ class NotFoundPage extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: Space.sm),
           child: Text(
             'The link may be old, or the page moved.',
-            style: TypeScale.caption.copyWith(
+            style: AppStyle.of(context).text.caption.copyWith(
               fontSize: 11,
               height: 1.45,
               color: p.textMuted,

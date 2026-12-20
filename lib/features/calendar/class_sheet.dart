@@ -1,10 +1,10 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/features/calendar/cal_sheet.dart';
-import 'package:cgpa_calculator/features/calendar/calendar_time.dart';
+import 'package:cgpa_calculator/core/calendar/days.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
@@ -109,7 +109,7 @@ class ClassSheet extends StatelessWidget {
       title: o.title,
       subtitle: sub.isEmpty ? null : sub,
       footer: canOpenCourse && o.courseId.isNotEmpty
-          ? SheetButton('Open course', onPressed: () => Navigator.pop(context, ClassAct.open))
+          ? CalSheetButton('Open course', onPressed: () => Navigator.pop(context, ClassAct.open))
           : null,
       children: [
         AppCard(

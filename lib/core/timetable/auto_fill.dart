@@ -10,16 +10,22 @@ import 'package:cgpa_calculator/core/models/offering.dart' show termOf;
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
 import 'package:cgpa_calculator/course.dart';
 
+/// The term [t] is for, as an offering's term (`2026-27-1`), or null.
+String? termOfSem(Timetable t) {
+  final year = int.tryParse(t.sem.split('-').first);
+  if (year == null) return null;
+  return '$year-${((year + 1) % 100).toString().padLeft(2, '0')}-${t.sem.split('-').last}';
+}
+
 /// Course id -> section keys, in id order. [batch] is the two-digit entry year.
 Map<String, List<String>> autoPicks(
   Timetable t,
   Iterable<Course> mine,
-  int batch,
-) {
-  final year = int.tryParse(t.sem.split('-').first);
-  final k = t.sem.split('-').last;
-  if (year == null) return const {};
-  final term = '$year-${((year + 1) % 100).toString().padLeft(2, '0')}-$k';
+  int batch, {
+  bool all = false,
+}) {
+  final term = termOfSem(t);
+  if (term == null) return const {};
   final here = [
     for (final c in mine)
       if (termOf(batch, c.sem) == term) c,
@@ -28,6 +34,8 @@ Map<String, List<String>> autoPicks(
     for (final c in here)
       if (c.grade1 == GradeCode.ongoing || c.grade1 == GradeCode.clr) c.id,
   };
+  // [all]: an earlier term, graded by now: every course of that term.
+  if (all) ids = {for (final c in here) c.id};
   if (ids.isEmpty) {
     ids = {
       for (final c in here)

@@ -1,10 +1,10 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:flutter/material.dart';
 
 /// Board `Divergence`: the first edit of an official value asks before it
-/// detaches (ARCHITECTURE.md §5). True: make it mine. False or dismissed:
+/// detaches (docs/topics/02_data_sync_and_hive.md). True: make it mine. False or dismissed:
 /// keep official.
 Future<bool> confirmDivergence(
   BuildContext context, {

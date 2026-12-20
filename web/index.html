@@ -1,6 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- channel-loader -->
+  <script>
+    // QA-25: the account's beta choice (mirrored in localStorage) or a one-off
+    // ?channel=beta|stable picks the build at the same /calculator/ address.
+    // The beta's HTML shell is stored at /beta/shell; it is read once and
+    // written over this page. A missing shell, or two beta loads in this tab
+    // that never drew a frame, leaves stable running. Stable users who never
+    // opted in cost one localStorage read.
+    (function () {
+      try {
+        var w = window, L = location, S = sessionStorage, T = 'pointer.betaTries';
+        if (L.pathname.indexOf('/calculator/') !== 0) return;
+        if (w.__pointerShell) {
+          // The swapped-in shell runs this too: just clear the failure count.
+          w.addEventListener('flutter-first-frame', function () { try { S.removeItem(T); } catch (e) {} });
+          return;
+        }
+        var over = null, rest = [];
+        L.search.slice(1).split('&').forEach(function (kv) {
+          var m = /^channel=(beta|stable)$/.exec(kv);
+          if (m) over = m[1]; else if (kv) rest.push(kv);
+        });
+        w.__pointerChannel = 'stable';
+        w.__pointerOverride = !!over;
+        if (over) history.replaceState(null, '', L.pathname + (rest.length ? '?' + rest.join('&') : '') + L.hash);
+        var want = over || (localStorage.getItem('pointer.betaOptIn') === '1' ? 'beta' : 'stable');
+        if (want !== 'beta') return;
+        var tries = +S.getItem(T) || 0;
+        if (tries >= 2) return;
+        var x = new XMLHttpRequest();
+        x.open('GET', '/beta/shell', false);
+        x.send();
+        if (x.status !== 200 || x.responseText.indexOf('<html') < 0) return;
+        S.setItem(T, String(tries + 1));
+        w.__pointerChannel = 'beta';
+        w.__pointerShell = 'beta';
+        document.open();
+        document.write(x.responseText);
+        document.close();
+      } catch (e) {}
+    })();
+  </script>
+  <!-- /channel-loader -->
   <base href="$FLUTTER_BASE_HREF">
 
 
@@ -165,6 +208,53 @@
     }
   </script>
 
+  <!-- Offline from closed (web/pointer_sw.js, .github/scripts/sw_gen.mjs). After the
+       first frame, on idle, so the download never competes with the app; a
+       build that crashes before its first frame still runs this after 15 s,
+       so the kill switch always works. The manifest decides: absent (no gen
+       step ran) or {"off": true} unregisters this scope's worker and caches
+       only (/calculator/ and /beta/ share an origin) instead of registering
+       one. Flutter's old stub registration is replaced, not raced. -->
+  <script>
+    (function() {
+      var done = false;
+      async function run() {
+        if (done) return;
+        done = true;
+        // The beta runs at /calculator/ but must not touch stable's worker.
+        if (window.__pointerShell === 'beta') return;
+        if (!('serviceWorker' in navigator)) return;
+        var scope = new URL('.', document.baseURI).pathname;
+        var mine = function(g) { return new URL(g.scope).pathname === scope; };
+        try {
+          var r = await fetch('pointer_manifest.json', { cache: 'no-store' });
+          var m = r.ok ? await r.json().catch(function() { return null; }) : null;
+          var regs = (await navigator.serviceWorker.getRegistrations()).filter(mine);
+          if (!m || m.off || !Array.isArray(m.files)) {
+            // Offline or a server error leaves everything as it is.
+            if (r.ok || r.status === 404) {
+              await Promise.all(regs.map(function(g) { return g.unregister(); }));
+              (await caches.keys()).forEach(function(k) { if (k.indexOf('pointer-' + scope + '-') === 0) caches.delete(k); });
+            }
+            return;
+          }
+          for (var g of regs) {
+            var u = (g.active || g.waiting || g.installing || {}).scriptURL || '';
+            if (/flutter_service_worker\.js/.test(u)) await g.unregister();
+          }
+          await navigator.serviceWorker.register('pointer_sw.js');
+        } catch (e) {
+          console.debug('Offline worker skipped', e);
+        }
+      }
+      window.addEventListener('flutter-first-frame', function() {
+        if (self.requestIdleCallback) requestIdleCallback(run, { timeout: 5000 });
+        else setTimeout(run, 1000);
+      });
+      setTimeout(run, 15000);
+    })();
+  </script>
+
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <!-- maximum-scale=1 stops iOS Safari zooming into text fields set below
@@ -223,40 +313,54 @@
     // none to offer, so the app shows its own home-screen steps instead.
     window.promptInstall = function() {
       if (!deferredPrompt) return false;
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+      // Consume at once: a second tap must not call prompt() again, and a
+      // dismissed prompt is spent (Chrome fires a new event later).
+      const p = deferredPrompt;
+      deferredPrompt = null;
+      p.prompt();
       return true;
     };
 
-    // Opens a PDF picker and returns its text with positions, as JSON
+    // Whether the browser's prompt is waiting (the install reminder shows
+    // its Install button only then).
+    window.canPromptInstall = function() { return !!deferredPrompt; };
+
+    // Reading the ERP performance sheet. pickPdfText and watchPdfDrop both
+    // give a promise of the PDF's text with positions, as JSON
     // {width, items: [[page, x, y, width, text], …]} with y measured down the
-    // page; null if nothing was picked. pdf.js loads only when this runs, and
-    // the file never leaves the browser.
-    window.pickPdfText = function() {
+    // page, or null if nothing was picked; it rejects with a message when the
+    // file cannot be read. pdf.js loads only when a file comes in, and the
+    // file never leaves the browser.
+    (function() {
       function log(stage) { console.info('[Pointer import] ' + stage); }
-      return new Promise(function(resolve, reject) {
-        var input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'application/pdf,.pdf';
-        input.addEventListener('cancel', function() {
-          log('picker cancelled');
-          resolve(null);
-        });
-        input.onchange = async function() {
-          var file = input.files && input.files[0];
-          if (!file) { log('no file'); resolve(null); return; }
-          log('picked ' + file.size + ' bytes');
-          var doc = null;
-          try {
-            var base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
-            var pdfjs = await import(base + 'pdf.min.mjs');
-            pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
-            log('pdf.js loaded');
-            doc = await pdfjs.getDocument({
-              data: new Uint8Array(await file.arrayBuffer()),
-            }).promise;
-            log('opened, ' + doc.numPages + ' pages');
-            var items = [], width = 0;
+
+      // Every stage gives up after a while, so a stalled network or worker
+      // shows an error instead of an endless spinner.
+      function within(ms, stage, promise) {
+        var timer;
+        return Promise.race([promise, new Promise(function(_, reject) {
+          timer = setTimeout(function() {
+            reject(new Error('timeout ' + stage));
+          }, ms);
+        })]).finally(function() { clearTimeout(timer); });
+      }
+
+      async function readPdf(file) {
+        log('reading ' + file.size + ' bytes');
+        var task = null;
+        try {
+          var base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
+          var pdfjs = await within(45000, 'loading pdf.js',
+            import(base + 'pdf.min.mjs'));
+          pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+          log('pdf.js loaded');
+          task = pdfjs.getDocument({
+            data: new Uint8Array(await file.arrayBuffer()),
+          });
+          var doc = await within(45000, 'opening the PDF', task.promise);
+          log('opened, ' + doc.numPages + ' pages');
+          var items = [], width = 0;
+          await within(45000, 'reading the PDF', (async function() {
             for (var p = 1; p <= doc.numPages; p++) {
               var page = await doc.getPage(p);
               var vp = page.getViewport({scale: 1});
@@ -269,23 +373,78 @@
               }
               page.cleanup();
             }
-            log('read ' + items.length + ' text items');
-            resolve(JSON.stringify({width: width, items: items}));
-          } catch (e) {
-            log('failed: ' + ((e && e.message) || e));
-            reject(String((e && e.message) || e));
-          } finally {
-            // A phone has little headroom: let the bytes, the worker and the
-            // input go as soon as the text is out.
-            if (doc) doc.destroy();
-            input.value = '';
-            input.onchange = null;
-            file = null;
-          }
+          })());
+          log('read ' + items.length + ' text items');
+          return JSON.stringify({width: width, items: items});
+        } catch (e) {
+          log('failed: ' + ((e && e.message) || e));
+          throw String((e && e.message) || e);
+        } finally {
+          // A phone has little headroom: let the bytes and the worker go as
+          // soon as the text is out.
+          if (task) task.destroy();
+        }
+      }
+
+      window.pickPdfText = function() {
+        return new Promise(function(resolve, reject) {
+          var input = document.createElement('input');
+          input.type = 'file';
+          input.accept = 'application/pdf,.pdf';
+          // In the page, not detached: Safari can drop a detached input's
+          // change event and Chrome can collect it while the picker is open,
+          // and either leaves the read waiting forever.
+          input.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+          document.body.appendChild(input);
+          input.addEventListener('cancel', function() {
+            log('picker cancelled');
+            input.remove();
+            resolve(null);
+          });
+          input.onchange = function() {
+            var file = input.files && input.files[0];
+            input.remove();
+            if (!file) { log('no file'); resolve(null); return; }
+            log('picked');
+            readPdf(file).then(resolve, reject);
+          };
+          input.click();
+        });
+      };
+
+      // Until the returned function is called, a file dropped anywhere on
+      // the page goes to onDrop as a function that starts reading it.
+      window.watchPdfDrop = function(onDrop) {
+        function hasFile(e) {
+          return e.dataTransfer &&
+            Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0;
+        }
+        function over(e) {
+          if (!hasFile(e)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }
+        function drop(e) {
+          if (!hasFile(e)) return;
+          e.preventDefault();
+          var file = e.dataTransfer.files[0];
+          if (!file) return;
+          log('dropped');
+          onDrop(function() { return readPdf(file); });
+        }
+        window.addEventListener('dragover', over, true);
+        window.addEventListener('drop', drop, true);
+        return function() {
+          window.removeEventListener('dragover', over, true);
+          window.removeEventListener('drop', drop, true);
         };
-        input.click();
-      });
-    };
+      };
+
+      // The admin Timetable page's PDF reader (web/tt/, loaded on demand).
+      window.pointerTtTool = function() {
+        return import(new URL('tt/web_api.mjs', document.baseURI).href);
+      };
+    })();
 
     // Chromium on Android can drop the canvas's GL context while the file
     // picker has the app in the background: the engine lives on, nothing

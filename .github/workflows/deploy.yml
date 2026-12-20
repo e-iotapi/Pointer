@@ -1,5 +1,5 @@
 name: deploy
-# One Cloudflare Pages site serves every channel (docs/ARCHITECTURE.md §11):
+# One Cloudflare Pages site serves every channel (docs/topics/06_release_and_deploy.md):
 #   /             the landing page
 #   /calculator/  master, the release everyone gets
 #   /beta/        pointer-beta, the next release for Beta Program members
@@ -37,6 +37,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # [toolchain].flutter in pointer.toml (tools/state/config.py check keeps them equal).
+          flutter-version: 3.47.5
           cache: true
       # Prod's Worker URLs (not staging's POINTER_* vars); unset, they build
       # empty and the app reads heads from Firestore with no live push. Beta
@@ -46,7 +48,8 @@ jobs:
           build() {
             (cd "$1" && flutter pub get && flutter build web --release --base-href "/$2/" \
               --dart-define=POINTER_HEADS_URL=${{ vars.PROD_POINTER_HEADS_URL }} \
-              --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }})
+              --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }} \
+              --dart-define=POINTER_CONTRIB_LOG=true)
             # Test sign-in must never reach a public build.
             if grep -q 'pointer-test-only' "$1/build/web/main.dart.js"; then
               echo "Test-only sign-in leaked into the $1 build." >&2
@@ -54,11 +57,15 @@ jobs:
             fi
           }
           build prod calculator
+          # Each tree uses its own gen.mjs; master has none until the first release.
+          if [ -f prod/.github/scripts/sw_gen.mjs ]; then node prod/.github/scripts/sw_gen.mjs prod/build/web; fi
           if [ -d beta ]; then
             build beta beta
             sed -i 's#/calculator/#/beta/#g' beta/build/web/manifest.json
+            # After the sed: the manifest hashes manifest.json as shipped.
+            if [ -f beta/.github/scripts/sw_gen.mjs ]; then node beta/.github/scripts/sw_gen.mjs beta/build/web; fi
           fi
-      # The landing page at /, the app under /calculator/ (ARCHITECTURE.md §7).
+      # The landing page at /, the app under /calculator/ (docs/topics/06_release_and_deploy.md).
       # Installs from before the move registered a service worker at the
       # root; Flutter's own worker is the self-unregistering one, so a copy
       # there retires them. /beta/ gets the same deep links and headers as
@@ -79,7 +86,10 @@ jobs:
             redirects=beta/landing/_redirects
             [ -f "$redirects" ] || redirects=prod/landing/_redirects
             grep '^/calculator/' "$redirects" | sed 's#/calculator/#/beta/#g' >> site/_redirects
-            sed -n '/^\/calculator\//,$p' prod/landing/_headers | sed 's#^/calculator/#/beta/#' >> site/_headers
+            # Beta's own headers, so a beta change to them ships with the beta.
+            headers=beta/landing/_headers
+            [ -f "$headers" ] || headers=prod/landing/_headers
+            sed -n '/^\/calculator\//,$p' "$headers" | sed 's#^/calculator/#/beta/#' >> site/_headers
             printf '\nDisallow: /beta/\n' >> site/robots.txt
           fi
       - uses: cloudflare/wrangler-action@v3

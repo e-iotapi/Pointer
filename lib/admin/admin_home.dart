@@ -1,16 +1,21 @@
-import 'package:cgpa_calculator/admin/gate_switch.dart';
 import 'package:cgpa_calculator/admin/leaderboard_name.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/core/roles/tier_tags.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
 import 'package:cgpa_calculator/core/catalog/publish.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cgpa_calculator/core/roles/role_label.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
@@ -23,7 +28,6 @@ import 'package:go_router/go_router.dart';
 typedef _Live =
     ({
       List<Grant> grants,
-      GrantTerms terms,
       PublicContact? contact,
       int owners,
       int drafts,
@@ -66,7 +70,6 @@ class _AdminHomeState extends State<AdminHome> {
     try {
       final r = await Future.wait<Object?>([
         store.roster(),
-        store.terms(),
         store.publicContact(),
         store.owners(),
         CatalogStore(store).drafts(),
@@ -76,13 +79,12 @@ class _AdminHomeState extends State<AdminHome> {
         () =>
             _live = (
               grants: r[0] as List<Grant>,
-              terms: r[1] as GrantTerms,
-              contact: r[2] as PublicContact?,
+              contact: r[1] as PublicContact?,
               owners:
-                  (r[3] as List<Map<String, dynamic>>)
+                  (r[2] as List<Map<String, dynamic>>)
                       .where((o) => o['active'] == true)
                       .length,
-              drafts: (r[4] as List).length,
+              drafts: (r[3] as List).length,
             ),
       );
     } catch (_) {
@@ -94,8 +96,20 @@ class _AdminHomeState extends State<AdminHome> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final r = myRoles.value;
-    // Under Open as › Admin an owner sees what an admin sees.
-    final owner = r.owner && viewAs.value?.role != Role.admin;
+    // Under Open as an owner sees what that role's holder sees.
+    final view = r.owner ? viewAs.value : null;
+    final lens = view != null && view.role.id != 'student';
+    final owner = r.owner && !lens;
+    final other = lens && view.role.id != 'admin';
+    final me = lens ? view.roles : r;
+    // Neither owner nor admin: the card names their own grant.
+    final own =
+        r.owner || r.admin
+            ? null
+            : r.presidencies.firstOrNull ?? r.courses.firstOrNull ?? r.custom;
+    // A tile shows when a row behind it reaches somewhere.
+    bool can(Iterable<Capability> caps) =>
+        caps.any((c) => me.reach(c).isNotEmpty);
     final name = roleStore?.myName ?? '';
     final live = _live;
     void go(String to) => context.push(to);
@@ -105,9 +119,28 @@ class _AdminHomeState extends State<AdminHome> {
       final now = DateTime.now();
       int count(GrantRole role) =>
           live.grants.where((g) => g.role == role && g.liveAt(now)).length;
-      return '${_n(count(GrantRole.dept), 'president')} · '
-          '${_n(count(GrantRole.course), 'course manager')} · '
-          '${_n(count(GrantRole.admin), 'admin')}';
+      final custom = [
+        for (final d in r.roleDefs.byId.values)
+          if (!d.builtin)
+            (
+              d.name.toLowerCase(),
+              live.grants
+                  .where(
+                    (g) =>
+                        g.role == GrantRole.custom &&
+                        g.roleId == d.id &&
+                        g.liveAt(now),
+                  )
+                  .length,
+            ),
+      ];
+      return [
+        _n(count(GrantRole.dept), 'president'),
+        _n(count(GrantRole.course), 'course manager'),
+        _n(count(GrantRole.admin), 'admin'),
+        for (final (name, n) in custom)
+          if (n > 0) _n(n, name),
+      ].join(' · ');
     }
 
     final contact = live?.contact;
@@ -130,11 +163,22 @@ class _AdminHomeState extends State<AdminHome> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TierTag(owner ? 'OWNER' : 'ADMIN'),
+              lens
+                  ? tierTagOf(view.role)
+                  : own != null
+                  // Its words only: the CR tag's dark ground would vanish on this card.
+                  ? TierTag(tierTagOfGrant(own, r.roleDefs).text)
+                  : TierTag(owner ? 'OWNER' : 'ADMIN'),
               const SizedBox(height: Space.sm),
               Text(
                 '${name.isEmpty ? '' : '$name — '}'
-                '${owner ? 'every campus, every department' : 'appointments, every campus'}',
+                '${other
+                    ? view.label
+                    : own != null
+                    ? roleLabel(own)
+                    : owner
+                    ? 'every campus, every department'
+                    : 'appointments, every campus'}',
                 style: TypeScale.body.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -143,7 +187,12 @@ class _AdminHomeState extends State<AdminHome> {
               ),
               const SizedBox(height: Space.xs),
               Text(
-                owner
+                other
+                    ? 'Open as ${view.role.name}: Controls shows only what '
+                        'this role may reach.'
+                    : own != null
+                    ? 'Controls shows only what your role may reach.'
+                    : owner
                     ? 'Owners publish, appoint admins and add other owners. Any '
                         'verified Google account can be one — keep at least one '
                         'that survives graduation.'
@@ -160,8 +209,10 @@ class _AdminHomeState extends State<AdminHome> {
           ),
         ),
         const LeaderboardNameCard(),
+        if (can(appointCaps) || can([Capability.readAuditAndRoster])) ...[
         const SectionLabel('People'),
         _Rows([
+          if (can(appointCaps)) ...[
           _Row(
             Icons.group_outlined,
             'Maintainers',
@@ -178,6 +229,8 @@ class _AdminHomeState extends State<AdminHome> {
             () => go(Routes.adminGrant),
             mint: true,
           ),
+          ],
+          if (can([Capability.readAuditAndRoster]))
           _Row(
             Icons.badge_outlined,
             'Roster',
@@ -185,18 +238,66 @@ class _AdminHomeState extends State<AdminHome> {
             () => go(Routes.adminRoster),
           ),
         ]),
+        ],
+        if (can(courseToolsCaps) || can(reviewsCaps) || can(const [Capability.publishTimetable]) || can(const [Capability.approveContributors])) ...[
+        const SectionLabel('Tools'),
+        _Rows([
+          if (can(courseToolsCaps))
+          _Row(
+            Icons.build_outlined,
+            'Course tools',
+            'Courses, eval schemes, professors, resources',
+            () => go(Routes.adminCourseTools),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+          ),
+          if (can(reviewsCaps))
+          _Row(
+            Icons.rate_review_outlined,
+            'Reviews',
+            'Moderation and compulsory reviews',
+            () => go(Routes.adminReviews),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+          ),
+          if (can(const [Capability.approveContributors]))
+          _Row(
+            Icons.volunteer_activism_outlined,
+            'Contributors',
+            'Requests, contributors, their links and activity',
+            () => go(Routes.adminContributors),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+          ),
+          if (can(const [Capability.publishTimetable]))
+          _Row(
+            Icons.calendar_month_outlined,
+            'Timetable',
+            'Upload or edit a campus timetable',
+            () => go(Routes.adminTimetable),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
+          ),
+        ]),
+        ],
+        if (can([
+          Capability.manageRoles,
+          Capability.grantTermsCrPresident,
+          Capability.grantTermsAdmin,
+          Capability.publicContact,
+          Capability.readAuditAndRoster,
+        ])) ...[
         const SectionLabel('Owners and admins'),
         _Rows([
+          if (can([
+            Capability.manageRoles,
+            Capability.grantTermsCrPresident,
+            Capability.grantTermsAdmin,
+          ]))
           _Row(
-            Icons.event_outlined,
-            'Grant terms',
-            live == null
-                ? 'How long each grant lasts'
-                : 'CR ${termSpan(live.terms.crDays)} · '
-                    'president ${termSpan(live.terms.presidentDays)} · '
-                    'admin ${termSpan(live.terms.adminDays)}',
-            () => go(Routes.adminTerms),
+            Icons.shield_outlined,
+            'Roles',
+            'What each role may do, its scope and term',
+            () => go(Routes.adminRoles),
+            titleBadge: const CountBadge('NEW', tone: CountTone.on),
           ),
+          if (can([Capability.publicContact]))
           _Row(
             Icons.chat_bubble_outline_rounded,
             'Public contact',
@@ -212,28 +313,7 @@ class _AdminHomeState extends State<AdminHome> {
                     ? const CountBadge('ON', tone: CountTone.on)
                     : const CountBadge('OFF', tone: CountTone.neutral),
           ),
-          _Row(
-            Icons.merge_type_rounded,
-            'Merge professors',
-            'Two entries for one person',
-            () => go(Routes.adminMerge),
-          ),
-          _Row(
-            Icons.check_rounded,
-            'Contributor approvals',
-            'Applications and link requests',
-            () => go(Routes.adminApprovals),
-          ),
-          _Row(
-            Icons.visibility_outlined,
-            'Compulsory reviews',
-            'Lock reviews until electives are reviewed',
-            () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => GateSwitchPage(campus: viewCampus() ?? 'goa'),
-              ),
-            ),
-          ),
+          if (can([Capability.readAuditAndRoster]))
           _Row(
             Icons.notes_rounded,
             'Audit log',
@@ -241,9 +321,15 @@ class _AdminHomeState extends State<AdminHome> {
             () => go(Routes.adminAudit),
           ),
         ]),
-        if (owner) ...[
+        ],
+        if (can([
+          Capability.addRemoveOwners,
+          Capability.publish,
+          Capability.openAs,
+        ])) ...[
           const SectionLabel('Owner only'),
           _Rows([
+            if (can([Capability.addRemoveOwners]))
             _Row(
               Icons.person_outline_rounded,
               'Owners',
@@ -252,6 +338,7 @@ class _AdminHomeState extends State<AdminHome> {
                   : '${live.owners} active · you cannot remove yourself',
               () => go(Routes.adminOwners),
             ),
+            if (can([Capability.publish]))
             _Row(
               Icons.publish_rounded,
               'Publish catalogue',
@@ -266,12 +353,14 @@ class _AdminHomeState extends State<AdminHome> {
                       ? CountBadge('${live!.drafts}')
                       : null,
             ),
+            if (can([Capability.openAs]))
             _Row(
               Icons.visibility_outlined,
               'Open Pointer as',
               'See the app as any role; saves stay yours',
               () => go(Routes.openAs),
             ),
+            if (can([Capability.publish]))
             _Row(
               Icons.insights_outlined,
               'Site analytics',
@@ -281,8 +370,9 @@ class _AdminHomeState extends State<AdminHome> {
           ]),
         ],
         const Note(
-          'An admin sees everything above Owner only. Publishing and ownership '
-          'stay with owners; the admin term is set by owners alone.',
+          'Grant terms moved into Roles: each role carries its own term. '
+          'Merge professors is inside Course tools; '
+          'Compulsory reviews is inside Reviews.',
         ),
       ],
     );
@@ -299,12 +389,14 @@ class _Row {
     this.onTap, {
     this.mint = false,
     this.badge,
+    this.titleBadge,
   });
   final IconData icon;
   final String title, subtitle;
   final VoidCallback? onTap;
   final bool mint;
   final Widget? badge;
+  final Widget? titleBadge;
 }
 
 class _Rows extends StatelessWidget {
@@ -338,6 +430,7 @@ class _Rows extends StatelessWidget {
                   ),
                 ),
                 title: r.title,
+                titleBadge: r.titleBadge,
                 subtitle: r.subtitle,
                 trailing:
                     r.badge == null
@@ -367,7 +460,7 @@ String _thousands(int n) =>
     n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 /// Owners only (§4, "Publishing, analytics"): Controls' structure over the
-/// sampled day docs and exact people counts (PERF_TEST_PLAN.md §D). Rows of
+/// sampled day docs and exact people counts (docs/topics/04_quota_and_perf.md). Rows of
 /// numbers, no charts; about 40 reads an open.
 class SiteAnalytics extends StatefulWidget {
   const SiteAnalytics({super.key, this.now});

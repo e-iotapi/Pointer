@@ -39,7 +39,7 @@ bool branchMatches(Branch b, String query) {
 }
 
 /// Where every department picker gets the departments a campus runs (a UI
-/// seam, UI_REBUILD_HANDOFF.md §3). The logic branch points
+/// seam, docs/topics/05_ui_and_routing.md). The logic branch points
 /// [departmentSource] at its campus-wise list; until then every campus runs
 /// every department in [departments].
 abstract interface class DepartmentSource {

@@ -1,5 +1,5 @@
 /// The one place a course's published scheme meets the student's own
-/// (ARCHITECTURE.md §5): `override ?? published ?? custom ?? empty`, per
+/// (docs/topics/02_data_sync_and_hive.md): `override ?? published ?? custom ?? empty`, per
 /// granule. Pure; core/storage/offerings.dart writes the result.
 ///
 /// Published values are copied into the student's evaluatives so every
@@ -11,7 +11,7 @@ import 'dart:convert';
 
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
-import 'package:cgpa_calculator/core/storage/marks.dart' show defaultComponents;
+import 'package:cgpa_calculator/core/storage/marks.dart' show isSeed;
 
 /// Granules (§5). Each can be made the student's on its own.
 String componentGranule(String id) => 'components.$id';
@@ -34,24 +34,24 @@ bool ofComponent(String granule, String id) =>
     granule == componentAverageGranule(id) ||
     granule.startsWith('average.part.$id.');
 
-/// A seeded placeholder nobody has edited: no scheme at all (§5). Older data
-/// has no flag, so a Quiz 1 / Quiz 2 / Midsem / Compre at weight 0 with no
-/// marks is one too.
-bool isSeed(Evaluative e) =>
-    e.sourceId == null &&
-    e.weight == 0 &&
-    defaultComponents.contains(e.name) &&
-    e.parts.every((p) => p.marks == null);
-
 bool _hasMarks(Evaluative e) => e.parts.any((p) => p.marks != null);
 
-/// "Mid Semester", "Midsem" and "mid-sem exam" are one name.
-String _key(String name) => name
+/// "Mid Semester", "Midsem" and "mid-sem exam" are one name (also the exam
+/// facts in exam_facts.dart).
+String nameKey(String name) => name
     .toLowerCase()
     .replaceAll(RegExp(r'[^a-z0-9]'), '')
     .replaceAll('semester', 'sem')
     .replaceAll('comprehensive', 'compre')
     .replaceAll(RegExp(r'(examination|exam)$'), '');
+
+/// `mid` or `compre` when [name] is exactly the midsem or the compre, else
+/// null: the key of the exam-date marker (exam_facts.dart).
+String? examKeyOf(String name) => switch (nameKey(name)) {
+  'midsem' || 'midterm' => 'mid',
+  'compre' => 'compre',
+  _ => null,
+};
 
 /// What applying an offering changes. Keys are marksBox keys.
 class SchemeUpdate {
@@ -93,7 +93,9 @@ String _json(Object o) =>
 
 /// Applies [off] to [courseId]'s evaluatives [mine] and [config], leaving
 /// alone every granule in [detached]. [seen] is false the first time this
-/// course meets a published offering.
+/// course meets a published offering. [applied] is the exam-date marker
+/// (exam_facts.dart): a part dated with it was filled from the timetable, so
+/// it does not make an own Midsem or Compre differ from the published one.
 SchemeUpdate applyOffering({
   required String courseId,
   required List<(String, Evaluative)> mine,
@@ -101,6 +103,7 @@ SchemeUpdate applyOffering({
   required Offering off,
   required Map<String, int> detached,
   required bool seen,
+  Map<String, String> applied = const {},
 }) {
   final save = <String, Evaluative>{};
   final add = <Evaluative>[];
@@ -129,7 +132,7 @@ SchemeUpdate applyOffering({
                     m.$2.sourceId == null &&
                     !delete.contains(m.$1) &&
                     !claimed.contains(m.$1) &&
-                    _key(m.$2.name) == _key(c.name),
+                    nameKey(m.$2.name) == nameKey(c.name),
               )
               .firstOrNull;
       adopted = match != null;
@@ -147,7 +150,7 @@ SchemeUpdate applyOffering({
     final next = Evaluative.fromJson(e.toJson());
     if (adopted) {
       next.sourceId = c.id;
-      if (!_sameStructure(e, c)) detach[componentGranule(c.id)] = 0;
+      if (!_sameStructure(e, c, applied[examKeyOf(e.name)])) detach[componentGranule(c.id)] = 0;
       if (e.average != null && c.average != null && e.average != c.average) {
         detach[componentAverageGranule(c.id)] = 0;
       }
@@ -225,14 +228,16 @@ Evaluative _fromPublished(String courseId, OfferedComponent c) => Evaluative(
   ],
 );
 
-bool _sameStructure(Evaluative e, OfferedComponent c) =>
+bool _sameStructure(Evaluative e, OfferedComponent c, String? filled) =>
     e.weight == c.weight &&
     e.countBest == c.countBest &&
     e.parts.length == c.parts.length &&
     [
       for (final (i, p) in c.parts.indexed)
         e.parts[i].outOf == p.outOf &&
-            (e.parts[i].date == null || e.parts[i].date == p.date),
+            (e.parts[i].date == null ||
+                e.parts[i].date == p.date ||
+                e.parts[i].date == filled),
     ].every((same) => same);
 
 /// Name, weight, rule and each part's name, out of and date from [c]. Marks

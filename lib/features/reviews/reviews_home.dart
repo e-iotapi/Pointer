@@ -1,28 +1,35 @@
 import 'dart:async';
 
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
-import 'package:cgpa_calculator/core/catalog/catalog.dart';
-import 'package:cgpa_calculator/core/search/hints.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/professors/professor.dart';
-import 'package:cgpa_calculator/core/professors/professor_store.dart';
 import 'package:cgpa_calculator/core/reviews/gate.dart';
 import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
-import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
-import 'package:cgpa_calculator/script.dart' show selecteddiscipline;
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_widgets.dart';
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
+import 'package:cgpa_calculator/core/catalog/course_labels.dart';
+import 'package:cgpa_calculator/core/catalog/official.dart';
+import 'package:cgpa_calculator/shared/sheets/contribute_prompt.dart';
 import 'package:cgpa_calculator/features/reviews/course_reviews.dart';
+import 'package:cgpa_calculator/features/reviews/gate_ready.dart';
 import 'package:cgpa_calculator/features/reviews/gate_ui.dart';
-import 'package:cgpa_calculator/features/reviews/mine_filter.dart';
-import 'package:cgpa_calculator/features/reviews/pick_sheet.dart';
+import 'package:cgpa_calculator/core/reviews/review_store.dart';
+import 'package:cgpa_calculator/core/reviews/gate_state.dart';
+import 'package:cgpa_calculator/core/reviews/mine_filter.dart';
+import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
+import 'package:cgpa_calculator/features/reviews/reviews_home_controller.dart';
 import 'package:cgpa_calculator/features/reviews/professor_reviews.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
+import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
@@ -30,14 +37,8 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:flutter/material.dart';
-
-String _line(ReviewStats s) =>
-    s.count == 0
-        ? 'No reviews yet'
-        : '${s.recommendPercent}% take it · ${s.count} review'
-            '${s.count == 1 ? '' : 's'}';
 
 /// Boards `ReviewsSearch` and `YourReviews`: any course by code or name,
 /// your courses this semester, the campus's most reviewed, and your own.
@@ -50,15 +51,10 @@ class ReviewsHome extends StatefulWidget {
 }
 
 class _ReviewsHomeState extends State<ReviewsHome> {
-  late bool _yours = widget.yours;
+  late final _c = ReviewsHomeController(yours: widget.yours);
   final _search = TextEditingController();
-  final _learner = QueryLearner();
   final _mine = TextEditingController();
   Timer? _debounce;
-  Future<List<Professor>>? _profs;
-  ReviewOrder _order = ReviewOrder.recent;
-  MineFilter _filter = MineFilter.all;
-  int _loads = 0;
 
   @override
   void initState() {
@@ -66,17 +62,11 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeShowContributePrompt(context, reviews: true);
     });
-    // The saved gate draws the first frame; a changed one lands behind it.
-    if (myCampus case final c?) {
-      refreshGate(c).then((_) {
-        if (mounted) setState(() {});
-      });
-    }
   }
 
   @override
   void dispose() {
-    _learner.dispose();
+    _c.dispose();
     _debounce?.cancel();
     _search.dispose();
     _mine.dispose();
@@ -89,10 +79,9 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     final q = _search.text.trim();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
-      final next =
-          q.length < 2 ? null : ProfessorStore(roleStore!.db).search(campus, q);
+      final next = _c.searchProfessors(campus, q);
       setState(() {
-        _profs = next;
+        _c.profs = next;
       });
     });
   }
@@ -103,19 +92,13 @@ class _ReviewsHomeState extends State<ReviewsHome> {
       Routes.courseReviews(id),
       () => CourseReviewsPage(courseId: id),
     );
-    setState(() => _loads++);
+    setState(() => _c.loads++);
   }
 
   /// Pick one of the courses the student took, then its review form (an
   /// existing review of it opens from its course page instead).
   Future<void> _writeAny() async {
-    final done = myReviewedCourses().toSet();
-    final took =
-        {
-            for (final c in allCourses())
-              if (!done.contains(c.id) && tookIt(c.id) != null) c.id,
-          }.toList()
-          ..sort();
+    final took = _c.toReview();
     if (took.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -137,7 +120,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => ReviewFormPage(courseId: v.value)),
     );
-    if (saved == true) setState(() => _loads++);
+    if (saved == true) setState(() => _c.loads++);
   }
 
   @override
@@ -164,12 +147,19 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     final mineCount = myReviewedCourses().length;
     final tabs = SegmentedTrack<bool>(
       tabs: [(false, 'Courses'), (true, 'Your reviews · $mineCount')],
-      value: _yours,
-      onChanged: (v) => setState(() => _yours = v),
+      value: _c.yours,
+      onChanged: (v) => setState(() => _c.yours = v),
     );
-    if (_yours) {
+    if (_c.yours) {
       return Loaded<List<Review>>(
-        key: ValueKey('mine$_loads'),
+        key: ValueKey('mine${_c.loads}'),
+        serverOnly: true,
+        liveReload: false,
+        frame:
+            (body) => PageFrame(
+              header: header,
+              children: [tabs, const SizedBox(height: Space.sm), body],
+            ),
         cacheKey: 'reviews-mine|${myReviewedCourses().join(',')}',
         load:
             () async => [
@@ -186,31 +176,13 @@ class _ReviewsHomeState extends State<ReviewsHome> {
           return out;
         },
         builder: (context, mine, _) {
-          final mq = _mine.text.trim();
-          final phrases = queryPhrases(mq);
-          final shown = filterMine(
+          final sorted = _c.shownMine(
             mine,
-            _filter,
-            taking: takingNow(),
-            electives: electiveIds(allCourses(), selecteddiscipline),
-          );
-          final sorted = [
-            for (final r in shown)
-              if (mq.isEmpty ||
-                  phrases.any(
-                    (ph) => textMatches(
-                      ph,
-                      '${r.courseId} ${courseTitle(r.courseId)} ${r.text ?? ''}',
-                    ),
-                  ))
-                r,
-          ]..sort(
-            (a, b) => switch (_order) {
-              ReviewOrder.recent => b.createdAt - a.createdAt,
-              ReviewOrder.helpful => b.helpful - a.helpful,
-              ReviewOrder.highest => b.stars - a.stars,
-              ReviewOrder.lowest => a.stars - b.stars,
-            },
+            _mine.text.trim(),
+            electives: electiveIds(
+              allCourses(),
+              AppSettings.instance.discipline,
+            ),
           );
           return PageFrame(
             header: header,
@@ -231,15 +203,15 @@ class _ReviewsHomeState extends State<ReviewsHome> {
                     PillButton(
                       label: f.label,
                       height: 30,
-                      selected: _filter == f,
-                      onPressed: () => setState(() => _filter = f),
+                      selected: _c.filter == f,
+                      onPressed: () => setState(() => _c.filter = f),
                     ),
                 ],
               ),
               const SizedBox(height: Space.sm),
               SortPills(
-                value: _order,
-                onChanged: (o) => setState(() => _order = o),
+                value: _c.order,
+                onChanged: (o) => setState(() => _c.order = o),
               ),
               const SizedBox(height: Space.sm),
               for (final r in sorted) ...[
@@ -256,7 +228,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
                             ),
                       ),
                     );
-                    if (saved == true) setState(() => _loads++);
+                    if (saved == true) setState(() => _c.loads++);
                   },
                   footer:
                       r.hidden
@@ -281,6 +253,23 @@ class _ReviewsHomeState extends State<ReviewsHome> {
       );
     }
 
+    // The gate loads first, so no stats read fires or unlocked list flashes
+    // before a locked screen replaces it.
+    return GateReady(
+      campus: campus,
+      header: header,
+      above: [tabs, const SizedBox(height: Space.sm)],
+      builder: (_) => _courses(campus, store, header, tabs, p),
+    );
+  }
+
+  Widget _courses(
+    String campus,
+    ReviewStore store,
+    Widget header,
+    Widget tabs,
+    AppPalette p,
+  ) {
     // Board ReviewsLocked: no search, no course rows, only the way out.
     if (myGate(campus) == GateState.locked) {
       return PageFrame(
@@ -288,22 +277,12 @@ class _ReviewsHomeState extends State<ReviewsHome> {
         children: [
           tabs,
           const SizedBox(height: Space.sm),
-          LockedReviews(onBack: () => setState(() => _loads++)),
+          LockedReviews(onBack: () => setState(() => _c.loads++)),
         ],
       );
     }
     final q = _search.text.trim();
-    final found =
-        q.length < 2
-            ? const []
-            : widen(
-              q,
-              (ph) => catalog.master.where(
-                (m) => textMatches(ph, '${m.id} ${m.title}'),
-              ),
-              (m) => m.id,
-            ).take(20).toList();
-    if (q.length >= 2) _learner.typed(q, found: found.isNotEmpty);
+    final found = _c.searchCourses(q);
     final now = takingNow().toList()..sort();
     return Loaded<
       ({
@@ -311,7 +290,14 @@ class _ReviewsHomeState extends State<ReviewsHome> {
         List<({String courseId, ReviewStats stats})> top,
       })
     >(
-      key: ValueKey('courses$_loads'),
+      key: ValueKey('courses${_c.loads}'),
+      serverOnly: true,
+      liveReload: false,
+      frame:
+          (body) => PageFrame(
+            header: header,
+            children: [tabs, const SizedBox(height: Space.sm), body],
+          ),
       // A reopen shows the last numbers at once and refreshes behind them.
       cacheKey: 'reviews-courses|$campus|${now.join(',')}',
       load:
@@ -349,9 +335,9 @@ class _ReviewsHomeState extends State<ReviewsHome> {
                 onChanged: (_) => _searchChanged(campus),
               ),
               const SizedBox(height: Space.sm),
-              if (q.length >= 2 && _profs != null)
+              if (q.length >= 2 && _c.profs != null)
                 FutureBuilder<List<Professor>>(
-                  future: _profs,
+                  future: _c.profs,
                   builder: (context, s) {
                     final profs = s.data ?? const <Professor>[];
                     if (profs.isEmpty) return const SizedBox.shrink();
@@ -393,7 +379,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
                         icon: Icons.menu_book_outlined,
                         title: '${m.id} · ${m.title}',
                         onTap: () {
-                          _learner.picked(q);
+                          _c.learner.picked(m.id);
                           _open(m.id);
                         },
                       ),
@@ -489,7 +475,7 @@ class _Rows extends StatelessWidget {
                               ],
                               Flexible(
                                 child: Text(
-                                  _line(st),
+                                  reviewLine(st),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TypeScale.caption.copyWith(

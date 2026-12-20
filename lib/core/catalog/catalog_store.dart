@@ -1,5 +1,5 @@
 /// Where the catalogue comes from: the `catalogBox` cache, the fallback asset,
-/// and the published bundle in Firestore (ARCHITECTURE.md §3).
+/// and the published bundle in Firestore (docs/topics/02_data_sync_and_hive.md).
 ///
 /// Firestore layout: `catalog/marker` `{version, schema}` is the one small
 /// read an app open makes; `catalog/v{version}` `{version, schema, json}`

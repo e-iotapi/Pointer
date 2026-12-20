@@ -1,34 +1,27 @@
-import 'package:cgpa_calculator/admin/widgets.dart';
+import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
+import 'package:cgpa_calculator/core/load/loaded.dart';
+import 'package:cgpa_calculator/shared/dates.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/app/routes.dart';
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
-import 'package:cgpa_calculator/features/contribute/contribute_data.dart';
+import 'package:cgpa_calculator/features/contribute/contribute_controller.dart';
 import 'package:cgpa_calculator/features/contribute/edit_page.dart';
-import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
+import 'package:cgpa_calculator/features/contribute/leaderboard_controller.dart';
 import 'package:cgpa_calculator/features/contribute/pending_page.dart';
-import 'package:cgpa_calculator/features/resources/resources_page.dart';
-import 'package:cgpa_calculator/features/setup/campus_pick_page.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart';
+import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:flutter/material.dart';
-
-String mineKey(String campus) => 'rmine-ui|$campus|${roleStore?.me}';
-
-/// My links, shown when no filter is on or `f` matches.
-enum ContribFilter { all, awaiting, approved, rejected }
-
-bool _matches(ContribFilter f, LinkState s) => switch (f) {
-  ContribFilter.all => true,
-  ContribFilter.awaiting => s == LinkState.awaiting || s == LinkState.expired,
-  ContribFilter.approved => s == LinkState.approved,
-  ContribFilter.rejected => s == LinkState.rejected,
-};
 
 /// Board `Contribute`: my links with their state, and Add links. Staff
 /// publish at once, so they get the button and no states.
@@ -40,7 +33,21 @@ class ContributePage extends StatefulWidget {
 }
 
 class _ContributePageState extends State<ContributePage> {
-  var _filter = ContribFilter.all;
+  final _c = ContributeController();
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   Future<void> _add(VoidCallback reload) async {
     await openRoute(context, Routes.contributeAdd, () => const AddPage());
@@ -103,13 +110,8 @@ class _ContributePageState extends State<ContributePage> {
       peek: () => store.peekMine(campus),
       builder: (context, all, reload) {
         final now = DateTime.now();
-        final rows = [
-          for (final r in all)
-            if (linkStateOf(r, now) case final s?)
-              if (direct || _matches(_filter, s)) (r, s),
-        ];
-        // Nothing added yet: the board shows the card and its button only.
-        final first = !direct && all.isEmpty;
+        final rows = _c.rows(all, now, direct: direct);
+        final first = _c.isFirst(all, direct: direct);
         return PageFrame(
           header: _header(reload, !first),
           children: [
@@ -158,7 +160,7 @@ class _ContributePageState extends State<ContributePage> {
                 ChoicePills<ContribFilter>(
                   small: true,
                   values: ContribFilter.values,
-                  selected: _filter,
+                  selected: _c.filter,
                   label:
                       (f) => switch (f) {
                         ContribFilter.all => 'All',
@@ -166,16 +168,12 @@ class _ContributePageState extends State<ContributePage> {
                         ContribFilter.approved => 'Approved',
                         ContribFilter.rejected => 'Rejected',
                       },
-                  onSelected: (f) => setState(() => _filter = f),
+                  onSelected: _c.select,
                 ),
                 const SizedBox(height: Space.sm),
               ],
               if (rows.isEmpty)
-                Note(
-                  all.isEmpty || direct
-                      ? 'No links yet'
-                      : 'No ${_filter.name} links.',
-                )
+                Note(_c.emptyText(all, direct: direct))
               else
                 SliverRowGroup(
                   count: rows.length,

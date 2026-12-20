@@ -1,5 +1,5 @@
-import 'package:cgpa_calculator/app/theme/palette.dart';
-import 'package:cgpa_calculator/app/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 /// A Calendar bottom sheet in the board look (PfCalSheet): sheet fill, radius
@@ -131,8 +131,8 @@ class CalSheet extends StatelessWidget {
 enum SheetButtonTone { ink, outline, danger }
 
 /// The board's sheet and dialog button: a stadium, [height] tall, 14/700.
-class SheetButton extends StatelessWidget {
-  const SheetButton(
+class CalSheetButton extends StatelessWidget {
+  const CalSheetButton(
     this.label, {
     super.key,
     required this.onPressed,
@@ -261,14 +261,14 @@ Future<bool> confirmRemove(
                   ),
                 ),
                 const SizedBox(height: 16),
-                SheetButton(
+                CalSheetButton(
                   'Remove',
                   tone: SheetButtonTone.danger,
                   height: 48,
                   onPressed: () => Navigator.pop(c, true),
                 ),
                 const SizedBox(height: 8),
-                SheetButton(
+                CalSheetButton(
                   'Keep',
                   tone: SheetButtonTone.outline,
                   height: 48,

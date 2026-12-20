@@ -1,6 +1,6 @@
 // Edit these to trade freshness for Firestore quota; each line says what it costs.
 //
-// Spark budget (agent_instructions/PERF_TEST_PLAN.md §A.3): at 8,000 users an
+// Spark budget (docs/topics/04_quota_and_perf.md): at 8,000 users an
 // average user should cost <= ~4 reads and <= ~1.5 writes a day. Shorter
 // durations mean more reads/writes; longer ones mean staler data.
 
@@ -25,6 +25,10 @@ const catalogMaxAge = Duration(days: 1);
 
 /// Reviews course index (`reviewIndex`) and professors.
 const reviewIndexMaxAge = Duration(hours: 3);
+
+/// Entries read when their screen opens (mine, professor, taught, activity):
+/// no marker, so a copy this old is read again on the next open.
+const loadOnOpenMaxAge = fullReadEvery;
 
 /// A page of reviews for one course.
 const reviewPageMaxAge = Duration(minutes: 10);
@@ -59,7 +63,10 @@ const offeringVersionRecheck = fullReadEvery;
 
 // --- Session (lib/core/roles/session.dart) ---
 
-/// My roles are re-read at most this often. 2 reads each.
+/// My roles are re-read at most this often. 2 reads each. Also read at once
+/// (about 3 reads) when the live socket says they changed: an appointer's
+/// `pokeUser`, or a roles counter at hello that differs from the saved one
+/// (docs/topics/04_quota_and_perf.md, Live updates).
 const rolesRefreshEvery = Duration(days: 7);
 
 /// The sign-in record is written at most this often per device. 1 write.
