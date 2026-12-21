@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   hive_ce: ^2.20.1
-  hive_ce_flutter: ^2.4.0
+  hive_ce_flutter: ^2.6.2
   firebase_core: ^4.15.2
   firebase_auth: ^6.7.0
   cloud_firestore: ^6.10.0
