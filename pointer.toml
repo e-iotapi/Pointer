@@ -59,7 +59,7 @@ site = "deploy.yml on push to pointer-beta/master, after the owner merges a rele
 prod_rules_indexes_worker = "owner, by hand (docs/topics/06_release_and_deploy.md)"
 
 [release]
-min_beta_days = 0                                 # release.yml gate: pointer-beta commit must be this old before a release to master
+min_beta_days = 3                                 # release.yml gate: pointer-beta commit must be this old before a release to master
 
 [github]
 owner = "e-iotapi"                                 # git remote get-url origin
