@@ -24,7 +24,7 @@ const revive = (v) => {
   return v;
 };
 const builtinDoc = () => {
-  const caps = JSON.parse(readFileSync(new URL('./fixtures/default_caps.json', import.meta.url), 'utf8'));
+  const caps = JSON.parse(process.env.BT_CAPS);
   return { admin: { caps: caps.admin, termDays: 730 }, president: { caps: caps.president, termDays: 365 }, cr: { caps: caps.cr, termDays: 183 } };
 };
 

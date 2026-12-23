@@ -50,7 +50,7 @@ void main() {
     await owner.appoint(role: GrantRole.course, email: 'f20249995@goa.bits-pilani.ac.in', campus: 'goa', scope: 'CS F111', expiresAt: far);
     final revoked = await owner.grant('course|goa|CS F111|f20249995@goa.bits-pilani.ac.in');
     await owner.revoke(revoked!);
-    await GateStore(owner).set('goa', true, dept: 'ELEC');
+    await GateStore(owner).set('goa', true);
 
     final docs = await dump(db, touched);
     emit('old_app_docs.json', docs);

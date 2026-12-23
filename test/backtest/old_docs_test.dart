@@ -32,7 +32,9 @@ void main() {
     }
     for (final d in (await db.collection('staff').get()).docs) {
       final s = StaffEntry.fromMap(d.data());
-      expect(s.reach, isEmpty, reason: 'old builds wrote no reach');
+      if (d.data()['reach'] == null) {
+        expect(s.reach, isEmpty, reason: 'a base that wrote no reach');
+      }
     }
   });
 

@@ -4,21 +4,28 @@ import { join } from 'node:path';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { baseTestsCommit, workdir, emulatorExec, readJsonl, show, HERE } from './lib.mjs';
 
-const SEED = `
+/// What Controls > Roles saves for each built-in role in the old app: the ticked cells of
+/// [tc]'s capability table (defaultBuiltinCaps in lib/core/roles/capabilities.dart).
+export function builtinCaps(tc) {
+  const rows = [...show(tc, 'lib/core/roles/capabilities.dart')
+    .matchAll(/^ {2}(\w+)\(\s*'(?:[^'\\]|\\.)*',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',/gm)];
+  if (!rows.length) throw new Error(`no capability rows in ${tc}:lib/core/roles/capabilities.dart`);
+  const col = (i) => rows.filter((r) => r[i].startsWith('✓')).map((r) => r[1]);
+  return { admin: col(3), president: col(4), cr: col(5) };
+}
+
+const seed = (caps) => `
 import { setDoc as __sd, doc as __d } from 'firebase/firestore';
-const __caps = ${JSON.stringify({
-  admin: ['appointPresidents','appointCrs','publicContact','grantTermsCrPresident','mergeProfessors','courseStructures','bulkUpload','degreeRequirements','departmentResources','courseResources','averages','professors','moderateReviews','readAuditAndRoster','contribute','manageRoles','approveContributors','claimElectives','reviewGateSwitch','publishTimetable','publishDirectly'],
-  president: ['appointCrs','mergeProfessors','courseStructures','bulkUpload','degreeRequirements','departmentResources','courseResources','averages','professors','moderateReviews','readAuditAndRoster','contribute','approveContributors','claimElectives','publishDirectly'],
-  cr: ['courseStructures','courseResources','averages','contribute'] })};
+const __caps = ${JSON.stringify(caps)};
 export async function __btSeed() {
   if (!process.env.BT_SEED_BUILTIN) return;
   await env.withSecurityRulesDisabled((c) => __sd(__d(c.firestore(), 'roles', 'builtin'), {
     admin: { caps: __caps.admin, termDays: 730 }, president: { caps: __caps.president, termDays: 365 }, cr: { caps: __caps.cr, termDays: 183 } }));
 }
 `;
-const patch = (src) => src
+const patch = (src, caps) => src
   .replace("await env.clearFirestore();", "await env.clearFirestore();\n  await __btSeed();")
-  + SEED;
+  + seed(caps);
 
 /// Modes: unseeded / seeded run every old file; the ADMIN-on-own-campus variants re-run only
 /// the files that failed, with the suites' ADMIN moved to a Goa address (the campus the
@@ -33,6 +40,7 @@ const adminGoa = (src) => src.replace("export const ADMIN = 'f20200001@pilani.bi
 
 export function runSuites({ base, head = 'HEAD', testsRef }) {
   const tc = testsRef ?? baseTestsCommit(base);
+  const caps = builtinCaps(tc);
   const out = [];
   const failedFiles = new Set();
   for (const [mode, m] of Object.entries(MODES)) {
@@ -41,8 +49,8 @@ export function runSuites({ base, head = 'HEAD', testsRef }) {
       if (!failedFiles.size) continue;
       files = [...failedFiles].map((f) => `test/rules/${f}`).join(' ');
     }
-    const d = workdir({ rulesFrom: () => show(head, 'firestore.rules'), testsFrom: tc,
-      patchHelpers: (s) => (m.admin ? adminGoa(patch(s)) : patch(s)) });
+    const d = workdir({ rulesFrom: () => show(head, 'firestore.rules'), rulesRef: head, testsFrom: tc,
+      patchHelpers: (s) => (m.admin ? adminGoa(patch(s, caps)) : patch(s, caps)) });
     const res = join(d, 'out.jsonl');
     const r = emulatorExec(d, `node --test --test-concurrency=1 --test-reporter=${join(HERE, 'reporter.mjs')} ${files}`,
       { BT_OUT: res, BT_SEED_BUILTIN: m.seed });

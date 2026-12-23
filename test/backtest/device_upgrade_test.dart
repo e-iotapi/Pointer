@@ -51,13 +51,15 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  test('old cached roles restore: grants, workingAs, no defs, no custom', () {
+  test('old cached roles restore: grants, workingAs, defs only if cached', () {
+    final cached =
+        jsonDecode((st['deviceBox'] as Map)['roles'] as String) as Map;
     restoreMyRoles(email: pres);
     final r = myRoles.value;
     expect(r.email, pres);
     expect(r.grants.single.scope, 'ELEC');
-    expect(r.defs, isNull);
-    expect(r.custom, isNull);
+    expect(r.defs == null, cached['defs'] == null);
+    expect(r.custom == null, cached['custom'] == null);
     expect(
       r.may(Capability.courseStructures, campus: 'goa', scope: 'ELEC'),
       isTrue,
@@ -103,7 +105,11 @@ void main() {
     expect(s.peekRoster(), isNotEmpty);
     expect(s.peekAudit(campus: 'goa'), isNotEmpty);
     expect(s.peekTerms(), (crDays: 183, presidentDays: 365, adminDays: 730));
-    expect(s.peekRoleDefs(), isNull, reason: 'no cache under the new key yet');
+    expect(
+      s.peekRoleDefs() == null,
+      !(st['sharedCache'] as Map).containsKey('roles'),
+      reason: 'role defs decode only from a base that cached them',
+    );
     expect(GateStore(s).peekOf('goa'), isTrue);
     expect(SearchHints(FakeFirebaseFirestore()).peek('goa'), isNotNull);
     expect(ContactStore(s).peekDirectory('goa'), isNotNull);

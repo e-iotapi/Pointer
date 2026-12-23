@@ -23,8 +23,10 @@ old-suite part is ~7 (two modes plus the re-run of failures) and the replay part
 1. **Old suites vs new rules** (`suites.mjs`). Production has no `test/` (DEV_ONLY), so the old
    suites are taken from the last pointer-dev commit whose `firestore.rules` equals `<base>`'s
    (`baseTestsCommit`; override with `--tests-ref`). They run against the NEW rules twice:
-   *unseeded* (no `roles/builtin`: the state at deploy) and *seeded* (after Controls › Roles saved it;
-   `helpers.mjs` is patched in the temp copy only). A failing test is re-run with the suites' ADMIN
+   *unseeded* (no `roles/builtin`: the state at deploy) and *seeded* (after Controls › Roles saved it
+   with the caps ticked in that commit's `lib/core/roles/capabilities.dart`; `helpers.mjs` is patched
+   in the temp copy only). The temp copy also holds what the suites read: that commit's `lib/` and
+   `contracts/`, and the new rules' `firestore/` and `tools/rules/`. A failing test is re-run with the suites' ADMIN
    moved to a Goa address (`+adminOnGoa`); if it then passes the failure is the owner-ruled campus
    separation, otherwise it is reported `BREAK?`.
 2. **Replay** (`replay.mjs`, `scenarios.mjs`). The stable app's writes and reads, with the payload
@@ -55,8 +57,8 @@ In a replay row, `o` = allowed, `-` = denied, in the order old/new/new+builtin.
 - New intended change → an entry in `allowlist.json` (`section` `suites`|`replay`, `reason`, plus
   `file`/`test` for suites; for replay `test` is a regex over `"<scenario id>@<ACTOR>"`).
   Delete entries once the change has shipped and the old rules are retired.
-- New builtin cap → update `fixtures/default_caps.json` and the `__caps` list in `suites.mjs`
-  (they must equal `builtin()` in `firestore.rules`).
+- A new builtin cap needs nothing here: the seeded suites take the caps ticked in the old tree's
+  `lib/core/roles/capabilities.dart`, and the replay and corruption checks take head's.
 
 ## Production export (owner only)
 

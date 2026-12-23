@@ -5,7 +5,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HERE, ROOT, allowed, emulatorExec, git, loadAllow, readJsonl, show, workdir } from './lib.mjs';
-import { runSuites } from './suites.mjs';
+import { builtinCaps, runSuites } from './suites.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const base = arg('base', 'origin/master'); const head = arg('head', 'HEAD');
@@ -45,7 +45,7 @@ if (only !== 'suites') {
     writeFileSync(join(d, 'old.rules'), show(base, 'firestore.rules'));
     const out = join(d, 'replay.jsonl');
     const r = emulatorExec(d, 'node bt/replay.mjs', {
-      BT_OLD_RULES: join(d, 'old.rules'), BT_NEW_RULES: join(d, 'firestore.rules'), BT_OUT: out,
+      BT_OLD_RULES: join(d, 'old.rules'), BT_NEW_RULES: join(d, 'firestore.rules'), BT_OUT: out, BT_CAPS: JSON.stringify(builtinCaps(head)),
       BT_FIXTURE: join(d, 'bt/fixtures/prod_shapes.json'), ...(arg('export') ? { BT_EXPORT: arg('export') } : {}),
       ...(arg('only-scenario') ? { BT_ONLY: arg('only-scenario') } : {}) });
     try { const lg = readFileSync(join(d, 'firestore-debug.log'), 'utf8'); result.budgetErrors = (lg.match(/maximum of \d+ (expressions|lookups|accesses)/g) ?? []).length; } catch { /* no log */ }

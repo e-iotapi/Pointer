@@ -22,8 +22,16 @@ export function baseTestsCommit(ref, head = 'HEAD') {
   return git('rev-parse', `${log[i - 1]}^`); // last commit still on the old rules
 }
 
-/// A temp tree {firestore.rules, firebase.json, test/rules/...} for node tests.
-export function workdir({ rulesFrom, testsFrom, patchHelpers }) {
+/// Copies [paths] that exist at [ref] into [dir].
+const extract = (ref, paths, dir) => {
+  const have = git('ls-tree', '--name-only', ref, ...paths).split('\n').filter(Boolean);
+  if (have.length) execFileSync('sh', ['-c', `git archive ${ref} ${have.join(' ')} | tar -x -C '${dir}'`], { cwd: ROOT });
+};
+
+/// A temp tree {firestore.rules, firebase.json, test/rules/...} for node tests. With [testsFrom]
+/// it also holds what those suites read: the old app (lib/, contracts/) and, from [rulesRef],
+/// the rules' own build (firestore/, tools/rules/).
+export function workdir({ rulesFrom, rulesRef = 'HEAD', testsFrom, patchHelpers }) {
   const d = mkdtempSync(join(tmpdir(), 'bt-rules-'));
   mkdirSync(join(d, 'test/rules'), { recursive: true });
   writeFileSync(join(d, 'firestore.rules'), rulesFrom());
@@ -33,6 +41,8 @@ export function workdir({ rulesFrom, testsFrom, patchHelpers }) {
     emulators: { firestore: { port: 8085, host: '127.0.0.1' }, ui: { enabled: false } },
   }));
   if (testsFrom) {
+    extract(testsFrom, ['lib', 'contracts'], d);
+    extract(rulesRef, ['firestore', 'tools/rules'], d);
     for (const f of git('ls-tree', '--name-only', testsFrom, 'test/rules/').split('\n')) {
       if (/\.(mjs|json)$/.test(f) && !f.endsWith('package-lock.json')) writeFileSync(join(d, f), show(testsFrom, f));
     }

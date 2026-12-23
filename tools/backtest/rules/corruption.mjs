@@ -4,10 +4,9 @@
 //      stable app's normal flows must behave as under the old rules (replay compares), and a
 //      corrupt grant must never confer rights. Scenarios marked info:true are reported, never failed.
 // ADD a corruption by naming a base scenario (scenarios.mjs) and a seed overlay or a bad payload.
-import { readFileSync } from 'node:fs';
 import { scenarios } from './scenarios.mjs';
 
-const CAPS = JSON.parse(readFileSync(new URL('./fixtures/default_caps.json', import.meta.url), 'utf8'));
+const CAPS = JSON.parse(process.env.BT_CAPS); // run.mjs: builtinCaps(head)
 
 export function corruption(h) {
   const { A, doc, collection, writeBatch, serverTimestamp, increment, setDoc, updateDoc, getDoc, days, name } = h;
