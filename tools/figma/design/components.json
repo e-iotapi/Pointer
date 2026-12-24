@@ -2968,6 +2968,33 @@
       "texts": []
     }
   ],
+  "StatsTabs": [
+    {
+      "file": "lib/features/stats/widgets/stats_tabs.dart",
+      "doc": "The tab pills under the Stats header, with the gaps around them. Code-owned: the tour key\nand the pill height are not expressible in Figma.",
+      "kit": false,
+      "slots": [],
+      "props": [
+        {
+          "name": "minor",
+          "kind": "bool"
+        }
+      ],
+      "texts": [
+        "selected"
+      ]
+    }
+  ],
+  "StatsView": [
+    {
+      "file": "lib/features/stats/views/stats_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "Succession": [
     {
       "file": "lib/admin/succession.dart",
