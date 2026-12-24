@@ -1,4 +1,3 @@
-import 'package:cgpa_calculator/core/heads/heads.dart' show calmMode;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -51,6 +50,10 @@ class QuotaGuard {
     busy.value = false;
   }
 }
+
+/// The last campus head's calm switch (`Head.calm`, A6); false until one
+/// says so. Set by `headFor`.
+final calmMode = ValueNotifier<bool>(false);
 
 /// The app's guard.
 final quotaGuard = QuotaGuard();

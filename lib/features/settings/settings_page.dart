@@ -69,8 +69,8 @@ Future<bool> mayLeave(BuildContext context, bool unsynced) async =>
     );
 
 /// Signs out, clears this device's copy and starts over.
-Future<void> signOut() async {
-  await Sync.flush();
+Future<void> signOut({bool flush = true}) async {
+  if (flush) await Sync.flush();
   await Sync.stop();
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
@@ -350,7 +350,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _signOut() async {
     await Sync.flush();
     if (!mounted || !await mayLeave(context, Sync.hasUnsynced)) return;
-    await signOut();
+    await signOut(flush: false);
   }
 
   void _toast(BuildContext context, String msg) {

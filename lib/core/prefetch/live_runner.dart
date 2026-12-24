@@ -132,6 +132,7 @@ class LiveRunner {
         }
         due.sort((a, b) => a.$1.tier.compareTo(b.$1.tier));
         for (final (j, cur) in due) {
+          if (backgroundPaused) break; // left due for the next move
           _at[j.id] = cur;
           await _run(j);
         }
@@ -161,6 +162,10 @@ class LiveRunner {
     ]..sort((a, b) => a.tier.compareTo(b.tier));
     for (final j in fresh) {
       if (_stopped) return;
+      if (backgroundPaused) {
+        _known.remove(j.id); // runs on the next grant once unpaused
+        continue;
+      }
       _at[j.id] = _marker(j);
       await _run(j);
       if (j.tier == 4) await Future<void>.delayed(gap);

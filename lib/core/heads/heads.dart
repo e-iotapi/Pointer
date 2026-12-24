@@ -10,10 +10,11 @@ library;
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads_client.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/load/quota_guard.dart'
+    show calmMode, quotaGuard;
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
 /// A campus's `heads/{campus}` document: small version counters that let
 /// the app skip reads when nothing changed.
@@ -82,9 +83,6 @@ class Head {
 /// The [Head.offerings] key for [courseId] in [term].
 String offeringKey(String courseId, String term) => '$courseId|$term';
 
-/// The last head read's calm switch ([Head.calm]); false until one says so.
-final calmMode = ValueNotifier<bool>(false);
-
 /// The head document of [campus].
 DocumentReference<Map<String, dynamic>> headRef(
   FirebaseFirestore db,
@@ -128,11 +126,17 @@ Future<Head?> headFor(
           }
         }
         if (fetched == null) {
-          final m =
-              (await headRef(db ?? FirebaseFirestore.instance, campus).get())
-                  .data();
-          if (m != null) fetched = Head.fromMap(m);
+          try {
+            final m =
+                (await headRef(db ?? FirebaseFirestore.instance, campus).get())
+                    .data();
+            if (m != null) fetched = Head.fromMap(m);
+          } on Object catch (e) {
+            quotaGuard.note(e); // also on the background refresh
+            rethrow;
+          }
         }
+        calmMode.value = fetched?.calm ?? false; // background refresh too
         return fetched;
       },
       encode: (h) => h?.toMap(),
