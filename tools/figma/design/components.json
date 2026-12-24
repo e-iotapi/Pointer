@@ -84,7 +84,27 @@
   "AdminHome": [
     {
       "file": "lib/admin/admin_home.dart",
-      "doc": "Board `AdminHome` (§10.2): tier and scope on an ink card, then the\nsections this person can reach, each row with a live subtitle.\nPublishing and ownership are owner only (§4).",
+      "doc": "Board `AdminHome` (§10.2). The layout is generated (`m_admin_home`); the\nscope card and the tiles are code-owned parts in `admin_home_parts.dart`.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminHomeTiles": [
+    {
+      "file": "lib/admin/admin_home_parts.dart",
+      "doc": "Code-owned in `m_admin_home`: the sections this person can reach, each\nrow with a live subtitle read once when the page opens. Publishing and\nownership are owner only (§4).",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminHomeView": [
+    {
+      "file": "lib/admin/views/admin_home_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],
@@ -105,6 +125,16 @@
     {
       "file": "lib/admin/scheme_editor.dart",
       "doc": "The eval structure editor (§13.2, §13.3): components, weights, parts and\nbest-N rules for one course's offering this term. Ids stay put across\nrenames, so students' marks stay pinned (§5).",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminScopeCard": [
+    {
+      "file": "lib/admin/admin_home_parts.dart",
+      "doc": "Code-owned in `m_admin_home`: tier and scope on an ink card (§10.2).\nUnder Open as, it names the role being previewed.",
       "kit": false,
       "slots": [],
       "props": [],
@@ -1601,6 +1631,18 @@
       "texts": []
     }
   ],
+  "MoreCampusNote": [
+    {
+      "file": "lib/features/more/more_parts.dart",
+      "doc": "Code-owned in `s_more`: \"Everything here is for (campus) only\", with the\ncampus in bold (rich text, which the generator does not draw).",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": [
+        "campus"
+      ]
+    }
+  ],
   "MoreCard": [
     {
       "file": "lib/shared/sheets/more_card.dart",
@@ -1611,10 +1653,40 @@
       "texts": []
     }
   ],
+  "MoreEntryCards": [
+    {
+      "file": "lib/features/more/more_parts.dart",
+      "doc": "Code-owned in `s_more`: the other modules' cards, each shown while its\nentry is visible. They are builders, so Figma cannot draw them.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "MorePage": [
     {
       "file": "lib/features/more/more_page.dart",
-      "doc": "Board `More`: the bottom bar's fifth item, holding what is not a grade\nprofile (§12). Representatives lives here, not as a destination.",
+      "doc": "Board `More`: the bottom bar's fifth item, holding what is not a grade\nprofile (§12). Representatives lives here, not as a destination. The\nlayout is generated (`s_more`); this page only wires it.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "MoreRepresentativesCard": [
+    {
+      "file": "lib/features/more/more_parts.dart",
+      "doc": "Code-owned in `s_more`: the Representatives card with its tour key.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "MoreView": [
+    {
+      "file": "lib/features/more/views/more_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],
@@ -4479,7 +4551,7 @@
       "texts": []
     },
     {
-      "file": "lib/admin/admin_home.dart",
+      "file": "lib/admin/admin_home_parts.dart",
       "doc": "",
       "kit": false,
       "slots": [],
