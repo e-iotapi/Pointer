@@ -10,6 +10,8 @@ library;
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads_client.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/load/quota_guard.dart'
+    show calmMode, quotaGuard;
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -23,7 +25,12 @@ class Head {
     this.contact,
     this.offerings = const {},
     this.v = const {},
+    this.calm = false,
   });
+
+  /// The owner's calm switch (A6): only the open screen loads; no
+  /// background prefetch or live re-reads. Absent means false.
+  final bool calm;
 
   /// The published catalogue's version and schema, when published since
   /// heads existed.
@@ -59,6 +66,7 @@ class Head {
       for (final e in ((m['v'] as Map?) ?? const {}).entries)
         if (e.value is num) '${e.key}': (e.value as num).toInt(),
     },
+    calm: m['calm'] == true,
   );
 
   /// Serialises the head for the cache.
@@ -68,6 +76,7 @@ class Head {
     'contact': contact,
     'offerings': offerings,
     'v': v,
+    'calm': calm,
   };
 }
 
@@ -101,7 +110,7 @@ Future<Head?> headFor(
   Future<Map<String, dynamic>?> Function(String campus) worker = workerHead,
 }) async {
   try {
-    return await cacheFirst<Head?>(
+    final head = await cacheFirst<Head?>(
       key: 'head|$campus',
       maxAge: headMaxAge,
       awaitStale: awaitStale,
@@ -117,16 +126,24 @@ Future<Head?> headFor(
           }
         }
         if (fetched == null) {
-          final m =
-              (await headRef(db ?? FirebaseFirestore.instance, campus).get())
-                  .data();
-          if (m != null) fetched = Head.fromMap(m);
+          try {
+            final m =
+                (await headRef(db ?? FirebaseFirestore.instance, campus).get())
+                    .data();
+            if (m != null) fetched = Head.fromMap(m);
+          } on Object catch (e) {
+            quotaGuard.note(e); // also on the background refresh
+            rethrow;
+          }
         }
+        calmMode.value = fetched?.calm ?? false; // background refresh too
         return fetched;
       },
       encode: (h) => h?.toMap(),
       decode: (v) => v == null ? null : Head.fromMap(v as Map),
     );
+    calmMode.value = head?.calm ?? false;
+    return head;
   } on Object {
     return null;
   }
@@ -148,7 +165,10 @@ void bumpOfferings(
 
 /// In a write batch: moves [path]'s marker on [campus]'s head by one.
 void bumpPath(WriteBatch b, FirebaseFirestore db, String campus, String path) {
-  LiveHeads.noteBump(campus, path); // the poke after the commit names this campus
+  LiveHeads.noteBump(
+    campus,
+    path,
+  ); // the poke after the commit names this campus
   b.set(headRef(db, campus), {
     'v': {path: FieldValue.increment(1)},
   }, SetOptions(merge: true));

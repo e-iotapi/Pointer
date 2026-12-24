@@ -57,6 +57,11 @@ Every sync and cache timing lives in that file, with its cost in a comment.
 6. Live changes (C4, `lib/core/prefetch/live_runner.dart`, started by `runLearnedPrefetch`): after the first run, a `liveMoved` tick re-runs every job whose `markerPath` value on the saved head differs from the one it last ran against, in tier order, if it is `cheap` (so `calendar:timetable` re-runs and the exam dates update) or its screen is likely or open; the marker is noted before the run, so one move is one run and a failure waits for the next move (no loop). The open Calendar page also reloads once on a timetable move (`CalendarPageController.timetableMoved`). A new grant (`myRoles` change) runs the jobs of the new reach once, level 4 with the 400 ms gap, and `loadTiers` loads the admin libraries (Settings already redraws on `myRoles`). Socket down (no `POINTER_LIVE_URL`, or `LiveHeads.gaveUp` after 3 failed connects): markers cannot move, so every `headMaxAge` (6 h), while the app is in front, `headFor(campus, awaitStale: true)` reads the head once (Worker first) and the same check runs. Reads: at most one per marker move per job, from the job's own cache; the 6 h head check adds at most 4 a day only with the socket down.
 6. Writers bump the marker in the same batch (`docs/topics/02_data_sync_and_hive.md`).
 
+## Quota cooldown and calm switch
+
+- `resource-exhausted` anywhere (`problem()`, `Sync` push and pull, prefetch, live jobs) latches `quotaGuard` for its cooldown. While it runs, prefetch jobs, `LiveRunner` jobs and `Loaded` live reloads are skipped and the sync push waits. Screens show `busyMessage`: "Pointer is busy right now. Your changes are saved on this device." A failed refresh keeps the screen's saved data.
+- The campus head may carry `calm: true` (absent means false). `headFor` copies it to `calmMode`; while true, `backgroundPaused` skips prefetch, live jobs and live reloads, so only the open screen loads. The owner sets it on `heads/{campus}`; no Worker change is needed.
+
 ## Reads per app open
 
 For a student address, `mayUseApp` costs 0 reads. For an owner it costs 1.
@@ -88,10 +93,10 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 |---|---|
 | `/heads/<campus>` | memo in the isolate 60 s, then edge cache 60 s (a no-op on workers.dev), then 1 Firestore read |
 | `/timetable/<campus>.json`, `/calendar/<campus>.ics` | memo 300 s per isolate, then the edge copy; after both miss, the head doc's `v.timetable` counter (the `/heads` path, memo 60 s) selects an edge copy `?m=<counter>` kept a week. Only a moved counter (or none) rebuilds: `timetable/{campus}\|current`, the meta doc and every chunk (up to 40), 2 + n reads |
-| `CampusHub` alarm | a `poke` arms one alarm; it reads `heads/<campus>` at most once per 20 s (1.5 s delay) and sends a `head` frame only if a number moved. Worst case 4,320 reads a day per campus, 17,280 for four |
+| `CampusHub` alarm | a `poke` arms one alarm; it reads `heads/<campus>` at most once per 20 s (1.5 s delay) and sends a `head` frame only if a number moved. Worst case 4,320 reads a day per campus, 12,960 for three |
 | `hello` | reuses a head cached under 60 s, else 1 read |
 
-- The 17,280 figure counts only alarm reads. `/heads`, `/timetable` and `/calendar` calls and `hello` reads add to it, each bounded per isolate. The total worst case is not computed (debt: QUOTA-05).
+- The 12,960 figure counts only alarm reads. `/heads`, `/timetable` and `/calendar` calls and `hello` reads add to it, each bounded per isolate. The total worst case is not computed (debt: QUOTA-05).
 - Frame limits: 1024 bytes; `pokeMe` 2 s per socket; `poke` fan-out 1 s per socket; `pokeUser` 250 ms per socket and 30 an hour per sender per hub (the counter is per hub; the app coalesces roles reads to one per 10 s) (debt: QUOTA-13).
 - Frames to the client: `hello {head, me, roles}`, `head {v}`, `me {v}`, `roles {v}`. Only numbers travel.
 - The client sends `poke` after a commit with the campuses `noteBump` recorded, `pokeUser` after appointments, and `pokeMe` about 2 s after a push.

@@ -97,6 +97,11 @@ Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 2
 - Max ages for each cache are in `lib/core/timings.dart`.
 - Live socket (`POINTER_LIVE_URL`, `lib/core/live/live_heads.dart`): merges `head` frames into the saved head entry, bumps `liveMoved` (open screens listen), and calls `Sync.pullLive` on a `me` frame. It gives up after 3 connects with no hello. Without the URL it never starts and heads come from the Worker or Firestore.
 
+## Quota cooldown and sign-out warning
+
+- A `resource-exhausted` from Firestore latches `quotaGuard` (`lib/core/load/quota_guard.dart`, 10 minutes). Meanwhile `Sync.push` returns early and the doc stays dirty; edits stay in Hive and push on the next change after the cooldown.
+- Settings › Sign out flushes, then, if `Sync.hasUnsynced` is still true, asks through `confirmDialog` (`mayLeave`) before sign-out clears the boxes (SYNC-02).
+
 ## Exam dates in the course structure (A6)
 
 - A course the student takes in the published timetable's term gets that timetable's midsem and compre dates into its own Midsem and Compre component (`lib/core/grading/exam_facts.dart`, written by `lib/core/storage/exam_facts.dart`). Run when `TimetableStore.current` returns (the app-tier prefetch) and after every `applyOfficial`, so a scheme refresh cannot wipe them.

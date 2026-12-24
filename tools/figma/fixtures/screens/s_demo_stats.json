@@ -1,0 +1,462 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "s_demo_stats",
+  "feature": "demo",
+  "fileKey": "FIXTURE",
+  "nodeId": "1:2",
+  "owner": "figma",
+  "devices": [
+    "Phone",
+    "Tablet",
+    "Desktop"
+  ],
+  "states": {
+    "data": {
+      "doc": "Grades are loaded.",
+      "fields": {
+        "cgpa": "String",
+        "credits": "int",
+        "courses": {
+          "list": {
+            "id": "String",
+            "title": "String",
+            "detail": "String"
+          }
+        },
+        "tags": {
+          "list": {
+            "name": "String"
+          }
+        }
+      }
+    },
+    "empty": {
+      "fields": {}
+    }
+  },
+  "actions": [
+    {
+      "name": "onRefresh"
+    },
+    {
+      "name": "onOpenCourse",
+      "target": "s_course",
+      "args": [
+        "String"
+      ]
+    },
+    {
+      "name": "onPickTag",
+      "args": [
+        "String"
+      ]
+    },
+    {
+      "name": "onSearch",
+      "args": [
+        "String"
+      ]
+    }
+  ],
+  "handles": [
+    {
+      "name": "searchController",
+      "type": "TextEditingController"
+    }
+  ],
+  "sections": {
+    "summary": {
+      "t": "frame",
+      "name": "summary",
+      "dir": "col",
+      "gap": "md",
+      "c": [
+        {
+          "t": "comp",
+          "comp": "StatCard",
+          "props": {
+            "label": "CGPA",
+            "value": "{cgpa}",
+            "hero": true
+          }
+        },
+        {
+          "t": "comp",
+          "comp": "StatCard",
+          "props": {
+            "label": "Credits",
+            "value": "{credits}",
+            "caption": "Cleared so far this year and the years before it"
+          }
+        },
+        {
+          "t": "comp",
+          "comp": "AppCard",
+          "props": {
+            "onTap": "@onRefresh"
+          },
+          "c": [
+            {
+              "t": "frame",
+              "name": "card body",
+              "dir": "col",
+              "gap": "xs",
+              "pad": {
+                "x": "lg",
+                "y": "md"
+              },
+              "fill": "surfaceSunken",
+              "radius": "card",
+              "c": [
+                {
+                  "t": "text",
+                  "style": "section",
+                  "color": "textMuted",
+                  "name": "This semester",
+                  "text": "This semester",
+                  "lit": true
+                },
+                {
+                  "t": "frame",
+                  "name": "total",
+                  "dir": "row",
+                  "gap": "sm",
+                  "c": [
+                    {
+                      "t": "text",
+                      "style": "display",
+                      "color": "text",
+                      "field": "cgpa",
+                      "name": "{cgpa}",
+                      "text": "9.17",
+                      "sizing": {
+                        "w": "fill"
+                      }
+                    },
+                    {
+                      "t": "icon",
+                      "icon": "chevron_right",
+                      "color": "icon"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "layouts": {
+    "data": {
+      "Phone": {
+        "t": "comp",
+        "comp": "PageFrame",
+        "c": [
+          {
+            "t": "slot",
+            "slot": "header",
+            "c": [
+              {
+                "t": "comp",
+                "comp": "PageHeader",
+                "props": {
+                  "eyebrow": "Performance",
+                  "title": "Your stats",
+                  "back": false
+                },
+                "c": [
+                  {
+                    "t": "slot",
+                    "slot": "actions",
+                    "c": [
+                      {
+                        "t": "comp",
+                        "comp": "CircleIconButton",
+                        "props": {
+                          "icon": "refresh",
+                          "tooltip": "Refresh",
+                          "onPressed": "@onRefresh"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "t": "section",
+            "name": "summary"
+          },
+          {
+            "t": "comp",
+            "comp": "SearchBox",
+            "props": {
+              "controller": "$searchController",
+              "hint": "Search courses",
+              "onChanged": "@onSearch"
+            }
+          },
+          {
+            "t": "frame",
+            "name": "tags",
+            "dir": "row",
+            "wrap": true,
+            "gap": "sm",
+            "rowGap": "sm",
+            "c": [
+              {
+                "t": "repeat",
+                "field": "tags",
+                "of": {
+                  "t": "comp",
+                  "comp": "PillButton",
+                  "props": {
+                    "label": "{name}",
+                    "onPressed": "@onPickTag(name)"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "t": "sliver",
+            "field": "courses",
+            "row": {
+              "t": "comp",
+              "comp": "CardRow",
+              "props": {
+                "title": "{title}",
+                "subtitle": "{detail}",
+                "onTap": "@onOpenCourse(id)"
+              }
+            }
+          }
+        ]
+      },
+      "Tablet": {
+        "t": "comp",
+        "comp": "PageFrame",
+        "c": [
+          {
+            "t": "slot",
+            "slot": "header",
+            "c": [
+              {
+                "t": "comp",
+                "comp": "PageHeader",
+                "props": {
+                  "eyebrow": "Performance",
+                  "title": "Your stats",
+                  "back": false
+                },
+                "c": [
+                  {
+                    "t": "slot",
+                    "slot": "actions",
+                    "c": [
+                      {
+                        "t": "comp",
+                        "comp": "CircleIconButton",
+                        "props": {
+                          "icon": "refresh",
+                          "tooltip": "Refresh",
+                          "onPressed": "@onRefresh"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "t": "section",
+            "name": "summary"
+          },
+          {
+            "t": "comp",
+            "comp": "SearchBox",
+            "props": {
+              "controller": "$searchController",
+              "hint": "Search courses",
+              "onChanged": "@onSearch"
+            }
+          },
+          {
+            "t": "frame",
+            "name": "tags",
+            "dir": "row",
+            "wrap": true,
+            "gap": "sm",
+            "rowGap": "sm",
+            "c": [
+              {
+                "t": "repeat",
+                "field": "tags",
+                "of": {
+                  "t": "comp",
+                  "comp": "PillButton",
+                  "props": {
+                    "label": "{name}",
+                    "onPressed": "@onPickTag(name)"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "t": "sliver",
+            "field": "courses",
+            "row": {
+              "t": "comp",
+              "comp": "CardRow",
+              "props": {
+                "title": "{title}",
+                "subtitle": "{detail}",
+                "onTap": "@onOpenCourse(id)"
+              }
+            }
+          }
+        ]
+      },
+      "Desktop": {
+        "t": "comp",
+        "comp": "PageFrame",
+        "c": [
+          {
+            "t": "slot",
+            "slot": "header",
+            "c": [
+              {
+                "t": "comp",
+                "comp": "PageHeader",
+                "props": {
+                  "eyebrow": "Performance",
+                  "title": "Your stats",
+                  "back": false
+                },
+                "c": [
+                  {
+                    "t": "slot",
+                    "slot": "actions",
+                    "c": [
+                      {
+                        "t": "comp",
+                        "comp": "CircleIconButton",
+                        "props": {
+                          "icon": "refresh",
+                          "tooltip": "Refresh",
+                          "onPressed": "@onRefresh"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "t": "section",
+            "name": "summary"
+          },
+          {
+            "t": "code_owned",
+            "widget": "NoConnection",
+            "import": "package:cgpa_calculator/shared/widgets/no_connection.dart",
+            "args": {
+            "onRetry": "@onRefresh"
+          }
+          },
+          {
+            "t": "comp",
+            "comp": "SearchBox",
+            "props": {
+              "controller": "$searchController",
+              "hint": "Search courses",
+              "onChanged": "@onSearch"
+            }
+          },
+          {
+            "t": "frame",
+            "name": "tags",
+            "dir": "row",
+            "wrap": true,
+            "gap": "sm",
+            "rowGap": "sm",
+            "c": [
+              {
+                "t": "repeat",
+                "field": "tags",
+                "of": {
+                  "t": "comp",
+                  "comp": "PillButton",
+                  "props": {
+                    "label": "{name}",
+                    "onPressed": "@onPickTag(name)"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "t": "sliver",
+            "field": "courses",
+            "row": {
+              "t": "comp",
+              "comp": "CardRow",
+              "props": {
+                "title": "{title}",
+                "subtitle": "{detail}",
+                "onTap": "@onOpenCourse(id)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "empty": {
+      "t": "comp",
+      "comp": "PageFrame",
+      "c": [
+        {
+          "t": "slot",
+          "slot": "header",
+          "c": [
+            {
+              "t": "comp",
+              "comp": "PageHeader",
+              "props": {
+                "eyebrow": "Performance",
+                "title": "Your stats"
+              }
+            }
+          ]
+        },
+        {
+          "t": "comp",
+          "comp": "Note",
+          "props": {
+            "text": "No grades yet. Add a course to a semester and it will be counted here."
+          }
+        },
+        {
+          "t": "comp",
+          "comp": "RowGroup",
+          "c": [
+            {
+              "t": "comp",
+              "comp": "NavRow",
+              "props": {
+                "icon": "add",
+                "title": "Add a course",
+                "onTap": "@onRefresh"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

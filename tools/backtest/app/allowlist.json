@@ -67,76 +67,10 @@
    "keyRegex": "^(grant\\.fromMap\\|grants/custom\\||loadMine\\|(custom_only_student|cr_plus_custom)$|roster\\||appoint CR for a custom-role holder)"
   },
   {
-   "id": "surface-reviewed-2026-11-23",
-   "kind": "surface",
-   "reason": "Reviewed for the test-architecture build: lib/sync.dart's output is checked by this same run (old and new must push byte-identical users/{uid} documents; a difference is a separate 'sync-differs' break), and the grading, timings and main.dart changes compute or start the app without encoding synced boxes. Re-review (delete this entry) before the next release.",
-   "keyRegex": "^lib/(core/grading/(cgpa|requirements)\\.dart|core/timings\\.dart|main\\.dart|sync\\.dart)$"
-  },
-  {
-   "id": "surface-prefs-store-gate-keys",
-   "kind": "surface",
-   "reason": "Preferences are pulled at most once a day per user; the gate keys are in deviceBox (device-only); the synced shape is unchanged.",
-   "keyRegex": "^lib/core/prefs/prefs_store\\.dart$"
-  },
-  {
-   "id": "surface-script-moved-w3e",
-   "kind": "surface",
-   "reason": "W3e moved script.dart's code verbatim: startup opens the same boxes in the same order, course_sort sorts a list in memory, degrees is a constant list, home_state holds display globals and a profile-name getter. No stored shape or key changed.",
-   "keyRegex": "^lib/core/(models/degrees|settings/home_state|storage/(startup|course_sort))\\.dart$"
-  },
-  {
-   "id": "surface-moved-storage-helpers",
-   "kind": "surface",
-   "reason": "viewCampus and the bookmarks list moved out of feature files into core/storage (modular W2a, W2c); same device-box keys (previewCampus, pref.bookmarks) and value types.",
-   "keyRegex": "^lib/core/storage/(view_campus|bookmarks)\\.dart$"
-  },
-  {
-   "id": "surface-modular-w2-w3",
-   "kind": "surface",
-   "reason": "Modular waves W2d and W3a-W3d moved student-data code between files: semester figures, typed AppSettings and HomeState over the same settingsBox keys, course writes and the ERP import apply, and the settings-box prefs helper. Hive keys, box names and value types are unchanged (tier 2: sync identical, device diffs intended).",
-   "keyRegex": "^lib/core/(grading/semester_figures|settings/app_settings|settings/home_state|storage/course_ops|storage/courses|storage/settings_prefs)\\.dart$"
-  },
-  {
-   "id": "surface-migrations-local-normalizers",
-   "kind": "surface",
-   "reason": "Local normalizers at startup and after a pull. M1 merges identical duplicate courses; M2 resets a stored dubai campus. Neither changes the stored shape.",
-   "keyRegex": "^lib/core/storage/migrations\\.dart$"
-  },
-  {
-   "id": "surface-programmes-campus-enum",
-   "kind": "surface",
-   "reason": "Dubai left the Campus enum. A stored dubai campus parses to no campus and M2 resets it to the address's campus; the old-data fixtures with dubai samples round-trip (export 50/50, mixed fleet 30/30, sync identical).",
-   "keyRegex": "^lib/core/models/programmes\\.dart$"
-  },
-  {
    "id": "surface-grade-codes-qa18",
    "kind": "surface",
-   "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere. grade_config.dart is generated from config/grades.toml (which non-letter grades count toward the degree); forecast.dart and minor_progress.dart only call creditsWithoutPoints so those grades count as passed. No stored shape changes.",
+   "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere. grade_config.dart is generated from config/grades.toml (which non-letter grades count toward the degree); forecast.dart and minor_progress.dart only call creditsWithoutPoints so those grades count as passed. No stored shape changes. PR #203 then routed forecast.dart and minor_progress.dart through tally() and latestAttempts(): display arithmetic only, no stored shape change.",
    "keyRegex": "^lib/core/grading/(grade_scale|grade_config|forecast|minor_progress)\\.dart$"
-  },
-  {
-   "id": "surface-average-sources-qa17",
-   "kind": "surface",
-   "reason": "QA-17 (#50) works out a course's class average from its components and shows typed, published and derived averages on the course's scale. It only changes what is displayed: no stored field changes shape or meaning, and the published course average stays stored in course units.",
-   "keyRegex": "^lib/core/grading/average_sources\\.dart$"
-  },
-  {
-   "id": "surface-repeat-course-107",
-   "kind": "surface",
-   "reason": "#107 (repeat course) moves isSeed from official_scheme.dart into marks.dart unchanged and adds hasMarksFor and clearMarks there. No stored field changes shape or meaning: clearMarks only deletes keys (a course's components through the existing deleteEvaluative, and its config:<courseId>), and configFor already reads a missing config as null, as for a never-configured course.",
-   "keyRegex": "^lib/core/(grading/official_scheme|storage/marks)\\.dart$"
-  },
-  {
-   "id": "surface-exam-dates-a6",
-   "kind": "surface",
-   "reason": "A6 writes the timetable's midsem and compre dates into a course's own Midsem and Compre parts and adds a weight-0, one-part, date-only Midsem or Compre when the course has none. No stored field changes shape or meaning: the part date and sourceId already exist, the added component has sourceId null (so the stable official_scheme treats it as the student's own, or deletes it as an untouched placeholder), and weight 0 changes no figure. One new settingsBox key, examApplied, which the stable app ignores. applyOffering only gains an optional argument that stops an auto-dated Midsem or Compre from counting as the student's own date.",
-   "keyRegex": "^lib/core/(grading/(official_scheme|exam_facts)|storage/(offerings|exam_facts)|course/facts|timetable/auto_fill)\\.dart$"
-  },
-  {
-   "id": "surface-device-box-clear-140",
-   "kind": "surface",
-   "reason": "#140 adds deviceBox to the lazily-cleared cache boxes, so clearAccountCaches empties it even when closed (a uid switch at startup). deviceBox holds per-device state only: the role Pointer opens in, cached roles, screen scores, prefetch markers, starred course ids, bookmarked links, search hints. No grades, marks or courses. Sign-out already cleared it (it was already in cacheBoxes); no stored field changes shape or meaning.",
-   "keyRegex": "^lib/core/storage/cache_boxes\\.dart$"
   }
  ]
 }

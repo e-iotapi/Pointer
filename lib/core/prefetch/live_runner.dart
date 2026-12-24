@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/load/quota_guard.dart';
 import 'package:cgpa_calculator/core/prefetch/learned.dart';
 import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -131,6 +132,7 @@ class LiveRunner {
         }
         due.sort((a, b) => a.$1.tier.compareTo(b.$1.tier));
         for (final (j, cur) in due) {
+          if (backgroundPaused) break; // left due for the next move
           _at[j.id] = cur;
           await _run(j);
         }
@@ -141,10 +143,12 @@ class LiveRunner {
   }
 
   Future<void> _run(DataJob j) async {
+    if (backgroundPaused) return; // quota cooldown or calm (A5, A6)
     try {
       await j.run();
       sel.ran(j);
     } on Object catch (e) {
+      quotaGuard.note(e);
       debugPrint('live job ${j.id}: $e'); // waits for the next move
     }
   }
@@ -158,6 +162,10 @@ class LiveRunner {
     ]..sort((a, b) => a.tier.compareTo(b.tier));
     for (final j in fresh) {
       if (_stopped) return;
+      if (backgroundPaused) {
+        _known.remove(j.id); // runs on the next grant once unpaused
+        continue;
+      }
       _at[j.id] = _marker(j);
       await _run(j);
       if (j.tier == 4) await Future<void>.delayed(gap);

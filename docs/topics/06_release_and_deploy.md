@@ -39,7 +39,7 @@ Manual (`workflow_dispatch`), input `to` = `pointer-beta` (default) or `master`.
 - The repo setting "Allow GitHub Actions to create and approve pull requests" must be on.
 - `release.yml` grants `contents: write`, `pull-requests: write` and `actions: read`. The last is for `check.yml`'s `staging` job: GitHub refuses to start a run (startup failure) when a called job asks for a permission the caller does not grant, even a job that would be skipped.
 - Each release leaves a bot commit and a merge commit on the target. It is not squashed.
-- T2 runs in the release to `master` (`qa_master`), not in the release to `pointer-beta`; run it by hand before a beta release (debt: REL-01, REL-02).
+- T2 runs in the release to `master` (`qa_master`), not in the release to `pointer-beta`; run it by hand before a beta release (debt: REL-02).
 - After `DEV_ONLY` grows, release to `pointer-beta` again before `master`: the tree check compares against the current list.
 
 ### Dev-only paths
@@ -107,7 +107,7 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 
 ## What CI and CODEOWNERS enforce
 
-- `.github/CODEOWNERS` makes the owner the reviewer for: `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `server/`, `.github/`, `pointer.toml`, `agent_toolchains/code/rules.py`, `tools/check_analyze_baseline.mjs`, `tools/state/`, `tools/qa/`. It also lists four paths that do not exist: `/firestore/rules/`, `/tools/rules/`, `/.githooks/`, `/.claude/settings.json` (debt: REL-12).
+- `.github/CODEOWNERS` makes the owner the reviewer for: `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `server/`, `.github/`, `pointer.toml`, `agent_toolchains/code/rules.py`, `tools/check_analyze_baseline.mjs`, `tools/state/`, `tools/qa/`. It also covers `/firestore/rules/`, `/tools/rules/`, `/.githooks/`, `/.claude/settings.json`.
 - `tools/state/github_rules.sh` is a dry run unless given `--apply`. Applied, it would require a PR with code-owner review and a passing `check` on `pointer-dev`, and a PR with code-owner review on `pointer-beta` and `master`. Whether it is applied is not visible from the repo. `agent_toolchains/code/commit.py` pushes the current branch straight to `origin`, which such a rule would refuse on `pointer-dev` (debt: REL-13).
 - `python3 tools/state/config.py check` validates `pointer.toml`, `ratchet.toml`, `docs/annotations.toml` and `debts.toml` (each file holds only its own keys). It warns that `deploy.yml` has no Flutter version.
 

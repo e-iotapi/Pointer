@@ -20,12 +20,12 @@ target = "rules in the graph"
 [[debts]]
 id = "SYNC-01"
 what = "syncMeta['backup'] is written on a server-wins conflict but nothing reads it, and clearLocal wipes it."
-where = "lib/sync.dart:208"
+where = "lib/sync.dart:232"
 target = "a restore UI, or the backup dropped"
 [[debts]]
 id = "SYNC-02"
 what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes, so unpushed edits are lost with no warning."
-where = "lib/features/settings/settings_page.dart:42"
+where = "lib/features/settings/settings_page.dart:59"
 target = "warn before signing out with unpushed edits (needs a drawing)"
 [[debts]]
 id = "SYNC-04"
@@ -35,7 +35,7 @@ target = "owner decides to sync them or document it"
 [[debts]]
 id = "UI-09"
 what = "/maintain sub-routes have no redirect of their own; a deep link is guarded only by the parent's _mayMaintain."
-where = "lib/app/router.dart"
+where = "lib/app/admin_module.dart:363"
 target = "each sub-route guarded"
 [[debts]]
 id = "REL-03"
@@ -104,7 +104,7 @@ where = "lib/features/reviews/course_reviews_controller.dart:77"
 target = "a cache-first offering read (cachedOffering, lib/core/storage/offerings.dart:60, same freshness rule as refreshOffering) that never calls applyOfficial for a course the student only browses (refreshOffering writes official components into the synced marks and triggers Sync.push)"
 [[debts]]
 id = "QUOTA-15"
-what = "A campus with no v.resources marker yet reads resources.version on every open: _load has no maxAge fallback when the marker is null."
+what = "A campus with no v.resources marker yet reads resources.version on every open: _load has no maxAge fallback when the marker is null. (25 Dec: all 3 campuses now have the marker live.)"
 where = "lib/core/resources/resource_store.dart:138"
 target = "fall back to a maxAge when the head has no resources marker"
 [[debts]]
@@ -118,11 +118,6 @@ what = "Hard-coded colours, fonts and shapes in features and admin are ratcheted
 where = "lib/features, lib/admin"
 target = "kit_hard_* at 0"
 [[debts]]
-id = "REL-01"
-what = "release.yml runs check and qa tiers 3 and 4 only; tier 2 runs only on path-filtered pushes or by hand."
-where = "release.yml:34"
-target = "docs say so, or the release runs tier 2"
-[[debts]]
 id = "REL-02"
 what = "Nothing blocks a prod rules deploy; tier 2 defaults to origin/master as base and is not in release.yml."
 where = "release.yml"
@@ -132,11 +127,6 @@ id = "REL-08"
 what = "deploy.yml rebuilds master and beta from branch heads on any push, so a Pages rollback is overwritten by the next push."
 where = "deploy.yml:22"
 target = "runbook says so"
-[[debts]]
-id = "REL-12"
-what = "CODEOWNERS lines 2, 3, 14 and 15 name paths that do not exist."
-where = "CODEOWNERS:2"
-target = "dead lines removed"
 [[debts]]
 id = "REL-13"
 what = "commit.py pushes straight to the branch, which a ruleset without direct-push bypass would refuse."
@@ -184,8 +174,8 @@ where = "lib/features/stats/widgets/progression_view.dart"
 target = "tests for them"
 [[debts]]
 id = "HEALTH-07"
-what = "6 files exceed 900 lines; 3 are admin (approvals, professors, dept_resources). role_store, maintain and config_pages are split (W6)."
-where = "lib/admin/maintain.dart"
+what = "5 files exceed 900 lines: approvals 1557, add_evaluative_page 1032, professors 1024, add_course_sheet 951, dept_resources 915. role_store, maintain and config_pages are split (W6)."
+where = "lib/admin/approvals.dart"
 target = "files under 900 lines"
 # Owner-reported bugs and features, 2026-11-16 to 2026-12-10. Same IDs as the owner's private QA tracker.
 [[debts]]
