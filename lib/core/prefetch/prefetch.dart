@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cgpa_calculator/core/load/quota_guard.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' as net;
 import 'package:flutter/foundation.dart';
 
@@ -35,9 +36,12 @@ Future<void> runPrefetch(
       if (!up) return;
     }
     Future<void> run(Future<void> Function() job) async {
+      if (backgroundPaused) return; // quota cooldown or calm (A5, A6)
       try {
         await job();
-      } catch (_) {}
+      } catch (e) {
+        quotaGuard.note(e);
+      }
     }
 
     for (var i = 0; i < levels.length; i++) {

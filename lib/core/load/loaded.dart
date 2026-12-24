@@ -1,5 +1,6 @@
 import 'package:cgpa_calculator/core/live/live_heads.dart' show liveMoved;
 import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/core/load/quota_guard.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' show isOnline;
 import 'package:cgpa_calculator/core/roles/session.dart' show myRoles;
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -85,7 +86,7 @@ class _LoadedState<T> extends State<Loaded<T>> {
   // A live marker moved: load again. The stores refetch only what moved, so
   // a screen whose data did not move costs no reads.
   void _onLive() {
-    if (mounted && widget.liveReload) _reload();
+    if (mounted && widget.liveReload && !backgroundPaused) _reload();
   }
 
   // The person's roles changed (live): draw again with them, no new load.

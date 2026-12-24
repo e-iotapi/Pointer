@@ -54,6 +54,20 @@ bool _betaFailed() =>
     !channelOverridden() &&
     (prefsStore?.betaOptIn ?? false);
 
+/// SYNC-02: with edits the server does not hold yet, asks before sign-out
+/// deletes them; true to go on.
+Future<bool> mayLeave(BuildContext context, bool unsynced) async =>
+    !unsynced ||
+    await confirmDialog(
+      context,
+      title: 'Sign out?',
+      body:
+          'Some changes are not saved to your account yet. Signing out '
+          'deletes them from this device.',
+      action: 'Sign out',
+      danger: true,
+    );
+
 /// Signs out, clears this device's copy and starts over.
 Future<void> signOut() async {
   await Sync.flush();
@@ -333,7 +347,11 @@ class _SettingsPageState extends State<SettingsPage> {
     if (context.mounted) _toast(context, 'Courses reset.');
   }
 
-  Future<void> _signOut() => signOut();
+  Future<void> _signOut() async {
+    await Sync.flush();
+    if (!mounted || !await mayLeave(context, Sync.hasUnsynced)) return;
+    await signOut();
+  }
 
   void _toast(BuildContext context, String msg) {
     ScaffoldMessenger.of(context).showSnackBar(

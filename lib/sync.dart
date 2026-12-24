@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:cgpa_calculator/app/tier_map.g.dart' show tierOf;
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/load/quota_guard.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
@@ -242,6 +243,7 @@ class Sync {
         _debounce = Timer(syncPushDebounce, push);
       }
     } catch (e) {
+      quotaGuard.note(e);
       _pullFailed = true;
       debugPrint('pull failed: $e'); // offline: stay local
     }
@@ -291,6 +293,7 @@ class Sync {
   }
 
   static Future<void> _push() async {
+    if (quotaGuard.paused) return; // A5: stays dirty, pushed after cooldown
     try {
       final cur = snapshot();
       if (cur == _meta.get('last')) {
@@ -383,6 +386,7 @@ class Sync {
       LiveHeads.pokeMe();
       _rearmIfEdited(cur);
     } catch (e) {
+      quotaGuard.note(e);
       debugPrint('push failed: $e'); // retried on next change/launch
     }
   }

@@ -57,6 +57,11 @@ Every sync and cache timing lives in that file, with its cost in a comment.
 6. Live changes (C4, `lib/core/prefetch/live_runner.dart`, started by `runLearnedPrefetch`): after the first run, a `liveMoved` tick re-runs every job whose `markerPath` value on the saved head differs from the one it last ran against, in tier order, if it is `cheap` (so `calendar:timetable` re-runs and the exam dates update) or its screen is likely or open; the marker is noted before the run, so one move is one run and a failure waits for the next move (no loop). The open Calendar page also reloads once on a timetable move (`CalendarPageController.timetableMoved`). A new grant (`myRoles` change) runs the jobs of the new reach once, level 4 with the 400 ms gap, and `loadTiers` loads the admin libraries (Settings already redraws on `myRoles`). Socket down (no `POINTER_LIVE_URL`, or `LiveHeads.gaveUp` after 3 failed connects): markers cannot move, so every `headMaxAge` (6 h), while the app is in front, `headFor(campus, awaitStale: true)` reads the head once (Worker first) and the same check runs. Reads: at most one per marker move per job, from the job's own cache; the 6 h head check adds at most 4 a day only with the socket down.
 6. Writers bump the marker in the same batch (`docs/topics/02_data_sync_and_hive.md`).
 
+## Quota cooldown and calm switch
+
+- `resource-exhausted` anywhere (`problem()`, `Sync` push and pull, prefetch, live jobs) latches `quotaGuard` for its cooldown. While it runs, prefetch jobs, `LiveRunner` jobs and `Loaded` live reloads are skipped and the sync push waits. Screens show `busyMessage`: "Pointer is busy right now. Your changes are saved on this device." A failed refresh keeps the screen's saved data.
+- The campus head may carry `calm: true` (absent means false). `headFor` copies it to `calmMode`; while true, `backgroundPaused` skips prefetch, live jobs and live reloads, so only the open screen loads. The owner sets it on `heads/{campus}`; no Worker change is needed.
+
 ## Reads per app open
 
 For a student address, `mayUseApp` costs 0 reads. For an owner it costs 1.

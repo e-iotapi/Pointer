@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/load/quota_guard.dart';
 import 'package:cgpa_calculator/core/prefetch/learned.dart';
 import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -141,10 +142,12 @@ class LiveRunner {
   }
 
   Future<void> _run(DataJob j) async {
+    if (backgroundPaused) return; // quota cooldown or calm (A5, A6)
     try {
       await j.run();
       sel.ran(j);
     } on Object catch (e) {
+      quotaGuard.note(e);
       debugPrint('live job ${j.id}: $e'); // waits for the next move
     }
   }

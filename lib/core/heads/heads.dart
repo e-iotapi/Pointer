@@ -13,6 +13,7 @@ import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 /// A campus's `heads/{campus}` document: small version counters that let
 /// the app skip reads when nothing changed.
@@ -23,7 +24,12 @@ class Head {
     this.contact,
     this.offerings = const {},
     this.v = const {},
+    this.calm = false,
   });
+
+  /// The owner's calm switch (A6): only the open screen loads; no
+  /// background prefetch or live re-reads. Absent means false.
+  final bool calm;
 
   /// The published catalogue's version and schema, when published since
   /// heads existed.
@@ -59,6 +65,7 @@ class Head {
       for (final e in ((m['v'] as Map?) ?? const {}).entries)
         if (e.value is num) '${e.key}': (e.value as num).toInt(),
     },
+    calm: m['calm'] == true,
   );
 
   /// Serialises the head for the cache.
@@ -68,11 +75,15 @@ class Head {
     'contact': contact,
     'offerings': offerings,
     'v': v,
+    'calm': calm,
   };
 }
 
 /// The [Head.offerings] key for [courseId] in [term].
 String offeringKey(String courseId, String term) => '$courseId|$term';
+
+/// The last head read's calm switch ([Head.calm]); false until one says so.
+final calmMode = ValueNotifier<bool>(false);
 
 /// The head document of [campus].
 DocumentReference<Map<String, dynamic>> headRef(
@@ -101,7 +112,7 @@ Future<Head?> headFor(
   Future<Map<String, dynamic>?> Function(String campus) worker = workerHead,
 }) async {
   try {
-    return await cacheFirst<Head?>(
+    final head = await cacheFirst<Head?>(
       key: 'head|$campus',
       maxAge: headMaxAge,
       awaitStale: awaitStale,
@@ -127,6 +138,8 @@ Future<Head?> headFor(
       encode: (h) => h?.toMap(),
       decode: (v) => v == null ? null : Head.fromMap(v as Map),
     );
+    calmMode.value = head?.calm ?? false;
+    return head;
   } on Object {
     return null;
   }
@@ -148,7 +161,10 @@ void bumpOfferings(
 
 /// In a write batch: moves [path]'s marker on [campus]'s head by one.
 void bumpPath(WriteBatch b, FirebaseFirestore db, String campus, String path) {
-  LiveHeads.noteBump(campus, path); // the poke after the commit names this campus
+  LiveHeads.noteBump(
+    campus,
+    path,
+  ); // the poke after the commit names this campus
   b.set(headRef(db, campus), {
     'v': {path: FieldValue.increment(1)},
   }, SetOptions(merge: true));

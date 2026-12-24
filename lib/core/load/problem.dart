@@ -1,9 +1,11 @@
 import 'package:cgpa_calculator/core/roles/claim_store.dart' show ClaimError;
+import 'package:cgpa_calculator/core/load/quota_guard.dart';
 import 'package:flutter/foundation.dart';
 
 /// A failed load or save, said plainly. Never includes the raw exception.
 String problem(Object e) {
   if (e is ClaimError) return 'Another department already manages this course.';
+  if (quotaGuard.note(e)) return busyMessage;
   final s = '$e';
   if (s.contains('permission-denied')) {
     return 'Not allowed. Your access may have ended; sign in again or ask an '
