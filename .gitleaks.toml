@@ -1,7 +1,7 @@
 [extend]
 useDefault = true
 
-[[allowlists]]
+[allowlist]
 description = "Public Figma design file ID in screen design JSON"
 condition = "AND"
 regexTarget = "line"
