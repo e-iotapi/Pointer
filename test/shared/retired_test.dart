@@ -121,7 +121,7 @@ void main() {
             theme: palette.materialTheme,
             home: StatsScreen(
               data: StatsData.from(all: [_os, _old], discipline: '--A7'),
-              view: StatsView.degree,
+              view: StatsTab.degree,
               onViewChanged: (_) {},
               onTargetChanged: (_) {},
               onPlanChanged: (_, _) {},

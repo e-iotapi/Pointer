@@ -100,12 +100,14 @@ test('the layout is the one dart format gives', () => {
   }
 });
 
-test('--check: clean with no committed screens', () => {
+test('--check: the committed screens are current, and an empty folder is clean', () => {
+  const repo = cli('--check');
+  assert.equal(repo.status, 0, repo.stderr);
+  assert.match(repo.stdout, /^\d+ screens/);
   temp((empty) => {
-    for (const r of [cli('--check'), cli('--check', '--screens-dir', empty, '--out-root', empty)]) {
-      assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stdout, /^0 screens/);
-    }
+    const r = cli('--check', '--screens-dir', empty, '--out-root', empty);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^0 screens/);
   });
 });
 
@@ -142,4 +144,27 @@ test('the generated files analyze clean', { timeout: 600000 }, () => {
     fs.writeFileSync(path.join(dir, 'broken.dart'), 'int x = 1.5;\n');
     assert.notEqual(analyze().status, 0);
   }, ROOT);
+});
+
+test('a Widget field is a part the page builds, placed by a code_owned node; a size prop is a sizes token', () => {
+  const d = fixture();
+  d.states.data.fields.chart = 'Widget';
+  const header = d.layouts.data.Phone.c[0].c[0].c[0].c[0];
+  header.props.size = 'minTouch';
+  for (const dev of ['Phone', 'Tablet', 'Desktop']) d.layouts.data[dev].c.splice(1, 0, { t: 'code_owned', field: 'chart' });
+  const files = generateScreen(d, { ...ctx, format: false }).files;
+  assert.match(files['lib/features/demo/views/demo_stats_view.g.dart'], /\n\s+v\.chart,\n/);
+  assert.match(files['lib/features/demo/views/demo_stats_view.g.dart'], /size: Sizes\.minTouch/);
+  assert.match(files['lib/features/demo/views/demo_stats_view_model.g.dart'], /final Widget chart;/);
+
+  header.props.size = 'huge';
+  assert.throws(() => generateScreen(d, { ...ctx, format: false }), /"huge" is not a sizes token/);
+  header.props.size = 'minTouch';
+  d.layouts.data.Phone.c[1] = { t: 'code_owned', field: 'cgpa' };
+  assert.throws(() => generateScreen(d, { ...ctx, format: false }), /"cgpa" is not a Widget field/);
+  d.layouts.data.Phone.c[1] = { t: 'text', style: 'body', field: 'chart', name: '{chart}', text: 'x' };
+  assert.throws(() => generateScreen(d, { ...ctx, format: false }), /a widget is not text/);
+  const listed = fixture();
+  listed.states.data.fields.courses.list.chart = 'Widget';
+  assert.throws(() => generateScreen(listed, { ...ctx, format: false }), /type must be/);
 });

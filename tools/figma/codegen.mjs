@@ -25,7 +25,7 @@ const KIT = {
   CardRow: { file: 'card_row', args: { title: 'string*', subtitle: 'string', onTap: 'action' }, slots: { leading: 'one', trailing: 'one', titleBadge: 'one' } },
   NavRow: { file: 'nav_row', args: { icon: 'icon*', title: 'string*', subtitle: 'string', onTap: 'action', accent: 'bool' }, slots: { trailing: 'one' } },
   PillButton: { file: 'pill_button', args: { label: 'string*', onPressed: 'action*', icon: 'icon', selected: 'bool', expand: 'bool' } },
-  CircleIconButton: { file: 'circle_icon_button', args: { icon: 'icon*', tooltip: 'string*', onPressed: 'action*', filled: 'bool' } },
+  CircleIconButton: { file: 'circle_icon_button', args: { icon: 'icon*', tooltip: 'string*', onPressed: 'action*', filled: 'bool', size: 'size' } },
   SectionLabel: { file: 'section_label', args: { '+text': 'string*' } },
   Note: { file: 'note', args: { '+text': 'string*' } },
   TextLink: { file: 'text_link', args: { '+text': 'string*', onTap: 'action*' } },
@@ -137,7 +137,7 @@ function dataClass(head, name, fields, { key = false, doc } = {}) {
 }
 
 /** What one builder method (a view state, a section) reads and imports. */
-const scope = (design, fields, mode, run) => ({ design, fields, mode, run, item: null, imports: new Set(), palette: false, style: false, params: new Map() });
+const scope = (design, fields, mode, run) => ({ design, fields, mode, run, tokens: run.tokens, item: null, imports: new Set(), palette: false, style: false, params: new Map() });
 
 const param = (ctx, name, type, value) => {
   const had = ctx.params.get(name);
@@ -186,7 +186,7 @@ function value(ctx, type, v, at) {
     if (ref) {
       const [expr, t] = field(ctx, ref[1]);
       if (t === 'String') return expr;
-      if (t.list) fail(`${at}: a list is not text`);
+      if (t.list || t === 'Widget') fail(`${at}: a ${t.list ? 'list' : 'widget'} is not text`);
       return /^\w+$/.test(expr) ? `'$${expr}'` : `'\${${expr}}'`;
     }
     return typeof v === 'string' ? quote(v) : fail(`${at}: not a string`);
@@ -194,6 +194,11 @@ function value(ctx, type, v, at) {
   if (type === 'bool') {
     if (ref) { const [expr, t] = field(ctx, ref[1]); return t === 'bool' ? expr : fail(`${at}: not a bool`); }
     return typeof v === 'boolean' ? String(v) : fail(`${at}: not a bool`);
+  }
+  if (type === 'size') {
+    if (!Object.hasOwn(ctx.tokens?.sizes ?? {}, v)) fail(`${at}: "${v}" is not a sizes token`);
+    ctx.imports.add(`${PKG}/shared/theme/tokens.dart`);
+    return `Sizes.${v}`;
   }
   if (type === 'icon') return isSnakeName(v) ? `Icons.${v}_rounded` : fail(`${at}: icon "${v}" is not a Material icon name`);
   if (type === 'action') return actionRef(ctx, v, []);
@@ -318,6 +323,10 @@ function component(ctx, node, parent) {
 }
 
 function codeOwned(ctx, node) {
+  if (node.field !== undefined) {
+    const [expr, type] = field(ctx, node.field);
+    return type === 'Widget' ? expr : fail(`code_owned: "${node.field}" is not a Widget field`);
+  }
   if (!/^[A-Z]\w*$/.test(node.widget)) fail(`code_owned: "${node.widget}" is not a class name`);
   if (!/^package:cgpa_calculator\/[\w/]+(\.g)?\.dart$/.test(node.import ?? '')) fail(`${node.widget}: import must be a package:cgpa_calculator path`);
   ctx.imports.add(node.import);
@@ -441,6 +450,7 @@ export function generateScreen(design, { tokens, components, format = true, sour
 
   const building = new Set();
   const run = {
+    tokens,
     section(name, from) {
       const entry = design.sections[name] ?? fail(`unknown section "${name}"`);
       if (building.has(name)) fail(`section "${name}" contains itself`);
@@ -516,7 +526,8 @@ export function generateScreen(design, { tokens, components, format = true, sour
   files[`${dir}/views/${base}_view.g.dart`] = file(head, viewImports, [lines]);
 
   const modelImports = new Set();
-  const types = [...design.actions.filter((a) => !a.args?.length).map(() => 'VoidCallback'), ...design.handles.map((h) => h.type)];
+  const widgets = Object.values(design.states).some((s) => Object.values(s.fields).includes('Widget'));
+  const types = [...design.actions.filter((a) => !a.args?.length).map(() => 'VoidCallback'), ...design.handles.map((h) => h.type), ...(widgets ? ['Widget'] : [])];
   if (types.some((t) => t === 'TabController' || t === 'AnimationController')) modelImports.add('package:flutter/material.dart');
   else if (types.length) modelImports.add('package:flutter/widgets.dart');
   const typedefs = new Map();

@@ -1,5 +1,4 @@
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
-import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
@@ -11,16 +10,17 @@ import 'package:cgpa_calculator/features/stats/stats_controller.dart';
 import 'package:cgpa_calculator/features/stats/widgets/degree_view.dart';
 import 'package:cgpa_calculator/features/stats/widgets/minor_view.dart';
 import 'package:cgpa_calculator/features/stats/widgets/progression_view.dart';
-import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
-import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
+import 'package:cgpa_calculator/features/stats/views/stats_view.g.dart';
+import 'package:cgpa_calculator/features/stats/views/stats_view_model.g.dart';
+import 'package:cgpa_calculator/features/stats/widgets/stats_tabs.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The three tabs of Stats.
-enum StatsView { progression, degree, minor }
+export 'package:cgpa_calculator/features/stats/widgets/stats_tabs.dart'
+    show StatsTab;
 
 /// Stats: where the CGPA is heading, and how much of the degree is done.
 /// Reads the Actual profile only.
@@ -35,7 +35,7 @@ class StatsPage extends StatefulWidget {
 }
 
 class _StatsPageState extends State<StatsPage> {
-  var _view = StatsView.progression;
+  var _view = StatsTab.progression;
   late double? _target = statsTarget;
   late final Map<String, double> _plan = statsPlan;
   late final Set<String> _skipped = statsSkipped;
@@ -154,8 +154,8 @@ class StatsScreen extends StatelessWidget {
   });
 
   final StatsData data;
-  final StatsView view;
-  final ValueChanged<StatsView> onViewChanged;
+  final StatsTab view;
+  final ValueChanged<StatsTab> onViewChanged;
   final ValueChanged<double> onTargetChanged;
   final void Function(String sem, double sgpa) onPlanChanged;
 
@@ -188,8 +188,36 @@ class StatsScreen extends StatelessWidget {
     // all they see. Without a minor, its tab falls back to the degree.
     final u = AppSettings.instance.batch >= firstUBatch;
     final shown =
-        u || (view == StatsView.minor && pr == null) ? StatsView.degree : view;
-    final degree = shown == StatsView.degree;
+        u || (view == StatsTab.minor && pr == null) ? StatsTab.degree : view;
+    final StatsState state = switch (shown) {
+      _ when u => StatsComingSoon(
+        eyebrow: _halves,
+        body: const _DegreeComingSoon(),
+      ),
+      StatsTab.minor => StatsMinor(
+        eyebrow: 'Minor in ${pr!.minor.name}',
+        body: MinorView(progress: pr),
+      ),
+      StatsTab.degree => StatsDegree(
+        eyebrow: _halves,
+        hasMinor: pr != null,
+        body: DegreeView(
+          data: data,
+          onEditTotal: onEditTotal,
+          onAssign: onAssign,
+        ),
+      ),
+      StatsTab.progression => StatsProgression(
+        hasMinor: pr != null,
+        body: ProgressionView(
+          data: data,
+          onTargetChanged: onTargetChanged,
+          onPlanChanged: onPlanChanged,
+          onPlanChangeEnd: onPlanChangeEnd,
+          onIncludeChanged: onIncludeChanged,
+        ),
+      ),
+    };
     return Scaffold(
       backgroundColor: p.background,
       body: SafeArea(
@@ -197,116 +225,12 @@ class StatsScreen extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.gutter,
-                    Space.lg,
-                    Space.gutter,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              switch (shown) {
-                                StatsView.progression => 'Progression',
-                                StatsView.degree => _halves,
-                                StatsView.minor => 'Minor in ${pr!.minor.name}',
-                              },
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TypeScale.caption.copyWith(
-                                fontSize: 12.5,
-                                color: p.textMuted,
-                              ),
-                            ),
-                            Text(
-                              switch (shown) {
-                                StatsView.progression => 'Where you land',
-                                StatsView.degree => 'Degree progress',
-                                StatsView.minor => 'Minor requirements',
-                              },
-                              // Two lines at large text rather than a cut
-                              // (T9.1).
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TypeScale.title.copyWith(color: p.text),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: Space.md),
-                      CircleIconButton(
-                        icon: Icons.arrow_back_rounded,
-                        tooltip: 'Back',
-                        onPressed: onBack,
-                        size: 44,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (!u)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-                  child: Row(
-                    children: [
-                      for (final v in StatsView.values)
-                        if (v != StatsView.minor || pr != null) ...[
-                          if (v != StatsView.values.first)
-                            const SizedBox(width: 7),
-                          Expanded(
-                            child: KeyedSubtree(
-                              key:
-                                  v == StatsView.degree
-                                      ? tourKey('stats.degree')
-                                      : null,
-                              child: PillButton(
-                                label: switch (v) {
-                                  // Short enough for three tabs at 320 × 1.5.
-                                  StatsView.progression => 'Progress',
-                                  StatsView.degree => 'Degree',
-                                  StatsView.minor => 'Minor',
-                                },
-                                selected: shown == v,
-                                onPressed: () => onViewChanged(v),
-                                height: 38,
-                                expand: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                    ],
-                  ),
-                ),
-                if (!u) const SizedBox(height: 14),
-                Expanded(
-                  child:
-                      shown == StatsView.minor
-                          ? MinorView(progress: pr!)
-                          : u
-                          ? const _DegreeComingSoon()
-                          : degree
-                          ? DegreeView(
-                            data: data,
-                            onEditTotal: onEditTotal,
-                            onAssign: onAssign,
-                          )
-                          : ProgressionView(
-                            data: data,
-                            onTargetChanged: onTargetChanged,
-                            onPlanChanged: onPlanChanged,
-                            onPlanChangeEnd: onPlanChangeEnd,
-                            onIncludeChanged: onIncludeChanged,
-                          ),
-                ),
-              ],
+            child: StatsView(
+              state: state,
+              actions: StatsActions(
+                onBack: onBack,
+                onSelectTab: (v) => onViewChanged(StatsTab.values.byName(v)),
+              ),
             ),
           ),
         ),
