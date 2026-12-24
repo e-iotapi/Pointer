@@ -91,7 +91,7 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 | `CampusHub` alarm | a `poke` arms one alarm; it reads `heads/<campus>` at most once per 20 s (1.5 s delay) and sends a `head` frame only if a number moved. Worst case 4,320 reads a day per campus, 12,960 for three |
 | `hello` | reuses a head cached under 60 s, else 1 read |
 
-- The 17,280 figure counts only alarm reads. `/heads`, `/timetable` and `/calendar` calls and `hello` reads add to it, each bounded per isolate. The total worst case is not computed (debt: QUOTA-05).
+- The 12,960 figure counts only alarm reads. `/heads`, `/timetable` and `/calendar` calls and `hello` reads add to it, each bounded per isolate. The total worst case is not computed (debt: QUOTA-05).
 - Frame limits: 1024 bytes; `pokeMe` 2 s per socket; `poke` fan-out 1 s per socket; `pokeUser` 250 ms per socket and 30 an hour per sender per hub (the counter is per hub; the app coalesces roles reads to one per 10 s) (debt: QUOTA-13).
 - Frames to the client: `hello {head, me, roles}`, `head {v}`, `me {v}`, `roles {v}`. Only numbers travel.
 - The client sends `poke` after a commit with the campuses `noteBump` recorded, `pokeUser` after appointments, and `pokeMe` about 2 s after a push.

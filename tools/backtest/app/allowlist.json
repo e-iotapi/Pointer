@@ -65,6 +65,12 @@
    "kind": "mixed",
    "reason": "Known open item (Builder, 2026-11-23): the stable app throws on custom grants and drops staff.reach when it appoints a custom-role holder; the rules read a missing reach as empty (42e4851). Fixed only by an owner-side stable release; delete this entry once that ships.",
    "keyRegex": "^(grant\\.fromMap\\|grants/custom\\||loadMine\\|(custom_only_student|cr_plus_custom)$|roster\\||appoint CR for a custom-role holder)"
+  },
+  {
+   "id": "surface-grade-codes-qa18",
+   "kind": "surface",
+   "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere. grade_config.dart is generated from config/grades.toml (which non-letter grades count toward the degree); forecast.dart and minor_progress.dart only call creditsWithoutPoints so those grades count as passed. No stored shape changes. PR #203 then routed forecast.dart and minor_progress.dart through tally() and latestAttempts(): display arithmetic only, no stored shape change.",
+   "keyRegex": "^lib/core/grading/(grade_scale|grade_config|forecast|minor_progress)\\.dart$"
   }
  ]
 }
