@@ -1,0 +1,39 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "s_more",
+  "feature": "more",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "126:4213",
+  "owner": "figma",
+  "devices": ["Phone"],
+  "states": {
+    "data": {
+      "doc": "The More hub: campus line, Representatives, the module cards and the campus footer.",
+      "fields": { "eyebrow": "String", "campus": "String", "showBack": "bool", "showCampus": "bool" }
+    }
+  },
+  "actions": [
+    { "name": "onBack", "target": "back" },
+    { "name": "onOpenRepresentatives", "target": "Routes.representatives" }
+  ],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp", "comp": "PageFrame", "name": "more", "c": [
+        { "t": "slot", "slot": "header", "c": [
+          { "t": "frame", "name": "header", "dir": "row", "cross": "start", "sizing": { "w": "fill" }, "c": [
+            { "t": "frame", "name": "titles", "dir": "col", "gap": "xxs", "sizing": { "w": "fill" }, "c": [
+              { "t": "text", "name": "{eyebrow}", "field": "eyebrow", "style": "label", "color": "textMuted" },
+              { "t": "text", "name": "title", "lit": true, "text": "More", "style": "title", "color": "text", "header": true }
+            ] },
+            { "t": "comp", "comp": "CircleIconButton", "name": "back", "when": "showBack", "props": { "icon": "arrow_back", "tooltip": "Back", "onPressed": "@onBack" } }
+          ] }
+        ] },
+        { "t": "code_owned", "name": "representatives", "widget": "MoreRepresentativesCard", "import": "package:cgpa_calculator/features/more/more_parts.dart", "args": { "onTap": "@onOpenRepresentatives" } },
+        { "t": "code_owned", "name": "entries", "widget": "MoreEntryCards", "import": "package:cgpa_calculator/features/more/more_parts.dart" },
+        { "t": "code_owned", "name": "campus note", "widget": "MoreCampusNote", "import": "package:cgpa_calculator/features/more/more_parts.dart", "when": "showCampus", "args": { "campus": "{campus}" } }
+      ]
+    }
+  }
+}

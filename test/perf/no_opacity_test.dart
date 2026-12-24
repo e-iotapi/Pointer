@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _allowed = {
   // A row that isn't open yet dims whole: CardRow owns its text colours.
   // Static, one short row.
-  'lib/admin/admin_home.dart': 'closed admin row',
+  'lib/admin/admin_home_parts.dart': 'closed admin row',
   // A dropped part's live text fields dim with it; static, one small part.
   'lib/features/marks/add_evaluative_page.dart':
       'dropped part holds text fields',

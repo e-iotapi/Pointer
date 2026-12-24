@@ -222,6 +222,12 @@ function insets(ctx, pad) {
 /** The elements of a children list; `parent` says how a child fills. */
 function children(ctx, nodes, parent) {
   return nodes.map((n) => {
+    // `when: "field"` shows the node only while that bool field is true.
+    if (n.when !== undefined) {
+      const [expr, type] = field(ctx, n.when);
+      if (type !== 'bool') fail(`when: "${n.when}" is not a bool`);
+      return { k: 'for', head: `if (${expr})`, body: children(ctx, [{ ...n, when: undefined }], parent)[0] };
+    }
     if (n.t !== 'repeat') return placed(ctx, n, parent);
     const [expr, type] = field(ctx, n.field);
     if (!type.list) fail(`repeat: "${n.field}" is not a list`);
@@ -310,6 +316,7 @@ function component(ctx, node, parent) {
       const sliverOk = node.comp === 'PageFrame';
       args.push([name, list(children(ctx, nodes, { scrolls, sliverOk, dir: node.comp === 'PageHeader' ? 'row' : undefined }))]);
     } else {
+      if (nodes.some((n) => n.when !== undefined)) fail(`${node.comp}: "when" needs a list slot`);
       const only = nodes.length === 1 && nodes[0].t !== 'repeat' ? nodes[0] : { t: 'frame', dir: 'col', c: nodes };
       args.push([name, widget(ctx, only, { scrolls })]);
     }
@@ -359,7 +366,8 @@ function widget(ctx, node, parent) {
       if (node.color) { ctx.palette = true; style = call(`${style}.copyWith`, [['color', `p.${node.color}`]]); }
       const args = [[null, node.field ? value(ctx, 'string', `{${node.field}}`, 'text') : quote(node.text)], ['style', style]];
       if (node.maxLines) args.push(['maxLines', String(Number(node.maxLines))], ['overflow', 'TextOverflow.ellipsis']);
-      return call('Text', args);
+      const text = call('Text', args);
+      return node.header ? call('Semantics', [['header', 'true'], ['child', text]]) : text;
     }
     case 'icon': {
       const args = [[null, value(ctx, 'icon', node.icon, 'icon')]];
@@ -403,7 +411,7 @@ const file = (head, imports, blocks) => `${[head.trimEnd(), ...(imports.size ? [
 export function generateScreen(design, { tokens, components, format = true, source } = {}) {
   const { errors } = lintScreenDesign(design, { tokens, components });
   if (errors.length) fail(`${design?.screen}: ${errors.join('; ')}`);
-  const base = design.screen.replace(/^s_/, '');
+  const base = design.screen.replace(/^[sm]_/, '');
   const prefix = pascal(base);
   const dir = design.feature === 'admin' ? 'lib/admin' : `lib/features/${design.feature}`;
   const head = header(source ?? `${SCREENS}/${design.screen}.json`, design);

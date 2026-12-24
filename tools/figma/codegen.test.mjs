@@ -100,13 +100,40 @@ test('the layout is the one dart format gives', () => {
   }
 });
 
-test('--check: clean with no committed screens', () => {
+test('--check: the committed screens are current, and an empty folder is clean', () => {
+  const repo = cli('--check');
+  assert.equal(repo.status, 0, repo.stderr);
+  assert.match(repo.stdout, /^\d+ screens/);
   temp((empty) => {
-    for (const r of [cli('--check'), cli('--check', '--screens-dir', empty, '--out-root', empty)]) {
-      assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stdout, /^0 screens/);
-    }
+    const r = cli('--check', '--screens-dir', empty, '--out-root', empty);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^0 screens/);
   });
+});
+
+test('"when" shows a list child only while its bool field is true', () => {
+  const d = fixture();
+  const state = Object.keys(d.states)[0];
+  d.states[state].fields.showMore = 'bool';
+  d.layouts[state].Phone.c.push({ t: 'comp', comp: 'Note', name: 'more', when: 'showMore', props: { text: 'More' } });
+  const v = generateScreen(d, { ...ctx, format: false }).files['lib/features/demo/views/demo_stats_view.g.dart'];
+  assert.match(v, /if \(v\.showMore\) Note\('More'\)/);
+  d.states[state].fields.showMore = 'String';
+  assert.throws(() => generateScreen(d, ctx), /is not a bool/);
+});
+
+test('a header text is wrapped in Semantics(header: true)', () => {
+  const d = fixture();
+  const state = Object.keys(d.states)[0];
+  d.layouts[state].Phone.c.push({ t: 'text', name: 'title', lit: true, text: 'Stats', style: 'title', header: true });
+  const v = generateScreen(d, { ...ctx, format: false }).files['lib/features/demo/views/demo_stats_view.g.dart'];
+  assert.match(v, /Semantics\(\s*header: true,\s*child: Text\('Stats'/);
+});
+
+test('an m_ screen drops its prefix like an s_ screen', () => {
+  const d = fixture();
+  d.screen = 'm_demo_stats';
+  assert.ok(generateScreen(d, { ...ctx, format: false }).files['lib/features/demo/views/demo_stats_view.g.dart']);
 });
 
 test('--check: passes what was written, then reports stale, missing and orphaned files', () => {

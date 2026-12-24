@@ -1,0 +1,31 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "m_admin_home",
+  "feature": "admin",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "126:4361",
+  "owner": "figma",
+  "devices": ["Phone"],
+  "states": {
+    "data": {
+      "doc": "Controls: the scope card, the leaderboard name, the tiles this person can reach and the moved-tools note.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp", "comp": "PageFrame", "name": "controls", "c": [
+        { "t": "slot", "slot": "header", "c": [
+          { "t": "code_owned", "name": "header", "widget": "ManagerHomeHeader", "import": "package:cgpa_calculator/admin/widgets.dart", "args": { "eyebrow": "POINTER · ADMIN", "title": "Controls" } }
+        ] },
+        { "t": "code_owned", "name": "scope card", "widget": "AdminScopeCard", "import": "package:cgpa_calculator/admin/admin_home_parts.dart" },
+        { "t": "code_owned", "name": "leaderboard name", "widget": "LeaderboardNameCard", "import": "package:cgpa_calculator/admin/leaderboard_name.dart" },
+        { "t": "code_owned", "name": "tiles", "widget": "AdminHomeTiles", "import": "package:cgpa_calculator/admin/admin_home_parts.dart" },
+        { "t": "comp", "comp": "Note", "name": "moved tools", "props": { "text": "Grant terms moved into Roles: each role carries its own term. Merge professors is inside Course tools; Compulsory reviews is inside Reviews." } }
+      ]
+    }
+  }
+}
