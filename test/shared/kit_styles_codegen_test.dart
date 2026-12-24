@@ -17,6 +17,30 @@ import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/stat_card.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
+import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
+import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
+import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
+import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
+import 'package:cgpa_calculator/shared/widgets/icon_tile.dart';
+import 'package:cgpa_calculator/shared/widgets/ink_card.dart';
+import 'package:cgpa_calculator/shared/widgets/label_row.dart';
+import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
+import 'package:cgpa_calculator/shared/widgets/no_connection.dart';
+import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
+import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/shared/widgets/notice.dart';
+import 'package:cgpa_calculator/shared/widgets/offline_strip.dart';
+import 'package:cgpa_calculator/shared/widgets/pointer_mark.dart';
+import 'package:cgpa_calculator/shared/widgets/retired_tag.dart';
+import 'package:cgpa_calculator/shared/widgets/row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
+import 'package:cgpa_calculator/shared/widgets/search_box.dart';
+import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/select_row.dart';
+import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
+import 'package:cgpa_calculator/shared/widgets/stars.dart';
+import 'package:cgpa_calculator/shared/widgets/text_link.dart';
+import 'package:cgpa_calculator/shared/widgets/tier_tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,6 +165,207 @@ final _compiled = <String, Map<String, _Read>>{
     'ink': (p, s, v) => TagBadgeStyle.ink(p, TagTone.values.byName(v)),
     'label': (p, s, v) => TagBadgeStyle.label(s),
   },
+  'bottom_action': {
+    'fade': (p, s, v) => BottomActionStyle.fade,
+    'barHeight': (p, s, v) => BottomActionStyle.barHeight,
+    'captionHeight': (p, s, v) => BottomActionStyle.captionHeight,
+    'padding': (p, s, v) => BottomActionStyle.padding,
+    'captionGap': (p, s, v) => BottomActionStyle.captionGap,
+    'caption': (p, s, v) => BottomActionStyle.caption(s),
+    'captionInk': (p, s, v) => BottomActionStyle.captionInk(p),
+  },
+  'confirm_dialog': {
+    'maxWidth': (p, s, v) => ConfirmDialogStyle.maxWidth,
+    'radius': (p, s, v) => ConfirmDialogStyle.radius,
+    'padding': (p, s, v) => ConfirmDialogStyle.padding,
+    'fill': (p, s, v) => ConfirmDialogStyle.fill(p),
+    'titleText': (p, s, v) => ConfirmDialogStyle.titleText(s),
+    'titleInk': (p, s, v) => ConfirmDialogStyle.titleInk(p),
+    'bodyText': (p, s, v) => ConfirmDialogStyle.bodyText(s),
+    'bodyInk': (p, s, v) => ConfirmDialogStyle.bodyInk(p),
+    'bodyGap': (p, s, v) => ConfirmDialogStyle.bodyGap,
+    'contentGap': (p, s, v) => ConfirmDialogStyle.contentGap,
+    'actionsGap': (p, s, v) => ConfirmDialogStyle.actionsGap,
+    'pillGap': (p, s, v) => ConfirmDialogStyle.pillGap,
+    'pillMinHeight': (p, s, v) => ConfirmDialogStyle.pillMinHeight,
+    'pillPadding': (p, s, v) => ConfirmDialogStyle.pillPadding,
+    'pillLabel': (p, s, v) => ConfirmDialogStyle.pillLabel(s),
+    'pillStroke': (p, s, v) => ConfirmDialogStyle.pillStroke(p),
+  },
+  'dashed_outline': {
+    'width': (p, s, v) => DashedOutlineStyle.width,
+    'dash': (p, s, v) => DashedOutlineStyle.dash,
+    'gap': (p, s, v) => DashedOutlineStyle.gap,
+  },
+  'icon_dialog': {
+    'fill': (p, s, v) => IconDialogStyle.fill(p),
+    'radius': (p, s, v) => IconDialogStyle.radius,
+    'insetPadding': (p, s, v) => IconDialogStyle.insetPadding,
+    'padding': (p, s, v) => IconDialogStyle.padding,
+    'gap': (p, s, v) => IconDialogStyle.gap,
+    'tileSize': (p, s, v) => IconDialogStyle.tileSize,
+    'tileRadius': (p, s, v) => IconDialogStyle.tileRadius,
+    'iconSize': (p, s, v) => IconDialogStyle.iconSize,
+    'titleText': (p, s, v) => IconDialogStyle.titleText(s),
+    'bodyText': (p, s, v) => IconDialogStyle.bodyText(s),
+    'buttonGap': (p, s, v) => IconDialogStyle.buttonGap,
+    'buttonHeight': (p, s, v) => IconDialogStyle.buttonHeight,
+    'buttonLabel': (p, s, v) => IconDialogStyle.buttonLabel(s),
+  },
+  'icon_tile': {
+    'size': (p, s, v) => IconTileStyle.size,
+    'radius': (p, s, v) => IconTileStyle.radius,
+    'iconSize': (p, s, v) => IconTileStyle.iconSize,
+    'fill': (p, s, v) => IconTileStyle.fill(p),
+    'ink': (p, s, v) => IconTileStyle.ink(p),
+    'amberFill': (p, s, v) => IconTileStyle.amberFill(p),
+    'amberInk': (p, s, v) => IconTileStyle.amberInk(p),
+    'mintFill': (p, s, v) => IconTileStyle.mintFill(p),
+    'mintInk': (p, s, v) => IconTileStyle.mintInk(p),
+  },
+  'ink_card': {
+    'fill': (p, s, v) => InkCardStyle.fill(p),
+    'darkStroke': (p, s, v) => InkCardStyle.darkStroke(p),
+    'eyebrow': (p, s, v) => InkCardStyle.eyebrow(s),
+    'eyebrowInk': (p, s, v) => InkCardStyle.eyebrowInk(p),
+    'eyebrowGap': (p, s, v) => InkCardStyle.eyebrowGap,
+    'text': (p, s, v) => InkCardStyle.text(s),
+    'textInk': (p, s, v) => InkCardStyle.textInk(p),
+  },
+  'label_row': {
+    'minSpare': (p, s, v) => LabelRowStyle.minSpare,
+    'stackGap': (p, s, v) => LabelRowStyle.stackGap,
+    'gap': (p, s, v) => LabelRowStyle.gap,
+  },
+  'nav_row': {
+    'tileSize': (p, s, v) => NavRowStyle.tileSize,
+    'tileRadius': (p, s, v) => NavRowStyle.tileRadius,
+    'iconSize': (p, s, v) => NavRowStyle.iconSize,
+    'fill': (p, s, v) => NavRowStyle.fill(p, v == 'true'),
+    'ink': (p, s, v) => NavRowStyle.ink(p, v == 'true'),
+  },
+  'no_connection': {
+    'padding': (p, s, v) => NoConnectionStyle.padding,
+    'iconGap': (p, s, v) => NoConnectionStyle.iconGap,
+    'titleGap': (p, s, v) => NoConnectionStyle.titleGap,
+    'buttonGap': (p, s, v) => NoConnectionStyle.buttonGap,
+    'title': (p, s, v) => NoConnectionStyle.title(s),
+    'titleInk': (p, s, v) => NoConnectionStyle.titleInk(p),
+    'body': (p, s, v) => NoConnectionStyle.body(s),
+    'bodyInk': (p, s, v) => NoConnectionStyle.bodyInk(p),
+  },
+  'not_found_page': {
+    'padding': (p, s, v) => NotFoundPageStyle.padding,
+    'buttonGap': (p, s, v) => NotFoundPageStyle.buttonGap,
+    'body': (p, s, v) => NotFoundPageStyle.body(s),
+    'ink': (p, s, v) => NotFoundPageStyle.ink(p),
+  },
+  'note': {
+    'padding': (p, s, v) => NoteStyle.padding,
+    'text': (p, s, v) => NoteStyle.text(s),
+    'ink': (p, s, v) => NoteStyle.ink(p),
+  },
+  'notice': {
+    'padding': (p, s, v) => NoticeStyle.padding,
+    'radius': (p, s, v) => NoticeStyle.radius,
+    'iconSize': (p, s, v) => NoticeStyle.iconSize,
+    'gap': (p, s, v) => NoticeStyle.gap,
+    'text': (p, s, v) => NoticeStyle.text(s),
+  },
+  'offline_strip': {
+    'padding': (p, s, v) => OfflineStripStyle.padding,
+    'radius': (p, s, v) => OfflineStripStyle.radius,
+    'fill': (p, s, v) => OfflineStripStyle.fill(p),
+    'stroke': (p, s, v) => OfflineStripStyle.stroke(p),
+    'iconTileSize': (p, s, v) => OfflineStripStyle.iconTileSize,
+    'iconSize': (p, s, v) => OfflineStripStyle.iconSize,
+    'gap': (p, s, v) => OfflineStripStyle.gap,
+    'title': (p, s, v) => OfflineStripStyle.title(s),
+    'titleInk': (p, s, v) => OfflineStripStyle.titleInk(p),
+    'subtitle': (p, s, v) => OfflineStripStyle.subtitle(s),
+    'subtitleInk': (p, s, v) => OfflineStripStyle.subtitleInk(p),
+  },
+  'pointer_mark': {'size': (p, s, v) => PointerMarkStyle.size},
+  'retired_tag': {
+    'padding': (p, s, v) => RetiredTagStyle.padding,
+    'radius': (p, s, v) => RetiredTagStyle.radius(s),
+    'fill': (p, s, v) => RetiredTagStyle.fill(p),
+    'stroke': (p, s, v) => RetiredTagStyle.stroke(p),
+    'label': (p, s, v) => RetiredTagStyle.label(s),
+    'ink': (p, s, v) => RetiredTagStyle.ink(p),
+  },
+  'row_group': {
+    'dividerHeight': (p, s, v) => RowGroupStyle.dividerHeight,
+    'dividerInset': (p, s, v) => RowGroupStyle.dividerInset,
+    'dividerColor': (p, s, v) => RowGroupStyle.dividerColor(p),
+  },
+  'scope_chip': {
+    'height': (p, s, v) => ScopeChipStyle.height,
+    'padding': (p, s, v) => ScopeChipStyle.padding,
+    'radius': (p, s, v) => ScopeChipStyle.radius,
+    'iconSize': (p, s, v) => ScopeChipStyle.iconSize,
+    'iconGap': (p, s, v) => ScopeChipStyle.iconGap,
+    'fill': (p, s, v) => ScopeChipStyle.fill(p, v == 'true'),
+    'ink': (p, s, v) => ScopeChipStyle.ink(p, v == 'true'),
+    'label': (p, s, v) => ScopeChipStyle.label(s),
+  },
+  'search_box': {
+    'height': (p, s, v) => SearchBoxStyle.height,
+    'padding': (p, s, v) => SearchBoxStyle.padding,
+    'radius': (p, s, v) => SearchBoxStyle.radius,
+    'fill': (p, s, v) => SearchBoxStyle.fill(p),
+    'iconSize': (p, s, v) => SearchBoxStyle.iconSize,
+    'gap': (p, s, v) => SearchBoxStyle.gap,
+    'input': (p, s, v) => SearchBoxStyle.input(s),
+    'ink': (p, s, v) => SearchBoxStyle.ink(p),
+    'hint': (p, s, v) => SearchBoxStyle.hint(s),
+    'hintInk': (p, s, v) => SearchBoxStyle.hintInk(p),
+  },
+  'section_label': {
+    'padding': (p, s, v) => SectionLabelStyle.padding,
+    'label': (p, s, v) => SectionLabelStyle.label(s),
+    'ink': (p, s, v) => SectionLabelStyle.ink(p),
+  },
+  'select_row': {
+    'radius': (p, s, v) => SelectRowStyle.radius,
+    'minHeight': (p, s, v) => SelectRowStyle.minHeight,
+    'padding': (p, s, v) => SelectRowStyle.padding,
+    'fill': (p, s, v) => SelectRowStyle.fill(p),
+    'stroke': (p, s, v) => SelectRowStyle.stroke(p),
+    'label': (p, s, v) => SelectRowStyle.label(s),
+    'ink': (p, s, v) => SelectRowStyle.ink(p, v == 'true'),
+    'chevronInk': (p, s, v) => SelectRowStyle.chevronInk(p),
+  },
+  'sliver_row_group': {
+    'inset': (p, s, v) => SliverRowGroupStyle.inset,
+    'radius': (p, s, v) => SliverRowGroupStyle.radius(s),
+    'fill': (p, s, v) => SliverRowGroupStyle.fill(p),
+    'dividerHeight': (p, s, v) => SliverRowGroupStyle.dividerHeight,
+    'dividerColor': (p, s, v) => SliverRowGroupStyle.dividerColor(p),
+  },
+  'stars': {
+    'size': (p, s, v) => StarsStyle.size,
+    'tapPadding': (p, s, v) => StarsStyle.tapPadding,
+    'ink': (p, s, v) => StarsStyle.ink(p, v == 'true'),
+  },
+  'text_link': {
+    'minSize': (p, s, v) => TextLinkStyle.minSize,
+    'label': (p, s, v) => TextLinkStyle.label(s),
+    'ink': (p, s, v) => TextLinkStyle.ink(p),
+  },
+  'tier_tag': {
+    'height': (p, s, v) => TierTagStyle.height,
+    'padding': (p, s, v) => TierTagStyle.padding,
+    'radius': (p, s, v) => TierTagStyle.radius,
+    'fill': (p, s, v) => TierTagStyle.fill(p),
+    'ink': (p, s, v) => TierTagStyle.ink(p),
+    'strongFill': (p, s, v) => TierTagStyle.strongFill(p),
+    'strongInk': (p, s, v) => TierTagStyle.strongInk(p),
+    'plainFill': (p, s, v) => TierTagStyle.plainFill(p),
+    'plainInk': (p, s, v) => TierTagStyle.plainInk(p),
+    'darkStroke': (p, s, v) => TierTagStyle.darkStroke(p),
+    'label': (p, s, v) => TierTagStyle.label(s),
+  },
 };
 
 /// The values of each axis a look varies by.
@@ -180,7 +405,13 @@ const _loud = AppStyle(
 
 double _number(Object v) => switch (v) {
   num n => n.toDouble(),
+  'Space.xs' => Space.xs,
   'Space.sm' => Space.sm,
+  'Space.md' => Space.md,
+  'Space.lg' => Space.lg,
+  'Space.xxl' => Space.xxl,
+  'Space.gutter' => Space.gutter,
+  'Sizes.minTouch' => Sizes.minTouch,
   'Sizes.iconButton' => Sizes.iconButton,
   'Sizes.pill' => Sizes.pill,
   'Sizes.pillSmall' => Sizes.pillSmall,
@@ -191,6 +422,7 @@ double _number(Object v) => switch (v) {
 
 double _radius(Object v, StyleShape s) => switch (v) {
   num n => n.toDouble(),
+  'check' => s.check,
   'chip' => s.chip,
   'row' => s.row,
   'card' => s.card,
@@ -222,6 +454,8 @@ Color _color(Object v, AppPalette p) => switch (v) {
   'hero' => p.hero,
   'onHero' => p.onHero,
   'onHeroMuted' => p.onHeroMuted,
+  'navBackground' => p.navBackground,
+  'navIcon' => p.navIcon,
   'noticeTone.fill' => p.noticeTone.fill,
   'noticeTone.text' => p.noticeTone.text,
   'mutedTone.fill' => p.mutedTone.fill,
@@ -234,6 +468,8 @@ TextStyle _text(Map<String, dynamic> v, StyleType t) {
     'display' => t.display,
     'body' => t.body,
     'button' => t.button,
+    'section' => t.section,
+    'title' => t.title,
     'gradeChip' => t.gradeChip,
     'label' => t.label,
     'caption' => t.caption,

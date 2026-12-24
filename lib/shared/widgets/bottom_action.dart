@@ -3,6 +3,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
+part 'bottom_action.style.g.dart';
+
 /// A CTA pinned above the safe bottom, over a fade to the background
 /// (§3.24). Place as the last child of a `Stack` over the scrolling body,
 /// which should pad its bottom by [heightOf].
@@ -11,7 +13,7 @@ class BottomAction extends StatelessWidget {
     super.key,
     required this.child,
     this.caption,
-    this.fade = 132,
+    this.fade = BottomActionStyle.fade,
   });
 
   final Widget child;
@@ -22,7 +24,9 @@ class BottomAction extends StatelessWidget {
 
   /// How much bottom padding the scrolling body needs to clear this bar.
   static double heightOf(BuildContext context, {bool hasCaption = false}) =>
-      76 + (hasCaption ? 20 : 0) + MediaQuery.paddingOf(context).bottom;
+      BottomActionStyle.barHeight +
+      (hasCaption ? BottomActionStyle.captionHeight : 0) +
+      MediaQuery.paddingOf(context).bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -51,24 +55,18 @@ class BottomAction extends StatelessWidget {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.gutter,
-                0,
-                Space.gutter,
-                Space.md,
-              ),
+              padding: BottomActionStyle.padding,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   child,
                   if (caption != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: BottomActionStyle.captionGap),
                     Text(
                       caption!,
-                      style: AppStyle.of(context).text.caption.copyWith(
-                        fontSize: 10.5,
-                        color: p.textMuted,
-                      ),
+                      style: BottomActionStyle.caption(
+                        AppStyle.of(context),
+                      ).copyWith(color: BottomActionStyle.captionInk(p)),
                     ),
                   ],
                 ],

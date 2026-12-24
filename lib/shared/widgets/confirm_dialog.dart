@@ -3,6 +3,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
+part 'confirm_dialog.style.g.dart';
+
 /// A yes / no question (T6.4): Cancel, and [action] in ink — or, when
 /// [danger], in the `behind` colour on an outlined pill. True for [action].
 Future<bool> confirmDialog(
@@ -82,7 +84,7 @@ class AppDialog extends StatelessWidget {
     this.body,
     this.content,
     required this.actions,
-    this.maxWidth = 400,
+    this.maxWidth = ConfirmDialogStyle.maxWidth,
   });
 
   final String title;
@@ -104,26 +106,27 @@ class AppDialog extends StatelessWidget {
                 ? (on ? p.inverse : p.inverse.withValues(alpha: .35))
                 : Colors.transparent,
         shape: StadiumBorder(
-          side: ink ? BorderSide.none : BorderSide(color: p.outline),
+          side:
+              ink
+                  ? BorderSide.none
+                  : BorderSide(color: ConfirmDialogStyle.pillStroke(p)),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: a.onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Sizes.minTouch),
+            constraints: const BoxConstraints(
+              minHeight: ConfirmDialogStyle.pillMinHeight,
+            ),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
+                padding: ConfirmDialogStyle.pillPadding,
                 child: Text(
                   a.label,
                   textAlign: TextAlign.center,
-                  style: AppStyle.of(context).text.button.copyWith(
-                    fontSize: 13,
-                    color: on ? text : text.withValues(alpha: .5),
-                  ),
+                  style: ConfirmDialogStyle.pillLabel(
+                    AppStyle.of(context),
+                  ).copyWith(color: on ? text : text.withValues(alpha: .5)),
                 ),
               ),
             ),
@@ -133,13 +136,15 @@ class AppDialog extends StatelessWidget {
     }
 
     return Dialog(
-      backgroundColor: p.surface,
+      backgroundColor: ConfirmDialogStyle.fill(p),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ConfirmDialogStyle.radius),
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          padding: ConfirmDialogStyle.padding,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,34 +153,33 @@ class AppDialog extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: AppStyle.of(
-                    context,
-                  ).text.section.copyWith(color: p.text),
+                  style: ConfirmDialogStyle.titleText(
+                    AppStyle.of(context),
+                  ).copyWith(color: ConfirmDialogStyle.titleInk(p)),
                 ),
               ),
               if (body != null) ...[
-                const SizedBox(height: Space.sm),
+                const SizedBox(height: ConfirmDialogStyle.bodyGap),
                 Text(
                   body!,
-                  style: AppStyle.of(context).text.body.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: p.textMuted,
-                  ),
+                  style: ConfirmDialogStyle.bodyText(
+                    AppStyle.of(context),
+                  ).copyWith(color: ConfirmDialogStyle.bodyInk(p)),
                 ),
               ],
               if (content != null) ...[
-                const SizedBox(height: Space.md),
+                const SizedBox(height: ConfirmDialogStyle.contentGap),
                 content!,
               ],
-              const SizedBox(height: Space.lg),
+              const SizedBox(height: ConfirmDialogStyle.actionsGap),
               if (actions.length <= 2)
                 Row(
-                  spacing: 8,
+                  spacing: ConfirmDialogStyle.pillGap,
                   children: [for (final a in actions) Expanded(child: pill(a))],
                 )
               else
                 Column(
-                  spacing: 8,
+                  spacing: ConfirmDialogStyle.pillGap,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [for (final a in actions) pill(a)],
                 ),

@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 
+part 'pointer_mark.style.g.dart';
+
 /// The Tassel mark (logo concept 04), flat and single-colour.
 class PointerMark extends StatelessWidget {
-  const PointerMark({super.key, required this.color, this.size = 32});
+  const PointerMark({
+    super.key,
+    required this.color,
+    this.size = PointerMarkStyle.size,
+  });
 
   final Color color;
   final double size;

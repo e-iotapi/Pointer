@@ -21,9 +21,9 @@ function number(v, at, tokens) {
   return name in tokens[set.toLowerCase()] ? v : bad(at, v);
 }
 
-function color(v, at) {
-  if (v?.mix) return `Color.lerp(${color(v.mix[0], at)}, ${color(v.mix[1], at)}, ${number(v.mix[2], at)})!`;
-  if (v?.light) return `p.isDark ? ${color(v.dark, at)} : ${color(v.light, at)}`;
+function color(v, at, tokens) {
+  if (v?.mix) return `Color.lerp(${color(v.mix[0], at, tokens)}, ${color(v.mix[1], at, tokens)}, ${number(v.mix[2], at, tokens)})!`;
+  if (v?.light) return `p.isDark ? ${color(v.dark, at, tokens)} : ${color(v.light, at, tokens)}`;
   if (v === 'transparent') return 'Colors.transparent';
   if (/^#[0-9A-F]{8}$/.test(v)) return `const Color(0x${v.slice(1)})`;
   return /^[a-z]\w*(\.\w+)?$/.test(v) ? `p.${v}` : bad(at, v);
@@ -39,7 +39,7 @@ const TYPES = {
     const ctor = Object.keys(v).every((k) => k === 'horizontal' || k === 'vertical') ? 'symmetric' : 'only';
     return { head: `EdgeInsets.${ctor}`, args: Object.entries(v).map(([k, n]) => `${ident(at, k)}: ${number(n, at, t)}`), isConst: true };
   } },
-  color: { dart: 'Color', reads: () => 'AppPalette p', expr: (v, at) => ({ head: color(v, at) }) },
+  color: { dart: 'Color', reads: () => 'AppPalette p', expr: (v, at, t) => ({ head: color(v, at, t) }) },
   text: { dart: 'TextStyle', reads: () => 'AppStyle s', expr: ({ style, ...over }, at, t) => {
     const args = Object.entries(over).map(([k, n]) =>
       k === 'fontWeight' ? `${k}: FontWeight.w${number(n, at, t)}`

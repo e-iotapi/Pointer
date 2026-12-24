@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+part 'dashed_outline.style.g.dart';
+
 /// A dashed rounded-rectangle border around [child], for things that are
 /// present but not counted, or not started yet.
 class DashedOutline extends StatelessWidget {
@@ -10,9 +12,9 @@ class DashedOutline extends StatelessWidget {
     required this.child,
     required this.color,
     required this.radius,
-    this.width = 1,
-    this.dash = 5,
-    this.gap = 4,
+    this.width = DashedOutlineStyle.width,
+    this.dash = DashedOutlineStyle.dash,
+    this.gap = DashedOutlineStyle.gap,
   });
 
   final Widget child;

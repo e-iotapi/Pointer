@@ -17,6 +17,17 @@
         "fill": {"type": "color", "value": "surface"}
       }
     },
+    "bottom_action": {
+      "tokens": {
+        "fade": {"type": "number", "value": 132},
+        "barHeight": {"type": "number", "value": 76},
+        "captionHeight": {"type": "number", "value": 20},
+        "padding": {"type": "insets", "value": {"left": "Space.gutter", "right": "Space.gutter", "bottom": "Space.md"}},
+        "captionGap": {"type": "number", "value": 6},
+        "caption": {"type": "text", "value": {"style": "caption", "fontSize": 10.5}},
+        "captionInk": {"type": "color", "value": "textMuted"}
+      }
+    },
     "card_row": {
       "tokens": {
         "dividerHeight": {"type": "number", "value": 1},
@@ -72,6 +83,26 @@
         "label": {"type": "text", "value": {"style": "body", "fontSize": 12.5, "fontWeight": 800}}
       }
     },
+    "confirm_dialog": {
+      "tokens": {
+        "maxWidth": {"type": "number", "value": 400},
+        "radius": {"type": "number", "value": 22},
+        "padding": {"type": "insets", "value": {"left": 20, "top": 20, "right": 20, "bottom": 16}},
+        "fill": {"type": "color", "value": "surface"},
+        "titleText": {"type": "text", "value": {"style": "section"}},
+        "titleInk": {"type": "color", "value": "text"},
+        "bodyText": {"type": "text", "value": {"style": "body", "fontWeight": 500}},
+        "bodyInk": {"type": "color", "value": "textMuted"},
+        "bodyGap": {"type": "number", "value": "Space.sm"},
+        "contentGap": {"type": "number", "value": "Space.md"},
+        "actionsGap": {"type": "number", "value": "Space.lg"},
+        "pillGap": {"type": "number", "value": 8},
+        "pillMinHeight": {"type": "number", "value": "Sizes.minTouch"},
+        "pillPadding": {"type": "insets", "value": {"horizontal": 10, "vertical": 6}},
+        "pillLabel": {"type": "text", "value": {"style": "button", "fontSize": 13}},
+        "pillStroke": {"type": "color", "value": "outline"}
+      }
+    },
     "count_badge": {
       "variants": {"tone": "CountTone", "small": "bool"},
       "tokens": {
@@ -123,6 +154,13 @@
         "label": {"type": "text", "value": {"style": "caption", "fontSize": 12.5, "fontWeight": 700}}
       }
     },
+    "dashed_outline": {
+      "tokens": {
+        "width": {"type": "number", "value": 1},
+        "dash": {"type": "number", "value": 5},
+        "gap": {"type": "number", "value": 4}
+      }
+    },
     "grade_chip": {
       "tokens": {
         "minWidth": {"type": "number", "value": "Sizes.gradeChipMinWidth"},
@@ -130,6 +168,54 @@
         "padding": {"type": "insets", "value": {"horizontal": 8}},
         "radius": {"type": "radius", "value": "chip"},
         "label": {"type": "text", "value": {"style": "gradeChip"}}
+      }
+    },
+    "icon_dialog": {
+      "tokens": {
+        "fill": {"type": "color", "value": "background"},
+        "radius": {"type": "number", "value": 28},
+        "insetPadding": {"type": "insets", "value": {"horizontal": 24}},
+        "padding": {"type": "insets", "value": {"left": 20, "top": 20, "right": 20, "bottom": 20}},
+        "gap": {"type": "number", "value": 12},
+        "tileSize": {"type": "number", "value": 44},
+        "tileRadius": {"type": "number", "value": 15},
+        "iconSize": {"type": "number", "value": 20},
+        "titleText": {"type": "text", "value": {"style": "title", "fontSize": 18, "letterSpacing": -0.3}},
+        "bodyText": {"type": "text", "value": {"style": "caption", "fontSize": 12}},
+        "buttonGap": {"type": "number", "value": 4},
+        "buttonHeight": {"type": "number", "value": 52},
+        "buttonLabel": {"type": "text", "value": {"style": "body", "fontSize": 14, "fontWeight": 700}}
+      }
+    },
+    "icon_tile": {
+      "tokens": {
+        "size": {"type": "number", "value": 34},
+        "radius": {"type": "number", "value": 11},
+        "iconSize": {"type": "number", "value": 17},
+        "fill": {"type": "color", "value": "surfaceSunken"},
+        "ink": {"type": "color", "value": "icon"},
+        "amberFill": {"type": "color", "value": "noticeTone.fill"},
+        "amberInk": {"type": "color", "value": "noticeTone.text"},
+        "mintFill": {"type": "color", "value": "hero"},
+        "mintInk": {"type": "color", "value": "onHero"}
+      }
+    },
+    "ink_card": {
+      "tokens": {
+        "fill": {"type": "color", "value": "navBackground"},
+        "darkStroke": {"type": "color", "value": "hero"},
+        "eyebrow": {"type": "text", "value": {"style": "label", "letterSpacing": 1.2}},
+        "eyebrowInk": {"type": "color", "value": "hero"},
+        "eyebrowGap": {"type": "number", "value": 6},
+        "text": {"type": "text", "value": {"style": "caption"}},
+        "textInk": {"type": "color", "value": "navIcon"}
+      }
+    },
+    "label_row": {
+      "tokens": {
+        "minSpare": {"type": "number", "value": 96},
+        "stackGap": {"type": "number", "value": 6},
+        "gap": {"type": "number", "value": 8}
       }
     },
     "mini_chip": {
@@ -141,6 +227,73 @@
         "stroke": {"type": "color", "value": "textMuted"},
         "ink": {"type": "color", "value": "textMuted"},
         "label": {"type": "text", "value": {"style": "caption", "fontSize": 10.5, "fontWeight": 700}}
+      }
+    },
+    "nav_row": {
+      "variants": {"accent": "bool"},
+      "tokens": {
+        "tileSize": {"type": "number", "value": 32},
+        "tileRadius": {"type": "number", "value": 11},
+        "iconSize": {"type": "number", "value": 17},
+        "fill": {"type": "color", "by": "accent", "values": {
+          "true": "hero",
+          "false": "surfaceSunken"
+        }},
+        "ink": {"type": "color", "by": "accent", "values": {
+          "true": "onHero",
+          "false": "icon"
+        }}
+      }
+    },
+    "no_connection": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"left": "Space.xxl", "top": "Space.xxl", "right": "Space.xxl", "bottom": "Space.xxl"}},
+        "iconGap": {"type": "number", "value": "Space.md"},
+        "titleGap": {"type": "number", "value": "Space.xs"},
+        "buttonGap": {"type": "number", "value": "Space.lg"},
+        "title": {"type": "text", "value": {"style": "body"}},
+        "titleInk": {"type": "color", "value": "text"},
+        "body": {"type": "text", "value": {"style": "caption"}},
+        "bodyInk": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "not_found_page": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"vertical": "Space.sm"}},
+        "buttonGap": {"type": "number", "value": "Space.md"},
+        "body": {"type": "text", "value": {"style": "caption", "fontSize": 11}},
+        "ink": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "note": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"left": 4, "top": "Space.sm", "right": 4}},
+        "text": {"type": "text", "value": {"style": "caption", "fontSize": 11}},
+        "ink": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "notice": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"horizontal": 12, "vertical": 9}},
+        "radius": {"type": "number", "value": 16},
+        "iconSize": {"type": "number", "value": 14},
+        "gap": {"type": "number", "value": 8},
+        "text": {"type": "text", "value": {"style": "caption", "fontSize": 10.5}}
+      }
+    },
+    "offline_strip": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"horizontal": 16, "vertical": 10}},
+        "radius": {"type": "number", "value": 22},
+        "fill": {"type": "color", "value": "surface"},
+        "stroke": {"type": "color", "value": "outline"},
+        "iconTileSize": {"type": "number", "value": 30},
+        "iconSize": {"type": "number", "value": 16},
+        "gap": {"type": "number", "value": 11},
+        "title": {"type": "text", "value": {"style": "body", "fontSize": 12, "fontWeight": 700}},
+        "titleInk": {"type": "color", "value": "text"},
+        "subtitle": {"type": "text", "value": {"style": "caption", "fontSize": 10}},
+        "subtitleInk": {"type": "color", "value": "textMuted"}
       }
     },
     "outlined_pill": {
@@ -175,6 +328,104 @@
         "label": {"type": "text", "by": "selected", "values": {
           "true": {"style": "button", "fontWeight": 700},
           "false": {"style": "button", "fontWeight": 500}
+        }}
+      }
+    },
+    "pointer_mark": {
+      "tokens": {
+        "size": {"type": "number", "value": 32}
+      }
+    },
+    "retired_tag": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"horizontal": 6, "vertical": 1}},
+        "radius": {"type": "radius", "value": "check"},
+        "fill": {"type": "color", "value": "surfaceSunken"},
+        "stroke": {"type": "color", "value": "outline"},
+        "label": {"type": "text", "value": {"style": "caption", "fontSize": 10, "fontWeight": 700, "letterSpacing": 0.2}},
+        "ink": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "row_group": {
+      "tokens": {
+        "dividerHeight": {"type": "number", "value": 1},
+        "dividerInset": {"type": "number", "value": 15},
+        "dividerColor": {"type": "color", "value": "divider"}
+      }
+    },
+    "scope_chip": {
+      "variants": {"muted": "bool"},
+      "tokens": {
+        "height": {"type": "number", "value": 26},
+        "padding": {"type": "insets", "value": {"horizontal": 10}},
+        "radius": {"type": "number", "value": 13},
+        "iconSize": {"type": "number", "value": 12},
+        "iconGap": {"type": "number", "value": 5},
+        "fill": {"type": "color", "by": "muted", "values": {
+          "true": "surfaceSunken",
+          "false": "hero"
+        }},
+        "ink": {"type": "color", "by": "muted", "values": {
+          "true": "text",
+          "false": "onHero"
+        }},
+        "label": {"type": "text", "value": {"style": "caption", "fontSize": 11, "fontWeight": 700}}
+      }
+    },
+    "search_box": {
+      "tokens": {
+        "height": {"type": "number", "value": 46},
+        "padding": {"type": "insets", "value": {"horizontal": 14}},
+        "radius": {"type": "number", "value": 23},
+        "fill": {"type": "color", "value": "surface"},
+        "iconSize": {"type": "number", "value": 16},
+        "gap": {"type": "number", "value": 8},
+        "input": {"type": "text", "value": {"style": "body", "fontSize": 13}},
+        "ink": {"type": "color", "value": "text"},
+        "hint": {"type": "text", "value": {"style": "body", "fontSize": 13, "fontWeight": 500}},
+        "hintInk": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "section_label": {
+      "tokens": {
+        "padding": {"type": "insets", "value": {"left": 4, "top": "Space.md", "right": 4, "bottom": "Space.xs"}},
+        "label": {"type": "text", "value": {"style": "label"}},
+        "ink": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "select_row": {
+      "variants": {"placeholder": "bool"},
+      "tokens": {
+        "radius": {"type": "number", "value": 14},
+        "minHeight": {"type": "number", "value": 44},
+        "padding": {"type": "insets", "value": {"left": 14, "top": 10, "right": 10, "bottom": 10}},
+        "fill": {"type": "color", "value": "background"},
+        "stroke": {"type": "color", "value": "outline"},
+        "label": {"type": "text", "value": {"style": "body", "fontSize": 13, "fontWeight": 600}},
+        "ink": {"type": "color", "by": "placeholder", "values": {
+          "true": "textMuted",
+          "false": "text"
+        }},
+        "chevronInk": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "sliver_row_group": {
+      "tokens": {
+        "inset": {"type": "number", "value": 15},
+        "radius": {"type": "radius", "value": "row"},
+        "fill": {"type": "color", "value": "surface"},
+        "dividerHeight": {"type": "number", "value": 1},
+        "dividerColor": {"type": "color", "value": "divider"}
+      }
+    },
+    "stars": {
+      "variants": {"filled": "bool"},
+      "tokens": {
+        "size": {"type": "number", "value": 16},
+        "tapPadding": {"type": "number", "value": 4},
+        "ink": {"type": "color", "by": "filled", "values": {
+          "true": "accent",
+          "false": "textMuted"
         }}
       }
     },
@@ -228,6 +479,28 @@
           "dropped": "textMuted",
           "confirm": "onInverse"
         }},
+        "label": {"type": "text", "value": {"style": "caption", "fontSize": 10, "fontWeight": 800, "letterSpacing": 0.3}}
+      }
+    },
+    "text_link": {
+      "tokens": {
+        "minSize": {"type": "number", "value": 44},
+        "label": {"type": "text", "value": {"style": "caption", "fontWeight": 700}},
+        "ink": {"type": "color", "value": "text"}
+      }
+    },
+    "tier_tag": {
+      "tokens": {
+        "height": {"type": "number", "value": 22},
+        "padding": {"type": "insets", "value": {"horizontal": 9}},
+        "radius": {"type": "number", "value": 11},
+        "fill": {"type": "color", "value": "hero"},
+        "ink": {"type": "color", "value": "onHero"},
+        "strongFill": {"type": "color", "value": "navBackground"},
+        "strongInk": {"type": "color", "value": "hero"},
+        "plainFill": {"type": "color", "value": "surfaceSunken"},
+        "plainInk": {"type": "color", "value": "text"},
+        "darkStroke": {"type": "color", "value": "divider"},
         "label": {"type": "text", "value": {"style": "caption", "fontSize": 10, "fontWeight": 800, "letterSpacing": 0.3}}
       }
     }
