@@ -362,14 +362,16 @@ void main() {
       expect(examDates(all), isEmpty);
     });
 
-    test('examsOff: unchanged', () {
+    test('examsOff hides the published part in the Month and the Week (A6-01)', () {
       final off = st.copy(examsOff: {_aaa});
-      final all = mk([pub('Midsem', '2026-10-15')]);
+      final all = mk([pub('Midsem', '2026-10-15'), pub('Quiz 1', '2026-10-20')]);
       final own = examDates(all);
       expect(week(own, off).where((o) => o.kind == OccKind.midsem), isEmpty);
       final month = evalEntries(t, off, all, own).where((e) => e.courseId == _aaa);
-      expect(month.map((e) => dayStr(e.date)), ['2026-10-15']);
-      expect(month.single.time, isNull);
+      expect(month.map((e) => e.label), ['Quiz 1']);
+      final r = marksInSpan(t, off, all, week(own, off), from: '2026-10-12', to: '2026-10-25');
+      expect(r.timed, isEmpty);
+      expect(r.allDay.map((e) => e.label), ['Quiz 1']);
     });
 
     test('midsem-kind parts on two days leave the published date', () {

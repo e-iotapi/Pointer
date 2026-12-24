@@ -101,8 +101,10 @@ class _CalendarPageState extends State<CalendarPage> {
   _View _view = _View.month;
   _Show _show = _Show.all;
 
-  // The page's own sources over the controller's loaded data. (Registering
-  // them through FeatureModule.calendarSources is for later.)
+  // The page's own sources over this page's controller. Not registered through
+  // FeatureModule.calendarSources: its no-argument factories cannot reach the
+  // controller, and an eager factory would pull these files out of the
+  // deferred page.
   late final _timetable = TimetableSource(() => _c.tt, () => _c.state);
   final _past = <String, TimetableSource>{};
   Iterable<TimetableSource> get _pastSources => [
