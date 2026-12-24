@@ -131,7 +131,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - **Reviews:** doc id = sha256(uid + course), so no uid or email is stored. Create needs a student address, the own campus, and counters moved in the same batch. Reviews are never deleted: authors edit, staff hide.
 - **Heads:** `pathBumped` forces each shared write to move its marker by exactly +1 in the same batch. Any `mayUse` user on their own campus (owners and admins on any) may write the `v` map (3000 keys at most, 4 keys changed at most, none removed). The rule checks who may write and how many keys, not the new value. A marker moving makes every client on the campus re-read that path (debt: QUOTA-11). The marker paths the rules bump equal `lib/core/heads/paths.dart` (`parity.test.mjs`).
 - **`stats` counters** are written only in a batch that touches a review of that course, and the stats doc id must be that review's campus, or its campus and professor. While the review is hidden a counter moves only in a moderation batch.
-- **`signInLog`:** anyone, signed out included, may create a doc with exactly the listed small string fields. It has no per-client rate limit; its writes count toward the project's daily write quota.
+- **`signInLog`:** nobody may create, update or delete; owners read the existing docs. Failed sign-ins go to the Worker's `/api/signin-log` instead.
 - **Resource links:** `linkOk` accepts any http or https URL with a dotted host.
 - Collections matched by exactly one rules-test file: signInLog, analytics, activity, searchHints, users, reports, resourceReports, resourceFlags.
 - `activity/<campus>` has no marker: the client reads it when Representatives or a resource course page opens and keeps it `loadOnOpenMaxAge` (1 d).
