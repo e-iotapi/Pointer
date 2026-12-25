@@ -7,7 +7,7 @@ sealed class MarksCourseState {
   const MarksCourseState();
 }
 
-/// The course Marks header: course id and credits, the title, and the scheme, setup and sync buttons. Evaluatives, totals and sheets stay in marks_page.dart.
+/// The course Marks header: course id and credits, the title, and the Edit scheme and Delete course buttons. Evaluatives, totals and sheets stay in marks_page.dart.
 final class MarksCourseData extends MarksCourseState {
   const MarksCourseData({
     required this.eyebrow,

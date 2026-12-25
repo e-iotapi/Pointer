@@ -10,7 +10,7 @@
   ],
   "states": {
     "data": {
-      "doc": "The course Marks header: course id and credits, the title, and the scheme, setup and sync buttons. Evaluatives, totals and sheets stay in marks_page.dart.",
+      "doc": "The course Marks header: course id and credits, the title, and the Edit scheme and Delete course buttons. Evaluatives, totals and sheets stay in marks_page.dart.",
       "fields": {
         "eyebrow": "String",
         "title": "String",
