@@ -60,6 +60,8 @@ export function validateScreenDesign(design) {
     for (const [name, type] of Object.entries(map)) {
       if (!isIdent(name)) bad(`${where}.${name}: not a Dart identifier`);
       if (SCALARS.includes(type)) continue;
+      // A part the page builds (a chart, a stateful body), placed by a code_owned node with `field`.
+      if (type === 'Widget' && where.startsWith('states.')) continue;
       const item = type?.list;
       if (!isObj(item) || !Object.keys(item).length || Object.entries(item).some(([k, v]) => !isIdent(k) || !SCALARS.includes(v))) bad(`${where}.${name}: type must be ${SCALARS.join(', ')} or {"list": {field: type}}`);
     }

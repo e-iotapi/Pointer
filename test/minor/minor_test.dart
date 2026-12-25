@@ -213,7 +213,7 @@ void main() {
       t,
     ) async {
       final data = StatsData.from(all: const [], discipline: 'B3A7');
-      Widget screen(MinorProgress? minor, StatsView view) => StatsScreen(
+      Widget screen(MinorProgress? minor, StatsTab view) => StatsScreen(
         data: data,
         view: view,
         onViewChanged: (_) {},
@@ -222,12 +222,12 @@ void main() {
         onBack: () {},
         minor: minor,
       );
-      await pump(t, screen(null, StatsView.minor));
+      await pump(t, screen(null, StatsTab.minor));
       expect(find.text('Minor'), findsNothing);
       expect(find.text('Degree progress'), findsOneWidget);
 
       final pr = minorProgress(_named('Finance'), const [], 'B3A7');
-      await pump(t, screen(pr, StatsView.minor));
+      await pump(t, screen(pr, StatsTab.minor));
       expect(find.text('Minor'), findsOneWidget);
       expect(find.text('Minor requirements'), findsOneWidget);
       expect(find.text('Core courses'), findsOneWidget);

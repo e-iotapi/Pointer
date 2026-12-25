@@ -47,7 +47,7 @@ final _synthetic = [
 Future<void> _pump(
   WidgetTester t,
   StatsData d,
-  StatsView v, {
+  StatsTab v, {
   Size size = const Size(320, 640),
   double textScale = 1,
   AppPalette palette = AppPalette.light,
@@ -160,7 +160,7 @@ void main() {
       await _pump(
         t,
         d,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 1400),
         onInclude: (s, on) => calls.add((s, on)),
       );
@@ -287,7 +287,7 @@ void main() {
     final d = StatsData.from(all: _synthetic, discipline: 'B3A7', target: 9);
 
     testWidgets('progression shows the ask and the finish', (t) async {
-      await _pump(t, d, StatsView.progression);
+      await _pump(t, d, StatsTab.progression);
       expect(find.text('TO REACH 9.00'), findsOneWidget);
       await t.scrollUntilVisible(
         find.text('Plan the rest'),
@@ -320,7 +320,7 @@ void main() {
       await _pump(
         t,
         longPlan,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 844),
       );
       final chartY = dy(t, title);
@@ -335,7 +335,7 @@ void main() {
       await _pump(
         t,
         longPlan,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 844),
       );
       final askY = dy(t, toReach.first);
@@ -350,7 +350,7 @@ void main() {
       await _pump(
         t,
         longPlan,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 500),
       );
       await drag(t);
@@ -361,7 +361,7 @@ void main() {
       await _pump(
         t,
         longPlan,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 844),
         textScale: 2,
       );
@@ -373,21 +373,21 @@ void main() {
       await _pump(
         t,
         longPlan,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 844),
       );
       expect(t.getSize(find.byType(CgpaChart)).height, 170);
       await _pump(
         t,
         longPlan,
-        StatsView.progression,
+        StatsTab.progression,
         size: const Size(390, 500),
       );
       expect(t.getSize(find.byType(CgpaChart)).height, 170);
     });
 
     testWidgets('degree shows requirement cards', (t) async {
-      await _pump(t, d, StatsView.degree);
+      await _pump(t, d, StatsTab.degree);
       expect(find.text('CREDITS EARNED'), findsOneWidget);
       expect(find.text('B3 Core · CDC1', findRichText: true), findsOneWidget);
     });
@@ -416,7 +416,7 @@ void main() {
         discipline: 'B3A7',
         totalSet: 50,
       );
-      await _pump(t, set, StatsView.degree, onEditTotal: () => taps++);
+      await _pump(t, set, StatsTab.degree, onEditTotal: () => taps++);
       expect(find.text('of 50'), findsOneWidget);
       expect(find.textContaining('total set by you'), findsOneWidget);
       await t.tap(find.text('CREDITS EARNED'));
@@ -473,7 +473,7 @@ void main() {
         await _pump(
           t,
           d,
-          StatsView.degree,
+          StatsTab.degree,
           size: const Size(390, 844),
           onAssign: (course, tag) async => moved.add((course.id, tag)),
         );
@@ -553,7 +553,7 @@ void main() {
     });
 
     testWidgets('no overflow at 320, 768, 1440 or 200% text', (t) async {
-      for (final v in StatsView.values) {
+      for (final v in StatsTab.values) {
         for (final size in const [
           Size(320, 640),
           Size(768, 1024),
@@ -570,7 +570,7 @@ void main() {
 
   group('screenshots', skip: _shots == null || transcriptSkip != null, () {
     for (final palette in [AppPalette.light, AppPalette.dark]) {
-      for (final v in StatsView.values) {
+      for (final v in StatsTab.values) {
         testWidgets('stats ${palette.name} ${v.name}', (t) async {
           final real = StatsData.from(
             all: loadTranscript(),
@@ -666,7 +666,7 @@ void main() {
           theme: AppPalette.light.materialTheme,
           home: StatsScreen(
             data: StatsData.from(all: courses, discipline: 'B3A7'),
-            view: StatsView.degree,
+            view: StatsTab.degree,
             onViewChanged: (_) {},
             onTargetChanged: (_) {},
             onPlanChanged: (_, _) {},
@@ -704,7 +704,7 @@ void main() {
             builder:
                 (context, setState) => StatsScreen(
                   data: StatsData.from(all: courses, discipline: '--A7'),
-                  view: StatsView.degree,
+                  view: StatsTab.degree,
                   onViewChanged: (_) {},
                   onTargetChanged: (_) {},
                   onPlanChanged: (_, _) {},
@@ -769,7 +769,7 @@ void main() {
           theme: AppPalette.light.materialTheme,
           home: StatsScreen(
             data: d,
-            view: StatsView.progression,
+            view: StatsTab.progression,
             onViewChanged: (_) {},
             onTargetChanged: (_) {},
             onPlanChanged: (_, _) => ticks++,

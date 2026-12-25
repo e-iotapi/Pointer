@@ -1,0 +1,381 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "s_stats",
+  "feature": "stats",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "68:3372",
+  "owner": "figma",
+  "devices": [
+    "Phone",
+    "Tablet",
+    "Desktop"
+  ],
+  "states": {
+    "progression": {
+      "doc": "The Progress tab: where the CGPA lands.",
+      "fields": {
+        "hasMinor": "bool",
+        "body": "Widget"
+      }
+    },
+    "degree": {
+      "doc": "The Degree tab: credits done for each requirement.",
+      "fields": {
+        "eyebrow": "String",
+        "hasMinor": "bool",
+        "body": "Widget"
+      }
+    },
+    "minor": {
+      "doc": "The Minor tab, for students with a minor.",
+      "fields": {
+        "eyebrow": "String",
+        "body": "Widget"
+      }
+    },
+    "comingSoon": {
+      "doc": "New batches whose degree rules are not in yet: no tabs.",
+      "fields": {
+        "eyebrow": "String",
+        "body": "Widget"
+      }
+    }
+  },
+  "actions": [
+    {
+      "name": "onBack"
+    },
+    {
+      "name": "onSelectTab",
+      "args": [
+        "String"
+      ]
+    }
+  ],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "progression": {
+      "t": "frame",
+      "name": "root",
+      "dir": "col",
+      "cross": "stretch",
+      "c": [
+        {
+          "t": "frame",
+          "name": "header",
+          "dir": "row",
+          "cross": "center",
+          "gap": "md",
+          "pad": {
+            "left": "gutter",
+            "right": "gutter",
+            "top": "lg"
+          },
+          "c": [
+            {
+              "t": "frame",
+              "name": "titles",
+              "dir": "col",
+              "sizing": {
+                "w": "fill"
+              },
+              "c": [
+                {
+                  "t": "text",
+                  "name": "Progression",
+                  "text": "Progression",
+                  "lit": true,
+                  "style": "button",
+                  "color": "textMuted",
+                  "maxLines": 1
+                },
+                {
+                  "t": "text",
+                  "name": "Where you land",
+                  "text": "Where you land",
+                  "lit": true,
+                  "style": "title",
+                  "color": "text",
+                  "maxLines": 2
+                }
+              ]
+            },
+            {
+              "t": "comp",
+              "comp": "CircleIconButton",
+              "props": {
+                "icon": "arrow_back",
+                "tooltip": "Back",
+                "onPressed": "@onBack",
+                "size": "minTouch"
+              }
+            }
+          ]
+        },
+        {
+          "t": "code_owned",
+          "widget": "StatsTabs",
+          "import": "package:cgpa_calculator/features/stats/widgets/stats_tabs.dart",
+          "args": {
+            "selected": "progression",
+            "minor": "{hasMinor}",
+            "onSelect": "@onSelectTab"
+          }
+        },
+        {
+          "t": "frame",
+          "name": "body",
+          "sizing": {
+            "h": "fill"
+          },
+          "c": [
+            {
+              "t": "code_owned",
+              "field": "body"
+            }
+          ]
+        }
+      ]
+    },
+    "degree": {
+      "t": "frame",
+      "name": "root",
+      "dir": "col",
+      "cross": "stretch",
+      "c": [
+        {
+          "t": "frame",
+          "name": "header",
+          "dir": "row",
+          "cross": "center",
+          "gap": "md",
+          "pad": {
+            "left": "gutter",
+            "right": "gutter",
+            "top": "lg"
+          },
+          "c": [
+            {
+              "t": "frame",
+              "name": "titles",
+              "dir": "col",
+              "sizing": {
+                "w": "fill"
+              },
+              "c": [
+                {
+                  "t": "text",
+                  "name": "{eyebrow}",
+                  "field": "eyebrow",
+                  "text": "B3 A7 · dual degree",
+                  "style": "button",
+                  "color": "textMuted",
+                  "maxLines": 1
+                },
+                {
+                  "t": "text",
+                  "name": "Degree progress",
+                  "text": "Degree progress",
+                  "lit": true,
+                  "style": "title",
+                  "color": "text",
+                  "maxLines": 2
+                }
+              ]
+            },
+            {
+              "t": "comp",
+              "comp": "CircleIconButton",
+              "props": {
+                "icon": "arrow_back",
+                "tooltip": "Back",
+                "onPressed": "@onBack",
+                "size": "minTouch"
+              }
+            }
+          ]
+        },
+        {
+          "t": "code_owned",
+          "widget": "StatsTabs",
+          "import": "package:cgpa_calculator/features/stats/widgets/stats_tabs.dart",
+          "args": {
+            "selected": "degree",
+            "minor": "{hasMinor}",
+            "onSelect": "@onSelectTab"
+          }
+        },
+        {
+          "t": "frame",
+          "name": "body",
+          "sizing": {
+            "h": "fill"
+          },
+          "c": [
+            {
+              "t": "code_owned",
+              "field": "body"
+            }
+          ]
+        }
+      ]
+    },
+    "minor": {
+      "t": "frame",
+      "name": "root",
+      "dir": "col",
+      "cross": "stretch",
+      "c": [
+        {
+          "t": "frame",
+          "name": "header",
+          "dir": "row",
+          "cross": "center",
+          "gap": "md",
+          "pad": {
+            "left": "gutter",
+            "right": "gutter",
+            "top": "lg"
+          },
+          "c": [
+            {
+              "t": "frame",
+              "name": "titles",
+              "dir": "col",
+              "sizing": {
+                "w": "fill"
+              },
+              "c": [
+                {
+                  "t": "text",
+                  "name": "{eyebrow}",
+                  "field": "eyebrow",
+                  "text": "Minor in Finance",
+                  "style": "button",
+                  "color": "textMuted",
+                  "maxLines": 1
+                },
+                {
+                  "t": "text",
+                  "name": "Minor requirements",
+                  "text": "Minor requirements",
+                  "lit": true,
+                  "style": "title",
+                  "color": "text",
+                  "maxLines": 2
+                }
+              ]
+            },
+            {
+              "t": "comp",
+              "comp": "CircleIconButton",
+              "props": {
+                "icon": "arrow_back",
+                "tooltip": "Back",
+                "onPressed": "@onBack",
+                "size": "minTouch"
+              }
+            }
+          ]
+        },
+        {
+          "t": "code_owned",
+          "widget": "StatsTabs",
+          "import": "package:cgpa_calculator/features/stats/widgets/stats_tabs.dart",
+          "args": {
+            "selected": "minor",
+            "minor": true,
+            "onSelect": "@onSelectTab"
+          }
+        },
+        {
+          "t": "frame",
+          "name": "body",
+          "sizing": {
+            "h": "fill"
+          },
+          "c": [
+            {
+              "t": "code_owned",
+              "field": "body"
+            }
+          ]
+        }
+      ]
+    },
+    "comingSoon": {
+      "t": "frame",
+      "name": "root",
+      "dir": "col",
+      "cross": "stretch",
+      "c": [
+        {
+          "t": "frame",
+          "name": "header",
+          "dir": "row",
+          "cross": "center",
+          "gap": "md",
+          "pad": {
+            "left": "gutter",
+            "right": "gutter",
+            "top": "lg"
+          },
+          "c": [
+            {
+              "t": "frame",
+              "name": "titles",
+              "dir": "col",
+              "sizing": {
+                "w": "fill"
+              },
+              "c": [
+                {
+                  "t": "text",
+                  "name": "{eyebrow}",
+                  "field": "eyebrow",
+                  "text": "A7",
+                  "style": "button",
+                  "color": "textMuted",
+                  "maxLines": 1
+                },
+                {
+                  "t": "text",
+                  "name": "Degree progress",
+                  "text": "Degree progress",
+                  "lit": true,
+                  "style": "title",
+                  "color": "text",
+                  "maxLines": 2
+                }
+              ]
+            },
+            {
+              "t": "comp",
+              "comp": "CircleIconButton",
+              "props": {
+                "icon": "arrow_back",
+                "tooltip": "Back",
+                "onPressed": "@onBack",
+                "size": "minTouch"
+              }
+            }
+          ]
+        },
+        {
+          "t": "frame",
+          "name": "body",
+          "sizing": {
+            "h": "fill"
+          },
+          "c": [
+            {
+              "t": "code_owned",
+              "field": "body"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

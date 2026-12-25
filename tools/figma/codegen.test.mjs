@@ -170,3 +170,26 @@ test('the generated files analyze clean', { timeout: 600000 }, () => {
     assert.notEqual(analyze().status, 0);
   }, ROOT);
 });
+
+test('a Widget field is a part the page builds, placed by a code_owned node; a size prop is a sizes token', () => {
+  const d = fixture();
+  d.states.data.fields.chart = 'Widget';
+  const header = d.layouts.data.Phone.c[0].c[0].c[0].c[0];
+  header.props.size = 'minTouch';
+  for (const dev of ['Phone', 'Tablet', 'Desktop']) d.layouts.data[dev].c.splice(1, 0, { t: 'code_owned', field: 'chart' });
+  const files = generateScreen(d, { ...ctx, format: false }).files;
+  assert.match(files['lib/features/demo/views/demo_stats_view.g.dart'], /\n\s+v\.chart,\n/);
+  assert.match(files['lib/features/demo/views/demo_stats_view.g.dart'], /size: Sizes\.minTouch/);
+  assert.match(files['lib/features/demo/views/demo_stats_view_model.g.dart'], /final Widget chart;/);
+
+  header.props.size = 'huge';
+  assert.throws(() => generateScreen(d, { ...ctx, format: false }), /"huge" is not a sizes token/);
+  header.props.size = 'minTouch';
+  d.layouts.data.Phone.c[1] = { t: 'code_owned', field: 'cgpa' };
+  assert.throws(() => generateScreen(d, { ...ctx, format: false }), /"cgpa" is not a Widget field/);
+  d.layouts.data.Phone.c[1] = { t: 'text', style: 'body', field: 'chart', name: '{chart}', text: 'x' };
+  assert.throws(() => generateScreen(d, { ...ctx, format: false }), /a widget is not text/);
+  const listed = fixture();
+  listed.states.data.fields.courses.list.chart = 'Widget';
+  assert.throws(() => generateScreen(listed, { ...ctx, format: false }), /type must be/);
+});
