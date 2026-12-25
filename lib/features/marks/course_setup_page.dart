@@ -8,6 +8,8 @@ import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/count_pill.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_setup_view.g.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_setup_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// How a course is marked, what it is shown out of, and the class average.
@@ -123,13 +125,15 @@ class _CourseSetupPageState extends State<CourseSetupPage> {
     final delta = s.classDelta;
 
     return PageFrame(
-      header: PageHeader(
-        close: true,
-        eyebrow:
-            '${widget.course.id} · ${formatCredits(widget.course.credits)} '
-                    'credits'
-                .toUpperCase(),
-        title: 'Course setup',
+      // The header is generated (`marks_setup`).
+      header: MarksSetupView(
+        state: MarksSetupData(
+          eyebrow:
+              '${widget.course.id} · ${formatCredits(widget.course.credits)} '
+                      'credits'
+                  .toUpperCase(),
+        ),
+        actions: const MarksSetupActions(),
       ),
       children: [
         card([
