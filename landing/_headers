@@ -25,6 +25,10 @@
   Cache-Control: no-cache
 /calculator/main.dart.js
   Cache-Control: no-cache
+/calculator/main.dart.mjs
+  Cache-Control: no-cache
+/calculator/main.dart.wasm
+  Cache-Control: no-cache
 /calculator/flutter_bootstrap.js
   Cache-Control: no-cache
 /calculator/flutter.js

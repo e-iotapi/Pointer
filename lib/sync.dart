@@ -59,11 +59,14 @@ class Sync {
 
   /// Opens the sync metadata box and every synced box.
   static Future<void> openBoxes() async {
-    _meta = await Hive.openBox('syncMeta');
-    await Hive.openBox('settingsBox');
-    await Hive.openBox<Course>('coursesBox');
-    await Hive.openBox<Course>('offshootBox');
-    await Hive.openBox('marksBox');
+    final boxes = await Future.wait<Box>([
+      Hive.openBox('syncMeta'),
+      Hive.openBox('settingsBox'),
+      Hive.openBox<Course>('coursesBox'),
+      Hive.openBox<Course>('offshootBox'),
+      Hive.openBox('marksBox'),
+    ]);
+    _meta = boxes[0];
   }
 
   /// Empties every synced box and the sync metadata, for sign-out.

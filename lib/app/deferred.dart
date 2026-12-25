@@ -101,7 +101,10 @@ class _DeferredPageState extends State<DeferredPage> {
         }
         return s.connectionState == ConnectionState.done
             ? widget.page()
-            : const Scaffold(body: Center(child: CircularProgressIndicator()));
+            : Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: CircularProgressIndicator()),
+            );
       },
     );
   }
