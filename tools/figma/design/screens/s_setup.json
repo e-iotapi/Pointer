@@ -1,0 +1,47 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "s_setup",
+  "feature": "setup",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Your degree heading on the one-time setup screen. The intro, programme pickers, dual choice and Continue stay in degree_setup_page.dart.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "frame",
+      "name": "heading",
+      "dir": "col",
+      "gap": "xxs",
+      "c": [
+        {
+          "t": "text",
+          "name": "eyebrow",
+          "lit": true,
+          "text": "ONE-TIME SETUP",
+          "style": "label",
+          "color": "textMuted"
+        },
+        {
+          "t": "text",
+          "name": "title",
+          "lit": true,
+          "text": "Your degree",
+          "style": "title",
+          "color": "text",
+          "header": true
+        }
+      ]
+    }
+  }
+}

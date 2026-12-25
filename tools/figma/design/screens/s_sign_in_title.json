@@ -1,0 +1,38 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "s_sign_in_title",
+  "feature": "auth",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Pointer title on the sign-in screen. The mark, tagline, feature list, button, test sign-in and entrance animation stay in sign_in_view.dart.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "frame",
+      "name": "title block",
+      "dir": "col",
+      "c": [
+        {
+          "t": "text",
+          "name": "title",
+          "lit": true,
+          "text": "Pointer",
+          "style": "display",
+          "color": "text",
+          "header": true
+        }
+      ]
+    }
+  }
+}

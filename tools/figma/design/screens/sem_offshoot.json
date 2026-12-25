@@ -1,0 +1,48 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "sem_offshoot",
+  "feature": "offshoot",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The offshoot score in the hero card: the total over the most there is. The card, progress bar, caption and the course lists stay in offshoot_panel.dart.",
+      "fields": {
+        "total": "String",
+        "outOf": "String"
+      }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "frame",
+      "name": "score",
+      "dir": "row",
+      "cross": "end",
+      "gap": "sm",
+      "c": [
+        {
+          "t": "text",
+          "name": "{total}",
+          "field": "total",
+          "style": "display",
+          "color": "onHero"
+        },
+        {
+          "t": "text",
+          "name": "{outOf}",
+          "field": "outOf",
+          "style": "title",
+          "color": "onHeroMuted"
+        }
+      ]
+    }
+  }
+}
