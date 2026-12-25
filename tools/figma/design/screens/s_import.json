@@ -1,0 +1,76 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "s_import",
+  "feature": "import",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Bring your grades in header with Back. The steps, paste box, preview and import button stay in erp_import_page.dart.",
+      "fields": {
+        "eyebrow": "String"
+      }
+    }
+  },
+  "actions": [
+    {
+      "name": "onBack",
+      "target": "back"
+    }
+  ],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "frame",
+      "name": "header",
+      "dir": "row",
+      "cross": "start",
+      "gap": "md",
+      "c": [
+        {
+          "t": "frame",
+          "name": "titles",
+          "dir": "col",
+          "gap": "xxs",
+          "sizing": {
+            "w": "fill"
+          },
+          "c": [
+            {
+              "t": "text",
+              "name": "{eyebrow}",
+              "field": "eyebrow",
+              "style": "label",
+              "color": "textMuted"
+            },
+            {
+              "t": "text",
+              "name": "title",
+              "lit": true,
+              "text": "Bring your grades in",
+              "style": "title",
+              "color": "text",
+              "header": true
+            }
+          ]
+        },
+        {
+          "t": "comp",
+          "comp": "CircleIconButton",
+          "name": "back",
+          "props": {
+            "icon": "arrow_back",
+            "tooltip": "Back",
+            "size": "minTouch",
+            "onPressed": "@onBack"
+          }
+        }
+      ]
+    }
+  }
+}

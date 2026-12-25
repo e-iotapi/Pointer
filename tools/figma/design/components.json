@@ -1382,6 +1382,16 @@
       "texts": []
     }
   ],
+  "ImportView": [
+    {
+      "file": "lib/features/import/views/import_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "InkCard": [
     {
       "file": "lib/shared/widgets/ink_card.dart",
@@ -2616,6 +2626,16 @@
       "texts": []
     }
   ],
+  "SemOffshootView": [
+    {
+      "file": "lib/features/offshoot/views/sem_offshoot_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "SemesterPills": [
     {
       "file": "lib/features/semester/widgets/semester_pills.dart",
@@ -2837,6 +2857,16 @@
       ]
     }
   ],
+  "SetupView": [
+    {
+      "file": "lib/features/setup/views/setup_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "SheetButton": [
     {
       "file": "lib/shared/widgets/icon_dialog.dart",
@@ -2852,6 +2882,16 @@
       "texts": [
         "label"
       ]
+    }
+  ],
+  "SignInTitleView": [
+    {
+      "file": "lib/features/auth/views/sign_in_title_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
     }
   ],
   "SignInView": [
