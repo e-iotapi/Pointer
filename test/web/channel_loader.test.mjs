@@ -19,7 +19,7 @@ const store = (init = {}) => {
   };
 };
 
-const SHELL = '<!DOCTYPE html><html><head></head></html>';
+const SHELL = '<!DOCTYPE html><html><head><!-- channel-loader --></head><body><script src="/beta/flutter_bootstrap.js"></script></body></html>';
 
 function run({ path = '/calculator/home', search = '', hash = '', opt = null, tries = null,
   shell = { status: 200, responseText: SHELL }, win = {} } = {}) {
@@ -80,6 +80,13 @@ test('a missing shell or a 200 that is not a page stays stable', () => {
   assert.deepEqual(run({ opt: '1', shell: { status: 404, responseText: '' } }).written, []);
   assert.deepEqual(run({ opt: '1', shell: { status: 200, responseText: 'ok' } }).written, []);
   assert.equal(run({ opt: '1', shell: { status: 404, responseText: '' } }).session.getItem('pointer.betaTries'), null);
+});
+
+test('a 200 landing page (Pages fallback for a missing shell) is rejected: stable keeps running', () => {
+  const r = run({ opt: '1', shell: { status: 200, responseText: '<!DOCTYPE html><html><body>Pointer landing</body></html>' } });
+  assert.deepEqual(r.written, []);
+  assert.equal(r.session.getItem('pointer.betaTries'), null);
+  assert.equal(r.window.__pointerChannel, 'stable');
 });
 
 test('two beta loads without a first frame stop trying this tab session', () => {
