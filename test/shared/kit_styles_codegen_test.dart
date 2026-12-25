@@ -7,6 +7,8 @@ import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/amber_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
+import 'package:cgpa_calculator/shared/widgets/category_dropdown.dart';
+import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/code_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
@@ -14,6 +16,7 @@ import 'package:cgpa_calculator/shared/widgets/count_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/grade_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/mini_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
+import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/stat_card.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
@@ -36,6 +39,7 @@ import 'package:cgpa_calculator/shared/widgets/row_group.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/section_label.dart';
+import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:cgpa_calculator/shared/widgets/select_row.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:cgpa_calculator/shared/widgets/stars.dart';
@@ -74,6 +78,38 @@ final _compiled = <String, Map<String, _Read>>{
     'title': (p, s, v) => CardRowStyle.title(s),
     'subtitle': (p, s, v) => CardRowStyle.subtitle(s),
     'mutedInk': (p, s, v) => CardRowStyle.mutedInk(p),
+  },
+  'category_dropdown': {
+    'height': (p, s, v) => CategoryDropdownStyle.height,
+    'radius': (p, s, v) => CategoryDropdownStyle.radius,
+    'padding': (p, s, v) => CategoryDropdownStyle.padding,
+    'gap': (p, s, v) => CategoryDropdownStyle.gap,
+    'iconSize': (p, s, v) => CategoryDropdownStyle.iconSize,
+    'fill': (p, s, v) => CategoryDropdownStyle.fill(p),
+    'stroke': (p, s, v) => CategoryDropdownStyle.stroke(p),
+    'ink': (p, s, v) => CategoryDropdownStyle.ink(p),
+    'iconInk': (p, s, v) => CategoryDropdownStyle.iconInk(p),
+    'label': (p, s, v) => CategoryDropdownStyle.label(s),
+    'sheetRadius': (p, s, v) => CategoryDropdownStyle.sheetRadius,
+    'sheetMaxWidth': (p, s, v) => CategoryDropdownStyle.sheetMaxWidth,
+    'sheetPadding': (p, s, v) => CategoryDropdownStyle.sheetPadding,
+    'headingPadding': (p, s, v) => CategoryDropdownStyle.headingPadding,
+    'heading': (p, s, v) => CategoryDropdownStyle.heading(s),
+    'headingInk': (p, s, v) => CategoryDropdownStyle.headingInk(p),
+    'rowHeight': (p, s, v) => CategoryDropdownStyle.rowHeight,
+  },
+  'choice_pills': {
+    'label': (p, s, v) => ChoicePillsStyle.label(s, v == 'true'),
+    'fontSize': (p, s, v) => ChoicePillsStyle.fontSize(v == 'true'),
+    'fill': (p, s, v) => ChoicePillsStyle.fill(p, v == 'true'),
+    'ink': (p, s, v) => ChoicePillsStyle.ink(p, v == 'true'),
+    'stroke': (p, s, v) => ChoicePillsStyle.stroke(p, v == 'true'),
+    'minWidth': (p, s, v) => ChoicePillsStyle.minWidth,
+    'minHeight': (p, s, v) => ChoicePillsStyle.minHeight(v == 'true'),
+    'padX': (p, s, v) => ChoicePillsStyle.padX(v == 'true'),
+    'equalPadX': (p, s, v) => ChoicePillsStyle.equalPadX,
+    'padY': (p, s, v) => ChoicePillsStyle.padY,
+    'gap': (p, s, v) => ChoicePillsStyle.gap,
   },
   'circle_icon_button': {
     'size': (p, s, v) => CircleIconButtonStyle.size,
@@ -131,6 +167,18 @@ final _compiled = <String, Map<String, _Read>>{
     'iconSize': (p, s, v) => OutlinedPillStyle.iconSize,
     'ink': (p, s, v) => OutlinedPillStyle.ink(p),
     'label': (p, s, v) => OutlinedPillStyle.label(s),
+  },
+  'page_header': {
+    'buttonSize': (p, s, v) => PageHeaderStyle.buttonSize,
+    'leadingGap': (p, s, v) => PageHeaderStyle.leadingGap,
+    'actionGap': (p, s, v) => PageHeaderStyle.actionGap,
+    'titleGap': (p, s, v) => PageHeaderStyle.titleGap,
+    'eyebrowGap': (p, s, v) => PageHeaderStyle.eyebrowGap,
+    'eyebrow': (p, s, v) => PageHeaderStyle.eyebrow(s),
+    'eyebrowInk': (p, s, v) => PageHeaderStyle.eyebrowInk(p),
+    'title': (p, s, v) => PageHeaderStyle.title(s, v == 'true'),
+    'titleInk': (p, s, v) => PageHeaderStyle.titleInk(p),
+    'bodyInset': (p, s, v) => PageHeaderStyle.bodyInset,
   },
   'pill_button': {
     'height': (p, s, v) => PillButtonStyle.height,
@@ -326,6 +374,19 @@ final _compiled = <String, Map<String, _Read>>{
     'label': (p, s, v) => SectionLabelStyle.label(s),
     'ink': (p, s, v) => SectionLabelStyle.ink(p),
   },
+  'segmented': {
+    'pairHeight': (p, s, v) => SegmentedStyle.pairHeight,
+    'pairRadius': (p, s, v) => SegmentedStyle.pairRadius,
+    'pairGap': (p, s, v) => SegmentedStyle.pairGap,
+    'stroke': (p, s, v) => SegmentedStyle.stroke(p),
+    'label': (p, s, v) => SegmentedStyle.label(s),
+    'fill': (p, s, v) => SegmentedStyle.fill(p, v == 'true'),
+    'pairInk': (p, s, v) => SegmentedStyle.pairInk(p, v == 'true'),
+    'trackHeight': (p, s, v) => SegmentedStyle.trackHeight,
+    'trackInset': (p, s, v) => SegmentedStyle.trackInset,
+    'trackFill': (p, s, v) => SegmentedStyle.trackFill(p),
+    'trackInk': (p, s, v) => SegmentedStyle.trackInk(p, v == 'true'),
+  },
   'select_row': {
     'radius': (p, s, v) => SelectRowStyle.radius,
     'minHeight': (p, s, v) => SelectRowStyle.minHeight,
@@ -446,6 +507,7 @@ Color _color(Object v, AppPalette p) => switch (v) {
   'text' => p.text,
   'textMuted' => p.textMuted,
   'divider' => p.divider,
+  'border' => p.border,
   'outline' => p.outline,
   'accent' => p.accent,
   'icon' => p.icon,

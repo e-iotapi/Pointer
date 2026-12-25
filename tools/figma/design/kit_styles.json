@@ -43,6 +43,64 @@
         "mutedInk": {"type": "color", "value": "textMuted"}
       }
     },
+    "category_dropdown": {
+      "tokens": {
+        "height": {"type": "number", "value": 38},
+        "radius": {"type": "radius", "value": 13},
+        "padding": {"type": "insets", "value": {"horizontal": "Space.md"}},
+        "gap": {"type": "number", "value": "Space.xs"},
+        "iconSize": {"type": "number", "value": 16},
+        "fill": {"type": "color", "value": "surface"},
+        "stroke": {"type": "color", "value": "border"},
+        "ink": {"type": "color", "value": "text"},
+        "iconInk": {"type": "color", "value": "textMuted"},
+        "label": {"type": "text", "value": {"style": "caption", "fontWeight": 600}},
+        "sheetRadius": {"type": "number", "value": 28},
+        "sheetMaxWidth": {"type": "number", "value": 640},
+        "sheetPadding": {"type": "insets", "value": {"top": 16, "bottom": 16}},
+        "headingPadding": {"type": "insets", "value": {"left": 20, "right": 20, "bottom": 6}},
+        "heading": {"type": "text", "value": {"style": "label"}},
+        "headingInk": {"type": "color", "value": "textMuted"},
+        "rowHeight": {"type": "number", "value": 48}
+      }
+    },
+    "choice_pills": {
+      "variants": {"on": "bool", "small": "bool"},
+      "tokens": {
+        "label": {"type": "text", "by": "on", "values": {
+          "true": {"style": "body", "fontWeight": 700},
+          "false": {"style": "body", "fontWeight": 600}
+        }},
+        "fontSize": {"type": "number", "by": "small", "values": {
+          "true": 11.5,
+          "false": 12.5
+        }},
+        "fill": {"type": "color", "by": "on", "values": {
+          "true": "inverse",
+          "false": "transparent"
+        }},
+        "ink": {"type": "color", "by": "on", "values": {
+          "true": "onInverse",
+          "false": "text"
+        }},
+        "stroke": {"type": "color", "by": "small", "values": {
+          "true": "outline",
+          "false": "border"
+        }},
+        "minWidth": {"type": "number", "value": 44},
+        "minHeight": {"type": "number", "by": "small", "values": {
+          "true": 32,
+          "false": "Sizes.pill"
+        }},
+        "padX": {"type": "number", "by": "small", "values": {
+          "true": 12,
+          "false": 14
+        }},
+        "equalPadX": {"type": "number", "value": 4},
+        "padY": {"type": "number", "value": 5},
+        "gap": {"type": "number", "value": 6}
+      }
+    },
     "circle_icon_button": {
       "variants": {"filled": "bool"},
       "tokens": {
@@ -307,6 +365,24 @@
         "label": {"type": "text", "value": {"style": "body", "fontSize": 12.5, "fontWeight": 700}}
       }
     },
+    "page_header": {
+      "variants": {"leading": "bool"},
+      "tokens": {
+        "buttonSize": {"type": "number", "value": 42},
+        "leadingGap": {"type": "number", "value": 12},
+        "actionGap": {"type": "number", "value": "Space.sm"},
+        "titleGap": {"type": "number", "value": "Space.md"},
+        "eyebrowGap": {"type": "number", "value": 1},
+        "eyebrow": {"type": "text", "value": {"style": "label"}},
+        "eyebrowInk": {"type": "color", "value": "textMuted"},
+        "title": {"type": "text", "by": "leading", "values": {
+          "true": {"style": "title", "fontSize": 21, "letterSpacing": -0.5},
+          "false": {"style": "title", "fontSize": 22, "letterSpacing": -0.7}
+        }},
+        "titleInk": {"type": "color", "value": "text"},
+        "bodyInset": {"type": "number", "value": 18}
+      }
+    },
     "pill_button": {
       "variants": {"selected": "bool"},
       "tokens": {
@@ -391,6 +467,31 @@
         "padding": {"type": "insets", "value": {"left": 4, "top": "Space.md", "right": 4, "bottom": "Space.xs"}},
         "label": {"type": "text", "value": {"style": "label"}},
         "ink": {"type": "color", "value": "textMuted"}
+      }
+    },
+    "segmented": {
+      "variants": {"on": "bool"},
+      "tokens": {
+        "pairHeight": {"type": "number", "value": 44},
+        "pairRadius": {"type": "number", "value": 14},
+        "pairGap": {"type": "number", "value": 8},
+        "stroke": {"type": "color", "value": "outline"},
+        "label": {"type": "text", "value": {"style": "body", "fontSize": 12.5, "fontWeight": 700}},
+        "fill": {"type": "color", "by": "on", "values": {
+          "true": "inverse",
+          "false": "transparent"
+        }},
+        "pairInk": {"type": "color", "by": "on", "values": {
+          "true": "onInverse",
+          "false": "text"
+        }},
+        "trackHeight": {"type": "number", "value": 40},
+        "trackInset": {"type": "number", "value": 3},
+        "trackFill": {"type": "color", "value": "mutedTone.fill"},
+        "trackInk": {"type": "color", "by": "on", "values": {
+          "true": "onInverse",
+          "false": "textMuted"
+        }}
       }
     },
     "select_row": {
