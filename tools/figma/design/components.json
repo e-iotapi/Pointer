@@ -409,6 +409,16 @@
       "texts": []
     }
   ],
+  "CalMonthView": [
+    {
+      "file": "lib/features/calendar/views/cal_month_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "CalSheet": [
     {
       "file": "lib/features/calendar/cal_sheet.dart",

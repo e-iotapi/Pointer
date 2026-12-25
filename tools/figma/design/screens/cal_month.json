@@ -1,0 +1,67 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "cal_month",
+  "feature": "calendar",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "126:3609",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Next up heading over the month's list: the heading, then Show all when a day is picked or the remaining count. The header, tabs, notices, filter, month grid, rows, week and day views and every sheet stay in calendar_page.dart.",
+      "fields": {
+        "heading": "String",
+        "remaining": "String",
+        "showRemaining": "bool",
+        "showClear": "bool",
+        "clear": "Widget"
+      }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "frame",
+      "name": "next up",
+      "dir": "row",
+      "cross": "center",
+      "c": [
+        {
+          "t": "frame",
+          "name": "heading",
+          "dir": "col",
+          "sizing": {
+            "w": "fill"
+          },
+          "c": [
+            {
+              "t": "text",
+              "name": "{heading}",
+              "field": "heading",
+              "style": "section",
+              "color": "text"
+            }
+          ]
+        },
+        {
+          "t": "code_owned",
+          "name": "clear",
+          "field": "clear",
+          "when": "showClear"
+        },
+        {
+          "t": "text",
+          "name": "{remaining}",
+          "field": "remaining",
+          "style": "caption",
+          "color": "textMuted",
+          "when": "showRemaining"
+        }
+      ]
+    }
+  }
+}
