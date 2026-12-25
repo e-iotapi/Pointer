@@ -40,6 +40,22 @@ Manual (`workflow_dispatch`), input `to` = `pointer-beta` (default) or `master`.
 - `release.yml` grants `contents: write`, `pull-requests: write` and `actions: read`. The last is for `check.yml`'s `staging` job: GitHub refuses to start a run (startup failure) when a called job asks for a permission the caller does not grant, even a job that would be skipped.
 - Each release leaves a bot commit and a merge commit on the target. It is not squashed.
 - T2 runs in the release to `master` (`qa_master`), not in the release to `pointer-beta`; run it by hand before a beta release (debt: REL-02).
+
+### Immediate release (`immediate: true`)
+
+Owner-approved urgent path: one run opens PRs to both `pointer-beta` and `master`, skipping the beta soak and the `gate` tree/age checks. `to` is ignored. Normal runs (`immediate` false) are unchanged: `check`, `qa`, `gate` and `release` all skip when `immediate` is true.
+
+| Input / step | Behaviour |
+|---|---|
+| `reason` | required, trimmed; empty fails `immediate_gate` |
+| `ref` | branch, tag or SHA, default `pointer-dev`; `origin/<ref>` is tried first; a leading `-` fails; the commit must contain `tools/qa/run.sh` |
+| `run_e2e` | default false; true also runs `qa.yml` tiers 3,4 (`qa_immediate_e2e`) and requires it to pass |
+| Checks | `check_master` (`check.yml`) and `qa_master` (tiers 0,1,2, `--base origin/master`) on the resolved sha |
+| `release_immediate` | needs `origin/pointer-beta` and `origin/master`; per channel, branch `release/immediate-<TO>-<UTC YYYYmmdd-HHMM>`, same tree replace and `DEV_ONLY` strip as `release`; commit `Release from <ref> (<sha12>) [immediate]`; PR body has a warning banner, source, reason and tiers verified. A channel with no diff gets no PR. It never merges |
+
+- Risks: no beta soak, so a bug reaches stable users at once; the owner must merge both PRs, or the channels diverge. Merging only `master` leaves `pointer-beta` behind, so the next normal master release's `gate` fails until beta is re-released.
+- With a non-`pointer-dev` `ref`, the `pointer-beta` commit subject does not match `Release from pointer-dev (`; the next normal master release's `gate` reads the older beta release and fails its tree check. Release `pointer-dev` to `pointer-beta` again after a hotfix.
+- Tiers 3,4 do not run unless `run_e2e` is true.
 - After `DEV_ONLY` grows, release to `pointer-beta` again before `master`: the tree check compares against the current list.
 
 ### Dev-only paths

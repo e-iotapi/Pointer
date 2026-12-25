@@ -14,10 +14,26 @@ on:
   workflow_dispatch:
     inputs:
       to:
-        description: Release to
+        description: Release to (ignored when immediate is true; immediate updates both channels)
         type: choice
         options: [pointer-beta, master]
         default: pointer-beta
+      immediate:
+        description: 'Immediate prod release: bypass 3-day beta soak and open PRs to BOTH pointer-beta and master'
+        type: boolean
+        default: false
+      reason:
+        description: 'Required when immediate=true: short reason for urgent release'
+        type: string
+        default: ''
+      ref:
+        description: 'Immediate mode only: source branch, tag, or commit SHA (default pointer-dev)'
+        type: string
+        default: 'pointer-dev'
+      run_e2e:
+        description: 'Immediate mode only: also run T3/T4 live browser suites (slower)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,14 +52,14 @@ env:
 jobs:
   # ---- to pointer-beta: check + qa on pointer-dev, both must succeed (skipped or cancelled is a failure).
   check:
-    if: inputs.to == 'pointer-beta'
+    if: inputs.immediate != true && inputs.to == 'pointer-beta'
     uses: e-iotapi/Pointer/.github/workflows/check.yml@pointer-dev
     with:
       ref: pointer-dev
 
   # T3 (live system) + T4 (production-like) gate the beta too (tools/qa/run.sh).
   qa:
-    if: inputs.to == 'pointer-beta'
+    if: inputs.immediate != true && inputs.to == 'pointer-beta'
     uses: e-iotapi/Pointer/.github/workflows/qa.yml@pointer-dev
     with:
       ref: pointer-dev
@@ -51,7 +67,7 @@ jobs:
 
   # ---- to master: only a beta that is an unchanged, checked, old-enough pointer-dev commit.
   gate:
-    if: inputs.to == 'master'
+    if: inputs.immediate != true && inputs.to == 'master'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.g.outputs.sha }}
@@ -93,26 +109,71 @@ jobs:
           fi
           echo "pointer-beta = ${sha:0:12} minus DEV_ONLY, $age day(s) old."
 
+  # ---- immediate: any pointer-dev-like commit straight to both channels, no beta soak.
+  immediate_gate:
+    if: inputs.immediate == true
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.g.outputs.sha }}
+      ref_label: ${{ steps.g.outputs.ref_label }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: pointer-dev
+          fetch-depth: 0
+      - id: g
+        name: Reason and source commit
+        env:
+          REASON: ${{ inputs.reason }}
+          RAW_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          trim() { printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          reason=$(trim "$REASON")
+          ref=$(trim "$RAW_REF")
+          [ -n "$reason" ] || { echo "::error::immediate=true needs a non-empty reason."; exit 1; }
+          [ -n "$ref" ] || ref=pointer-dev
+          case "$ref" in -*) echo "::error::ref must not start with '-'."; exit 1;; esac
+          if sha=$(git rev-parse -q --verify "refs/remotes/origin/$ref^{commit}"); then :
+          elif sha=$(git rev-parse -q --verify "$ref^{commit}"); then :
+          else echo "::error::ref '$ref' is not a branch, tag or commit here."; exit 1; fi
+          git cat-file -e "$sha:tools/qa/run.sh" 2>/dev/null || { echo "::error::$ref (${sha:0:12}) has no tools/qa/run.sh; not a pointer-dev-like commit."; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "ref_label=$ref" >> "$GITHUB_OUTPUT"
+          echo "Immediate release of $ref (${sha:0:12})."
+
   # The same checks the beta passed, on that exact commit; tiers 0,1,2 diff against what master has now.
+  # Also the immediate release's checks, on its resolved commit.
   check_master:
-    needs: gate
+    needs: [gate, immediate_gate]
+    if: ${{ !cancelled() && ((inputs.immediate != true && inputs.to == 'master' && needs.gate.result == 'success') || (inputs.immediate == true && needs.immediate_gate.result == 'success')) }}
     uses: e-iotapi/Pointer/.github/workflows/check.yml@pointer-dev
     with:
-      ref: ${{ needs.gate.outputs.sha }}
+      ref: ${{ needs.immediate_gate.outputs.sha || needs.gate.outputs.sha }}
 
   qa_master:
-    needs: gate
+    needs: [gate, immediate_gate]
+    if: ${{ !cancelled() && ((inputs.immediate != true && inputs.to == 'master' && needs.gate.result == 'success') || (inputs.immediate == true && needs.immediate_gate.result == 'success')) }}
     uses: e-iotapi/Pointer/.github/workflows/qa.yml@pointer-dev
     with:
-      ref: ${{ needs.gate.outputs.sha }}
+      ref: ${{ needs.immediate_gate.outputs.sha || needs.gate.outputs.sha }}
       tiers: '0,1,2'
+      base: origin/master
+
+  qa_immediate_e2e:
+    needs: immediate_gate
+    if: ${{ !cancelled() && inputs.immediate == true && inputs.run_e2e == true && needs.immediate_gate.result == 'success' }}
+    uses: e-iotapi/Pointer/.github/workflows/qa.yml@pointer-dev
+    with:
+      ref: ${{ needs.immediate_gate.outputs.sha }}
+      tiers: '3,4'
       base: origin/master
 
   release:
     needs: [check, qa, gate, check_master, qa_master]
     # Success, not "not failed": a skipped or cancelled needed job blocks the release.
     if: >-
-      ${{ !cancelled() && (
+      ${{ !cancelled() && inputs.immediate != true && (
         (inputs.to == 'pointer-beta' && needs.check.result == 'success' && needs.qa.result == 'success') ||
         (inputs.to == 'master' && needs.gate.result == 'success' && needs.check_master.result == 'success' && needs.qa_master.result == 'success')) }}
     runs-on: ubuntu-latest
@@ -174,3 +235,62 @@ jobs:
           git push -q origin "$branch"
           gh pr create --base "$TO" --head "$branch" \
             --title "$title" --body-file "$RUNNER_TEMP/body.md"
+
+  release_immediate:
+    needs: [immediate_gate, check_master, qa_master, qa_immediate_e2e]
+    if: ${{ !cancelled() && inputs.immediate == true && needs.immediate_gate.result == 'success' && needs.check_master.result == 'success' && needs.qa_master.result == 'success' && (inputs.run_e2e != true || needs.qa_immediate_e2e.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build both release commits and open their pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SRC_SHA: ${{ needs.immediate_gate.outputs.sha }}
+          REF_LABEL: ${{ needs.immediate_gate.outputs.ref_label }}
+          REASON: ${{ inputs.reason }}
+          RUN_E2E: ${{ inputs.run_e2e }}
+        run: |
+          set -euo pipefail
+          for TO in pointer-beta master; do
+            git rev-parse -q --verify "origin/$TO" >/dev/null || { echo "::error::origin/$TO is missing; run a normal release first."; exit 1; }
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898728+github-actions[bot]@users.noreply.github.com"
+          tiers=$([ "$RUN_E2E" = true ] && echo '0,1,2,3,4' || echo '0,1,2')
+          stamp=$(date -u +%Y%m%d-%H%M)
+          for TO in pointer-beta master; do
+            branch="release/immediate-$TO-$stamp"
+            # Clean slate per channel: no index or untracked leftovers from the last one.
+            git reset -q --hard
+            git clean -qfdx
+            git checkout -q -B "$branch" "origin/$TO"
+            git rm -rqf --ignore-unmatch .
+            git checkout "$SRC_SHA" -- .
+            git rm -rqf --ignore-unmatch $DEV_ONLY
+            if git diff --cached --quiet; then
+              echo "Nothing to release for $TO: already matches ${SRC_SHA:0:12}."
+              continue
+            fi
+            title="Release from $REF_LABEL (${SRC_SHA:0:12}) [immediate]"
+            git commit -q -m "$title"
+            prev=$(git log -1 --format=%s --grep='^Release from ' "origin/$TO" | sed -n 's/^Release from [^ ]* (\([0-9a-f]\{7,\}\)).*/\1/p')
+            range=$SRC_SHA
+            if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then range="$prev..$SRC_SHA"; fi
+            {
+              echo "> [!WARNING]"
+              echo "> **Immediate release**: this bypasses the 3-day beta soak. A companion PR updates the other channel; the owner must merge both (\`pointer-beta\` and \`master\`)."
+              echo
+              echo "- Source: \`$REF_LABEL\` at $SRC_SHA (${SRC_SHA:0:12})"
+              echo "- Reason: $REASON"
+              echo "- Tiers verified: $tiers"
+              echo "- Dev-only paths are left out."
+              echo
+              echo "### Changes"
+              git log --no-merges -n 200 --format='- %s' "$range"
+            } > "$RUNNER_TEMP/body-$TO.md"
+            git push -q origin "$branch"
+            gh pr create --base "$TO" --head "$branch" \
+              --title "$title" --body-file "$RUNNER_TEMP/body-$TO.md"
+          done
