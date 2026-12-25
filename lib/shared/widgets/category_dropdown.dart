@@ -5,6 +5,8 @@ import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:flutter/material.dart';
 
+part 'category_dropdown.style.g.dart';
+
 /// "Counts as": a sheet of the discipline's categories plus [value], the
 /// current one ticked.
 Future<String?> pickCategory(
@@ -17,35 +19,42 @@ Future<String?> pickCategory(
   final picked = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: p.surface,
+    backgroundColor: CategoryDropdownStyle.fill(p),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(CategoryDropdownStyle.sheetRadius),
+      ),
     ),
-    constraints: const BoxConstraints(maxWidth: 640),
+    constraints: const BoxConstraints(
+      maxWidth: CategoryDropdownStyle.sheetMaxWidth,
+    ),
     builder:
         (c) => SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
+            padding: CategoryDropdownStyle.sheetPadding,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                  padding: CategoryDropdownStyle.headingPadding,
                   child: Text(
                     'COUNTS AS',
-                    style: AppStyle.of(
-                      context,
-                    ).text.label.copyWith(color: p.textMuted),
+                    style: CategoryDropdownStyle.heading(
+                      AppStyle.of(context),
+                    ).copyWith(color: CategoryDropdownStyle.headingInk(p)),
                   ),
                 ),
                 for (final t in options)
                   CardRow(
                     title: categoryLabel(t, discipline),
-                    minHeight: 48,
+                    minHeight: CategoryDropdownStyle.rowHeight,
                     trailing:
                         t == value
-                            ? Icon(Icons.check_rounded, color: p.text)
+                            ? Icon(
+                              Icons.check_rounded,
+                              color: CategoryDropdownStyle.ink(p),
+                            )
                             : const SizedBox.shrink(),
                     onTap: () => Navigator.pop(c, t),
                   ),
@@ -92,18 +101,21 @@ class CategoryDropdown extends StatelessWidget {
       label: 'Counts as $label',
       excludeSemantics: true,
       child: Material(
-        color: p.surface,
+        color: CategoryDropdownStyle.fill(p),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-          side: bordered ? BorderSide(color: p.border) : BorderSide.none,
+          borderRadius: BorderRadius.circular(CategoryDropdownStyle.radius),
+          side:
+              bordered
+                  ? BorderSide(color: CategoryDropdownStyle.stroke(p))
+                  : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _open(context),
           child: SizedBox(
-            height: 38,
+            height: CategoryDropdownStyle.height,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              padding: CategoryDropdownStyle.padding,
               child: Row(
                 children: [
                   Expanded(
@@ -111,14 +123,17 @@ class CategoryDropdown extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppStyle.of(context).text.caption.copyWith(
-                        color: p.text,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: CategoryDropdownStyle.label(
+                        AppStyle.of(context),
+                      ).copyWith(color: CategoryDropdownStyle.ink(p)),
                     ),
                   ),
-                  const SizedBox(width: Space.xs),
-                  Icon(Icons.expand_more_rounded, size: 16, color: p.textMuted),
+                  const SizedBox(width: CategoryDropdownStyle.gap),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: CategoryDropdownStyle.iconSize,
+                    color: CategoryDropdownStyle.iconInk(p),
+                  ),
                 ],
               ),
             ),

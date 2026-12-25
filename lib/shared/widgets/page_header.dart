@@ -6,6 +6,8 @@ import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:flutter/material.dart';
 
+part 'page_header.style.g.dart';
+
 /// Eyebrow, title and a round back button, for pushed screens.
 class PageHeader extends StatelessWidget {
   const PageHeader({
@@ -44,26 +46,30 @@ class PageHeader extends StatelessWidget {
       icon: close ? Icons.close_rounded : Icons.arrow_back_rounded,
       tooltip: close ? 'Close' : 'Back',
       onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-      size: 42,
+      size: PageHeaderStyle.buttonSize,
     );
     final block = _TitleBlock(eyebrow: eyebrow, title: title, leading: leading);
     if (leading && back) {
       return Row(
         children: [
           button,
-          const SizedBox(width: 12),
+          const SizedBox(width: PageHeaderStyle.leadingGap),
           Expanded(child: block),
-          for (final a in actions) ...[const SizedBox(width: Space.sm), a],
+          for (final a in actions) ...[
+            const SizedBox(width: PageHeaderStyle.actionGap),
+            a,
+          ],
         ],
       );
     }
     return Row(
       children: [
         Expanded(child: block),
-        const SizedBox(width: Space.md),
+        const SizedBox(width: PageHeaderStyle.titleGap),
         for (final (i, a) in actions.indexed) ...[
           a,
-          if (back || i < actions.length - 1) const SizedBox(width: Space.sm),
+          if (back || i < actions.length - 1)
+            const SizedBox(width: PageHeaderStyle.actionGap),
         ],
         if (back) button,
       ],
@@ -85,11 +91,10 @@ class _TitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final titleStyle = AppStyle.of(context).text.title.copyWith(
-      fontSize: leading ? 21 : 22,
-      letterSpacing: leading ? -0.5 : -0.7,
-      color: p.text,
-    );
+    final titleStyle = PageHeaderStyle.title(
+      AppStyle.of(context),
+      leading,
+    ).copyWith(color: PageHeaderStyle.titleInk(p));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -97,9 +102,11 @@ class _TitleBlock extends StatelessWidget {
           eyebrow,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppStyle.of(context).text.label.copyWith(color: p.textMuted),
+          style: PageHeaderStyle.eyebrow(
+            AppStyle.of(context),
+          ).copyWith(color: PageHeaderStyle.eyebrowInk(p)),
         ),
-        const SizedBox(height: 1),
+        const SizedBox(height: PageHeaderStyle.eyebrowGap),
         LayoutBuilder(
           builder: (context, c) {
             final merged = DefaultTextStyle.of(context).style.merge(titleStyle);
@@ -186,9 +193,9 @@ class PageFrame extends StatelessWidget {
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
-            18,
+            PageHeaderStyle.bodyInset,
             Space.lg,
-            18,
+            PageHeaderStyle.bodyInset,
             bottom == null
                 ? Space.xxl
                 : BottomAction.heightOf(context) + Space.md,
