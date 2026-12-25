@@ -1565,10 +1565,50 @@
       "texts": []
     }
   ],
+  "MarksAddEvalView": [
+    {
+      "file": "lib/features/marks/views/marks_add_eval_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "MarksCourseView": [
+    {
+      "file": "lib/features/marks/views/marks_course_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "MarksPage": [
     {
       "file": "lib/features/marks/marks_page.dart",
       "doc": "One course's marks: the running total, each evaluative, and the class\ncomparison when the user has entered one.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "MarksSchemeView": [
+    {
+      "file": "lib/features/marks/views/marks_scheme_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "MarksSetupView": [
+    {
+      "file": "lib/features/marks/views/marks_setup_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],

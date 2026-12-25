@@ -1,0 +1,49 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "marks_course",
+  "feature": "marks",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The course Marks header: course id and credits, the title, and the scheme, setup and sync buttons. Evaluatives, totals and sheets stay in marks_page.dart.",
+      "fields": {
+        "eyebrow": "String",
+        "title": "String",
+        "actions": "Widget"
+      }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "{eyebrow}",
+        "title": "{title}",
+        "leading": false
+      },
+      "c": [
+        {
+          "t": "slot",
+          "slot": "actions",
+          "c": [
+            {
+              "t": "code_owned",
+              "name": "actions",
+              "field": "actions"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

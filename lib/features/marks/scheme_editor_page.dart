@@ -11,6 +11,8 @@ import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_scheme_view.g.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_scheme_view_model.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -130,7 +132,11 @@ class _SchemeEditorPageState extends State<SchemeEditorPage> {
       color: p.textMuted,
     );
     return PageFrame(
-      header: PageHeader(eyebrow: '$_id · SCHEME', title: 'Evaluation scheme'),
+      // The header is generated (`marks_scheme`).
+      header: MarksSchemeView(
+        state: MarksSchemeData(eyebrow: '$_id · SCHEME'),
+        actions: const MarksSchemeActions(),
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),

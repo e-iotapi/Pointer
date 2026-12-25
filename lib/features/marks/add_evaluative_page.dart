@@ -6,7 +6,6 @@ import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
-import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/count_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
@@ -19,6 +18,8 @@ import 'package:cgpa_calculator/core/storage/offerings.dart';
 import 'package:cgpa_calculator/core/storage/overrides.dart';
 import 'package:cgpa_calculator/core/grading/average_sources.dart';
 import 'package:cgpa_calculator/features/marks/widgets/divergence.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_add_eval_view.g.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_add_eval_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// Add or edit one evaluative: a single mark, or several parts of which all
@@ -371,22 +372,19 @@ class _AddEvaluativePageState extends State<AddEvaluativePage> {
     );
 
     return PageFrame(
-      header: PageHeader(
-        close: true,
-        onBack: () => _close(context),
-        eyebrow:
-            '${widget.courseId} · '
-            '${widget.existing == null ? 'NEW' : 'EDIT'} COMPONENT',
-        title: name.isEmpty ? 'New component' : name,
-        actions: [
-          if (widget.existingKey != null)
-            CircleIconButton(
-              icon: Icons.delete_outline_rounded,
-              tooltip: 'Delete component',
-              onPressed: _delete,
-              size: 44,
-            ),
-        ],
+      // The header is generated (`marks_add_eval`).
+      header: MarksAddEvalView(
+        state: MarksAddEvalData(
+          eyebrow:
+              '${widget.courseId} · '
+              '${widget.existing == null ? 'NEW' : 'EDIT'} COMPONENT',
+          title: name.isEmpty ? 'New component' : name,
+          canDelete: widget.existingKey != null,
+        ),
+        actions: MarksAddEvalActions(
+          onClose: () => _close(context),
+          onDelete: _delete,
+        ),
       ),
       bottom: BottomAction(
         child: PrimaryButton(
