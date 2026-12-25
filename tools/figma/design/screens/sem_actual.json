@@ -1,0 +1,26 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "sem_actual",
+  "feature": "semester",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "126:3030",
+  "owner": "figma",
+  "devices": ["Phone"],
+  "states": {
+    "data": {
+      "doc": "The strip that sticks over the course list: the SGPA and CGPA cards (phone only) and the semester pills. The greeting, the scrolling list, pull to clear and the drag handles stay in semester_page.dart.",
+      "fields": { "showSummary": "bool", "summary": "Widget", "pills": "Widget" }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "frame", "name": "sticky", "dir": "col", "cross": "stretch", "fill": "background", "pad": { "x": "gutter", "y": "sm" }, "c": [
+        { "t": "code_owned", "name": "summary", "field": "summary", "when": "showSummary" },
+        { "t": "code_owned", "name": "pills", "field": "pills" }
+      ]
+    }
+  }
+}
