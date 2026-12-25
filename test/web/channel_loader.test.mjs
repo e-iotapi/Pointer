@@ -87,6 +87,9 @@ test('a 200 landing page (Pages fallback for a missing shell) is rejected: stabl
   assert.deepEqual(r.written, []);
   assert.equal(r.session.getItem('pointer.betaTries'), null);
   assert.equal(r.window.__pointerChannel, 'stable');
+  for (const responseText of ['<!-- channel-loader -->', '<script src="/beta/flutter_bootstrap.js"></script>']) {
+    assert.deepEqual(run({ opt: '1', shell: { status: 200, responseText } }).written, []);
+  }
 });
 
 test('two beta loads without a first frame stop trying this tab session', () => {
