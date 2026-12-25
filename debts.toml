@@ -205,7 +205,7 @@ where = "firestore.rules"
 target = "owner and admin approvals on every campus; Reject all"
 [[debts]]
 id = "QA-25"
-what = "App side built (loader in web/index.html, Settings > Early access, prefs.betaOptIn). Not live: deploy.yml must store the beta at /beta/ (base /calculator/), and the swap is unproven until a deployed trial after the production deploy."
+what = "App side built (loader in web/index.html, Settings > Early access, prefs.betaOptIn). deploy.yml stores the beta at /beta/ (base /calculator/) with /beta/shell; not live until the loader reaches master, and the swap is unproven until a deployed trial after the production deploy."
 where = ".github/workflows/deploy.yml"
 target = "beta served at /calculator/?channel=beta and for opted-in accounts; trial passes"
 [[debts]]

@@ -46,10 +46,12 @@ jobs:
       # Prod's Worker URLs (not staging's POINTER_* vars); unset, they build
       # empty and the app reads heads from Firestore with no live push. Beta
       # talks to the same production data as master.
-      - name: Build master at /calculator/ and pointer-beta at /beta/
+      # Both build at /calculator/: the beta runs there via the channel loader
+      # (web/index.html) and is stored under /beta/.
+      - name: Build master and pointer-beta at /calculator/
         run: |
           build() {
-            (cd "$1" && flutter pub get && flutter build web --release --base-href "/$2/" \
+            (cd "$1" && flutter pub get && flutter build web --release --base-href "/calculator/" \
               --dart-define=POINTER_HEADS_URL=${{ vars.PROD_POINTER_HEADS_URL }} \
               --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }} \
               --dart-define=POINTER_CONTRIB_LOG=true)
@@ -59,20 +61,18 @@ jobs:
               exit 1
             fi
           }
-          build prod calculator
+          build prod
           # Each tree uses its own gen.mjs; master has none until the first release.
           if [ -f prod/.github/scripts/sw_gen.mjs ]; then node prod/.github/scripts/sw_gen.mjs prod/build/web; fi
           if [ -d beta ]; then
-            build beta beta
-            sed -i 's#/calculator/#/beta/#g' beta/build/web/manifest.json
-            # After the sed: the manifest hashes manifest.json as shipped.
+            build beta
             if [ -f beta/.github/scripts/sw_gen.mjs ]; then node beta/.github/scripts/sw_gen.mjs beta/build/web; fi
           fi
       # The landing page at /, the app under /calculator/ (docs/topics/06_release_and_deploy.md).
       # Installs from before the move registered a service worker at the
       # root; Flutter's own worker is the self-unregistering one, so a copy
-      # there retires them. /beta/ gets the same deep links and headers as
-      # /calculator/, generated here so landing/ stays the one source.
+      # there retires them. /beta/<route> 302s to /calculator/<route>?channel=beta;
+      # the loader reads the beta's HTML from /beta/shell.
       - name: Assemble the site
         run: |
           mkdir site
@@ -85,14 +85,27 @@ jobs:
           if [ -d prod/functions ]; then cp -r prod/functions functions; fi
           if [ -d beta ]; then
             cp -r beta/build/web site/beta
-            # Beta's own deep links: its paths can be ahead of master's.
+            # The shell is written over /calculator/, so its own files need absolute /beta/ paths.
+            sed -e 's#src="flutter_bootstrap.js"#src="/beta/flutter_bootstrap.js"#' \
+                -e 's#href="assets/#href="/beta/assets/#g' site/beta/index.html > site/beta/shell
+            boot=site/beta/flutter_bootstrap.js
+            if grep -q serviceWorkerSettings "$boot"; then
+              echo "Beta flutter_bootstrap.js registers a service worker; it would take over /calculator/." >&2
+              exit 1
+            fi
+            grep -q "canvasKitBaseUrl: 'canvaskit/'" "$boot" || { echo "canvasKitBaseUrl: 'canvaskit/' not found in $boot." >&2; exit 1; }
+            sed -i "s#canvasKitBaseUrl: 'canvaskit/'#entrypointBaseUrl: '/beta/', assetBase: '/beta/', canvasKitBaseUrl: '/beta/canvaskit/'#" "$boot"
+            # Beta's own deep links (its paths can be ahead of master's), each a 302
+            # to the same route on /calculator/ with ?channel=beta. Never a bare /beta/*.
             redirects=beta/landing/_redirects
             [ -f "$redirects" ] || redirects=prod/landing/_redirects
-            grep '^/calculator/' "$redirects" | sed 's#/calculator/#/beta/#g' >> site/_redirects
+            printf '/beta /calculator/?channel=beta 302\n/beta/ /calculator/?channel=beta 302\n' >> site/_redirects
+            grep '^/calculator/' "$redirects" | awk '{ r = substr($1, 13); t = r; sub(/\*$/, ":splat", t); print "/beta/" r " /calculator/" t "?channel=beta 302" }' >> site/_redirects
             # Beta's own headers, so a beta change to them ships with the beta.
             headers=beta/landing/_headers
             [ -f "$headers" ] || headers=prod/landing/_headers
             sed -n '/^\/calculator\//,$p' "$headers" | sed 's#^/calculator/#/beta/#' >> site/_headers
+            printf '\n/beta/shell\n  Cache-Control: no-cache\n' >> site/_headers
             printf '\nDisallow: /beta/\n' >> site/robots.txt
           fi
       - uses: cloudflare/wrangler-action@v4
