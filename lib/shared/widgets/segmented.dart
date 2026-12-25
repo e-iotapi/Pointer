@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'segmented.style.g.dart';
+
 /// Two equal buttons, radius 14, ink selected (§3.7): "One mark" / "Several
 /// parts".
 class SegmentedPair<T> extends StatelessWidget {
@@ -11,7 +13,7 @@ class SegmentedPair<T> extends StatelessWidget {
     required this.b,
     required this.value,
     required this.onChanged,
-    this.height = 44,
+    this.height = SegmentedStyle.pairHeight,
     this.c,
   });
 
@@ -34,25 +36,26 @@ class SegmentedPair<T> extends StatelessWidget {
           selected: on,
           button: true,
           child: Material(
-            color: on ? p.inverse : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
+            color: SegmentedStyle.fill(p, on),
+            borderRadius: BorderRadius.circular(SegmentedStyle.pairRadius),
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(SegmentedStyle.pairRadius),
               onTap: () => onChanged(pair.$1),
               child: Container(
                 height: height,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: on ? null : Border.all(color: p.outline),
+                  borderRadius: BorderRadius.circular(
+                    SegmentedStyle.pairRadius,
+                  ),
+                  border:
+                      on ? null : Border.all(color: SegmentedStyle.stroke(p)),
                 ),
                 child: Text(
                   pair.$2,
-                  style: AppStyle.of(context).text.body.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: on ? p.onInverse : p.text,
-                  ),
+                  style: SegmentedStyle.label(
+                    AppStyle.of(context),
+                  ).copyWith(color: SegmentedStyle.pairInk(p, on)),
                 ),
               ),
             ),
@@ -64,9 +67,12 @@ class SegmentedPair<T> extends StatelessWidget {
     return Row(
       children: [
         seg(a),
-        const SizedBox(width: 8),
+        const SizedBox(width: SegmentedStyle.pairGap),
         seg(b),
-        if (c case final c?) ...[const SizedBox(width: 8), seg(c)],
+        if (c case final c?) ...[
+          const SizedBox(width: SegmentedStyle.pairGap),
+          seg(c),
+        ],
       ],
     );
   }
@@ -80,7 +86,7 @@ class SegmentedTrack<T> extends StatelessWidget {
     required this.tabs,
     required this.value,
     required this.onChanged,
-    this.height = 40,
+    this.height = SegmentedStyle.trackHeight,
   });
 
   final List<(T, String)> tabs;
@@ -93,9 +99,9 @@ class SegmentedTrack<T> extends StatelessWidget {
     final p = AppPalette.of(context);
     return Container(
       height: height,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(SegmentedStyle.trackInset),
       decoration: BoxDecoration(
-        color: p.mutedTone.fill,
+        color: SegmentedStyle.trackFill(p),
         borderRadius: BorderRadius.circular(height / 2),
       ),
       child: Row(
@@ -106,19 +112,23 @@ class SegmentedTrack<T> extends StatelessWidget {
                 selected: tab.$1 == value,
                 button: true,
                 child: Material(
-                  color: tab.$1 == value ? p.inverse : Colors.transparent,
-                  borderRadius: BorderRadius.circular(height / 2 - 3),
+                  color: SegmentedStyle.fill(p, tab.$1 == value),
+                  borderRadius: BorderRadius.circular(
+                    height / 2 - SegmentedStyle.trackInset,
+                  ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(height / 2 - 3),
+                    borderRadius: BorderRadius.circular(
+                      height / 2 - SegmentedStyle.trackInset,
+                    ),
                     onTap: () => onChanged(tab.$1),
                     child: Container(
                       alignment: Alignment.center,
                       child: Text(
                         tab.$2,
-                        style: AppStyle.of(context).text.body.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: tab.$1 == value ? p.onInverse : p.textMuted,
+                        style: SegmentedStyle.label(
+                          AppStyle.of(context),
+                        ).copyWith(
+                          color: SegmentedStyle.trackInk(p, tab.$1 == value),
                         ),
                       ),
                     ),
