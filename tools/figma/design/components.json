@@ -2596,6 +2596,16 @@
       ]
     }
   ],
+  "SemActualView": [
+    {
+      "file": "lib/features/semester/views/sem_actual_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "SemesterPills": [
     {
       "file": "lib/features/semester/widgets/semester_pills.dart",
