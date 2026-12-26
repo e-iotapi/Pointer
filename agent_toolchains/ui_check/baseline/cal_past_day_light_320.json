@@ -1,0 +1,16 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"NOW\" 4.05:1, needs 4.5 (8.0 px)",
+  "dead: button \"Theory of Computation, CS F351, F101, 9:…\" has no tap action",
+  "overlap: \"Mar 2026\" over \"5 AM\"",
+  "overlap: \"Wed 4 Mar\" over \"7 AM\"",
+  "tap: \"Add\" 40x40",
+  "tap: \"Back\" 40x40",
+  "tap: \"Day\" 91x38",
+  "tap: \"Month\" 91x38",
+  "tap: \"Next day\" 38x38",
+  "tap: \"Previous day\" 38x38",
+  "tap: \"Week\" 91x38"
+ ]
+}

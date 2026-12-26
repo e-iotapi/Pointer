@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Approve all\" 1.39:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 1.42:1, needs 4.5 (12.5 px)",
+  "unlabeled: tappable at (326, 27) has no label"
+ ]
+}

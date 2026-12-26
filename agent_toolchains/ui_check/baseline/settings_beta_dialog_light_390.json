@@ -1,0 +1,33 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \".csv\" 1.42:1, needs 4.5 (12.5 px)",
+  "contrast: \"2024\" 1.42:1, needs 4.5 (12.5 px)",
+  "contrast: \"A7 · Computer Science\" 1.69:1, needs 4.5 (12.5 px)",
+  "contrast: \"ACADEMICS\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"APPEARANCE\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"Actual\" 2.31:1, needs 4.5 (12.5 px)",
+  "contrast: \"B3 · Economics\" 1.69:1, needs 4.5 (12.5 px)",
+  "contrast: \"Batch\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Built By Siddharth Mishra · your grades …\" 1.30:1, needs 4.5 (10.0 px)",
+  "contrast: \"Campus\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Changing the first discipline clears you…\" 1.34:1, needs 4.5 (10.5 px)",
+  "contrast: \"Compare only\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Discipline\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Dual degree\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Expected\" 1.69:1, needs 4.5 (12.5 px)",
+  "contrast: \"Export grades\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Goa\" 1.42:1, needs 4.5 (12.5 px)",
+  "contrast: \"Import from old site\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Light\" 1.08:1, needs 4.5 (12.5 px)",
+  "contrast: \"Profile 2\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Profile 3\" 1.69:1, needs 4.5 (12.5 px)",
+  "contrast: \"Report a bug\" 3.58:1, needs 4.5 (12.5 px)",
+  "contrast: \"Reset courses\" 1.34:1, needs 4.5 (12.5 px)",
+  "contrast: \"Siddharth Mishra\" 2.95:1, needs 4.5 (13.5 px)",
+  "contrast: \"YOUR DATA\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"f20220000@goa\" 1.37:1, needs 4.5 (11.0 px)",
+  "contrast: \"\" 1.08:1, needs 4.5 (16.0 px)",
+  "contrast: \"\" 1.42:1, needs 3.0 (18.0 px)"
+ ]
+}

@@ -3,6 +3,7 @@
  "issues": [
   "contrast: \"Approve all\" 2.37:1, needs 4.5 (12.5 px)",
   "contrast: \"Approve\" 2.48:1, needs 4.5 (12.5 px)",
-  "tap: \"Back\" 42x42"
+  "tap: \"Back\" 42x42",
+  "tap: \"Reject all\" 138x42"
  ]
 }

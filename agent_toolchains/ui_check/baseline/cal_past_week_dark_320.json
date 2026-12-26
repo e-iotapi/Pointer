@@ -1,0 +1,17 @@
+{
+ "errors": [],
+ "issues": [
+  "dead: button \"Theory of Computation, CS F351, 11:00 AM…\" has no tap action",
+  "dead: button \"Theory of Computation, CS F351, F101, 9:…\" has no tap action",
+  "overlap: \"2 – 8 Mar\" over \"7 AM\"",
+  "overlap: \"Mar 2026\" over \"5 AM\"",
+  "tap: \"Add\" 40x40",
+  "tap: \"Back\" 40x40",
+  "tap: \"Day\" 91x38",
+  "tap: \"Month\" 91x38",
+  "tap: \"Next week\" 38x38",
+  "tap: \"Previous week\" 38x38",
+  "tap: \"Week\" 91x38",
+  "truncated: \"Theory of Computation\""
+ ]
+}

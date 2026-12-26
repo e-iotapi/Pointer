@@ -1,0 +1,21 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"1 slot(s) · no room\" 1.42:1, needs 4.5 (10.5 px)",
+  "contrast: \"2 sections have no room (allowed)\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"412 sections · +18 new · −4 removed · 37…\" 2.95:1, needs 3.0 (38.0 px)",
+  "contrast: \"AAA F111 · L1\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"All course codes exist in the catalogue\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Back\" 1.86:1, needs 4.5 (13.0 px)",
+  "contrast: \"CCC F311 · L1\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"CHECKS\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"COMPARED WITH THE LIVE TIMETABLE\" 1.37:1, needs 4.5 (11.0 px)",
+  "contrast: \"CS F111 L2, MATH F112 T4\" 1.42:1, needs 4.5 (10.5 px)",
+  "contrast: \"FIX\" 1.33:1, needs 4.5 (10.5 px)",
+  "contrast: \"GOA · STEP 2 OF 3\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"OK\" 1.02:1, needs 4.5 (10.5 px)",
+  "contrast: \"Tap a warning, then a section, to fix it…\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"Two courses have no room\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"WARN\" 1.33:1, needs 4.5 (10.5 px)"
+ ]
+}

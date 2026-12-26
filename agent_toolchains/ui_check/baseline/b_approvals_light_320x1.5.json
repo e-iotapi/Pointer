@@ -1,14 +1,11 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"Applications · 2\" 1.09:1, needs 3.0 (18.8 px)",
-  "tap: \"Applications · 2\" 139x38",
-  "tap: \"Approve\" 124x42",
+  "contrast: \"Approve all\" 1.98:1, needs 3.0 (18.8 px)",
+  "contrast: \"Approve\" 1.88:1, needs 3.0 (18.8 px)",
   "tap: \"Back\" 42x42",
-  "tap: \"Decline\" 124x42",
-  "tap: \"Links · 2\" 139x38",
+  "tap: \"Reject all\" 138x42",
   "truncated: \"f20230002@goa.bits-pilani.ac.in · just n…\"",
-  "truncated: \"f20240009@goa.bits-pilani.ac.in · just n…\"",
-  "truncated: \"ramesh_menon\""
+  "truncated: \"f20240009@goa.bits-pilani.ac.in · just n…\""
  ]
 }

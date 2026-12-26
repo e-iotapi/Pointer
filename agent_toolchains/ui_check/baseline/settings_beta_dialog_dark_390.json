@@ -1,0 +1,10 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Actual\" 1.19:1, needs 4.5 (12.5 px)",
+  "contrast: \"Light\" 1.14:1, needs 4.5 (12.5 px)",
+  "contrast: \"Siddharth Mishra\" 2.94:1, needs 4.5 (13.5 px)",
+  "contrast: \"f20220000@goa\" 2.94:1, needs 4.5 (11.0 px)",
+  "contrast: \"\" 1.14:1, needs 4.5 (16.0 px)"
+ ]
+}

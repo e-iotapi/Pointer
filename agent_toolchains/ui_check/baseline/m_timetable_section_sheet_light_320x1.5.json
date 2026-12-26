@@ -1,0 +1,16 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"All courses\" 1.04:1, needs 3.0 (18.8 px)",
+  "tap: \"Fri\" 57x36",
+  "tap: \"Lecture\" 89x36",
+  "tap: \"Mon\" 76x36",
+  "tap: \"Practical\" 89x36",
+  "tap: \"Sat\" 63x36",
+  "tap: \"Thu\" 69x36",
+  "tap: \"Tue\" 67x36",
+  "tap: \"Tutorial\" 89x36",
+  "tap: \"Wed\" 78x36",
+  "truncated: \"Find a course by code or title\""
+ ]
+}
