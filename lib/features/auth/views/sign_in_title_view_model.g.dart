@@ -1,5 +1,5 @@
 // GENERATED from tools/figma/design/screens/s_sign_in_title.json by tools/figma/codegen.mjs — do not edit.
-// Figma 53jYX8qOcJyFvDODpPwl7r node 1:6.
+// Figma 53jYX8qOcJyFvDODpPwl7r node 144:12006.
 
 sealed class SignInTitleState {
   const SignInTitleState();

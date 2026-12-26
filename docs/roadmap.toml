@@ -477,11 +477,10 @@ built = [
   "Shared widget *.style.g.dart files with 0 pixel diff; 41 kit look specs (PR #201: 13, PR #207: 24, PR #215: 4)",
   "Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool",
   "42 generated screens (84 files): pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)",
-  "Only 5 screen JSONs (cal_month, m_admin_home, s_more, s_stats, sem_actual) have real Figma frames; 37 use placeholder nodeId 1:6 on page 05",
+  "All 42 screen JSONs link to real Figma Component Set frames on page 03b - Screen Sources (Generated); the 37 header/title screens are drawn across 7 Sections below Controls (pointer-dev only until promoted)",
   "WCAG AA contrast for light.faint, light.outline, dark.outline: PR #225 modified 1,236 of 1,966 ui_check baselines and added theme_contrast_test.dart and a11y_layout_test.dart",
 ]
 needed = [
-  "Draw real Figma frames for the 37 placeholder screens",
   "Wire codegen.mjs --check and codegen_tokens.mjs --check into CI (codegen_kit_styles.mjs --check already runs in T0 via kit_styles_codegen_test.dart)",
   "Optional: generate app_nav, app_text_field, and timetable_view",
   "Optional: corner shapes (kit_hard_shapes = 217) left untouched on purpose (debt: UI-07)",
