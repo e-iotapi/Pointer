@@ -130,24 +130,32 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
   Future<void> _load() async {
     final store = roleStore;
     if (store == null) return;
+    // Read only what a tile shows to this person: a president, CR or custom
+    // holder triggers no read the rules would refuse.
+    final me = myRoles.value;
+    bool can(Iterable<Capability> caps) =>
+        caps.any((c) => me.reach(c).isNotEmpty);
+    Future<T?> none<T>() async => null;
     try {
       final r = await Future.wait<Object?>([
-        store.roster(),
-        store.publicContact(),
-        store.owners(),
-        CatalogStore(store).drafts(),
+        can([...appointCaps, Capability.readAuditAndRoster])
+            ? store.roster()
+            : none(),
+        can([Capability.publicContact]) ? store.publicContact() : none(),
+        can([Capability.addRemoveOwners]) ? store.owners() : none(),
+        can([Capability.publish]) ? CatalogStore(store).drafts() : none(),
       ]);
       if (!mounted) return;
       setState(
         () =>
             _live = (
-              grants: r[0] as List<Grant>,
+              grants: r[0] as List<Grant>? ?? const [],
               contact: r[1] as PublicContact?,
               owners:
-                  (r[2] as List<Map<String, dynamic>>)
+                  (r[2] as List<Map<String, dynamic>>? ?? const [])
                       .where((o) => o['active'] == true)
                       .length,
-              drafts: (r[3] as List).length,
+              drafts: (r[3] as List?)?.length ?? 0,
             ),
       );
     } catch (_) {
@@ -206,6 +214,52 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
       ].join(' · ');
     }
 
+    // One tap: a single course (or department) with nothing wider opens it.
+    String courseTo() {
+      if (can(const [
+        Capability.bulkUpload,
+        Capability.degreeRequirements,
+        Capability.departmentResources,
+        Capability.professors,
+        Capability.mergeProfessors,
+        Capability.claimElectives,
+      ])) {
+        return Routes.adminCourseTools;
+      }
+      final one = {
+        for (final c in const [
+          Capability.courseStructures,
+          Capability.averages,
+          Capability.courseResources,
+        ])
+          for (final x in me.reach(c)) (x.campus, x.course),
+      };
+      if (one.singleOrNull case (final campus, final String course)
+          when campus != 'all') {
+        return Routes.crCourse(campus, course);
+      }
+      return Routes.adminCourseTools;
+    }
+
+    String reviewsTo() {
+      final one = {
+        for (final x in me.reach(Capability.moderateReviews)) (x.campus, x.dept),
+      };
+      if (one.singleOrNull case (final campus, final String dept)
+          when campus != 'all' &&
+              dept != 'all' &&
+              !can(const [Capability.reviewGateSwitch])) {
+        return Routes.deptReviews(campus, dept);
+      }
+      return Routes.adminReviews;
+    }
+
+    final handovers = [
+      if (!lens)
+        for (final g in r.presidencies)
+          if (g.scope != genDept && !g.secretary) g,
+    ];
+
     final contact = live?.contact;
     final contactOn =
         contact != null && contact.enabled && contact.target.isNotEmpty;
@@ -213,7 +267,9 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (can(appointCaps) || can([Capability.readAuditAndRoster])) ...[
+        if (can(appointCaps) ||
+            can([Capability.readAuditAndRoster]) ||
+            handovers.isNotEmpty) ...[
           const SectionLabel('People'),
           _Rows([
             if (can(appointCaps)) ...[
@@ -241,6 +297,14 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
                 'By campus, with volunteers',
                 () => go(Routes.adminRoster),
               ),
+            for (final g in handovers)
+              _Row(
+                Icons.swap_horiz_rounded,
+                'Hand over to your successor',
+                roleLabel(g),
+                () => go(Routes.deptSuccession(g.campus, g.scope)),
+                titleLines: 2, // long title wraps on 320-wide phones
+              ),
           ]),
         ],
         if (can(courseToolsCaps) ||
@@ -254,7 +318,7 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
                 Icons.build_outlined,
                 'Course tools',
                 'Courses, eval schemes, professors, resources',
-                () => open(Routes.adminCourseTools),
+                () => open(courseTo()),
                 titleBadge: fresh(Routes.adminCourseTools),
               ),
             if (can(reviewsCaps))
@@ -262,7 +326,7 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
                 Icons.rate_review_outlined,
                 'Reviews',
                 'Moderation and compulsory reviews',
-                () => open(Routes.adminReviews),
+                () => open(reviewsTo()),
                 titleBadge: fresh(Routes.adminReviews),
               ),
             if (can(const [Capability.approveContributors]))
@@ -392,6 +456,7 @@ class _Row {
     this.mint = false,
     this.badge,
     this.titleBadge,
+    this.titleLines = 1,
   });
   final IconData icon;
   final String title, subtitle;
@@ -399,6 +464,7 @@ class _Row {
   final bool mint;
   final Widget? badge;
   final Widget? titleBadge;
+  final int titleLines;
 }
 
 class _Rows extends StatelessWidget {
@@ -432,6 +498,7 @@ class _Rows extends StatelessWidget {
                   ),
                 ),
                 title: r.title,
+                titleLines: r.titleLines,
                 titleBadge: r.titleBadge,
                 subtitle: r.subtitle,
                 trailing:

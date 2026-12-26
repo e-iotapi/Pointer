@@ -115,7 +115,16 @@ class DeptHome extends StatelessWidget {
             n == null || n == 0 ? const SizedBox.shrink() : CountBadge('$n');
         String plural(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
 
+        // Each row shows only when its own rows of the table reach here.
+        bool can(List<Capability> caps) => caps.any(
+          (c) => myRoles.value.may(c, campus: campus, scope: dept),
+        );
         final rows = [
+          if (can(const [
+            Capability.courseStructures,
+            Capability.bulkUpload,
+            Capability.degreeRequirements,
+          ]))
           CardRow(
             leading: IconTile(Icons.account_tree_outlined),
             title: 'Course structures',
@@ -130,6 +139,7 @@ class DeptHome extends StatelessWidget {
               reload();
             },
           ),
+          if (can(const [Capability.departmentResources]))
           CardRow(
             leading: IconTile(Icons.link_rounded),
             title: 'Resources',
@@ -145,7 +155,7 @@ class DeptHome extends StatelessWidget {
               reload();
             },
           ),
-          if (!hideReviews)
+          if (!hideReviews && can(const [Capability.moderateReviews]))
             CardRow(
               leading: IconTile(Icons.rate_review_outlined),
               title: 'Reviews',
@@ -163,6 +173,7 @@ class DeptHome extends StatelessWidget {
                 reload();
               },
             ),
+          if (can(const [Capability.professors, Capability.mergeProfessors]))
           CardRow(
             leading: IconTile(Icons.school_outlined),
             title: 'Professors',
@@ -173,6 +184,7 @@ class DeptHome extends StatelessWidget {
             minHeight: 58,
             onTap: () => context.push(Routes.deptProfessors(campus, dept)),
           ),
+          if (can(const [Capability.readAuditAndRoster]))
           CardRow(
             leading: IconTile(Icons.badge_outlined),
             title: 'People',
@@ -180,6 +192,14 @@ class DeptHome extends StatelessWidget {
             minHeight: 58,
             onTap: () => context.push(Routes.adminRoster),
           ),
+          if (can(const [Capability.approveContributors]))
+            CardRow(
+              leading: IconTile(Icons.volunteer_activism_outlined),
+              title: 'Contributors',
+              subtitle: 'Requests, contributors, their links and activity',
+              minHeight: 58,
+              onTap: () => context.push(Routes.adminContributors),
+            ),
         ];
 
         final me = roleStore!.me;

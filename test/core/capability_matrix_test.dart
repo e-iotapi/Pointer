@@ -330,10 +330,11 @@ void main() {
     );
   });
 
-  test('reachesAdmin: owner, admin or a custom grant', () {
+  test('reachesAdmin: the owner or anyone holding a Controls row', () {
     expect(_actors[0].build(Capability.averages).reachesAdmin, isTrue);
     expect(_actors[1].build(Capability.averages).reachesAdmin, isTrue);
-    expect(_actors[2].build(Capability.averages).reachesAdmin, isFalse);
+    // A president holds Roster, Audit and Contributors rows.
+    expect(_actors[2].build(Capability.averages).reachesAdmin, isTrue);
     expect(_custom(Capability.averages, 'all', 'all').reachesAdmin, isTrue);
   });
 

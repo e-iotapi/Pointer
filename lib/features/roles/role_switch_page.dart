@@ -19,10 +19,9 @@ import 'package:go_router/go_router.dart';
 /// Where a role opens: Home for Student, the department or course page for
 /// a grant.
 String homeFor(Grant? g) => switch (g?.role) {
-  null || GrantRole.admin => g == null ? Routes.home : Routes.admin,
-  GrantRole.dept => Routes.dept(g!.campus, g.scope),
-  GrantRole.course => Routes.crCourse(g!.campus, g.scope),
-  GrantRole.contributor || GrantRole.custom => Routes.home,
+  null || GrantRole.contributor => Routes.home,
+  GrantRole.admin || GrantRole.dept || GrantRole.course || GrantRole.custom =>
+    Routes.admin,
 };
 
 /// Board `RoleSwitch`: a president or CR picks the role Pointer works in

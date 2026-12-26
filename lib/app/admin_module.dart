@@ -36,7 +36,6 @@ final adminModule = FeatureModule(
             'grant',
             () => admin.AdminGrant(),
             appointCaps,
-            presidents: true,
           ),
           _admin(
             'owners',
@@ -74,7 +73,6 @@ final adminModule = FeatureModule(
             'audit',
             () => admin.AuditLogPage(),
             Capability.readAuditAndRoster,
-            presidents: true,
           ),
           _admin(
             'roster/volunteers',
@@ -83,7 +81,6 @@ final adminModule = FeatureModule(
               volunteersTab: (c) => admin.VolunteersTab(campus: c),
             ),
             Capability.readAuditAndRoster,
-            presidents: true,
           ),
           _admin(
             'roster',
@@ -91,7 +88,6 @@ final adminModule = FeatureModule(
               volunteersTab: (c) => admin.VolunteersTab(campus: c),
             ),
             Capability.readAuditAndRoster,
-            presidents: true,
           ),
           _admin(
             'open-as/department',
@@ -120,7 +116,6 @@ final adminModule = FeatureModule(
             'contributors',
             () => admin.ContributorsPage(),
             Capability.approveContributors,
-            presidents: true,
             routes: [
               GoRoute(
                 path: 'applications',
@@ -156,6 +151,11 @@ final adminModule = FeatureModule(
               ),
               _toolPage('merge', (c) => admin.ProfessorMerge(campus: c)),
               _toolPage('upload', (c) => admin.BulkUploadDropPage(campus: c)),
+              _toolPage(
+                'claim',
+                (c) => admin.ClaimCoursePage(campus: c),
+                cap: Capability.claimElectives,
+              ),
             ],
           ),
           _admin(
@@ -214,7 +214,6 @@ final adminModule = FeatureModule(
             'professors/merge',
             () => admin.ProfessorMerge(),
             Capability.mergeProfessors,
-            presidents: true,
           ),
         ],
       ),
@@ -382,28 +381,22 @@ const _courseScreenCaps = [
   Capability.courseResources,
 ];
 
-/// Controls opens for an owner, an admin, a custom holder or a president
-/// (display of the role itself, no row to ask: the screens inside ask).
-bool _staff() =>
-    myRoles.value.reachesAdmin || myRoles.value.presidencies.isNotEmpty;
+/// Controls opens for anyone who reaches a row behind one of its tiles.
+bool _staff() => myRoles.value.reachesAdmin;
 
-/// An admin screen behind [caps]: one row, or a list of which any opens it.
-/// An admin-level route: owners, admins and custom holders, gated by [caps]
-/// (a [Capability] or a list). Built-in presidents keep exactly today's
-/// Controls access (docs/topics/03_roles_and_rules.md): only routes marked
-/// [presidents] let them in, still gated by [caps].
+/// An admin screen behind [caps] (a [Capability] or a list, any of which
+/// opens it), whatever role grants the row.
 GoRoute _admin(
   String path,
   Widget Function() page,
   Object caps, {
-  bool presidents = false,
   List<RouteBase> routes = const [],
 }) => GoRoute(
   path: path,
   routes: routes,
   redirect:
       (_, _) =>
-          (presidents ? _staff() : myRoles.value.reachesAdmin) &&
+          _staff() &&
                   anyOf(
                     caps is Capability ? [caps] : caps as Iterable<Capability>,
                   )
@@ -423,10 +416,16 @@ String? _mayPublishCampus(BuildContext _, GoRouterState s) {
 
 /// A page a tools hub opens for one campus (`?campus=`). A campus that is
 /// not one of ours (a stale link) goes Home; no `campus` means the viewed one.
-GoRoute _toolPage(String path, Widget Function(String campus) page) => GoRoute(
+/// [cap], when given, must also be held.
+GoRoute _toolPage(
+  String path,
+  Widget Function(String campus) page, {
+  Capability? cap,
+}) => GoRoute(
   path: path,
   redirect: (_, s) {
     final c = s.uri.queryParameters['campus'];
+    if (cap != null && !anyOf([cap])) return Routes.home;
     return c != null && !campusNames.containsKey(c) ? Routes.home : null;
   },
   builder:

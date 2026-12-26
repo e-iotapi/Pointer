@@ -6,6 +6,7 @@ export 'package:cgpa_calculator/admin/approvals.dart';
 export 'package:cgpa_calculator/admin/admin_home.dart';
 export 'package:cgpa_calculator/admin/config_pages.dart';
 export 'package:cgpa_calculator/admin/bulk_resources.dart';
+export 'package:cgpa_calculator/admin/claim_course_page.dart';
 export 'package:cgpa_calculator/admin/course_tools.dart';
 export 'package:cgpa_calculator/admin/gate_switch.dart';
 export 'package:cgpa_calculator/admin/reviews_tools.dart';

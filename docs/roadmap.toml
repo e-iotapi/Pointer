@@ -198,6 +198,7 @@ figma = "Page 03 - Screen / Sign-in & Setup (Section 1 generated views; pointer-
 built = [
   "BITS Pilani domain allowlist enforced across Dart auth and firestore.rules mayUse()",
   "Built-in role hierarchy (owner, admin, president, secretary, CR)",
+  "Controls access from capabilities alone (reachesAdmin over controlsCaps; no president route whitelist; pointer-dev only)",
   "Owner setup, role switcher, privileged welcome flow, and onboarding tour",
   "contracts/capabilities.json, tools/rules/build.mjs modular rules parts, test/rules/parity.test.mjs, and test/core/capabilities_test.dart (pointer-dev only)",
   "Figma Section 1 generated views (PR #216; pointer-dev only)",
@@ -275,6 +276,7 @@ built = [
   "Contributor approvals, course tools, professor merge, timetable upload/edit, review gate, and role management",
   "Campus/Dept All filters, Approve all/Reject all with Other reason, username-only activity log, and cross-campus approveContributors rules (on master)",
   "Figma Section 4 admin generated header views (PR #221; pointer-dev only)",
+  "Unified capability-driven Controls hub and Course tools > Claim a course screen (Figma 148:2; pointer-dev only)",
 ]
 needed = [
   "Add explicit redirect guards on /maintain sub-routes (debt: UI-09)",

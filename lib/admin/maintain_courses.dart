@@ -73,34 +73,6 @@ class _DeptCoursesState extends State<DeptCourses> {
     super.dispose();
   }
 
-  Future<void> _claim(Mastercourselist c, VoidCallback reload) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder:
-          (_) => IconDialog(
-            icon: Icons.open_in_full_rounded,
-            title: 'Claim ${c.id} for ${widget.dept}?',
-            body:
-                'After you claim it, Electives can no longer manage its '
-                'resources and ${widget.dept} can.',
-            primary: 'Claim course',
-            secondary: 'Cancel',
-          ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      await ClaimStore(roleStore!).claim(widget.campus, c.id, widget.dept);
-    } on Object catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(problem(e))));
-      }
-      return;
-    }
-    reload();
-  }
-
   Future<void> _upload(String? source) async {
     if (source == null || !mounted) return;
     await Navigator.of(context).push(
@@ -135,24 +107,6 @@ class _DeptCoursesState extends State<DeptCourses> {
             if (matches(c) &&
                 (!_missingOnly || !(offerings[c.id]?.hasScheme ?? false)))
               c,
-        ];
-        // Never a secretary (B2); the row itself says who else may.
-        final canClaim =
-            myRoles.value.may(
-              Capability.claimElectives,
-              campus: widget.campus,
-              scope: widget.dept,
-            ) &&
-            !myRoles.value.presidencies.any(
-              (g) =>
-                  g.campus == widget.campus &&
-                  g.scope == widget.dept &&
-                  g.secretary,
-            );
-        final claimable = [
-          if (canClaim)
-            for (final c in claimableCourses(widget.dept, claims))
-              if (matches(c)) c,
         ];
         return PageFrame(
           header: PageHeader(
@@ -223,26 +177,7 @@ class _DeptCoursesState extends State<DeptCourses> {
                   );
                 },
               ),
-            if (shown.isEmpty && claimable.isEmpty)
-              const Note('No course matches.'),
-            if (claimable.isNotEmpty) ...[
-              const SizedBox(height: Space.sm),
-              const SectionLabel('Core courses the Electives department holds'),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (final (i, c) in claimable.indexed) ...[
-                      if (i > 0) const CardDivider(),
-                      _ClaimRow(
-                        title: '${c.id} · ${c.title}',
-                        onClaim: () => _claim(c, reload),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+            if (shown.isEmpty) const Note('No course matches.'),
             const SizedBox(height: Space.sm),
             Text(
               'You are editing this term\'s offering. Course titles, codes '
@@ -341,36 +276,4 @@ class _CourseRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A GEN-prefix core course the president may claim.
-class _ClaimRow extends StatelessWidget {
-  const _ClaimRow({required this.title, required this.onClaim});
-  final String title;
-  final VoidCallback onClaim;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 58),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(15, 8, 12, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TypeScale.body.copyWith(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-          PillButton(label: 'Claim', onPressed: onClaim),
-        ],
-      ),
-    ),
-  );
 }

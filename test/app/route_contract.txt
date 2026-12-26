@@ -10,6 +10,7 @@
 /admin/contributors/list
 /admin/contributors/log
 /admin/course-tools
+/admin/course-tools/claim
 /admin/course-tools/course
 /admin/course-tools/department
 /admin/course-tools/merge

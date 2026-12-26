@@ -80,6 +80,8 @@ abstract final class Routes {
       '/admin/course-tools/course?campus=$campus';
   static String courseToolsMerge(String campus) =>
       '/admin/course-tools/merge?campus=$campus';
+  static String courseToolsClaim(String campus) =>
+      '/admin/course-tools/claim?campus=$campus';
   static String courseToolsUpload(String campus) =>
       '/admin/course-tools/upload?campus=$campus';
   static String reviewsDept(String campus) =>

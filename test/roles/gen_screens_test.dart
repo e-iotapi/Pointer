@@ -1,4 +1,5 @@
 // U13 / B2: Electives (GEN), the claim flow, Appoint and Work as.
+import 'package:cgpa_calculator/admin/claim_course_page.dart';
 import 'package:cgpa_calculator/admin/grant_form.dart';
 import 'package:cgpa_calculator/admin/maintain.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -180,19 +181,34 @@ void main() {
       signIn(pres, roles: MyRoles(email: pres, grants: [g]));
       await t.pumpWidget(app(DeptCourses(campus: 'goa', dept: g.scope)));
       await t.pumpAndSettle();
-      // The claim list sits below the (lazy) course rows; search brings it up.
       await t.enterText(find.byType(TextField).first, course);
       await t.pumpAndSettle();
     }
 
-    testWidgets('a president sees Claim on a GEN core course', (t) async {
+    // Claiming lives in Course tools › Claim a course now.
+    Future<void> openClaim(WidgetTester t, Grant g) async {
+      signIn(pres, roles: MyRoles(email: pres, grants: [g]));
+      await t.pumpWidget(app(const ClaimCoursePage(campus: 'goa')));
+      await t.pumpAndSettle();
+      // A secretary claims for no department: no search box at all.
+      if (find.byType(TextField).evaluate().isEmpty) return;
+      await t.enterText(find.byType(TextField).first, course);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('DeptCourses has no inline Claim', (t) async {
       await openCourses(t, grant());
+      expect(find.widgetWithText(PillButton, 'Claim'), findsNothing);
+    });
+
+    testWidgets('a president sees Claim on a GEN core course', (t) async {
+      await openClaim(t, grant());
       expect(find.text('Claim'), findsWidgets);
       expect(find.textContaining('$course ·'), findsOneWidget);
     });
 
     testWidgets('a failed Claim says why and moves nothing', (t) async {
-      await openCourses(t, grant());
+      await openClaim(t, grant());
       final flaky = FlakyFirestore()..down = true;
       roleStore = RoleStore(flaky, me: pres, myName: 'Meera Iyer');
       final pill = find.widgetWithText(PillButton, 'Claim').first;
@@ -212,14 +228,14 @@ void main() {
     });
 
     testWidgets('a secretary does not', (t) async {
-      await openCourses(t, grant(secretary: true));
+      await openClaim(t, grant(secretary: true));
       expect(find.text('Claim'), findsNothing);
     });
 
     testWidgets('Cancel keeps it, Claim moves the course under ELEC', (
       t,
     ) async {
-      await openCourses(t, grant());
+      await openClaim(t, grant());
       final pill = find.widgetWithText(PillButton, 'Claim').first;
       await t.ensureVisible(pill);
       await t.tap(pill);
