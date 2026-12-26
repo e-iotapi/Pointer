@@ -21,6 +21,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/resources/views/res_course_view.g.dart';
+import 'package:cgpa_calculator/features/resources/views/res_course_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// Board `ResourceCourse`: one course's links, its CR's contact pills and
@@ -57,9 +59,12 @@ class _ResourceCoursePageState extends State<ResourceCoursePage> {
     final p = AppPalette.of(context);
     final campus = viewCampus();
     final id = widget.courseId;
-    final header = PageHeader(
-      eyebrow: id.toUpperCase(),
-      title: courseTitle(id).isEmpty ? id : courseTitle(id),
+    final header = ResCourseView(
+      state: ResCourseData(
+        eyebrow: id.toUpperCase(),
+        title: courseTitle(id).isEmpty ? id : courseTitle(id),
+      ),
+      actions: const ResCourseActions(),
     );
     if (resourceStore == null || campus == null) {
       return PageFrame(

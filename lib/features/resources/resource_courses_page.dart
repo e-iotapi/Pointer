@@ -16,6 +16,8 @@ import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/resources/views/res_courses_view.g.dart';
+import 'package:cgpa_calculator/features/resources/views/res_courses_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
@@ -48,9 +50,11 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final campus = viewCampus();
-    final header = PageHeader(
-      eyebrow: campus == null ? 'Resources' : campusName(campus).toUpperCase(),
-      title: 'Course resources',
+    final header = ResCoursesView(
+      state: ResCoursesData(
+        eyebrow: campus == null ? 'Resources' : campusName(campus).toUpperCase(),
+      ),
+      actions: const ResCoursesActions(),
     );
     if (roleStore == null || campus == null) {
       return PageFrame(

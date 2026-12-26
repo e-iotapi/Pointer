@@ -23,6 +23,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_compulsory_view.g.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_compulsory_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:flutter/material.dart';
@@ -228,9 +230,9 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
               (c) => c.id,
             ).take(5).toList();
     return PageFrame(
-      header: const PageHeader(
-        eyebrow: 'COMPULSORY REVIEWS',
-        title: 'Pick electives',
+      header: const RevCompulsoryView(
+        state: RevCompulsoryData(),
+        actions: RevCompulsoryActions(),
       ),
       bottom: BottomAction(
         child: PrimaryButton(
