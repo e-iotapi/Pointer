@@ -814,6 +814,18 @@
       ]
     }
   ],
+  "ClaimCoursePage": [
+    {
+      "file": "lib/admin/claim_course_page.dart",
+      "doc": "Controls › Course tools › Claim a course (B2): a department takes over a\nGEN-prefix core course of its programmes, or hands one back. Reads only\nthe cached claims of the campus.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": [
+        "campus"
+      ]
+    }
+  ],
   "ClassSheet": [
     {
       "file": "lib/features/calendar/class_sheet.dart",
@@ -3965,18 +3977,6 @@
         }
       ],
       "texts": []
-    }
-  ],
-  "_ClaimRow": [
-    {
-      "file": "lib/admin/maintain_courses.dart",
-      "doc": "A GEN-prefix core course the president may claim.",
-      "kit": false,
-      "slots": [],
-      "props": [],
-      "texts": [
-        "title"
-      ]
     }
   ],
   "_ClassAverage": [
