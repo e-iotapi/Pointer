@@ -1,0 +1,31 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "contrib_pending",
+  "feature": "contribute",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Application sent header with Back. The status card and notes stay in pending_page.dart.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "CONTRIBUTE",
+        "title": "Application sent"
+      }
+    }
+  }
+}

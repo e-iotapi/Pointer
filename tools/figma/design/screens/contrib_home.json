@@ -1,0 +1,59 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "contrib_home",
+  "feature": "contribute",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Your links header with the Add a link button, a Widget field built in contribute_page.dart. Lists, notes and dialogs stay in contribute_page.dart.",
+      "fields": {
+        "actions": "Widget"
+      }
+    },
+    "bare": {
+      "doc": "The Your links header without Add, before sign-in or before the first application.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "CONTRIBUTE",
+        "title": "Your links"
+      },
+      "c": [
+        {
+          "t": "slot",
+          "slot": "actions",
+          "c": [
+            {
+              "t": "code_owned",
+              "name": "actions",
+              "field": "actions"
+            }
+          ]
+        }
+      ]
+    },
+    "bare": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "CONTRIBUTE",
+        "title": "Your links"
+      }
+    }
+  }
+}
