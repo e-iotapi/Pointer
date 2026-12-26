@@ -7,7 +7,17 @@ import { describe, it } from 'node:test';
 import { checkCoChange, findNewFeatureDirs, hasUnaffectedTrailer } from './check.mjs';
 import { renderRoadmap } from './gen.mjs';
 import { CATEGORIES, CATEGORY_LABELS, STAGE_LABELS, VALID_STAGES, parseRoadmapToml, validateRoadmap } from './parse.mjs';
-import { extractRoadmapId, issueTitleFor, markerFor, planSync, renderIssueBody } from './sync_project.mjs';
+import {
+  desiredIssueState,
+  extractRoadmapId,
+  issueTitleFor,
+  markerFor,
+  parseFormIssue,
+  planFormIssues,
+  planSync,
+  renderIssueBody,
+  resolveProjectV2,
+} from './sync_project.mjs';
 
 const SAMPLE_TOML = `
 # Sample roadmap with comments and multiline strings
@@ -228,9 +238,58 @@ describe('roadmap sync_project.mjs', () => {
     assert.equal(synced[0].action, 'update', 'missing cat: label forces update');
     const done = planSync({
       features: [features[0]],
-      existingIssues: [{ number: 101, node_id: 'N', title: issueTitleFor(features[0]), body: renderIssueBody(features[0], []), labels: [{ name: 'roadmap' }, { name: 'cat:feature' }] }],
+      existingIssues: [{ number: 101, node_id: 'N', state: 'closed', title: issueTitleFor(features[0]), body: renderIssueBody(features[0], []), labels: [{ name: 'roadmap' }, { name: 'cat:feature' }] }],
     });
     assert.equal(done[0].action, 'noop');
+  });
+
+  it('maps shipped to closed and plans an update when open/closed state mismatches', () => {
+    assert.equal(desiredIssueState('shipped'), 'closed');
+    for (const st of VALID_STAGES.filter((x) => x !== 'shipped')) assert.equal(desiredIssueState(st), 'open');
+    const [f] = parseRoadmapToml(SAMPLE_TOML).features; // shipped
+    const issue = (state) => ({ number: 1, node_id: 'N', state, title: issueTitleFor(f), body: renderIssueBody(f, []), labels: ['roadmap', 'cat:feature'] });
+    const open = planSync({ features: [f], existingIssues: [issue('open')] })[0];
+    assert.equal(open.action, 'update');
+    assert.equal(open.desiredState, 'closed');
+    assert.equal(open.stateChange, true);
+    assert.equal(planSync({ features: [f], existingIssues: [issue('closed')] })[0].action, 'noop');
+    const reopened = planSync({ features: [{ ...f, stage: 'beta' }], existingIssues: [{ ...issue('closed'), body: renderIssueBody({ ...f, stage: 'beta' }, []) }] })[0];
+    assert.equal(reopened.action, 'update');
+    assert.equal(reopened.desiredState, 'open');
+  });
+
+  it('parses Issue Form bodies and plans unmarked open roadmap issues', () => {
+    const body = '### Category\n\nBackend\n\n### Stage\n\nIdeation\n\n### Already Built\n\n_No response_\n';
+    assert.deepEqual(parseFormIssue(body), { category: 'backend', stage: 'Ideation' });
+    assert.deepEqual(parseFormIssue('### Category\n\n_No response_\n\n### Stage\n\n_No response_'), { category: null, stage: 'Raw Idea' });
+    assert.deepEqual(parseFormIssue('### Category\n\nNope\n\n### Stage\n\nShipped'), { category: null, stage: 'Raw Idea' });
+    assert.deepEqual(parseFormIssue(undefined), { category: null, stage: 'Raw Idea' });
+    const forms = planFormIssues([
+      { number: 5, node_id: 'A', state: 'open', title: 'x', body, labels: [{ name: 'roadmap' }] },
+      { number: 6, node_id: 'B', state: 'open', title: 'y', body: markerFor('alpha-core') },
+      { number: 7, node_id: 'C', state: 'closed', title: 'z', body },
+    ]);
+    assert.equal(forms.length, 1);
+    assert.equal(forms[0].label, 'cat:backend');
+    assert.equal(forms[0].category, 'Backend');
+    assert.equal(forms[0].status, 'Ideation');
+  });
+
+  it('resolves the project from user first, then organization', async () => {
+    const project = { id: 'P', title: 'Board', fields: { nodes: [] } };
+    const calls = [];
+    const gql = async (_t, q) => {
+      const kind = q.includes('user(') ? 'user' : 'organization';
+      calls.push(kind);
+      if (kind === 'user') throw new Error('GitHub GraphQL error (200): [{"type":"NOT_FOUND"}]');
+      return { organization: { projectV2: project } };
+    };
+    assert.equal((await resolveProjectV2('t', 'o', 1, gql)).id, 'P');
+    assert.deepEqual(calls, ['user', 'organization']);
+    const userOnly = [];
+    await resolveProjectV2('t', 'o', 1, async (_t, q) => (userOnly.push(q), { user: { projectV2: project } }));
+    assert.equal(userOnly.length, 1);
+    await assert.rejects(resolveProjectV2('t', 'o', 1, async () => { throw new Error('boom'); }), /boom/);
   });
 
   it('supports --dry-run and exits 0 gracefully when token/project number are unset', () => {

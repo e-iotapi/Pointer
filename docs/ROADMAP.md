@@ -9,12 +9,12 @@
 |---|---|---:|
 | `raw_idea` | Raw Idea | 2 |
 | `ideation` | Ideation | 2 |
-| `architecture` | Architecture | 4 |
+| `architecture` | Architecture | 5 |
 | `ready` | Ready | 2 |
-| `in_progress` | In Progress | 2 |
-| `beta` | Beta | 1 |
+| `in_progress` | In Progress | 1 |
+| `beta` | Beta | 3 |
 | `shipped` | Shipped | 11 |
-| **Total** | | **24** |
+| **Total** | | **26** |
 
 ## Master Table
 
@@ -27,12 +27,14 @@
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 2 | 3 | 2 |
 | [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 4 | 2 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 3 | 2 |
+| [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | Architecture | 1 | 3 | 0 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 2 | 4 | 1 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 2 | 3 | 1 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Ready | 2 | 4 | 2 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | In Progress | 1 | 2 | 0 |
-| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 3 | 4 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 2 | 2 | 0 |
+| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | Beta | 4 | 3 | 0 |
+| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Beta | 2 | 1 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 3 | 3 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 5 | 5 | 2 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 4 | 4 | 1 |
@@ -41,8 +43,8 @@
 | [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 3 | 6 | 2 |
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 3 | 2 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 4 | 5 | 1 |
-| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 3 | 6 | 4 |
-| [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 3 | 4 | 2 |
+| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 7 | 6 | 4 |
+| [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 4 | 4 | 2 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 2 | 1 | 0 |
 
 ## Feature Details
@@ -176,6 +178,23 @@
 - Confirm whether initial launch sends errors/screen/build only (no student data) or full state for 30 days
 - Confirm whether Settings/privacy copy should mention error reporting
 
+#### <a id="modular-debt-and-legacy-split"></a>Modular Debt and Legacy File Split (`modular-debt-and-legacy-split`)
+
+- **Category:** Architecture (`architecture`)
+- **Stage:** Architecture (`architecture`)
+- **Covers:** *(none yet)*
+
+**Built**
+- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3
+
+**Needed**
+- Move remaining legacy Hive calls behind lib/core stores (debt: hive-in-ui)
+- Decouple legacy home_page.dart and settings_page.dart
+- Deferred and codebase cleanup (PR-11 plan item) and split files over 900 lines (debt: HEALTH-07)
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="pickable-themes-and-schemes"></a>Pickable Styles and Colour Schemes (`pickable-themes-and-schemes`)
 
 - **Category:** UI (`ui`)
@@ -253,27 +272,6 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="figma-design-codegen"></a>Figma Design System and Screen Codegen (`figma-design-codegen`)
-
-- **Category:** UI (`ui`)
-- **Stage:** In Progress (`in_progress`)
-- **Covers:** `tools/figma/**`, `lib/shared/**`, `lib/app/router.dart`, `lib/app/features.dart`
-- **Figma:** Pages 00-04b (Guide, Tokens, Kit Catalog, 84-variant 03b Screen Sets, Preview Studio)
-
-**Built**
-- Generated theme tokens (tokens.g.dart) and 41 shared widget style files (*.style.g.dart) with 0 pixel diff
-- Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool
-- Pilots and sections 1, 2, and 4 generated views merged (Stats, More, Semester, Calendar, Sign-in/Setup/Import/Offshoot, Marks, Admin headers)
-
-**Needed**
-- Finish remaining screen migrations (Section 3a reviews/resources, Section 3b contribute)
-- Complete runtime UX and accessibility pass (320px width, 200% text scaling, AA contrast fixes)
-- Burn down kit_hard_* baselines in ratchet.toml to 0 (debt: UI-07)
-- Add CI check running codegen.mjs --check automatically
-
-**Open Decisions**
-- *(none)*
-
 ### Beta (`beta`)
 
 #### <a id="beta-channel-opt-in"></a>In-App Beta Channel Opt-In (`beta-channel-opt-in`)
@@ -285,11 +283,48 @@
 
 **Built**
 - Client loader in web/index.html, Settings > Early access toggle, and prefs.betaOptIn storage
-- deploy.yml publishes beta at /beta/ with /beta/shell and fallback guard (PR #217 merged)
+- web/index.html double-marker fallback guard, /beta/shell publish, and beta redirects and headers in deploy.yml (PR #217)
 
 **Needed**
 - Promote loader to master and verify live /calculator/?channel=beta swap on real devices (debt: QA-25)
 - Add adapter compatibility test ensuring stable Hive adapters read beta-written boxes (debt: BETA-01)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="figma-design-codegen"></a>Figma Design System and Screen Codegen (`figma-design-codegen`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Beta (`beta`)
+- **Covers:** `tools/figma/**`, `lib/shared/**`, `lib/app/router.dart`, `lib/app/features.dart`
+- **Figma:** Pages 00-04b (Guide, Tokens, Kit Catalog, 84-variant 03b Screen Sets, Preview Studio)
+
+**Built**
+- Generated theme tokens (tokens.g.dart) and shared widget style files with 0 pixel diff; 41 kit look specs (PR #215)
+- Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool
+- 42 Figma-generated screens (84 files) merged: pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)
+- WCAG AA contrast for light.faint, light.outline, dark.outline with 1,966 updated ui_check baselines and layout tests (PR #225)
+
+**Needed**
+- Optional: generate app_nav, app_text_field, and timetable_view
+- Optional: corner shapes (kit_hard_shapes = 217) left untouched on purpose (debt: UI-07)
+- Add CI check running codegen.mjs --check automatically
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="prod-beta-shell-overlay-bug"></a>Production Landing-Page Overlay from Missing /beta/shell (`prod-beta-shell-overlay-bug`)
+
+- **Category:** Bugs (`bugs`)
+- **Stage:** Beta (`beta`)
+- **Covers:** *(none yet)*
+
+**Built**
+- Root cause: production /calculator/ showed an overlay because /beta/shell was missing and the fallback guard was loose
+- Fixed on pointer-dev with a double-marker guard and /beta/shell publish (PR #217)
+
+**Needed**
+- Owner runs the immediate prod release to promote the fix to pointer-beta and master
 
 **Open Decisions**
 - *(none)*
@@ -306,7 +341,7 @@
 **Built**
 - Deferred-loaded /admin, /maintain/:campus/:dept, and /maintain/:campus/course/:courseId suites
 - Contributor approvals, course tools, professor merge, timetable upload/edit, review gate, and role management
-- Figma Section 4 admin generated header views merged on pointer-dev
+- Figma Section 4 admin generated header views merged on pointer-dev (PR #221)
 
 **Needed**
 - Add explicit redirect guards on /maintain sub-routes (debt: UI-09)
@@ -434,7 +469,7 @@
 
 **Built**
 - Per-course evaluative entry, weighting, official scheme sync, and averages display
-- Figma Section 2 generated views merged on pointer-dev
+- Figma Section 2 generated Marks views merged on pointer-dev (PR #219)
 - 290 official Goa marks schemes published in production
 
 **Needed**
@@ -476,7 +511,11 @@
 **Built**
 - Tiered QA runner (T0-T4), freshness/ratchet checks, rules/app backtests, and break suite
 - Channel promotion workflow (pointer-dev -> pointer-beta -> master) with immediate prod release mode
-- Mechanical roadmap tracker (docs/roadmap.toml, generated docs/ROADMAP.md, co-change gate, Projects v2 sync)
+- Mechanical roadmap tracker with 6 categories, generated docs/ROADMAP.md, co-change gate, and GitHub Projects v2 sync (PR #224)
+- Immediate Prod Release mode in release.yml updating both pointer-beta and master (PR #218)
+- T2 app backtest allowlists for signin_log and lib/sync.dart; qa run 51875749274 green on pointer-dev (PR #220, PR #226)
+- CI failure watcher rule for orchestrators in AGENTS.md (PR #226)
+- Roadmap Issue Form plus sync that closes shipped issues, reopens moved-back ones, and auto-adds form submissions to the Project
 
 **Needed**
 - Configure ROADMAP_PROJECT_TOKEN secret and ROADMAP_PROJECT_NUMBER variable to activate live Projects v2 sync
@@ -502,6 +541,7 @@
 - Course reviews, professor listings, review gate, and campus resource directory with bookmarks
 - Contributor application, link submission/editing, and contributorLog routing behind POINTER_CONTRIB_LOG
 - Live resource marker updates via heads Worker across all three campuses
+- Figma Section 3a Reviews/Resources and Section 3b Contribute/Leaderboard generated views merged (PR #223, PR #222)
 
 **Needed**
 - Cache-first offering reads on review pages to remove 1 redundant read per open (debt: QUOTA-14)

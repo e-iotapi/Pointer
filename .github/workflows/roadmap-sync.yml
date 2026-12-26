@@ -1,6 +1,7 @@
 name: roadmap-sync
 # Syncs docs/roadmap.toml from pointer-dev to GitHub issues and GitHub Projects v2.
 # Lives on pointer-dev only (listed in DEV_ONLY in pointer.toml and release.yml).
+# Issue events add Issue Form submissions to the Project and re-apply open/closed state.
 # Gracefully exits 0 if ROADMAP_PROJECT_TOKEN or ROADMAP_PROJECT_NUMBER is unset.
 on:
   push:
@@ -8,6 +9,8 @@ on:
   pull_request:
     types: [opened, closed, reopened, synchronize]
     branches: [pointer-dev]
+  issues:
+    types: [opened, edited, closed, reopened, labeled]
   workflow_dispatch:
 
 permissions:

@@ -82,6 +82,43 @@ export function renderIssueBody(feature, matchingPrs = []) {
   return `${lines.join('\n')}\n`;
 }
 
+export function desiredIssueState(stage) {
+  return stage === 'shipped' ? 'closed' : 'open';
+}
+
+const FORM_STAGES = ['Raw Idea', 'Ideation', 'Architecture', 'Ready'];
+
+// Reads Category and Stage from a GitHub Issue Form body ("### Category\n\nUI").
+export function parseFormIssue(body) {
+  const section = (name) => {
+    const m = String(body || '').match(new RegExp(`^###\\s*${name}\\s*\\n+([^\\n]*)`, 'mi'));
+    const v = m ? m[1].trim() : '';
+    return v && v !== '_No response_' ? v : null;
+  };
+  const cat = section('Category');
+  const stage = section('Stage');
+  const category = Object.keys(CATEGORY_LABELS).find((k) => CATEGORY_LABELS[k].toLowerCase() === cat?.toLowerCase()) || null;
+  const stageLabel = Object.values(STAGE_LABELS).find((l) => l.toLowerCase() === stage?.toLowerCase());
+  return { category, stage: FORM_STAGES.includes(stageLabel) ? stageLabel : 'Raw Idea' };
+}
+
+export function planFormIssues(issues = []) {
+  return issues
+    .filter((i) => !i.pull_request && i.state === 'open' && !extractRoadmapId(i.body))
+    .map((i) => {
+      const { category, stage } = parseFormIssue(i.body);
+      return {
+        issueNumber: i.number,
+        issueNodeId: i.node_id,
+        title: i.title,
+        status: stage,
+        category: category ? CATEGORY_LABELS[category] : null,
+        label: category ? `cat:${category}` : null,
+        labels: (i.labels || []).map((l) => (typeof l === 'string' ? l : l.name)),
+      };
+    });
+}
+
 export function planSync({ features, existingIssues = [], openPrsWithFiles = [] }) {
   const byId = new Map();
   for (const issue of existingIssues) {
@@ -97,11 +134,15 @@ export function planSync({ features, existingIssues = [], openPrsWithFiles = [] 
     const body = renderIssueBody(feature, matchingPrs);
     const labels = [ROADMAP_LABEL, categoryLabelFor(feature)];
     const have = new Set((existing?.labels || []).map((l) => (typeof l === 'string' ? l : l.name)));
-    const same = existing && existing.title === title && existing.body === body && labels.every((l) => have.has(l));
+    const desiredState = desiredIssueState(feature.stage);
+    const stateChange = Boolean(existing && (existing.state || 'open') !== desiredState);
+    const same = existing && !stateChange && existing.title === title && existing.body === body && labels.every((l) => have.has(l));
     const action = existing ? (same ? 'noop' : 'update') : 'create';
     return {
       id: feature.id,
       action,
+      desiredState,
+      stateChange,
       issueNumber: existing ? existing.number : null,
       issueNodeId: existing ? existing.node_id : null,
       title,
@@ -194,43 +235,33 @@ async function fetchOpenPrsWithFiles(token, repo) {
   return results;
 }
 
-async function resolveProjectV2(token, owner, number) {
-  const query = `
-    query($login: String!, $number: Int!) {
-      organization(login: $login) {
-        projectV2(number: $number) {
+const PROJECT_FIELDS = `
+  projectV2(number: $number) {
+    id
+    title
+    fields(first: 50) {
+      nodes {
+        ... on ProjectV2SingleSelectField {
           id
-          title
-          fields(first: 50) {
-            nodes {
-              ... on ProjectV2SingleSelectField {
-                id
-                name
-                options { id name }
-              }
-            }
-          }
-        }
-      }
-      user(login: $login) {
-        projectV2(number: $number) {
-          id
-          title
-          fields(first: 50) {
-            nodes {
-              ... on ProjectV2SingleSelectField {
-                id
-                name
-                options { id name }
-              }
-            }
-          }
+          name
+          options { id name }
         }
       }
     }
-  `;
-  const data = await ghGraphql(token, query, { login: owner, number });
-  const project = data.organization?.projectV2 || data.user?.projectV2;
+  }`;
+
+// Query user first, fall back to organization only on NOT_FOUND or a null projectV2.
+export async function resolveProjectV2(token, owner, number, gql = ghGraphql) {
+  let project = null;
+  for (const kind of ['user', 'organization']) {
+    try {
+      const data = await gql(token, `query($login: String!, $number: Int!) { ${kind}(login: $login) { ${PROJECT_FIELDS} } }`, { login: owner, number });
+      project = data?.[kind]?.projectV2 || null;
+    } catch (err) {
+      if (!/NOT_FOUND/.test(err.message)) throw err;
+    }
+    if (project) break;
+  }
   if (!project) {
     throw new Error(`GitHub Project v2 #${number} not found for owner '${owner}'`);
   }
@@ -280,6 +311,48 @@ async function fetchProjectItems(token, projectId) {
   return items;
 }
 
+async function setProjectFields(token, project, existingItems, issueNodeId, id, status, category) {
+  let projectItemId = existingItems.get(issueNodeId);
+  if (!projectItemId) {
+    const added = await ghGraphql(
+      token,
+      `mutation($projectId: ID!, $contentId: ID!) {
+        addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+          item { id }
+        }
+      }`,
+      { projectId: project.id, contentId: issueNodeId },
+    );
+    projectItemId = added.addProjectV2ItemById.item.id;
+    existingItems.set(issueNodeId, projectItemId);
+  }
+
+  const fieldsToSet = [['Status', project.statusFieldId, project.statusOptions, status]];
+  if (project.categoryFieldId && category) fieldsToSet.push(['Category', project.categoryFieldId, project.categoryOptions, category]);
+  for (const [name, fieldId, opts, value] of fieldsToSet) {
+    if (!fieldId) continue;
+    const optionId = opts.get(value);
+    if (!optionId) {
+      console.warn(`note: Project ${name} option '${value}' not found for '${id}'; skipped`);
+      continue;
+    }
+    await ghGraphql(
+      token,
+      `mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+        updateProjectV2ItemFieldValue(input: {
+          projectId: $projectId
+          itemId: $itemId
+          fieldId: $fieldId
+          value: { singleSelectOptionId: $optionId }
+        }) {
+          projectV2Item { id }
+        }
+      }`,
+      { projectId: project.id, itemId: projectItemId, fieldId, optionId },
+    );
+  }
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes('--dry-run');
@@ -296,8 +369,15 @@ async function main() {
     console.log(`roadmap sync --dry-run: ${plan.length} features from ${roadmapPath}`);
     for (const item of plan) {
       console.log(
-        `- [${item.action}] ${item.title} | ${item.marker} | Status: ${item.status} | Category: ${item.category} | labels: ${item.labels.join(', ')}`,
+        `- [${item.action}] ${item.title} | ${item.marker} | Status: ${item.status} | Category: ${item.category} | labels: ${item.labels.join(', ')} | state: ${item.desiredState}`,
       );
+    }
+    if (token && repo.includes('/')) {
+      const forms = planFormIssues(await ghPaginate(token, `/repos/${repo}/issues?state=open&labels=${ROADMAP_LABEL}`));
+      console.log(`form-submitted issues: ${forms.length}`);
+      for (const f of forms) console.log(`- [form] #${f.issueNumber} ${f.title} | Status: ${f.status} | Category: ${f.category || '(none)'}`);
+    } else {
+      console.log('form-submitted issues: not fetched (set ROADMAP_PROJECT_TOKEN and GITHUB_REPOSITORY to list them)');
     }
     return;
   }
@@ -339,57 +419,35 @@ async function main() {
         labels: item.labels,
       });
       issueNodeId = created.node_id;
+      if (item.desiredState === 'closed') {
+        await ghRest(token, 'PATCH', `/repos/${repo}/issues/${created.number}`, { state: 'closed', state_reason: 'completed' });
+      }
       console.log(`created #${created.number}: ${item.title}`);
     } else if (item.action === 'update') {
       await ghRest(token, 'PATCH', `/repos/${repo}/issues/${item.issueNumber}`, {
         title: item.title,
         body: item.body,
         labels: item.labels,
+        ...(item.stateChange
+          ? { state: item.desiredState, state_reason: item.desiredState === 'closed' ? 'completed' : 'reopened' }
+          : {}),
       });
       console.log(`updated #${item.issueNumber}: ${item.title}`);
     } else {
       console.log(`unchanged #${item.issueNumber}: ${item.title}`);
     }
 
-    let projectItemId = existingItems.get(issueNodeId);
-    if (!projectItemId) {
-      const added = await ghGraphql(
-        token,
-        `mutation($projectId: ID!, $contentId: ID!) {
-          addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
-            item { id }
-          }
-        }`,
-        { projectId: project.id, contentId: issueNodeId },
-      );
-      projectItemId = added.addProjectV2ItemById.item.id;
-      existingItems.set(issueNodeId, projectItemId);
-    }
+    await setProjectFields(token, project, existingItems, issueNodeId, item.id, item.status, item.category);
+  }
 
-    const fieldsToSet = [['Status', project.statusFieldId, project.statusOptions, item.status]];
-    if (project.categoryFieldId) fieldsToSet.push(['Category', project.categoryFieldId, project.categoryOptions, item.category]);
-    for (const [name, fieldId, opts, value] of fieldsToSet) {
-      if (!fieldId) continue;
-      const optionId = opts.get(value);
-      if (!optionId) {
-        console.warn(`note: Project ${name} option '${value}' not found for '${item.id}'; skipped`);
-        continue;
-      }
-      await ghGraphql(
-        token,
-        `mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
-          updateProjectV2ItemFieldValue(input: {
-            projectId: $projectId
-            itemId: $itemId
-            fieldId: $fieldId
-            value: { singleSelectOptionId: $optionId }
-          }) {
-            projectV2Item { id }
-          }
-        }`,
-        { projectId: project.id, itemId: projectItemId, fieldId, optionId },
-      );
+  const forms = planFormIssues(existingIssues);
+  for (const f of forms) {
+    if (f.label && !f.labels.includes(f.label)) {
+      await ensureLabel(token, repo, f.label);
+      await ghRest(token, 'POST', `/repos/${repo}/issues/${f.issueNumber}/labels`, { labels: [f.label] });
     }
+    await setProjectFields(token, project, existingItems, f.issueNodeId, `#${f.issueNumber}`, f.status, f.category);
+    console.log(`form issue #${f.issueNumber}: Status ${f.status}, Category ${f.category || '(none)'}`);
   }
   if (!project.categoryFieldId) {
     console.log("note: Project has no single-select 'Category' field; Category values not set (labels still applied).");

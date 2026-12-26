@@ -46,7 +46,7 @@ covers = [
 figma = "Page 03 - Screen / Marks (Section 2 generated views merged)"
 built = [
   "Per-course evaluative entry, weighting, official scheme sync, and averages display",
-  "Figma Section 2 generated views merged on pointer-dev",
+  "Figma Section 2 generated Marks views merged on pointer-dev (PR #219)",
   "290 official Goa marks schemes published in production",
 ]
 needed = [
@@ -135,6 +135,7 @@ built = [
   "Course reviews, professor listings, review gate, and campus resource directory with bookmarks",
   "Contributor application, link submission/editing, and contributorLog routing behind POINTER_CONTRIB_LOG",
   "Live resource marker updates via heads Worker across all three campuses",
+  "Figma Section 3a Reviews/Resources and Section 3b Contribute/Leaderboard generated views merged (PR #223, PR #222)",
 ]
 needed = [
   "Cache-first offering reads on review pages to remove 1 redundant read per open (debt: QUOTA-14)",
@@ -233,7 +234,7 @@ figma = "Page 03 - Screen / Admin (Section 4 generated header views merged)"
 built = [
   "Deferred-loaded /admin, /maintain/:campus/:dept, and /maintain/:campus/course/:courseId suites",
   "Contributor approvals, course tools, professor merge, timetable upload/edit, review gate, and role management",
-  "Figma Section 4 admin generated header views merged on pointer-dev",
+  "Figma Section 4 admin generated header views merged on pointer-dev (PR #221)",
 ]
 needed = [
   "Add explicit redirect guards on /maintain sub-routes (debt: UI-09)",
@@ -291,7 +292,11 @@ covers = [
 built = [
   "Tiered QA runner (T0-T4), freshness/ratchet checks, rules/app backtests, and break suite",
   "Channel promotion workflow (pointer-dev -> pointer-beta -> master) with immediate prod release mode",
-  "Mechanical roadmap tracker (docs/roadmap.toml, generated docs/ROADMAP.md, co-change gate, Projects v2 sync)",
+  "Mechanical roadmap tracker with 6 categories, generated docs/ROADMAP.md, co-change gate, and GitHub Projects v2 sync (PR #224)",
+  "Immediate Prod Release mode in release.yml updating both pointer-beta and master (PR #218)",
+  "T2 app backtest allowlists for signin_log and lib/sync.dart; qa run 51875749274 green on pointer-dev (PR #220, PR #226)",
+  "CI failure watcher rule for orchestrators in AGENTS.md (PR #226)",
+  "Roadmap Issue Form plus sync that closes shipped issues, reopens moved-back ones, and auto-adds form submissions to the Project",
 ]
 needed = [
   "Configure ROADMAP_PROJECT_TOKEN secret and ROADMAP_PROJECT_NUMBER variable to activate live Projects v2 sync",
@@ -321,7 +326,7 @@ covers = [
 ]
 built = [
   "Client loader in web/index.html, Settings > Early access toggle, and prefs.betaOptIn storage",
-  "deploy.yml publishes beta at /beta/ with /beta/shell and fallback guard (PR #217 merged)",
+  "web/index.html double-marker fallback guard, /beta/shell publish, and beta redirects and headers in deploy.yml (PR #217)",
 ]
 needed = [
   "Promote loader to master and verify live /calculator/?channel=beta swap on real devices (debt: QA-25)",
@@ -330,12 +335,27 @@ needed = [
 decisions = []
 notes = "Beta and stable share production Firestore, origin, and IndexedDB; all data changes must stay additive."
 
+[[features]]
+id = "prod-beta-shell-overlay-bug"
+title = "Production Landing-Page Overlay from Missing /beta/shell"
+stage = "beta"
+category = "bugs"
+covers = []
+built = [
+  "Root cause: production /calculator/ showed an overlay because /beta/shell was missing and the fallback guard was loose",
+  "Fixed on pointer-dev with a double-marker guard and /beta/shell publish (PR #217)",
+]
+needed = [
+  "Owner runs the immediate prod release to promote the fix to pointer-beta and master",
+]
+decisions = []
+
 # ── in_progress ──────────────────────────────────────────────────────────────
 
 [[features]]
 id = "figma-design-codegen"
 title = "Figma Design System and Screen Codegen"
-stage = "in_progress"
+stage = "beta"
 category = "ui"
 covers = [
   "tools/figma/**",
@@ -345,14 +365,14 @@ covers = [
 ]
 figma = "Pages 00-04b (Guide, Tokens, Kit Catalog, 84-variant 03b Screen Sets, Preview Studio)"
 built = [
-  "Generated theme tokens (tokens.g.dart) and 41 shared widget style files (*.style.g.dart) with 0 pixel diff",
+  "Generated theme tokens (tokens.g.dart) and shared widget style files with 0 pixel diff; 41 kit look specs (PR #215)",
   "Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool",
-  "Pilots and sections 1, 2, and 4 generated views merged (Stats, More, Semester, Calendar, Sign-in/Setup/Import/Offshoot, Marks, Admin headers)",
+  "42 Figma-generated screens (84 files) merged: pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)",
+  "WCAG AA contrast for light.faint, light.outline, dark.outline with 1,966 updated ui_check baselines and layout tests (PR #225)",
 ]
 needed = [
-  "Finish remaining screen migrations (Section 3a reviews/resources, Section 3b contribute)",
-  "Complete runtime UX and accessibility pass (320px width, 200% text scaling, AA contrast fixes)",
-  "Burn down kit_hard_* baselines in ratchet.toml to 0 (debt: UI-07)",
+  "Optional: generate app_nav, app_text_field, and timetable_view",
+  "Optional: corner shapes (kit_hard_shapes = 217) left untouched on purpose (debt: UI-07)",
   "Add CI check running codegen.mjs --check automatically",
 ]
 decisions = []
@@ -424,6 +444,22 @@ decisions = [
 ]
 
 # ── architecture ─────────────────────────────────────────────────────────────
+
+[[features]]
+id = "modular-debt-and-legacy-split"
+title = "Modular Debt and Legacy File Split"
+stage = "architecture"
+category = "architecture"
+covers = []
+built = [
+  "Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3",
+]
+needed = [
+  "Move remaining legacy Hive calls behind lib/core stores (debt: hive-in-ui)",
+  "Decouple legacy home_page.dart and settings_page.dart",
+  "Deferred and codebase cleanup (PR-11 plan item) and split files over 900 lines (debt: HEALTH-07)",
+]
+decisions = []
 
 [[features]]
 id = "logging-worker"
