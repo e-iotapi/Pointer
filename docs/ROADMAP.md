@@ -7,20 +7,30 @@
 
 | Stage | Label | Count |
 |---|---|---:|
-| `raw_idea` | Raw Idea | 1 |
+| `raw_idea` | Raw Idea | 11 |
 | `ideation` | Ideation | 3 |
 | `architecture` | Architecture | 7 |
 | `ready` | Ready | 1 |
 | `in_progress` | In Progress | 2 |
 | `beta` | Beta | 1 |
 | `shipped` | Shipped | 13 |
-| **Total** | | **28** |
+| **Total** | | **38** |
 
 ## Master Table
 
 | ID | Feature | Category | Stage | Built | Needed | Open Decisions |
 |---|---|---|---|---:|---:|---:|
-| [`elective-planner`](#elective-planner) | Elective Planner | Feature | Raw Idea | 2 | 2 | 0 |
+| [`admin-backend-cli`](#admin-backend-cli) | Owner Admin Backend CLI Tool (and Agent Timetable Updates) | Backend | Raw Idea | 0 | 3 | 0 |
+| [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Raw Idea | 0 | 3 | 0 |
+| [`animated-pet-assistant`](#animated-pet-assistant) | Animated Pet Navigation Assistant (Cat Mascot) | UI | Raw Idea | 0 | 2 | 0 |
+| [`contributor-custom-avatars`](#contributor-custom-avatars) | Custom Avatars for Contributors | UI | Raw Idea | 0 | 2 | 0 |
+| [`elective-planner`](#elective-planner) | Elective Planner | Feature | Raw Idea | 2 | 4 | 0 |
+| [`first-year-degree-planning`](#first-year-degree-planning) | First-Year & Dual-Degree Planning | Feature | Raw Idea | 0 | 2 | 0 |
+| [`product-demo-video`](#product-demo-video) | Product Demo Video (Remotion) | UI | Raw Idea | 0 | 2 | 0 |
+| [`resource-reordering`](#resource-reordering) | Privileged Resource Reordering for Everyone | Feature | Raw Idea | 0 | 2 | 0 |
+| [`sop-course-reviews`](#sop-course-reviews) | SOP & Study Project Reviews in Reviews Tab | Feature | Raw Idea | 1 | 1 | 0 |
+| [`system-theme-detection`](#system-theme-detection) | System Dark/Light Mode Detection | UI | Raw Idea | 0 | 2 | 0 |
+| [`whatsapp-communities`](#whatsapp-communities) | Curated WhatsApp Communities for Courses & Campus | Feature | Raw Idea | 0 | 2 | 0 |
 | [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Backend | Ideation | 2 | 3 | 1 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | Ideation | 2 | 2 | 1 |
 | [`pre-deploy-db-integrity-tests`](#pre-deploy-db-integrity-tests) | Pre-Deploy Database Integrity Tests | Backend | Ideation | 0 | 2 | 0 |
@@ -31,7 +41,7 @@
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | Architecture | 2 | 3 | 0 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Architecture | 2 | 9 | 2 |
-| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 3 | 0 |
+| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 4 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 7 | 4 | 0 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 2 | 3 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
@@ -53,6 +63,72 @@
 
 ### Raw Idea (`raw_idea`)
 
+#### <a id="admin-backend-cli"></a>Owner Admin Backend CLI Tool (and Agent Timetable Updates) (`admin-backend-cli`)
+
+- **Category:** Backend (`backend`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Owner-only Firebase Admin SDK CLI for record maintenance: dry-run by default, backup before every write, integrity checks
+- Safe AI-agent timetable publishing through the CLI instead of exposing a write API endpoint in the client router
+- Cross-link: automated-backups and pre-deploy-db-integrity-tests
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="admin-polls-popups"></a>Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) (`admin-polls-popups`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Dashboard poll builder for authorized admins and presidents with optional or mandatory pop-ups
+- Design Spark-safe vote storage and aggregation (or offload to Cloudflare D1)
+- Reuse the pop-up trigger from in-app-notices
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="animated-pet-assistant"></a>Animated Pet Navigation Assistant (Cat Mascot) (`animated-pet-assistant`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Toggleable (default on) lightweight animated cat mascot that helps users navigate
+- Deferred-load after first frame (debt: PERF-01) and never block taps on 320px screens (debt: TM-6)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="contributor-custom-avatars"></a>Custom Avatars for Contributors (`contributor-custom-avatars`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Contributor avatar customization
+- Prefer preset/generated SVG avatar seeds stored as a tiny string on contributors/{email} (0 storage or moderation cost versus image uploads)
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="elective-planner"></a>Elective Planner (`elective-planner`)
 
 - **Category:** Feature (`feature`)
@@ -66,6 +142,103 @@
 **Needed**
 - Build the interactive Elective Planner on top of the auto-filled timetable
 - Filter and browse non-clashing electives by free slots and exam dates until the student finalises their semester
+- Show inline course ratings from the cached reviewIndex (0 extra Firestore reads) with a direct link to each course's reviews page
+- Add a slide/search entry button to open the planner
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="first-year-degree-planning"></a>First-Year & Dual-Degree Planning (`first-year-degree-planning`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Degree planning UX for 1st-year and dual-degree students before branch allotment
+- Common-core tracking and what-if BE branch simulation
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="product-demo-video"></a>Product Demo Video (Remotion) (`product-demo-video`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Polished product demo video (reference style: https://youtu.be/SgmupIXU2iY)
+- A local Remotion draft exists untracked; it is not committed to the repo
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="resource-reordering"></a>Privileged Resource Reordering for Everyone (`resource-reordering`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Let privileged role holders reorder course and department resources globally for everyone
+- Store the order on the existing resource doc (0 extra Firestore reads)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="sop-course-reviews"></a>SOP & Study Project Reviews in Reviews Tab (`sop-course-reviews`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- searchCampusProfessors in lib/features/reviews/review_form.dart already supports campus-wide professor search usable for SOPs and projects
+
+**Needed**
+- Add a dedicated SOP/Projects discovery entry or tab on the Reviews home screen so students can find professor-specific SOP reviews
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="system-theme-detection"></a>System Dark/Light Mode Detection (`system-theme-detection`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Add a 'System' option in AppSettings / lib/shared/theme/theme_state.dart that follows platformBrightness
+- Make System the default for new users, with an additive-safe fallback so older apps reading the setting keep working
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="whatsapp-communities"></a>Curated WhatsApp Communities for Courses & Campus (`whatsapp-communities`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Curated WhatsApp invite links for courses and campus groups
+- Use the existing CR/President moderation and approval flow to prevent spam and dead links
 
 **Open Decisions**
 - *(none)*
@@ -286,6 +459,7 @@
 - Worker-served notices/{campus}: see worker-shared-lists
 - Build client NoticeStore, startup pop-up using AppDialog, and posting UI for staff and custom roles with notice reach
 - Send per-user revoke notices with a reason
+- Optional one-time modal pop-up on app open for important announcements, eval updates, and new features (shown once per notice ID tracked in deviceBox, 0 extra Firestore reads)
 
 **Open Decisions**
 - *(none)*
@@ -426,7 +600,7 @@
 **Needed**
 - Test and publish timetables for Hyderabad and Pilani; both have users but no campus roles yet
 - Move past-semester browsing cleanly into the standard calendar view rather than a separate button
-- Add per-course colour coding and hide toggles synced per account
+- Add custom colouring for classes, events, and evaluatives from a predefined colour palette (saved in user prefs, 0 extra Firestore reads), plus hide toggles synced per account
 - Plan two-way external calendar sync (Google/Apple) on top of stable item IDs and adapter interface
 
 **Open Decisions**

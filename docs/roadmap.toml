@@ -117,7 +117,7 @@ built = [
 needed = [
   "Test and publish timetables for Hyderabad and Pilani; both have users but no campus roles yet",
   "Move past-semester browsing cleanly into the standard calendar view rather than a separate button",
-  "Add per-course colour coding and hide toggles synced per account",
+  "Add custom colouring for classes, events, and evaluatives from a predefined colour palette (saved in user prefs, 0 extra Firestore reads), plus hide toggles synced per account",
   "Plan two-way external calendar sync (Google/Apple) on top of stable item IDs and adapter interface",
 ]
 decisions = [
@@ -552,6 +552,7 @@ needed = [
   "Worker-served notices/{campus}: see worker-shared-lists",
   "Build client NoticeStore, startup pop-up using AppDialog, and posting UI for staff and custom roles with notice reach",
   "Send per-user revoke notices with a reason",
+  "Optional one-time modal pop-up on app open for important announcements, eval updates, and new features (shown once per notice ID tracked in deviceBox, 0 extra Firestore reads)",
 ]
 decisions = []
 
@@ -752,5 +753,140 @@ built = [
 needed = [
   "Build the interactive Elective Planner on top of the auto-filled timetable",
   "Filter and browse non-clashing electives by free slots and exam dates until the student finalises their semester",
+  "Show inline course ratings from the cached reviewIndex (0 extra Firestore reads) with a direct link to each course's reviews page",
+  "Add a slide/search entry button to open the planner",
+]
+decisions = []
+
+[[features]]
+id = "system-theme-detection"
+title = "System Dark/Light Mode Detection"
+stage = "raw_idea"
+category = "ui"
+covers = []
+built = []
+needed = [
+  "Add a 'System' option in AppSettings / lib/shared/theme/theme_state.dart that follows platformBrightness",
+  "Make System the default for new users, with an additive-safe fallback so older apps reading the setting keep working",
+]
+decisions = []
+
+[[features]]
+id = "resource-reordering"
+title = "Privileged Resource Reordering for Everyone"
+stage = "raw_idea"
+category = "feature"
+covers = []
+built = []
+needed = [
+  "Let privileged role holders reorder course and department resources globally for everyone",
+  "Store the order on the existing resource doc (0 extra Firestore reads)",
+]
+decisions = []
+
+[[features]]
+id = "sop-course-reviews"
+title = "SOP & Study Project Reviews in Reviews Tab"
+stage = "raw_idea"
+category = "feature"
+covers = []
+built = [
+  "searchCampusProfessors in lib/features/reviews/review_form.dart already supports campus-wide professor search usable for SOPs and projects",
+]
+needed = [
+  "Add a dedicated SOP/Projects discovery entry or tab on the Reviews home screen so students can find professor-specific SOP reviews",
+]
+decisions = []
+
+[[features]]
+id = "whatsapp-communities"
+title = "Curated WhatsApp Communities for Courses & Campus"
+stage = "raw_idea"
+category = "feature"
+covers = []
+built = []
+needed = [
+  "Curated WhatsApp invite links for courses and campus groups",
+  "Use the existing CR/President moderation and approval flow to prevent spam and dead links",
+]
+decisions = []
+
+[[features]]
+id = "admin-backend-cli"
+title = "Owner Admin Backend CLI Tool (and Agent Timetable Updates)"
+stage = "raw_idea"
+category = "backend"
+covers = []
+built = []
+needed = [
+  "Owner-only Firebase Admin SDK CLI for record maintenance: dry-run by default, backup before every write, integrity checks",
+  "Safe AI-agent timetable publishing through the CLI instead of exposing a write API endpoint in the client router",
+  "Cross-link: automated-backups and pre-deploy-db-integrity-tests",
+]
+decisions = []
+
+[[features]]
+id = "first-year-degree-planning"
+title = "First-Year & Dual-Degree Planning"
+stage = "raw_idea"
+category = "feature"
+covers = []
+built = []
+needed = [
+  "Degree planning UX for 1st-year and dual-degree students before branch allotment",
+  "Common-core tracking and what-if BE branch simulation",
+]
+decisions = []
+
+[[features]]
+id = "admin-polls-popups"
+title = "Admin Campus & Department Polls (Optional/Mandatory Pop-Ups)"
+stage = "raw_idea"
+category = "feature"
+covers = []
+built = []
+needed = [
+  "Dashboard poll builder for authorized admins and presidents with optional or mandatory pop-ups",
+  "Design Spark-safe vote storage and aggregation (or offload to Cloudflare D1)",
+  "Reuse the pop-up trigger from in-app-notices",
+]
+decisions = []
+
+[[features]]
+id = "contributor-custom-avatars"
+title = "Custom Avatars for Contributors"
+stage = "raw_idea"
+category = "ui"
+covers = []
+built = []
+needed = [
+  "Contributor avatar customization",
+  "Prefer preset/generated SVG avatar seeds stored as a tiny string on contributors/{email} (0 storage or moderation cost versus image uploads)",
+]
+decisions = []
+
+[[features]]
+id = "animated-pet-assistant"
+title = "Animated Pet Navigation Assistant (Cat Mascot)"
+stage = "raw_idea"
+category = "ui"
+covers = []
+built = []
+needed = [
+  "Toggleable (default on) lightweight animated cat mascot that helps users navigate",
+  "Deferred-load after first frame (debt: PERF-01) and never block taps on 320px screens (debt: TM-6)",
+]
+decisions = []
+
+[[features]]
+id = "product-demo-video"
+title = "Product Demo Video (Remotion)"
+stage = "raw_idea"
+category = "ui"
+covers = []
+built = []
+needed = [
+  "Polished product demo video (reference style: https://youtu.be/SgmupIXU2iY)",
+  "A local Remotion draft exists untracked; it is not committed to the repo",
 ]
 decisions = []
