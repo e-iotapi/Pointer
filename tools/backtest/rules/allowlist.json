@@ -70,5 +70,11 @@
   "file": "contributors.test.mjs",
   "test": "^(a\\ student\\ applies\\;\\ twice\\ while\\ pending\\ and\\ for\\ someone\\ else\\ are\\ denied|withdraw\\,\\ then\\ apply\\ again|the\\ student\\ reads\\ their\\ own\\;\\ another\\ student\\ cannot\\;\\ the\\ president\\ can|admin\\ approves:\\ request\\,\\ grant\\ and\\ audit\\ in\\ one\\ batch|president\\ approves:\\ request\\,\\ grant\\ and\\ audit\\ in\\ one\\ batch|owner\\ approves:\\ request\\,\\ grant\\ and\\ audit\\ in\\ one\\ batch|approve\\ without\\ the\\ grant\\,\\ or\\ by\\ a\\ student\\,\\ is\\ denied|a\\ president\\ of\\ another\\ department\\ cannot\\ decide|decline\\ by\\ president\\;\\ decided\\ twice\\ denied\\;\\ re-apply\\ after\\ decline|the\\ grant\\ has\\ the\\ no-expiry\\ sentinel\\ and\\ campus\\ scope\\;\\ president\\ revokes|revoke\\ moves\\ the\\ approved\\ request\\ to\\ withdrawn\\;\\ apply\\ again\\;\\ other\\ moves\\ denied|no\\ request\\ and\\ no\\ grant\\,\\ or\\ a\\ request\\ that\\ is\\ not\\ pending:\\ denied\\ \\(\\#7\\)|the\\ applicant\\ can\\ read\\ their\\ missing\\ request\\,\\ then\\ apply\\;\\ others\\ cannot\\ read\\ it)$",
   "reason": "intended (owner 2026-12-13, PR #101): contributors need a claimed username; old suites seed none"
+ },
+ {
+  "section": "suites",
+  "file": "signin_log.test.mjs",
+  "test": "^(a\\ signed-out\\ person\\ adds\\ one\\ entry\\ of\\ the\\ exact\\ shape|only\\ owners\\ read\\;\\ nobody\\ edits)$",
+  "reason": "intended (PR #211, SEC-05): match /signInLog/{id} now sets allow create: if false; failed sign-in logs go through /api/signin-log"
  }
 ]
