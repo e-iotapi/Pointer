@@ -82,7 +82,7 @@ POINTER_CONTRIB_LOG = 'contributor writes go to contributorLog, not audit; rules
 [docs.annotations.workflows]   # keyed by file name in .github/workflows/
 "check.yml" = { trigger = 'push to `pointer-dev`, PR into `pointer-dev`, `workflow_call`', does = '`tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep' }
 "qa.yml" = { trigger = 'push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call`', does = '`tools/qa/run.sh --tier <tiers>` (default 2)' }
-"roadmap-sync.yml" = { trigger = 'push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; manual', does = 'syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs` (no-op exit 0 when token or project number is unset)' }
+"roadmap-sync.yml" = { trigger = 'push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; `issues` (`opened`, `edited`, `closed`, `reopened`, `labeled`); manual', does = 'syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs`: closes `shipped` issues, reopens ones moved out of `shipped`, adds open `roadmap` Issue Form submissions (`.github/ISSUE_TEMPLATE/roadmap_item.yml`, not dev-only so `master` shows it) with Status, Category and `cat:` label (no-op exit 0 when token or project number is unset)' }
 "e2e.yml" = { trigger = 'manual only', does = 'seed, `seed.test.mjs`, the whole Playwright suite including perf and quota' }
 "release.yml" = { trigger = 'manual', does = 'promote a branch (above)' }
 "deploy.yml" = { trigger = 'push to `master` or `pointer-beta`; manual', does = 'build both channels, deploy to Cloudflare Pages' }
@@ -155,7 +155,7 @@ page = '`RepresentativesPage`'
 guard = 'none'
 [[docs.annotations.routes]]
 paths = '`/more/semesters`, `/more/semesters/view`'
-page = '`PastSemestersPage`, `TimetableView`'
+page = 'redirect to `/calendar` (`movedPath`)'
 guard = 'none'
 [[docs.annotations.routes]]
 paths = '`/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId`'

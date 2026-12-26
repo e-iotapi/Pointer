@@ -2,13 +2,9 @@ Ideas, not current behaviour. Built features are documented in `docs/topics/`, n
 
 # Pointer: unbuilt ideas
 
-## Initial data import: LLM-estimated ratings (later)
+## Elective planner (deferred)
 
-The first import batch (`tools/course_reviews_out/`, gitignored) has no star ratings or yes/no "would take".
-Later: estimate stars and "would take" from the review text with an LLM, store and label them as estimates,
-leave low-confidence ones unrated, and let the owner spot-check first. Never import `user_id` or `pr_no`.
-
-## Timetable generator (deferred)
+Semester timetable auto-fill from enrolled courses (`lib/core/timetable/auto_fill.dart`) is already built; this idea is the elective planner on top of it.
 
 The owner publishes the semester's full timetable. CDCs are added automatically by degree and current
 semester; the student sees the electives that clash with nothing and adds them; once they finalise the
@@ -25,7 +21,7 @@ Standard with Mint must look exactly like today: ui_check shows no change.
 
 What the code needs, built by the UI session in the modular architecture:
 - Tokens in `shared/theme`: colour roles per scheme and mode, and style settings (fonts, corners, borders, shadows, textures, decorations).
-- Built so far (Wave 1): `AppScheme` (`shared/theme/scheme.dart`, accent family per mode, `mint` only) and `AppStyle` (`shared/theme/style.dart`, corner radii, text styles, density, `standard` only); not yet read by the kit.
+- Built so far (Wave 1): `AppScheme` (`shared/theme/scheme.dart`, accent family per mode, `mint` only) and `AppStyle` (`shared/theme/style.dart`, corner radii, text styles, density, `standard` only). Since then: `AppStyle.of(context)` in 36 of 44 kit widgets, `AppPalette.of(context)` in 41 of 44, and `test/shared/skin_test.dart`, `test/ui/gallery_test.dart` and `test/shared/theme_contrast_test.dart` (`pointer-dev`) exist; `AppScheme` wiring and the runtime picker remain.
 - Skins: each shared widget asks the active style how to draw itself.
 - Screens built only from `shared/` widgets. A ratchet fails hard-coded colours, fonts and shapes in features (UI-07; built in W1f as `test/shared/kit_ratchet_test.dart`).
 - A widget gallery: ui_check cards for every shared widget in every style, light and dark.

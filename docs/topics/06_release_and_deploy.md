@@ -15,7 +15,7 @@ covers: [.github/workflows/**, .github/CODEOWNERS, pointer.toml, netlify.toml, s
 - Code moves `pointer-dev` to `pointer-beta` to `master` only through the `release` workflow.
 - `master` and `pointer-beta` also carry `release.yml`, `deploy-staging*.yml` and `pointer.toml`, which do nothing there (debt: REL-11, REL-15).
 - Beta and stable share one origin, IndexedDB, sign-in, production Firestore and the production Worker. A beta change to stored data must be additive and readable by the stable app. Deploy new rules only when both channels work with them.
-- Enrolling in a Beta Program from inside the app is not built.
+- In-app beta enrolment: `Settings > Early access`, `prefs.betaOptIn` and the original loader are on `master`; the PR #217 double-marker guard and `/beta/shell` publish are on `pointer-dev`, awaiting release and a live trial (debt: QA-25).
 
 ## `release.yml`
 
@@ -75,7 +75,6 @@ These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DE
 - `.github/workflows/check.yml`
 - `.github/workflows/e2e.yml`
 - `.github/workflows/qa.yml`
-- `.github/workflows/roadmap-sync.yml`
 - `AGENTS.md`
 - `debts.toml`
 - `ratchet.toml`
@@ -97,7 +96,7 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 |---|---|---|
 | `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | `tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep |
 | `qa.yml` | push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call` | `tools/qa/run.sh --tier <tiers>` (default 2) |
-| `roadmap-sync.yml` | push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; manual | syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs` (no-op exit 0 when token or project number is unset) |
+| `roadmap-sync.yml` | push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; `issues` (`opened`, `edited`, `closed`, `reopened`, `labeled`); manual | syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs`: closes `shipped` issues, reopens ones moved out of `shipped`, adds open `roadmap` Issue Form submissions (`.github/ISSUE_TEMPLATE/roadmap_item.yml`, not dev-only so `master` shows it) with Status, Category and `cat:` label (no-op exit 0 when token or project number is unset) |
 | `e2e.yml` | manual only | seed, `seed.test.mjs`, the whole Playwright suite including perf and quota |
 | `release.yml` | manual | promote a branch (above) |
 | `deploy.yml` | push to `master` or `pointer-beta`; manual | build both channels, deploy to Cloudflare Pages |
