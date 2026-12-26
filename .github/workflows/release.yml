@@ -46,7 +46,7 @@ env:
   DEV_ONLY: >-
     test test_env tools tools/prod_mirror agent_toolchains demo
     server/test server/vitest.config.ts CLAUDE.md
-    .github/workflows/check.yml .github/workflows/e2e.yml .github/workflows/qa.yml
+    .github/workflows/check.yml .github/workflows/e2e.yml .github/workflows/qa.yml .github/workflows/roadmap-sync.yml
     AGENTS.md debts.toml ratchet.toml docs/annotations.toml docs contracts pointer.toml .githooks .claude .graphifyignore
 
 jobs:
