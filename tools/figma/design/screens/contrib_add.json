@@ -1,0 +1,31 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "contrib_add",
+  "feature": "contribute",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Add links header with Back. Course picker, link rows and submit stay in add_page.dart.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "CONTRIBUTE",
+        "title": "Add links"
+      }
+    }
+  }
+}

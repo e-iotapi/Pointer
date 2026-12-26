@@ -20,6 +20,8 @@ import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_home_view.g.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_home_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:flutter/material.dart';
 
@@ -54,18 +56,20 @@ class _ContributePageState extends State<ContributePage> {
     reload();
   }
 
-  PageHeader _header([VoidCallback? reload, bool add = true]) => PageHeader(
-    eyebrow: 'CONTRIBUTE',
-    title: 'Your links',
-    actions: [
-      if (add)
-        CircleIconButton(
-          icon: Icons.add_rounded,
-          tooltip: 'Add a link',
-          size: 44,
-          onPressed: () => _add(reload ?? () {}),
-        ),
-    ],
+  // The header is generated (`contrib_home`); Add is built here.
+  Widget _header([VoidCallback? reload, bool add = true]) => ContribHomeView(
+    state:
+        add
+            ? ContribHomeData(
+              actions: CircleIconButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Add a link',
+                size: 44,
+                onPressed: () => _add(reload ?? () {}),
+              ),
+            )
+            : const ContribHomeBare(),
+    actions: const ContribHomeActions(),
   );
 
   @override

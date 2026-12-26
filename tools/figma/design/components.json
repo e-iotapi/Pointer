@@ -750,6 +750,56 @@
       "texts": []
     }
   ],
+  "ContribAddView": [
+    {
+      "file": "lib/features/contribute/views/contrib_add_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribApplyView": [
+    {
+      "file": "lib/features/contribute/views/contrib_apply_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribBoardView": [
+    {
+      "file": "lib/features/contribute/views/contrib_board_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribEditView": [
+    {
+      "file": "lib/features/contribute/views/contrib_edit_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribHomeView": [
+    {
+      "file": "lib/features/contribute/views/contrib_home_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "ContribLinksPage": [
     {
       "file": "lib/admin/approvals.dart",
@@ -774,6 +824,16 @@
     {
       "file": "lib/admin/approvals.dart",
       "doc": "Controls › Contributors › Activity log: the contributor log, like the\naudit log but by username.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribPendingView": [
+    {
+      "file": "lib/features/contribute/views/contrib_pending_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],
