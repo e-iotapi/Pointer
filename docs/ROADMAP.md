@@ -7,21 +7,20 @@
 
 | Stage | Label | Count |
 |---|---|---:|
-| `raw_idea` | Raw Idea | 2 |
+| `raw_idea` | Raw Idea | 1 |
 | `ideation` | Ideation | 2 |
 | `architecture` | Architecture | 5 |
 | `ready` | Ready | 2 |
 | `in_progress` | In Progress | 1 |
 | `beta` | Beta | 3 |
-| `shipped` | Shipped | 11 |
+| `shipped` | Shipped | 12 |
 | **Total** | | **26** |
 
 ## Master Table
 
 | ID | Feature | Category | Stage | Built | Needed | Open Decisions |
 |---|---|---|---|---:|---:|---:|
-| [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Raw Idea | 0 | 2 | 1 |
-| [`timetable-generator`](#timetable-generator) | Interactive Timetable Generator | Feature | Raw Idea | 1 | 2 | 0 |
+| [`timetable-generator`](#timetable-generator) | Elective Planner (over Auto-Generated Timetable) | Feature | Raw Idea | 2 | 2 | 0 |
 | [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Backend | Ideation | 1 | 2 | 1 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | Ideation | 1 | 2 | 1 |
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 2 | 3 | 2 |
@@ -41,6 +40,7 @@
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 3 | 5 | 1 |
 | [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
 | [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 3 | 6 | 2 |
+| [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Shipped | 1 | 0 | 0 |
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 3 | 2 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 4 | 5 | 1 |
 | [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 7 | 6 | 4 |
@@ -51,34 +51,19 @@
 
 ### Raw Idea (`raw_idea`)
 
-#### <a id="llm-review-ratings"></a>LLM-Estimated Review Ratings for Legacy Import (`llm-review-ratings`)
+#### <a id="timetable-generator"></a>Elective Planner (over Auto-Generated Timetable) (`timetable-generator`)
 
 - **Category:** Feature (`feature`)
 - **Stage:** Raw Idea (`raw_idea`)
 - **Covers:** *(none yet)*
 
 **Built**
-- *(nothing yet)*
+- Automatic timetable generation from the student's semester courses already works in production
+- Week view grid, class blocks, clash/free-slot helpers, and sheet designed to support planner overlay
 
 **Needed**
-- Estimate star ratings and would-take flags from legacy review text lacking structured scores
-- Label estimated ratings clearly, leave low-confidence entries unrated, and run owner spot-check before import
-
-**Open Decisions**
-- Confirm never importing legacy user_id or pr_no identifiers
-
-#### <a id="timetable-generator"></a>Interactive Timetable Generator (`timetable-generator`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
-
-**Built**
-- Week view grid, class blocks, and sheet designed to support generator state as an overlay
-
-**Needed**
-- Auto-populate CDCs by degree and current semester from published timetable
-- Filter and list non-clashing electives until student finalises semester
+- Build the interactive Elective Planner on top of the auto-generated timetable
+- Filter and browse non-clashing electives by free slots and exam dates until the student finalises their semester
 
 **Open Decisions**
 - *(none)*
@@ -459,6 +444,21 @@
 **Open Decisions**
 - Confirm keeping infrastructure strictly on free tiers without purchasing a custom domain
 - Verify OWNER_EMAILS and read-only Datastore Viewer IAM role in production
+
+#### <a id="llm-review-ratings"></a>LLM-Estimated Review Ratings for Legacy Import (`llm-review-ratings`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Shipped (`shipped`)
+- **Covers:** *(none yet)*
+
+**Built**
+- Legacy course review star ratings and would-take flags estimated and imported
+
+**Needed**
+- *(none)*
+
+**Open Decisions**
+- *(none)*
 
 #### <a id="marks-and-evaluatives"></a>Marks and Evaluative Breakdown (`marks-and-evaluatives`)
 

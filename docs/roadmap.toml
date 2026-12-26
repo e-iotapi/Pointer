@@ -313,6 +313,18 @@ decisions = [
   "Confirm build mode for T4 given --profile hang history (debt: TOOL-21)",
 ]
 
+[[features]]
+id = "llm-review-ratings"
+title = "LLM-Estimated Review Ratings for Legacy Import"
+stage = "shipped"
+category = "feature"
+covers = []
+built = [
+  "Legacy course review star ratings and would-take flags estimated and imported",
+]
+needed = []
+decisions = []
+
 # ── beta ─────────────────────────────────────────────────────────────────────
 
 [[features]]
@@ -588,30 +600,16 @@ decisions = [
 
 [[features]]
 id = "timetable-generator"
-title = "Interactive Timetable Generator"
+title = "Elective Planner (over Auto-Generated Timetable)"
 stage = "raw_idea"
 category = "feature"
 covers = []
 built = [
-  "Week view grid, class blocks, and sheet designed to support generator state as an overlay",
+  "Automatic timetable generation from the student's semester courses already works in production",
+  "Week view grid, class blocks, clash/free-slot helpers, and sheet designed to support planner overlay",
 ]
 needed = [
-  "Auto-populate CDCs by degree and current semester from published timetable",
-  "Filter and list non-clashing electives until student finalises semester",
+  "Build the interactive Elective Planner on top of the auto-generated timetable",
+  "Filter and browse non-clashing electives by free slots and exam dates until the student finalises their semester",
 ]
 decisions = []
-
-[[features]]
-id = "llm-review-ratings"
-title = "LLM-Estimated Review Ratings for Legacy Import"
-stage = "raw_idea"
-category = "feature"
-covers = []
-built = []
-needed = [
-  "Estimate star ratings and would-take flags from legacy review text lacking structured scores",
-  "Label estimated ratings clearly, leave low-confidence entries unrated, and run owner spot-check before import",
-]
-decisions = [
-  "Confirm never importing legacy user_id or pr_no identifiers",
-]
