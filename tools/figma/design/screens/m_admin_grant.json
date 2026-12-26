@@ -1,0 +1,31 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "m_admin_grant",
+  "feature": "admin",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Appoint someone header. Everything below it stays in grant_form.dart.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "NEW GRANT",
+        "title": "Appoint someone"
+      }
+    }
+  }
+}

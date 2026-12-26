@@ -16,6 +16,8 @@ import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_reviews_tools_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_reviews_tools_view_model.g.dart';
 
 /// Board `Rl_Reviews`: Controls › Reviews. Campus pills, then one group:
 /// review moderation (department, then its queue) and the compulsory-reviews
@@ -40,7 +42,10 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     return PageFrame(
-      header: const PageHeader(eyebrow: 'CONTROLS · REVIEWS', title: 'Reviews'),
+      header: const AdminReviewsToolsView(
+        state: AdminReviewsToolsData(),
+        actions: AdminReviewsToolsActions(),
+      ),
       children: [
         if (myRoles.value.owner)
           CampusPills(

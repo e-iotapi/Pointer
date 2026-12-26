@@ -16,6 +16,8 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_course_tools_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_course_tools_view_model.g.dart';
 
 /// Board `Rl_CourseTools`: Controls › Course tools. Campus pills, then the
 /// department and course screens a president or CR uses, professor merge and
@@ -36,9 +38,9 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    header: const PageHeader(
-      eyebrow: 'CONTROLS · COURSE TOOLS',
-      title: 'Course tools',
+    header: const AdminCourseToolsView(
+      state: AdminCourseToolsData(),
+      actions: AdminCourseToolsActions(),
     ),
     children: [
       if (myRoles.value.owner)
