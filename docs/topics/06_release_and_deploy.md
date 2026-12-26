@@ -15,7 +15,7 @@ covers: [.github/workflows/**, .github/CODEOWNERS, pointer.toml, netlify.toml, s
 - Code moves `pointer-dev` to `pointer-beta` to `master` only through the `release` workflow.
 - `master` and `pointer-beta` also carry `release.yml`, `deploy-staging*.yml` and `pointer.toml`, which do nothing there (debt: REL-11, REL-15).
 - Beta and stable share one origin, IndexedDB, sign-in, production Firestore and the production Worker. A beta change to stored data must be additive and readable by the stable app. Deploy new rules only when both channels work with them.
-- Enrolling in a Beta Program from inside the app is not built.
+- In-app beta enrolment: `Settings > Early access`, `prefs.betaOptIn` and the original loader are on `master`; the PR #217 double-marker guard and `/beta/shell` publish are on `pointer-dev`, awaiting release and a live trial (debt: QA-25).
 
 ## `release.yml`
 

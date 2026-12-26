@@ -155,7 +155,7 @@ page = '`RepresentativesPage`'
 guard = 'none'
 [[docs.annotations.routes]]
 paths = '`/more/semesters`, `/more/semesters/view`'
-page = '`PastSemestersPage`, `TimetableView`'
+page = 'redirect to `/calendar` (`movedPath`)'
 guard = 'none'
 [[docs.annotations.routes]]
 paths = '`/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId`'

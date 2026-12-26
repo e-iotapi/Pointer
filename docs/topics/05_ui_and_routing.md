@@ -27,12 +27,12 @@ That is the intended direction. The real import graph has exceptions:
 - There are no import cycles (ratchet `cycles = 0`). Do not add one: move a shared type down a layer, pass a callback, or use a `part` file.
 - The admin library (deferred) loads on first visit; a failed load is not cached, so the next visit retries. A failed load shows "Could not load this screen" with Retry (`lib/app/deferred.dart`, `DeferredLib` + `DeferredPage`).
 - `test/app/route_contract.txt` lists every route path; `route_contract_test.dart` fails if a route is dropped or added (regenerate with `ROUTE_CONTRACT_WRITE=1`).
-- Nine files outside `lib/core` use Hive directly (debt: hive-in-ui).
+- Four files outside `lib/core` use Hive directly: `main.dart`, `sync.dart`, `course.dart`, `home_page.dart` (debt: hive-in-ui).
 - W2e: `Stars` and `CategoryDropdown` (with `pickCategory`) moved into `lib/shared/widgets` with gallery entries; `LinkRow`/`BookmarkButton` stay in `lib/shared/sheets/` (no gallery entry).
 - `lib/shared/sheets/` holds sheets and prompts that are not kit atoms and have no gallery entry (W2a: `campus_prompt.dart`; W4c: `contribute_prompt.dart` with `maybeShowContributePrompt`, and `more_card.dart`). `viewCampus` and `setViewCampus` are in `lib/core/storage/view_campus.dart`.
 - The old globals file (`script.dart`) is gone: its code moved in W3e and the owner deleted it. `basicStartup` is `lib/core/storage/startup.dart`, `thm`, `themeVersion`, `switchTheme` and `setnavcolor` are `lib/shared/theme/theme_state.dart`, the grades CSV is `lib/core/export/grades_csv.dart`, the semester image `lib/shared/export/semester_image.dart`, `sort` `lib/core/storage/course_sort.dart`, `degreelist` `lib/core/models/degrees.dart`. Screens read `AppSettings.instance` directly.
 - `onRolePath`, `leaveRoleOutside` and `anyOf` are in `lib/app/role_paths.dart`; the tour steers the router through `lib/app/router_ref.dart`, so only `main.dart`, `prefetch_levels.dart` and tests import `router.dart`.
-- Six files exceed 900 lines; three are in `lib/admin`. `lib/core/roles/role_store.dart` is split into mixin parts (`role_store_audit`, `_defs`, `_succession`, `_owners`) over `RoleStoreBase`; `lib/admin/maintain.dart` into `part` files, one per screen or job (`maintain_dept_home`, `_courses`, `_upload`, `_cr_home`) and `lib/admin/config_pages.dart` into `config_owners`, `config_public_contact`, `config_audit_log`, each one library (debt: HEALTH-07).
+- Five files exceed 900 lines; three are in `lib/admin`. `lib/core/roles/role_store.dart` is split into mixin parts (`role_store_audit`, `_defs`, `_succession`, `_owners`) over `RoleStoreBase`; `lib/admin/maintain.dart` into `part` files, one per screen or job (`maintain_dept_home`, `_courses`, `_upload`, `_cr_home`) and `lib/admin/config_pages.dart` into `config_owners`, `config_public_contact`, `config_audit_log`, each one library (debt: HEALTH-07).
 - Six `*_web.dart` files look unimported. They are chosen by conditional imports (`if (dart.library.js_interop)`) and are not dead.
 
 ### Legacy files
@@ -92,7 +92,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 | `/more/leaderboard` | `LeaderboardPage` | none |
 | `/more/contribute`, `/more/contribute/apply`, `/more/contribute/add`, `/more/contribute/edit/:id` | contribute pages | none |
 | `/more/representatives` | `RepresentativesPage` | none |
-| `/more/semesters`, `/more/semesters/view` | `PastSemestersPage`, `TimetableView` | none |
+| `/more/semesters`, `/more/semesters/view` | redirect to `/calendar` (`movedPath`) | none |
 | `/more/reviews`, `/more/reviews/compulsory`, `/more/reviews/professor/:id`, `/more/reviews/:courseId` | review pages | `compulsory` needs a campus |
 | `/course/:id` | `MarksPage` | Home if the course id is unknown |
 | `/setup/owner` | `OwnerSetupPage` | reached by `profileGate` |

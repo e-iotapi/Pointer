@@ -24,7 +24,7 @@ where = "lib/sync.dart:232"
 target = "a restore UI, or the backup dropped"
 [[debts]]
 id = "SYNC-02"
-what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes, so unpushed edits are lost with no warning."
+what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes. Fixed on pointer-dev (PR #206) with a mayLeave confirm dialog; awaiting promotion to prod."
 where = "lib/features/settings/settings_page.dart:59"
 target = "warn before signing out with unpushed edits (needs a drawing)"
 [[debts]]
@@ -174,18 +174,18 @@ where = "lib/features/stats/widgets/progression_view.dart"
 target = "tests for them"
 [[debts]]
 id = "HEALTH-07"
-what = "5 files exceed 900 lines: approvals 1557, add_evaluative_page 1032, professors 1024, add_course_sheet 951, dept_resources 915. role_store, maintain and config_pages are split (W6)."
+what = "5 files exceed 900 lines: approvals 1559, add_evaluative_page 1030, professors 1024, add_course_sheet 951, dept_resources 915. role_store, maintain and config_pages are split (W6)."
 where = "lib/admin/approvals.dart"
 target = "files under 900 lines"
 # Owner-reported bugs and features, 2026-11-16 to 2026-12-10. Same IDs as the owner's private QA tracker.
 [[debts]]
 id = "QA-11"
-what = "Contributor approvals picks one department at a time: no All filter, no campus filter for the owner, and the contributor list shows real names. Wanted: All by default, departments (and campus for the owner) as filters, usernames only; only admins and the owner see real names."
+what = "Contributor approvals: Campus/Dept All filters, Approve all/Reject all and a username-only activity log are built on master. Left: the Applications list still shows \"Name (username)\"; only admins and the owner should see real names."
 where = "lib/admin/approvals.dart"
 target = "All plus filters, usernames only below admin"
 [[debts]]
 id = "QA-15"
-what = "Inner pages cannot be bookmarked or opened directly by URL."
+what = "Path-based routes, usePathUrlStrategy(), movedPath and landing/_redirects are shipped on master. Left: a live pass that every page survives reload, bookmark and direct open."
 where = "lib/app/router.dart"
 target = "every screen has a URL that survives reload, bookmark and sign-in, with role guards"
 [[debts]]
@@ -200,12 +200,12 @@ where = "lib/core/storage/stats.dart"
 target = "a learned course-category mapping"
 [[debts]]
 id = "QA-24"
-what = "Only department presidents approve contributors, each on their own campus. Owners and admins should approve and revoke on every campus, with an All filter and a Reject all button beside the existing Approve all, both acting on the current filter. The rules side landed (admin approves on every campus; owner deploys); the All filter and Reject all button are not built. Fix with QA-11."
+what = "Owners and admins approve and revoke on every campus: the All filter, Reject all with an Other reason, and cross-campus admin rules are built on master. Left: confirm the rules are deployed in prod."
 where = "firestore.rules"
 target = "owner and admin approvals on every campus; Reject all"
 [[debts]]
 id = "QA-25"
-what = "App side built (loader in web/index.html, Settings > Early access, prefs.betaOptIn). deploy.yml stores the beta at /beta/ (base /calculator/) with /beta/shell; not live until the loader reaches master, and the swap is unproven until a deployed trial after the production deploy."
+what = "Original loader (web/index.html) and Settings > Early access are on master. PR #217's double-marker guard and /beta/shell publish are on pointer-dev, awaiting prod promotion and a live trial."
 where = ".github/workflows/deploy.yml"
 target = "beta served at /calculator/?channel=beta and for opted-in accounts; trial passes"
 [[debts]]
@@ -276,6 +276,6 @@ where = "firestore/rules/17_notices.rules"
 target = "phone and browser push on top of the same documents"
 [[debts]]
 id = "A6-01"
-what = "An auto-dated Midsem or Compre part still lists in the Month for a course whose exams the student switched off (examsOff), and the Calendar still merges the published exam separately from the parts (both agree on the date)."
+what = "An auto-dated Midsem or Compre part listed in the Month for a course whose exams the student switched off (examsOff). The examsOff filter is fixed on pointer-dev (PR #208); the Calendar still merges the published exam separately from the parts (both agree on the date)."
 where = "lib/features/calendar/calendar_controller.dart evalEntries; lib/features/calendar/sources/exams_source.dart"
 target = "ExamsSource reads the eval parts only (spec A6), filtering examsOff"
