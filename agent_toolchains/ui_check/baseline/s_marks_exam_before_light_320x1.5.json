@@ -1,0 +1,11 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"\" 49x23",
+  "tap: \"\" 54x23",
+  "tap: \"Close\" 42x42",
+  "tap: \"Date\" 64x36",
+  "tap: \"Optional\" 154x23",
+  "truncated: \"CS F111 · EDIT COMPONENT\""
+ ]
+}

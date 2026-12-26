@@ -89,3 +89,4 @@ Read only the row that matches your task.
 - An agent running as an orchestrator starts every output message to the user with `Lord,` (e.g. `Lord, <message>`).
 - A subagent working separately for an orchestrator starts every output message with `Master,` (e.g. `Master, <message>`).
 - Orchestrator only: when a subagent forgets to start an output message with `Master,`, it has lost the plot. Close it and start a new session to continue the work.
+- Orchestrator only: while PRs or release/QA runs are open, keep an active GitHub Actions failure watcher running (e.g. a 5-minute schedule checking open PR checks and recent `check`/`qa`/`release` runs); on any failure or merge conflict, inspect `gh run view --log-failed` immediately and dispatch a fix or alert the user.

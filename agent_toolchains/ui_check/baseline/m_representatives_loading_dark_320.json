@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "anim: frames still scheduled after settling",
+  "tap: \"Back\" 42x42"
+ ]
+}

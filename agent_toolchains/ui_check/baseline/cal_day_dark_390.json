@@ -2,9 +2,9 @@
  "errors": [],
  "issues": [
   "dead: button \"Intro Widgets, AAA F111, F101, 9:00 AM –…\" has no tap action",
-  "overlap: \"September 2026\" over \"4 AM\"",
-  "overlap: \"Wed 23 Sep\" over \"6 AM\"",
-  "tap: \"Add\" 60x42",
+  "overlap: \"Sep 2026\" over \"5 AM\"",
+  "overlap: \"Wed 23 Sep\" over \"7 AM\"",
+  "tap: \"Add\" 40x40",
   "tap: \"Back\" 40x40",
   "tap: \"Day\" 115x38",
   "tap: \"Month\" 115x38",

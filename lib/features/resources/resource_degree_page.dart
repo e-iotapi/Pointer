@@ -18,6 +18,8 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/resources/views/res_home_view.g.dart';
+import 'package:cgpa_calculator/features/resources/views/res_home_view_model.g.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -59,9 +61,11 @@ class ResourceDegreePage extends StatelessWidget {
               d.dept,
         ];
         return PageFrame(
-          header: PageHeader(
-            eyebrow: resourcesEyebrow(campus, dual: dual),
-            title: 'Resources',
+          header: ResHomeView(
+            state: ResHomeData(
+              eyebrow: resourcesEyebrow(campus, dual: dual),
+            ),
+            actions: const ResHomeActions(),
           ),
           bottom:
               keep.isEmpty

@@ -1,0 +1,21 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"AAA F111\" 1.00:1, needs 4.5 (13.0 px)",
+  "contrast: \"All courses\" 1.04:1, needs 4.5 (12.5 px)",
+  "contrast: \"Find a course by code or title\" 1.42:1, needs 4.5 (13.0 px)",
+  "contrast: \"Goa · 2026-27 Sem 1 · live\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"Intro Widgets\" 2.75:1, needs 4.5 (10.5 px)",
+  "contrast: \"T1 · Thu · 11:00–12:00\" 1.00:1, needs 4.5 (13.0 px)",
+  "contrast: \"󰄽\" 1.42:1, needs 4.5 (16.0 px)",
+  "tap: \"Fri\" 48x36",
+  "tap: \"Lecture\" 89x36",
+  "tap: \"Mon\" 61x36",
+  "tap: \"Practical\" 89x36",
+  "tap: \"Sat\" 52x36",
+  "tap: \"Thu\" 56x36",
+  "tap: \"Tue\" 55x36",
+  "tap: \"Tutorial\" 89x36",
+  "tap: \"Wed\" 62x36"
+ ]
+}

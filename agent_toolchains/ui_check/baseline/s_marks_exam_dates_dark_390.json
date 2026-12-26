@@ -1,0 +1,13 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"—\" 1.19:1, needs 4.5 (14.0 px)",
+  "tap: \"\" 49x15",
+  "tap: \"\" 54x15",
+  "tap: \"Clear date\" 20x36",
+  "tap: \"Close\" 42x42",
+  "tap: \"Date, 21 Dec\" 44x36",
+  "tap: \"Optional\" 229x15",
+  "truncated: \"21 Dec\""
+ ]
+}

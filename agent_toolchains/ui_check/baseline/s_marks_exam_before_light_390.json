@@ -1,0 +1,10 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"\" 49x15",
+  "tap: \"\" 54x15",
+  "tap: \"Close\" 42x42",
+  "tap: \"Date\" 64x36",
+  "tap: \"Optional\" 229x15"
+ ]
+}

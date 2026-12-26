@@ -900,6 +900,56 @@
       "texts": []
     }
   ],
+  "ContribAddView": [
+    {
+      "file": "lib/features/contribute/views/contrib_add_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribApplyView": [
+    {
+      "file": "lib/features/contribute/views/contrib_apply_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribBoardView": [
+    {
+      "file": "lib/features/contribute/views/contrib_board_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribEditView": [
+    {
+      "file": "lib/features/contribute/views/contrib_edit_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribHomeView": [
+    {
+      "file": "lib/features/contribute/views/contrib_home_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "ContribLinksPage": [
     {
       "file": "lib/admin/approvals.dart",
@@ -924,6 +974,16 @@
     {
       "file": "lib/admin/approvals.dart",
       "doc": "Controls › Contributors › Activity log: the contributor log, like the\naudit log but by username.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ContribPendingView": [
+    {
+      "file": "lib/features/contribute/views/contrib_pending_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],
@@ -2420,6 +2480,36 @@
       "texts": []
     }
   ],
+  "ResCourseView": [
+    {
+      "file": "lib/features/resources/views/res_course_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ResCoursesView": [
+    {
+      "file": "lib/features/resources/views/res_courses_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "ResHomeView": [
+    {
+      "file": "lib/features/resources/views/res_home_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "ResourceCoursePage": [
     {
       "file": "lib/features/resources/resource_course_page.dart",
@@ -2504,6 +2594,56 @@
       "file": "lib/shared/widgets/retired_tag.dart",
       "doc": "\"Retired\", beside a course the catalogue no longer offers. The word\ncarries it; the outline only sets it apart from the title.",
       "kit": true,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "RevCompulsoryView": [
+    {
+      "file": "lib/features/reviews/views/rev_compulsory_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "RevCourseView": [
+    {
+      "file": "lib/features/reviews/views/rev_course_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "RevFormView": [
+    {
+      "file": "lib/features/reviews/views/rev_form_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "RevHomeView": [
+    {
+      "file": "lib/features/reviews/views/rev_home_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "RevProfessorView": [
+    {
+      "file": "lib/features/reviews/views/rev_professor_view.g.dart",
+      "doc": "",
+      "kit": false,
       "slots": [],
       "props": [],
       "texts": []

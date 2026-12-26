@@ -18,6 +18,8 @@ import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/offline_strip.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_add_view.g.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_add_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:flutter/material.dart';
@@ -82,7 +84,11 @@ class _AddPageState extends State<AddPage> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final campus = viewCampus(), direct = contributesDirectly;
-    const header = PageHeader(eyebrow: 'CONTRIBUTE', title: 'Add links');
+    // The header is generated (`contrib_add`).
+    const header = ContribAddView(
+      state: ContribAddData(),
+      actions: ContribAddActions(),
+    );
     if (resourceStore == null || campus == null) {
       return PageFrame(
         header: header,

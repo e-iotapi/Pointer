@@ -110,7 +110,7 @@ abstract final class GeneratedPaletteLight {
   static const Color textMuted = Color(0xFF5E5E54);
   static const Color divider = Color(0xFFEBEBE4);
   static const Color border = Color(0xFF17170F);
-  static const Color outline = Color(0xFFD6D6CD);
+  static const Color outline = Color(0xFF8C8C84);
   static const Color accent = Color(0xFF1F5C4D);
   static const Color icon = Color(0xFF45453C);
   static const Color inverse = Color(0xFF17170F);
@@ -123,7 +123,7 @@ abstract final class GeneratedPaletteLight {
   static const Color ahead = Color(0xFF1F5240);
   static const Color behind = Color(0xFF8A4B2A);
   static const Color nowLine = Color(0xFFC8501A);
-  static const Color faint = Color(0xFF84847A);
+  static const Color faint = Color(0xFF6F6F66);
   static const Color danger = Color(0xFF9B2C1F);
   static const Color dangerSoft = Color(0xFFF3E0DC);
   static const Color sheetFill = Color(0xFFF6F6F2);
@@ -147,7 +147,7 @@ abstract final class GeneratedPaletteDark {
   static const Color textMuted = Color(0xFFBDBDB2);
   static const Color divider = Color(0xFF2A2A26);
   static const Color border = Color(0xFFF4F4EF);
-  static const Color outline = Color(0xFF3A3A34);
+  static const Color outline = Color(0xFF68685D);
   static const Color accent = Color(0xFFCDE8C8);
   static const Color icon = Color(0xFFD8D8CD);
   static const Color inverse = Color(0xFFF4F4EF);

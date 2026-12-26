@@ -1,0 +1,11 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"—\" 1.19:1, needs 4.5 (14.0 px)",
+  "tap: \"\" 49x15",
+  "tap: \"\" 54x15",
+  "tap: \"Close\" 42x42",
+  "tap: \"Date\" 64x36",
+  "tap: \"Optional\" 159x15"
+ ]
+}

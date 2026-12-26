@@ -23,6 +23,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_course_view.g.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_course_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:flutter/material.dart';
@@ -105,10 +107,13 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
     // The gate loads on open (no prefetch job): a spinner until it is known.
     return GateReady(
       campus: _c.campus,
-      header: PageHeader(
-        eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
-        title: title ?? widget.courseId,
-        actions: [_resourcesButton()],
+      header: RevCourseView(
+        state: RevCourseData(
+          eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
+          title: title ?? widget.courseId,
+          actions: _resourcesButton(),
+        ),
+        actions: const RevCourseActions(),
       ),
       builder: (context) => _body(context, title),
     );
@@ -118,10 +123,13 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
     // Locked: no reviews, no stats; the course's resources stay open.
     if (myGate(_c.campus) == GateState.locked) {
       return PageFrame(
-        header: PageHeader(
-          eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
-          title: title ?? widget.courseId,
-          actions: [_resourcesButton()],
+        header: RevCourseView(
+          state: RevCourseData(
+            eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
+            title: title ?? widget.courseId,
+            actions: _resourcesButton(),
+          ),
+          actions: const RevCourseActions(),
         ),
         children: [LockedReviews(onBack: () => setState(() => _c.loads++))],
       );
@@ -131,10 +139,13 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
       liveReload: false,
       frame:
           (body) => PageFrame(
-            header: PageHeader(
-              eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
-              title: title ?? widget.courseId,
-              actions: [_resourcesButton()],
+            header: RevCourseView(
+              state: RevCourseData(
+                eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
+                title: title ?? widget.courseId,
+                actions: _resourcesButton(),
+              ),
+              actions: const RevCourseActions(),
             ),
             children: [body],
           ),
@@ -188,10 +199,13 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
                 );
         return PageFrame(
           bottom: BottomAction(child: action),
-          header: PageHeader(
-            eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
-            title: title ?? widget.courseId,
-            actions: [_resourcesButton()],
+          header: RevCourseView(
+            state: RevCourseData(
+              eyebrow: '${widget.courseId} · ${_c.campus.toUpperCase()}',
+              title: title ?? widget.courseId,
+              actions: _resourcesButton(),
+            ),
+            actions: const RevCourseActions(),
           ),
           children: [
             if (m.taughtBy.isNotEmpty) ...[

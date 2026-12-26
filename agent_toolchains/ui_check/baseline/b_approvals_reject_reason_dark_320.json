@@ -1,0 +1,10 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Approve all\" 1.39:1, needs 4.5 (12.5 px)",
+  "contrast: \"Approve\" 1.00:1, needs 4.5 (12.5 px)",
+  "tap: \"Broken or private link\" 157x32",
+  "tap: \"Not a good fit\" 109x32",
+  "unlabeled: tappable at (256, 27) has no label"
+ ]
+}

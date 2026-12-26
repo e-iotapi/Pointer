@@ -3,9 +3,10 @@
  "issues": [
   "contrast: \"ALL DAY\" 1.02:1, needs 4.5 (8.5 px)",
   "contrast: \"ALL DAY\" 1.08:1, needs 4.5 (8.5 px)",
-  "contrast: \"Fees due · Tue 22 Sep\" 1.02:1, needs 4.5 (10.5 px)",
-  "contrast: \"Founders day · Thu 24 Sep\" 1.08:1, needs 4.5 (10.5 px)",
+  "contrast: \"Fees due · Tue 22 Sep\" 1.08:1, needs 4.5 (10.5 px)",
+  "contrast: \"Founders day · Thu 24 Sep\" 1.02:1, needs 4.5 (10.5 px)",
   "contrast: \"Week\" 1.07:1, needs 4.5 (12.5 px)",
+  "contrast: \"\" 1.07:1, needs 3.0 (20.0 px)",
   "dead: button \"Close\" has no tap action",
   "tap: \"\" 250x16",
   "truncated: \"Intro Widgets\""

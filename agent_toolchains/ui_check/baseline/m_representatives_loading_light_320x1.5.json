@@ -1,0 +1,8 @@
+{
+ "errors": [],
+ "issues": [
+  "anim: frames still scheduled after settling",
+  "tap: \"Back\" 42x42",
+  "word-break: \"Representatives\" split across lines in \"Representatives\""
+ ]
+}

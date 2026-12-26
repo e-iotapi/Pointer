@@ -1,14 +1,13 @@
 {
  "errors": [],
  "issues": [
-  "tap: \"Applications · 2\" 139x38",
+  "tap: \"Approve all\" 138x42",
   "tap: \"Approve\" 124x42",
   "tap: \"Back\" 42x42",
   "tap: \"Lecture notes, weeks 1–6\" 256x28",
-  "tap: \"Links · 2\" 139x38",
   "tap: \"Old slides\" 256x28",
   "tap: \"Past quizzes\" 256x28",
-  "tap: \"Reject\" 124x42",
-  "tap: \"Slides 7–12\" 256x28"
+  "tap: \"Reject all\" 138x42",
+  "tap: \"Reject\" 124x42"
  ]
 }

@@ -1,0 +1,19 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Back\" 1.86:1, needs 3.0 (19.5 px)",
+  "contrast: \"COMPARED WITH THE LIVE TIMETABLE\" 1.37:1, needs 3.0 (16.5 px)",
+  "tap: \"Fri\" 56x36",
+  "tap: \"Lecture\" 89x36",
+  "tap: \"Mon\" 76x36",
+  "tap: \"Practical\" 89x36",
+  "tap: \"Sat\" 63x36",
+  "tap: \"Thu\" 69x36",
+  "tap: \"Tue\" 67x36",
+  "tap: \"Tutorial\" 89x36",
+  "tap: \"Wed\" 77x36",
+  "truncated: \"2 sections have no room (allowed)\"",
+  "truncated: \"All course codes exist in the catalogue\"",
+  "truncated: \"COMPARED WITH THE LIVE TIMETABLE\""
+ ]
+}

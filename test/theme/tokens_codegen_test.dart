@@ -271,7 +271,7 @@ void main() {
       expect(AppStyle.standard.shape.nav, (sr['nav'] as num).toDouble());
     });
 
-    test('read-only contrast report for faint and outline stays unchanged', () {
+    test('contrast for faint and outline meets WCAG AA (PR-09)', () {
       final lightFaintBg = _contrastRatio(
         AppPalette.light.faint,
         AppPalette.light.background,
@@ -305,15 +305,14 @@ void main() {
         AppPalette.dark.surface,
       );
 
-      // Report ratios (PR-01 is zero-pixel-diff; contrast fixes belong to PR-09).
-      expect(lightFaintSurface, closeTo(3.78, 0.05));
-      expect(lightOutlineSurface, closeTo(1.46, 0.05));
-      expect(lightFaintBg, greaterThan(1.0));
-      expect(lightOutlineBg, greaterThan(1.0));
-      expect(darkFaintBg, greaterThan(1.0));
-      expect(darkFaintSurface, greaterThan(1.0));
-      expect(darkOutlineBg, greaterThan(1.0));
-      expect(darkOutlineSurface, greaterThan(1.0));
+      expect(lightFaintBg, greaterThanOrEqualTo(4.5));
+      expect(lightFaintSurface, greaterThanOrEqualTo(4.5));
+      expect(lightOutlineBg, greaterThanOrEqualTo(3.0));
+      expect(lightOutlineSurface, greaterThanOrEqualTo(3.0));
+      expect(darkFaintBg, greaterThanOrEqualTo(4.5));
+      expect(darkFaintSurface, greaterThanOrEqualTo(4.5));
+      expect(darkOutlineBg, greaterThanOrEqualTo(3.0));
+      expect(darkOutlineSurface, greaterThanOrEqualTo(3.0));
     });
   });
 }

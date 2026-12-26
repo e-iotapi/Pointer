@@ -71,6 +71,12 @@
    "kind": "surface",
    "reason": "QA-18 adds negative grade codes (-9 to -27) for the official non-letter grades. No stored code changes meaning: -1 to -8 are untouched, and nothing has stored the new ones (not on staging or production). The stable app shows a new code as '?' and counts it nowhere. grade_config.dart is generated from config/grades.toml (which non-letter grades count toward the degree); forecast.dart and minor_progress.dart only call creditsWithoutPoints so those grades count as passed. No stored shape changes. PR #203 then routed forecast.dart and minor_progress.dart through tally() and latestAttempts(): display arithmetic only, no stored shape change.",
    "keyRegex": "^lib/core/grading/(grade_scale|grade_config|forecast|minor_progress)\\.dart$"
+  },
+  {
+   "id": "surface-sync-pr206",
+   "kind": "surface",
+   "reason": "PR #206 (89cc8f58, A5 quota cooldown) adds quotaGuard to lib/sync.dart: pull and push failures are reported to quotaGuard.note(e), and _push() returns early while quotaGuard.paused so the doc stays dirty and is pushed after the cooldown. No stored users/{uid} shape or key changes (sync identical, export 50/0, mixed fleet 29/29).",
+   "keyRegex": "^lib/sync\\.dart$"
   }
  ]
 }
