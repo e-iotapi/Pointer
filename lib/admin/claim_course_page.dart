@@ -38,8 +38,9 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
   late String _campus = _reached(widget.campus);
 
   static String _reached(String asked) {
-    final reach = myRoles.value.reach(Capability.claimElectives);
-    if (myRoles.value.owner ||
+    final me = effectiveRoles;
+    final reach = me.reach(Capability.claimElectives);
+    if (me.owner ||
         reach.any((r) => r.campus == 'all' || r.campus == asked)) {
       return asked;
     }
@@ -56,7 +57,7 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
     super.dispose();
   }
 
-  List<String> _depts() => claimDepts(myRoles.value, _campus);
+  List<String> _depts() => claimDepts(effectiveRoles, _campus);
 
   Future<bool> _confirm(String title, String body, String primary) async =>
       await showDialog<bool>(
@@ -111,7 +112,7 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
 
   @override
   Widget build(BuildContext context) {
-    final me = myRoles.value;
+    final me = effectiveRoles;
     final campuses = {
       for (final r in me.reach(Capability.claimElectives)) r.campus,
     };
@@ -229,7 +230,6 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
 
 /// The departments [campus] lets [me] claim for: never GEN, never
 /// a secretary's (B2).
-@visibleForTesting
 List<String> claimDepts(MyRoles me, String campus) {
   final reach = me.reach(Capability.claimElectives);
   final every = reach.any(

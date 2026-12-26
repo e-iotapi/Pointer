@@ -42,12 +42,12 @@
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Architecture | 2 | 9 | 2 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 4 | 0 |
-| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 8 | 2 | 0 |
+| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 3 | 2 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
-| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 5 | 3 | 0 |
-| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 7 | 9 | 1 |
-| [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 6 | 4 | 1 |
+| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 6 | 3 | 0 |
+| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
+| [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 7 | 4 | 1 |
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
 | [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
@@ -482,6 +482,7 @@
 - 42 generated screens (84 files): pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)
 - All 42 screen JSONs link to real Figma Component Set frames on page 03b - Screen Sources (Generated); the 37 header/title screens are drawn across 7 Sections below Controls (pointer-dev only until promoted)
 - WCAG AA contrast for light.faint, light.outline, dark.outline: PR #225 modified 1,236 of 1,966 ui_check baselines and added theme_contrast_test.dart and a11y_layout_test.dart
+- components.json regenerated for the Open as picker tools flag (pointer-dev only)
 
 **Needed**
 - Optional: generate app_nav, app_text_field, and timetable_view
@@ -544,6 +545,7 @@
 - Campus/Dept All filters, Approve all/Reject all with Other reason, username-only activity log, and cross-campus approveContributors rules (on master)
 - Figma Section 4 admin generated header views (PR #221; pointer-dev only)
 - Unified capability-driven Controls hub and Course tools > Claim a course screen (Figma 148:2; pointer-dev only)
+- Capability door map, Open as lens in every Controls sub-screen, and custom-role scope fixes in Course tools and Timetable (pointer-dev only)
 
 **Needed**
 - Add explicit redirect guards on /maintain sub-routes (debt: UI-09)
@@ -568,6 +570,7 @@
 - contracts/capabilities.json, tools/rules/build.mjs modular rules parts, test/rules/parity.test.mjs, and test/core/capabilities_test.dart (pointer-dev only)
 - Figma Section 1 generated views (PR #216; pointer-dev only)
 - SEC-05: unauthenticated signInLog creates refused and client Firestore signInLog write removed (PR #211; pointer-dev only)
+- Capability to UI door map in capabilities.dart, effectiveRoles for the Open as lens, and custom-role reach() matching may() across campuses (pointer-dev only)
 
 **Needed**
 - SEC-05: swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException), promote to prod, owner deploys rules
@@ -597,6 +600,7 @@
 - examsOff filter hides auto-dated Midsem/Compre parts in Month and Week views (debt: A6-01) (PR #208; pointer-dev only)
 - Browser timetable PDF extractor (tools/timetable/**, web/tt) used by the admin Timetable page (pointer-dev only)
 - Goa timetable live in production; Worker serves timetable and calendar feeds
+- Admin Timetable opens on the campus publishTimetable reaches; campus pills only for an owner or the Owner lens (pointer-dev only)
 
 **Needed**
 - Test and publish timetables for Hyderabad and Pilani; both have users but no campus roles yet

@@ -23,7 +23,7 @@ const targets = {
 };
 
 /// Admin routes: the rows that open them, whatever role holds the row.
-const adminRoutes = <String, ({List<Capability> caps})>{
+final adminRoutes = <String, ({List<Capability> caps})>{
   '/admin/people': (caps: appointCaps),
   '/admin/grant': (caps: appointCaps),
   '/admin/owners': (caps: [Capability.addRemoveOwners]),

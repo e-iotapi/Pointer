@@ -113,7 +113,7 @@ class _TimetableHomeState extends State<TimetableHome> {
         actions: const AdminTimetableActions(),
       ),
       children: [
-        if (myRoles.value.owner)
+        if (effectiveRoles.owner)
           CampusPills(
             campus: _campus,
             onSelected: (c) {

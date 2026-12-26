@@ -43,7 +43,12 @@ class AdminScopeCard extends StatelessWidget {
   const AdminScopeCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<ViewAs?>(
+    valueListenable: viewAs,
+    builder: (context, _, _) => _card(context),
+  );
+
+  Widget _card(BuildContext context) {
     final p = AppPalette.of(context);
     final r = myRoles.value;
     // Under Open as an owner sees what that role's holder sees.
@@ -124,7 +129,17 @@ class AdminHomeTilesState extends State<AdminHomeTiles> {
   @override
   void initState() {
     super.initState();
+    viewAs.addListener(_lens);
     _load();
+  }
+
+  // Switching the Open as lens rebuilds the tiles.
+  void _lens() => setState(() {});
+
+  @override
+  void dispose() {
+    viewAs.removeListener(_lens);
+    super.dispose();
   }
 
   /// The grants behind the Maintainers counts. The rules let only
@@ -184,7 +199,7 @@ class AdminHomeTilesState extends State<AdminHomeTiles> {
     final view = r.owner ? viewAs.value : null;
     final lens = view != null && view.role.id != 'student';
     final owner = r.owner && !lens;
-    final me = lens ? view.roles : r;
+    final me = effectiveRoles;
     // A tile shows when a row behind it reaches somewhere.
     bool can(Iterable<Capability> caps) =>
         caps.any((c) => me.reach(c).isNotEmpty);
@@ -233,22 +248,14 @@ class AdminHomeTilesState extends State<AdminHomeTiles> {
 
     // One tap: a single course (or department) with nothing wider opens it.
     String courseTo() {
-      if (can(const [
-        Capability.bulkUpload,
-        Capability.degreeRequirements,
-        Capability.departmentResources,
-        Capability.professors,
-        Capability.mergeProfessors,
-        Capability.claimElectives,
+      if (can([
+        for (final c in courseToolsCaps)
+          if (!c.courseToolsCourse) c,
       ])) {
         return Routes.adminCourseTools;
       }
       final one = {
-        for (final c in const [
-          Capability.courseStructures,
-          Capability.averages,
-          Capability.courseResources,
-        ])
+        for (final c in courseToolsCourseCaps)
           for (final x in me.reach(c)) (x.campus, x.course),
       };
       if (one.singleOrNull case (final campus, final String course)
@@ -365,19 +372,13 @@ class AdminHomeTilesState extends State<AdminHomeTiles> {
           ]),
         ],
         if (can([
-          Capability.manageRoles,
-          Capability.grantTermsCrPresident,
-          Capability.grantTermsAdmin,
+          ...rolesCaps,
           Capability.publicContact,
           Capability.readAuditAndRoster,
         ])) ...[
           const SectionLabel('Owners and admins'),
           _Rows([
-            if (can([
-              Capability.manageRoles,
-              Capability.grantTermsCrPresident,
-              Capability.grantTermsAdmin,
-            ]))
+            if (can(rolesCaps))
               _Row(
                 Icons.shield_outlined,
                 'Roles',

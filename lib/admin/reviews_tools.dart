@@ -42,7 +42,7 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    bool can(Capability c) => myRoles.value.reach(c).isNotEmpty;
+    bool can(Capability c) => effectiveRoles.reach(c).isNotEmpty;
     final rows = [
       if (can(Capability.moderateReviews))
               CardRow(
@@ -97,7 +97,7 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
         actions: AdminReviewsToolsActions(),
       ),
       children: [
-        if (myRoles.value.owner)
+        if (effectiveRoles.owner)
           CampusPills(
             campus: _campus,
             onSelected: (c) => setState(() => _campus = c),

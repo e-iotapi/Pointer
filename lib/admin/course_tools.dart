@@ -37,7 +37,7 @@ class CourseToolsPage extends StatefulWidget {
 String firstReachedCampus(List<Capability> caps) =>
     [
       for (final c in caps)
-        for (final r in myRoles.value.reach(c))
+        for (final r in effectiveRoles.reach(c))
           if (r.campus != 'all') r.campus,
     ].firstOrNull ??
     viewCampus() ??
@@ -51,42 +51,36 @@ class _CourseToolsPageState extends State<CourseToolsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final me = myRoles.value;
+    final me = effectiveRoles;
     bool can(List<Capability> caps) => caps.any((c) => me.reach(c).isNotEmpty);
     // Owner, admin or a campus-wide custom role: every department.
     bool wide(List<Capability> caps) => caps.any(
       (c) => me.reach(c).any(
-        (r) => r.campus == 'all' || (r.dept == null && r.course == null),
+        (r) =>
+            r.campus == 'all' ||
+            ((r.dept == null || r.dept == 'all') && r.course == null),
       ),
     );
-    // The one concrete place [caps] reach, or null.
+    // The one concrete place [caps] reach, or null ('all' is no place).
     (String, String)? one(List<Capability> caps, String? Function(Reach) of) {
       if (me.owner || me.admin || wide(caps)) return null;
       final all = {
         for (final c in caps)
           for (final r in me.reach(c))
-            if (of(r) case final String x) (r.campus, x),
+            if (of(r) case final String x when x != 'all') (r.campus, x),
       };
       return all.length == 1 ? all.first : null;
     }
 
-    const deptCaps = [
-      Capability.courseStructures,
-      Capability.bulkUpload,
-      Capability.degreeRequirements,
-      Capability.departmentResources,
-      Capability.professors,
-    ];
-    const courseCaps = [
-      Capability.courseStructures,
-      Capability.averages,
-      Capability.courseResources,
-    ];
+    final deptCaps = courseToolsDeptCaps;
+    final courseCaps = courseToolsCourseCaps;
+    // The same departments ClaimCoursePage offers: no secretaries, GEN
+    // presidents or course-only CRs.
     final claimer =
-        can(const [Capability.claimElectives]) &&
-        (me.owner ||
-            wide(const [Capability.claimElectives]) ||
-            me.presidencies.any((g) => !g.secretary && g.scope != genDept));
+        me.owner ||
+        me
+            .reach(Capability.claimElectives)
+            .any((r) => claimDepts(me, r.campus).isNotEmpty);
     // A CR's course-only reach does not open a department.
     final deptRow = deptCaps.any(
       (c) => me.reach(c).any((r) => r.course == null),

@@ -117,7 +117,7 @@ class DeptHome extends StatelessWidget {
 
         // Each row shows only when its own rows of the table reach here.
         bool can(List<Capability> caps) => caps.any(
-          (c) => myRoles.value.may(c, campus: campus, scope: dept),
+          (c) => effectiveRoles.may(c, campus: campus, scope: dept),
         );
         final rows = [
           if (can(const [
