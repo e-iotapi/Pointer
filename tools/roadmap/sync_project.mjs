@@ -194,11 +194,8 @@ async function fetchOpenPrsWithFiles(token, repo) {
   return results;
 }
 
-async function resolveProjectV2(token, owner, number) {
-  const query = `
-    query($login: String!, $number: Int!) {
-      organization(login: $login) {
-        projectV2(number: $number) {
+export async function resolveProjectV2(token, owner, number) {
+  const body = `projectV2(number: $number) {
           id
           title
           fields(first: 50) {
@@ -210,27 +207,18 @@ async function resolveProjectV2(token, owner, number) {
               }
             }
           }
-        }
-      }
-      user(login: $login) {
-        projectV2(number: $number) {
-          id
-          title
-          fields(first: 50) {
-            nodes {
-              ... on ProjectV2SingleSelectField {
-                id
-                name
-                options { id name }
-              }
-            }
-          }
-        }
-      }
+        }`;
+  // One owner type per request: GitHub returns NOT_FOUND for the wrong type, which ghGraphql throws on.
+  let project = null;
+  for (const kind of ['user', 'organization']) {
+    try {
+      const data = await ghGraphql(token, `query($login: String!, $number: Int!) { ${kind}(login: $login) { ${body} } }`, { login: owner, number });
+      project = data[kind]?.projectV2;
+    } catch (err) {
+      if (!/NOT_FOUND/.test(err.message)) throw err;
     }
-  `;
-  const data = await ghGraphql(token, query, { login: owner, number });
-  const project = data.organization?.projectV2 || data.user?.projectV2;
+    if (project) break;
+  }
   if (!project) {
     throw new Error(`GitHub Project v2 #${number} not found for owner '${owner}'`);
   }
