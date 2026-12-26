@@ -35,4 +35,9 @@ jobs:
           ROADMAP_PROJECT_NUMBER: ${{ vars.ROADMAP_PROJECT_NUMBER }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node tools/roadmap/sync_project.mjs
+        run: |
+          if [ -f tools/roadmap/sync_project.mjs ]; then
+            node tools/roadmap/sync_project.mjs
+          else
+            echo "roadmap-sync: script not yet on pointer-dev; skipping bootstrap run"
+          fi
