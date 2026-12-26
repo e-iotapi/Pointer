@@ -28,6 +28,8 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cgpa_calculator/admin/views/admin_grant_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_grant_view_model.g.dart';
 
 /// The bottom action's words: "Grant" until an address resolves, then the
 /// grant it will make, e.g. "Grant — president, ELEC Goa" (N18).
@@ -445,7 +447,10 @@ class _AdminGrantState extends State<AdminGrant> {
     );
 
     return PageFrame(
-      header: const PageHeader(eyebrow: 'NEW GRANT', title: 'Appoint someone'),
+      header: const AdminGrantView(
+        state: AdminGrantData(),
+        actions: AdminGrantActions(),
+      ),
       bottom: BottomAction(
         child: PrimaryButton(
           label:

@@ -21,6 +21,8 @@ import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_timetable_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_timetable_view_model.g.dart';
 
 class TimetableHome extends StatefulWidget {
   const TimetableHome({super.key, required this.campus, this.store});
@@ -106,9 +108,9 @@ class _TimetableHomeState extends State<TimetableHome> {
         if (s.sem != liveSem) s,
     ];
     return PageFrame(
-      header: PageHeader(
-        eyebrow: 'AT · ${_campus.toUpperCase()}',
-        title: 'Timetable',
+      header: AdminTimetableView(
+        state: AdminTimetableData(eyebrow: 'AT · ${_campus.toUpperCase()}'),
+        actions: const AdminTimetableActions(),
       ),
       children: [
         if (myRoles.value.owner)

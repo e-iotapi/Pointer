@@ -31,6 +31,8 @@ import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_approvals_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_approvals_view_model.g.dart';
 
 /// Presets on the Reason sheet when links are rejected.
 const reasonPresets = ['Needs access', 'Wrong course', 'Not useful', 'Other'];
@@ -307,9 +309,9 @@ class ContributorsPage extends StatelessWidget {
       ContribPage.log: Routes.adminContribLog,
     };
     return PageFrame(
-      header: const PageHeader(
-        eyebrow: 'CONTROLS · TOOLS',
-        title: 'Contributors',
+      header: const AdminApprovalsView(
+        state: AdminApprovalsData(),
+        actions: AdminApprovalsActions(),
       ),
       children: [
         AppCard(

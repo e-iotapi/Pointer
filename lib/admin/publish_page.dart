@@ -18,6 +18,8 @@ import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_publish_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_publish_view_model.g.dart';
 
 CatalogStore get _store => CatalogStore(roleStore!);
 
@@ -147,10 +149,12 @@ class _PublishPageState extends State<PublishPage> {
         final label = TypeScale.label.copyWith(color: p.textMuted);
         final n = diff.credits.length;
         return PageFrame(
-          header: PageHeader(
-            eyebrow:
-                'DRAFT → LIVE · ${diff.count} CHANGE${diff.count == 1 ? '' : 'S'}',
-            title: 'Publish catalogue',
+          header: AdminPublishView(
+            state: AdminPublishData(
+              eyebrow:
+                  'DRAFT → LIVE · ${diff.count} CHANGE${diff.count == 1 ? '' : 'S'}',
+            ),
+            actions: const AdminPublishActions(),
           ),
           bottom: BottomAction(
             child: PrimaryButton(
