@@ -139,22 +139,38 @@ final adminModule = FeatureModule(
             'course-tools',
             () => admin.CourseToolsPage(),
             courseToolsCaps,
-            // The pages the hub opens; the parent's gate guards them.
+            // The pages the hub opens: the parent's gate, then each page's
+            // own row, as CourseToolsPage shows it.
             routes: [
               _toolPage(
                 'department',
                 (c) => admin.ViewAsDeptPage(tools: true, campus: c),
+                // A CR's course-only reach does not open a department.
+                allow:
+                    () => _toolDeptCaps.any(
+                      (x) =>
+                          myRoles.value.reach(x).any((r) => r.course == null),
+                    ),
               ),
               _toolPage(
                 'course',
                 (c) => admin.ViewAsCoursePage(tools: true, campus: c),
+                allow: () => anyOf(_courseScreenCaps),
               ),
-              _toolPage('merge', (c) => admin.ProfessorMerge(campus: c)),
-              _toolPage('upload', (c) => admin.BulkUploadDropPage(campus: c)),
+              _toolPage(
+                'merge',
+                (c) => admin.ProfessorMerge(campus: c),
+                allow: () => anyOf(const [Capability.mergeProfessors]),
+              ),
+              _toolPage(
+                'upload',
+                (c) => admin.BulkUploadDropPage(campus: c),
+                allow: () => anyOf(const [Capability.bulkUpload]),
+              ),
               _toolPage(
                 'claim',
                 (c) => admin.ClaimCoursePage(campus: c),
-                cap: Capability.claimElectives,
+                allow: () => anyOf(const [Capability.claimElectives]),
               ),
             ],
           ),
@@ -167,8 +183,13 @@ final adminModule = FeatureModule(
                 'department',
                 (c) =>
                     admin.ViewAsDeptPage(tools: true, reviews: true, campus: c),
+                allow: () => anyOf(const [Capability.moderateReviews]),
               ),
-              _toolPage('gate', (c) => admin.GateSwitchPage(campus: c)),
+              _toolPage(
+                'gate',
+                (c) => admin.GateSwitchPage(campus: c),
+                allow: () => anyOf(const [Capability.reviewGateSwitch]),
+              ),
             ],
           ),
           _admin(
@@ -375,6 +396,14 @@ const _deptScreenCaps = [
   Capability.moderateReviews,
   Capability.approveContributors,
 ];
+/// CourseToolsPage's "By department" rows.
+const _toolDeptCaps = [
+  Capability.courseStructures,
+  Capability.bulkUpload,
+  Capability.degreeRequirements,
+  Capability.departmentResources,
+  Capability.professors,
+];
 const _courseScreenCaps = [
   Capability.courseStructures,
   Capability.averages,
@@ -382,7 +411,7 @@ const _courseScreenCaps = [
 ];
 
 /// Controls opens for anyone who reaches a row behind one of its tiles.
-bool _staff() => myRoles.value.reachesAdmin;
+bool _staff() => myRoles.value.reachesControls;
 
 /// An admin screen behind [caps] (a [Capability] or a list, any of which
 /// opens it), whatever role grants the row.
@@ -416,16 +445,16 @@ String? _mayPublishCampus(BuildContext _, GoRouterState s) {
 
 /// A page a tools hub opens for one campus (`?campus=`). A campus that is
 /// not one of ours (a stale link) goes Home; no `campus` means the viewed one.
-/// [cap], when given, must also be held.
+/// [allow], when given, must also hold (the hub row that opens the page).
 GoRoute _toolPage(
   String path,
   Widget Function(String campus) page, {
-  Capability? cap,
+  bool Function()? allow,
 }) => GoRoute(
   path: path,
   redirect: (_, s) {
     final c = s.uri.queryParameters['campus'];
-    if (cap != null && !anyOf([cap])) return Routes.home;
+    if (allow != null && !allow()) return Routes.home;
     return c != null && !campusNames.containsKey(c) ? Routes.home : null;
   },
   builder:

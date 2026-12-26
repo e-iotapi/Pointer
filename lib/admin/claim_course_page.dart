@@ -34,7 +34,18 @@ class ClaimCoursePage extends StatefulWidget {
 }
 
 class _ClaimCoursePageState extends State<ClaimCoursePage> {
-  late String _campus = widget.campus;
+  // A link for a campus this person cannot claim on falls back to one they can.
+  late String _campus = _reached(widget.campus);
+
+  static String _reached(String asked) {
+    final reach = myRoles.value.reach(Capability.claimElectives);
+    if (myRoles.value.owner ||
+        reach.any((r) => r.campus == 'all' || r.campus == asked)) {
+      return asked;
+    }
+    return reach.firstOrNull?.campus ?? asked;
+  }
+
   String? _dept;
   final _search = TextEditingController();
   int _loads = 0;
@@ -45,33 +56,7 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
     super.dispose();
   }
 
-  /// The departments [_campus] lets this person claim for: never GEN, never
-  /// a secretary's (B2).
-  List<String> _depts() {
-    final me = myRoles.value;
-    final reach = me.reach(Capability.claimElectives);
-    final every = reach.any(
-      (r) =>
-          (r.campus == 'all' || r.campus == _campus) &&
-          (r.role != 'president' && (r.dept == null || r.dept == 'all')),
-    );
-    if (me.owner || every) {
-      return [
-        for (final d in departments.keys)
-          if (d != genDept) d,
-      ];
-    }
-    return {
-      for (final r in reach)
-        if (r.dept case final String d
-            when r.campus == _campus &&
-                d != genDept &&
-                !me.presidencies.any(
-                  (g) => g.campus == _campus && g.scope == d && g.secretary,
-                ))
-          d,
-    }.toList();
-  }
+  List<String> _depts() => claimDepts(myRoles.value, _campus);
 
   Future<bool> _confirm(String title, String body, String primary) async =>
       await showDialog<bool>(
@@ -240,4 +225,34 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
       ],
     );
   }
+}
+
+/// The departments [campus] lets [me] claim for: never GEN, never
+/// a secretary's (B2).
+@visibleForTesting
+List<String> claimDepts(MyRoles me, String campus) {
+  final reach = me.reach(Capability.claimElectives);
+  final every = reach.any(
+    (r) =>
+        (r.campus == 'all' || r.campus == campus) &&
+        (r.role != 'president' &&
+            r.course == null &&
+            (r.dept == null || r.dept == 'all')),
+  );
+  if (me.owner || every) {
+    return [
+      for (final d in departments.keys)
+        if (d != genDept) d,
+    ];
+  }
+  return {
+    for (final r in reach)
+      if (r.dept case final String d
+          when r.campus == campus &&
+              d != genDept &&
+              !me.presidencies.any(
+                (g) => g.campus == campus && g.scope == d && g.secretary,
+              ))
+        d,
+  }.toList();
 }

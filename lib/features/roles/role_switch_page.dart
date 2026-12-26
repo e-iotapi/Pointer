@@ -20,8 +20,10 @@ import 'package:go_router/go_router.dart';
 /// a grant.
 String homeFor(Grant? g) => switch (g?.role) {
   null || GrantRole.contributor => Routes.home,
-  GrantRole.admin || GrantRole.dept || GrantRole.course || GrantRole.custom =>
-    Routes.admin,
+  GrantRole.admin || GrantRole.dept || GrantRole.course => Routes.admin,
+  // A custom role with no Controls row would bounce back from /admin.
+  GrantRole.custom =>
+    myRoles.value.reachesControls ? Routes.admin : Routes.home,
 };
 
 /// Board `RoleSwitch`: a president or CR picks the role Pointer works in

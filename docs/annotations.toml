@@ -184,7 +184,7 @@ guard = 'privileged only'
 [[docs.annotations.routes]]
 paths = '`/admin` and its children: `people`, `terms` (redirects to `roles`), `grant`, `owners`, `analytics`, `roles`, `roles/:id`, `contact`, `audit`, `roster`, `roster/volunteers`, `open-as`, `open-as/department`, `open-as/course`, `open-as/role`, `publish`, `approvals`, `contributors`, `contributors/applications`, `contributors/links`, `contributors/list`, `contributors/log`, `course-tools`, `course-tools/department`, `course-tools/course`, `course-tools/merge`, `course-tools/upload`, `course-tools/claim`, `reviews`, `reviews/department`, `reviews/gate`, `timetable`, `timetable/view`, `timetable/edit`, `professors/merge`'
 page = 'deferred admin pages'
-guard = '`_admin(path, page, caps)`: `reachesAdmin` (owner, or any Controls row with reach) and some capability in `caps` with reach; no president whitelist'
+guard = '`_admin(path, page, caps)`: `reachesControls` (owner, or any Controls row with reach) and some capability in `caps` with reach; no president whitelist'
 [[docs.annotations.routes]]
 paths = '`/maintain/:campus/:dept` and children `approvals`, `professors`, `professors/add`, `professors/merge`, `succession`, `succession/confirm`, `reviews`, `resources`, `resources/bulk`, `courses`'
 page = '`DeptHome` and pages'

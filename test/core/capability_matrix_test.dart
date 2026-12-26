@@ -330,12 +330,12 @@ void main() {
     );
   });
 
-  test('reachesAdmin: the owner or anyone holding a Controls row', () {
-    expect(_actors[0].build(Capability.averages).reachesAdmin, isTrue);
-    expect(_actors[1].build(Capability.averages).reachesAdmin, isTrue);
+  test('reachesControls: the owner or anyone holding a Controls row', () {
+    expect(_actors[0].build(Capability.averages).reachesControls, isTrue);
+    expect(_actors[1].build(Capability.averages).reachesControls, isTrue);
     // A president holds Roster, Audit and Contributors rows.
-    expect(_actors[2].build(Capability.averages).reachesAdmin, isTrue);
-    expect(_custom(Capability.averages, 'all', 'all').reachesAdmin, isTrue);
+    expect(_actors[2].build(Capability.averages).reachesControls, isTrue);
+    expect(_custom(Capability.averages, 'all', 'all').reachesControls, isTrue);
   });
 
   test('Reach round-trips and covers', () {

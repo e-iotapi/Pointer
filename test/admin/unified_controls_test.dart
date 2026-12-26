@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:cgpa_calculator/admin/admin_home.dart';
+import 'package:cgpa_calculator/admin/admin_home_parts.dart';
 import 'package:cgpa_calculator/admin/claim_course_page.dart';
 import 'package:cgpa_calculator/admin/course_tools.dart';
 import 'package:cgpa_calculator/admin/maintain.dart';
@@ -14,6 +15,7 @@ import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
+import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
@@ -87,6 +89,17 @@ Future<String> _land(WidgetTester t, String path) async {
   return router.routerDelegate.currentConfiguration.uri.path;
 }
 
+/// Records each [roster] campus instead of reading.
+class _RosterSpy extends RoleStore {
+  _RosterSpy(super.db) : super(me: _me, myName: 'Me');
+  final asked = <String?>[];
+  @override
+  Future<List<Grant>> roster({String? campus}) async {
+    asked.add(campus);
+    return const [];
+  }
+}
+
 void main() {
   late Directory dir;
   late FakeFirebaseFirestore db;
@@ -136,7 +149,7 @@ void main() {
     'a president reaches Controls and sees every tile their rows open',
     (t) async {
       final roles = MyRoles(email: _me, grants: [pres]);
-      expect(roles.reachesAdmin, isTrue);
+      expect(roles.reachesControls, isTrue);
       await show(t, roles, const AdminHome());
       for (final s in [
         'Contributors',
@@ -282,5 +295,117 @@ void main() {
     await t.enterText(find.byType(TextField).first, _gen);
     await t.pumpAndSettle();
     expect(find.widgetWithText(PillButton, 'Claim'), findsNothing);
+  });
+
+  group('audit fixes', () {
+    test('the home roster read stays on the campus the rules allow', () async {
+      final spy = _RosterSpy(db);
+      // A president: own campus only, never the unscoped list.
+      await AdminHomeTilesState.roster(
+        spy,
+        MyRoles(email: _me, grants: [pres]),
+      );
+      expect(spy.asked, ['goa']);
+      // Appointing alone (no readAuditAndRoster) reads no grants.
+      final noRoster = MyRoles(
+        email: _me,
+        grants: [pres],
+        defs: _defs('president', drop: {Capability.readAuditAndRoster}),
+      );
+      expect(noRoster.reach(Capability.appointCrs), isNotEmpty);
+      expect(await AdminHomeTilesState.roster(spy, noRoster), isNull);
+      expect(spy.asked, ['goa']);
+      // The owner reaches every campus: the whole list.
+      await AdminHomeTilesState.roster(
+        spy,
+        const MyRoles(email: _me, owner: true),
+      );
+      expect(spy.asked, ['goa', null]);
+    });
+
+    testWidgets('a CR cannot deep-link to department-wide course tools', (
+      t,
+    ) async {
+      myRoles.value = MyRoles(
+        email: _me,
+        grants: [cr],
+        defs: _defs('cr', add: {Capability.claimElectives}),
+      );
+      for (final p in ['department', 'merge', 'upload']) {
+        expect(await _land(t, '/admin/course-tools/$p'), '/', reason: p);
+      }
+      expect(
+        await _land(t, '/admin/course-tools/course'),
+        '/admin/course-tools/course',
+      );
+    });
+
+    testWidgets('a president without the gate row cannot open the gate', (
+      t,
+    ) async {
+      myRoles.value = MyRoles(
+        email: _me,
+        grants: [pres],
+        defs: _defs('president', drop: {Capability.reviewGateSwitch}),
+      );
+      expect(await _land(t, '/admin/reviews/gate'), '/');
+      expect(
+        await _land(t, '/admin/reviews/department'),
+        '/admin/reviews/department',
+      );
+    });
+
+    test('presidents and CRs reach Controls but not the campus switch', () {
+      for (final g in [pres, cr]) {
+        final r = MyRoles(email: _me, grants: [g]);
+        expect(r.reachesControls, isTrue, reason: '${g.role}');
+        expect(r.reachesAdmin, isFalse, reason: '${g.role}');
+      }
+    });
+
+    test('a CR claiming on one course does not get every department', () {
+      final me = MyRoles(
+        email: _me,
+        grants: [cr],
+        defs: _defs('cr', add: {Capability.claimElectives}),
+      );
+      expect(me.reach(Capability.claimElectives), isNotEmpty);
+      expect(claimDepts(me, 'goa'), isEmpty);
+    });
+
+    test('a custom role with no Controls row goes Home, not to Controls', () {
+      const cap = Capability.contribute;
+      expect(controlsCaps, isNot(contains(cap)));
+      final custom = Grant(
+        role: GrantRole.custom,
+        email: _me,
+        name: 'Me',
+        campus: 'all',
+        scope: 'role',
+        roleId: 'r',
+        active: true,
+        expiresAt: DateTime.now().add(const Duration(days: 100)),
+      );
+      myRoles.value = MyRoles(
+        email: _me,
+        custom: custom,
+        defs: RoleDefs({
+          ...RoleDefs.defaults().byId,
+          'r': const RoleDef(
+            id: 'r',
+            name: 'r',
+            tag: 'ROLE',
+            caps: {cap},
+            termDays: 183,
+            builtin: false,
+            campus: 'all',
+            dept: 'all',
+          ),
+        }),
+      );
+      expect(myRoles.value.reachesControls, isFalse);
+      expect(homeFor(custom), Routes.home);
+      myRoles.value = MyRoles.none;
+    });
   });
 }

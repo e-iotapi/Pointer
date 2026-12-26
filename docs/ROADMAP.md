@@ -563,7 +563,7 @@
 **Built**
 - BITS Pilani domain allowlist enforced across Dart auth and firestore.rules mayUse()
 - Built-in role hierarchy (owner, admin, president, secretary, CR)
-- Controls access from capabilities alone (reachesAdmin over controlsCaps; no president route whitelist; pointer-dev only)
+- Controls access from capabilities alone (reachesControls over controlsCaps; no president route whitelist; pointer-dev only)
 - Owner setup, role switcher, privileged welcome flow, and onboarding tour
 - contracts/capabilities.json, tools/rules/build.mjs modular rules parts, test/rules/parity.test.mjs, and test/core/capabilities_test.dart (pointer-dev only)
 - Figma Section 1 generated views (PR #216; pointer-dev only)

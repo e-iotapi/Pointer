@@ -19,7 +19,7 @@ import 'package:go_router/go_router.dart';
 
 /// What the Controls rows say, read once when the page opens.
 typedef _Live =
-    ({List<Grant> grants, PublicContact? contact, int owners, int drafts});
+    ({List<Grant>? grants, PublicContact? contact, int owners, int drafts});
 
 /// "3 presidents", "1 admin".
 String _n(int n, String one, [String? many]) =>
@@ -115,16 +115,32 @@ class AdminHomeTiles extends StatefulWidget {
   const AdminHomeTiles({super.key});
 
   @override
-  State<AdminHomeTiles> createState() => _AdminHomeTilesState();
+  State<AdminHomeTiles> createState() => AdminHomeTilesState();
 }
 
-class _AdminHomeTilesState extends State<AdminHomeTiles> {
+class AdminHomeTilesState extends State<AdminHomeTiles> {
   _Live? _live;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// The grants behind the Maintainers counts. The rules let only
+  /// readAuditAndRoster read grants, and a president or CR only their own
+  /// campus, so ask no wider than [me] reaches; a refusal leaves the plain
+  /// subtitle instead of failing every other read.
+  @visibleForTesting
+  static Future<List<Grant>?> roster(RoleStore store, MyRoles me) async {
+    final reach = me.reach(Capability.readAuditAndRoster);
+    if (reach.isEmpty) return null;
+    final all = reach.any((x) => x.campus == 'all');
+    try {
+      return await store.roster(campus: all ? null : reach.first.campus);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _load() async {
@@ -138,9 +154,7 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
     Future<T?> none<T>() async => null;
     try {
       final r = await Future.wait<Object?>([
-        can([...appointCaps, Capability.readAuditAndRoster])
-            ? store.roster()
-            : none(),
+        roster(store, me),
         can([Capability.publicContact]) ? store.publicContact() : none(),
         can([Capability.addRemoveOwners]) ? store.owners() : none(),
         can([Capability.publish]) ? CatalogStore(store).drafts() : none(),
@@ -149,7 +163,7 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
       setState(
         () =>
             _live = (
-              grants: r[0] as List<Grant>? ?? const [],
+              grants: r[0] as List<Grant>?,
               contact: r[1] as PublicContact?,
               owners:
                   (r[2] as List<Map<String, dynamic>>? ?? const [])
@@ -180,22 +194,25 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
     CountBadge? fresh(String to) =>
         CountBadge.newUntil(controlsNewUntil, seen: seen.contains(to));
     // Opening a tool takes its NEW tag away.
-    void open(String to) {
-      if (fresh(to) != null) setState(() => markNewSeen(to));
+    // [key] is the tile's own route when the tap goes one level deeper.
+    void open(String to, [String? key]) {
+      final k = key ?? to;
+      if (fresh(k) != null) setState(() => markNewSeen(k));
       go(to);
     }
 
     String? people() {
-      if (live == null) return null;
+      final grants = live?.grants;
+      if (grants == null) return null;
       final now = DateTime.now();
       int count(GrantRole role) =>
-          live.grants.where((g) => g.role == role && g.liveAt(now)).length;
+          grants.where((g) => g.role == role && g.liveAt(now)).length;
       final custom = [
         for (final d in r.roleDefs.byId.values)
           if (!d.builtin)
             (
               d.name.toLowerCase(),
-              live.grants
+              grants
                   .where(
                     (g) =>
                         g.role == GrantRole.custom &&
@@ -318,7 +335,7 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
                 Icons.build_outlined,
                 'Course tools',
                 'Courses, eval schemes, professors, resources',
-                () => open(courseTo()),
+                () => open(courseTo(), Routes.adminCourseTools),
                 titleBadge: fresh(Routes.adminCourseTools),
               ),
             if (can(reviewsCaps))
@@ -326,7 +343,7 @@ class _AdminHomeTilesState extends State<AdminHomeTiles> {
                 Icons.rate_review_outlined,
                 'Reviews',
                 'Moderation and compulsory reviews',
-                () => open(reviewsTo()),
+                () => open(reviewsTo(), Routes.adminReviews),
                 titleBadge: fresh(Routes.adminReviews),
               ),
             if (can(const [Capability.approveContributors]))
