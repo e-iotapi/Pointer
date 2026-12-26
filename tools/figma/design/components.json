@@ -71,10 +71,70 @@
       ]
     }
   ],
+  "AdminApprovalsView": [
+    {
+      "file": "lib/admin/views/admin_approvals_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminAuditLogView": [
+    {
+      "file": "lib/admin/views/admin_audit_log_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminCourseToolsView": [
+    {
+      "file": "lib/admin/views/admin_course_tools_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminDeptReviewsView": [
+    {
+      "file": "lib/admin/views/admin_dept_reviews_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminGateView": [
+    {
+      "file": "lib/admin/views/admin_gate_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "AdminGrant": [
     {
       "file": "lib/admin/grant_form.dart",
       "doc": "Board `AdminGrant`: appoint by address. Only someone who has signed in\ncan be appointed; campus is read from the address, never picked; one\nscope per grant (§4, §16.3 fix 12).",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminGrantView": [
+    {
+      "file": "lib/admin/views/admin_grant_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],
@@ -111,10 +171,80 @@
       "texts": []
     }
   ],
+  "AdminOpenAsView": [
+    {
+      "file": "lib/admin/views/admin_open_as_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "AdminPeople": [
     {
       "file": "lib/admin/people.dart",
       "doc": "Board `AdminPeople`: every grant, filtered by campus or expiring soon;\ntap one for that person's recent edits and the revoke button.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminPeopleView": [
+    {
+      "file": "lib/admin/views/admin_people_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminPublicContactView": [
+    {
+      "file": "lib/admin/views/admin_public_contact_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminPublishView": [
+    {
+      "file": "lib/admin/views/admin_publish_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminReviewsToolsView": [
+    {
+      "file": "lib/admin/views/admin_reviews_tools_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminRolesView": [
+    {
+      "file": "lib/admin/views/admin_roles_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminRosterView": [
+    {
+      "file": "lib/admin/views/admin_roster_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],
@@ -131,10 +261,30 @@
       "texts": []
     }
   ],
+  "AdminSchemeEditorView": [
+    {
+      "file": "lib/admin/views/admin_scheme_editor_view.g.dart",
+      "doc": "",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "AdminScopeCard": [
     {
       "file": "lib/admin/admin_home_parts.dart",
       "doc": "Code-owned in `m_admin_home`: tier and scope on an ink card (§10.2).\nUnder Open as, it names the role being previewed.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
+  "AdminTimetableView": [
+    {
+      "file": "lib/admin/views/admin_timetable_view.g.dart",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [],

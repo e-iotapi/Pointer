@@ -140,7 +140,10 @@ class _AuditLogPageState extends State<AuditLogPage> {
             : widget.campus ?? reach.firstOrNull?.campus;
     final actorName = _actors.where((a) => a.email == _actor).firstOrNull?.name;
     return PageFrame(
-      header: const PageHeader(eyebrow: 'APPEND-ONLY', title: 'Audit log'),
+      header: const AdminAuditLogView(
+        state: AdminAuditLogData(),
+        actions: AdminAuditLogActions(),
+      ),
       children: [
         if (campus != null) ...[
           ScopePills(campus: campus),
