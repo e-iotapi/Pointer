@@ -42,8 +42,8 @@
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Architecture | 2 | 9 | 2 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 4 | 0 |
-| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 7 | 4 | 0 |
-| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 2 | 3 | 0 |
+| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 8 | 3 | 0 |
+| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 3 | 2 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 4 | 3 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 6 | 9 | 1 |
@@ -55,7 +55,7 @@
 | [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Shipped | 1 | 1 | 0 |
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 3 | 4 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
-| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 7 | 10 | 4 |
+| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 8 | 10 | 4 |
 | [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 4 | 4 | 2 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 3 | 1 | 0 |
 
@@ -478,13 +478,13 @@
 - Generated theme tokens tokens.g.dart (PR #200), UX/Preview Studio (PR #198), and codegen core (PR #204)
 - Shared widget *.style.g.dart files with 0 pixel diff; 41 kit look specs (PR #201: 13, PR #207: 24, PR #215: 4)
 - Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool
+- codegen.mjs --check and codegen_tokens.mjs --check run in T0 t0-tools (pointer-dev only; codegen_kit_styles.mjs --check runs via kit_styles_codegen_test.dart)
 - 42 generated screens (84 files): pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)
 - Only 5 screen JSONs (cal_month, m_admin_home, s_more, s_stats, sem_actual) have real Figma frames; 37 use placeholder nodeId 1:6 on page 05
 - WCAG AA contrast for light.faint, light.outline, dark.outline: PR #225 modified 1,236 of 1,966 ui_check baselines and added theme_contrast_test.dart and a11y_layout_test.dart
 
 **Needed**
 - Draw real Figma frames for the 37 placeholder screens
-- Wire codegen.mjs --check and codegen_tokens.mjs --check into CI (codegen_kit_styles.mjs --check already runs in T0 via kit_styles_codegen_test.dart)
 - Optional: generate app_nav, app_text_field, and timetable_view
 - Optional: corner shapes (kit_hard_shapes = 217) left untouched on purpose (debt: UI-07)
 
@@ -500,11 +500,11 @@
 **Built**
 - Root cause: production /calculator/ showed an overlay because /beta/shell was missing and the fallback guard was loose
 - Fixed with a double-marker guard and /beta/shell publish (PR #217; pointer-dev only; bug still live on pointer-beta and master)
+- test/web/channel_loader.test.mjs wired into T0 t0-tools in tools/qa/run.sh (pointer-dev only)
 
 **Needed**
 - Owner runs the immediate prod release to promote the fix to pointer-beta and master
 - Post-release live check of /calculator/?channel=beta and /beta/shell headers
-- Wire test/web/channel_loader.test.mjs into tools/qa/run.sh
 
 **Open Decisions**
 - *(none)*
@@ -770,10 +770,11 @@
 - T2 rules backtest allowlist tools/backtest/rules/allowlist.json (PR #220)
 - T2 app backtest allowlists for signin_log and lib/sync.dart, plus CI failure watcher rule in AGENTS.md (PR #226)
 - Roadmap Issue Form plus sync that closes shipped issues, reopens moved-back ones, and auto-adds form submissions (this PR, #228)
+- T0 t0-tools runs test/web/channel_loader.test.mjs, codegen.mjs --check, and codegen_tokens.mjs --check (pointer-dev only)
 
 **Needed**
 - Configure ROADMAP_PROJECT_TOKEN secret and ROADMAP_PROJECT_NUMBER variable to activate live Projects v2 sync
-- Wire unexecuted tool unit tests into T0/CI (debt: TOOL-08), including test/web/channel_loader.test.mjs in tools/qa/run.sh
+- Wire unexecuted tool unit tests into T0/CI (debt: TOOL-08)
 - Broaden the prod-build test-sign-in grep beyond one string (debt: TOPO-01)
 - Close tooling debts TOOL-12, TOOL-16, and SETUP-14
 - Add firestore rules to the graphify graph (debt: rules-not-in-graph)
