@@ -1,0 +1,43 @@
+name: roadmap-sync
+# Syncs docs/roadmap.toml from pointer-dev to GitHub issues and GitHub Projects v2.
+# Lives on pointer-dev only (listed in DEV_ONLY in pointer.toml and release.yml).
+# Gracefully exits 0 if ROADMAP_PROJECT_TOKEN or ROADMAP_PROJECT_NUMBER is unset.
+on:
+  push:
+    branches: [pointer-dev, pointer-beta, master]
+  pull_request:
+    types: [opened, closed, reopened, synchronize]
+    branches: [pointer-dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: roadmap-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: pointer-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync docs/roadmap.toml to GitHub Projects v2
+        env:
+          ROADMAP_PROJECT_TOKEN: ${{ secrets.ROADMAP_PROJECT_TOKEN }}
+          ROADMAP_PROJECT_NUMBER: ${{ vars.ROADMAP_PROJECT_NUMBER }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f tools/roadmap/sync_project.mjs ]; then
+            node tools/roadmap/sync_project.mjs
+          else
+            echo "roadmap-sync: script not yet on pointer-dev; skipping bootstrap run"
+          fi

@@ -74,6 +74,7 @@ Read only the row that matches your task.
 | Screens, routes, widgets, GPA, legacy files | `docs/topics/05_ui_and_routing.md` | `lib/app/router.dart`, `lib/shared/widgets/` |
 | Release, deploy, CI workflows, rollback | `docs/topics/06_release_and_deploy.md` | `.github/workflows/`, `pointer.toml` |
 | Tests, tiers, tools, verify, commit | `docs/topics/07_testing_and_tooling.md` | `tools/qa/run.sh`, `agent_toolchains/` |
+| Feature roadmap, stages, open decisions | `docs/ROADMAP.md` | `docs/roadmap.toml`, `tools/roadmap/` |
 | Setup, first contribution | `CONTRIBUTING.md` | |
 | Unfamiliar term | `docs/glossary.md` | |
 | Reporting a vulnerability | `SECURITY.md` | |

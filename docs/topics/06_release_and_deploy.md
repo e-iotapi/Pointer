@@ -75,6 +75,7 @@ These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DE
 - `.github/workflows/check.yml`
 - `.github/workflows/e2e.yml`
 - `.github/workflows/qa.yml`
+- `.github/workflows/roadmap-sync.yml`
 - `AGENTS.md`
 - `debts.toml`
 - `ratchet.toml`
@@ -87,7 +88,7 @@ These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DE
 - `.graphifyignore`
 <!-- /gen:dev_only -->
 
-A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py check` fails if they differ. `server/wrangler.live.toml` ships although its `main` points into `server/test`, which does not (debt: REL-11). `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/CODEOWNERS` and `.github/dependabot.yml` ship.
+A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py check` fails if they differ. `roadmap-sync.yml` is dev-only (checks out `pointer-dev` for `docs/roadmap.toml` and `tools/roadmap/sync_project.mjs`). `server/wrangler.live.toml` ships although its `main` points into `server/test`, which does not (debt: REL-11). `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/CODEOWNERS` and `.github/dependabot.yml` ship.
 
 ## Workflows
 
@@ -96,6 +97,7 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 |---|---|---|
 | `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | `tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep |
 | `qa.yml` | push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call` | `tools/qa/run.sh --tier <tiers>` (default 2) |
+| `roadmap-sync.yml` | push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; manual | syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs` (no-op exit 0 when token or project number is unset) |
 | `e2e.yml` | manual only | seed, `seed.test.mjs`, the whole Playwright suite including perf and quota |
 | `release.yml` | manual | promote a branch (above) |
 | `deploy.yml` | push to `master` or `pointer-beta`; manual | build both channels, deploy to Cloudflare Pages |

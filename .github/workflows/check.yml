@@ -115,6 +115,20 @@ jobs:
       - name: Tier map is current
         run: node tools/tiers/gen.mjs --check
 
+      # Roadmap tracker: generated docs/ROADMAP.md stays fresh and unit tests pass.
+      - name: Roadmap checks and tests
+        run: |
+          node tools/roadmap/gen.mjs --check
+          node --test tools/roadmap/roadmap.test.mjs
+
+      # Roadmap co-change: PRs touching covered feature paths update docs/roadmap.toml
+      # (or say `Roadmap-Unaffected: <reason 10+ chars>` in a commit message).
+      - name: Roadmap co-change (PR commits)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node tools/roadmap/check.mjs --base "origin/$BASE_REF"
+
       # STATE.md is generated, not tracked: publish it to the run summary.
       - name: STATE.md to the run summary
         if: github.event_name == 'push' && github.ref == 'refs/heads/pointer-dev'

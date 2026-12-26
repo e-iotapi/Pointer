@@ -135,10 +135,13 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/rules/build.mjs` | writes `firestore.rules` from `firestore/rules/*.rules`; `--check` compares only and exits 1 on drift (runs in `check.yml` and `verify.py`). Tested by `test/rules/rules_build.test.mjs`; `test/rules/parity.test.mjs` compares the rules' head paths, department keys and capability defaults with Dart and `contracts/capabilities.json` | you, CODEOWNERS-protected |
 | `tools/tiers/` | `gen.mjs` writes `lib/app/tier_map.g.dart` (`--check` for staleness); `gen.test.mjs` runs on a fixture tree with `node --test` | T0 (via `test/app/tier_map_test.dart`) |
 | `tools/fresh/` | `check.mjs` (references, `covers:`, size caps, co-change, debt tags), `gen.mjs` (fills gen blocks), `ratchet.mjs` (test counts must not drop, debt counts must not rise) | T0 |
+| `tools/roadmap/` | `parse.mjs` (TOML parser/validator for `docs/roadmap.toml`), `gen.mjs` (writes `docs/ROADMAP.md`, `--check` in CI), `check.mjs` (co-change gate with `Roadmap-Unaffected:` escape, `--base` on PRs), `sync_project.mjs` (GitHub Projects v2 sync, `--dry-run`, graceful exit 0 when unset), `roadmap.test.mjs` | `check.yml`, `roadmap-sync.yml` |
 | `tools/check_analyze_baseline.mjs` | CI analyzer gate | T0 |
 | `tools/export_catalog.dart` | writes `assets/catalog.json` from a bundle | owner |
 | `tools/subset_fonts.sh` | font subsetting; needs `pyftsubset` (fonttools) | manual |
 | `tools/export_course_reviews.py` | one-off scrape of the old reviews site | nothing |
+
+Every `docs/roadmap.toml` feature needs one `category`: `ui`, `architecture`, `backend`, `bugs`, `deployment` or `feature` (synced as `cat:<category>` labels and the Project `Category` field when present).
 
 - `lib/core/env/test_accounts.g.dart` must equal `node tools/test_env/gen_accounts.mjs` output. T0's fixture check covers the fixtures; regenerate the accounts file yourself after you edit `test_env/accounts.json`.
 - Untracked owner tools (not in a clone): the owner's backend tools and prod-export scripts under `tools/`, and `graphify-out`.
