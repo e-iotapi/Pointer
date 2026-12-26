@@ -31,7 +31,7 @@ user_daily_writes_target = 3                       # docs/topics/04_quota_and_pe
 dev_only = [
   "test", "test_env", "tools", "tools/prod_mirror", "agent_toolchains", "demo",
   "server/test", "server/vitest.config.ts", "CLAUDE.md",
-  ".github/workflows/check.yml", ".github/workflows/e2e.yml", ".github/workflows/qa.yml", ".github/workflows/roadmap-sync.yml",
+  ".github/workflows/check.yml", ".github/workflows/e2e.yml", ".github/workflows/qa.yml",
   "AGENTS.md", "debts.toml", "ratchet.toml", "docs/annotations.toml", "docs", "contracts", "pointer.toml", ".githooks", ".claude", ".graphifyignore",
 ]
 # agent_toolchains/code/rules.py LEGACY

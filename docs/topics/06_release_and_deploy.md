@@ -75,7 +75,6 @@ These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DE
 - `.github/workflows/check.yml`
 - `.github/workflows/e2e.yml`
 - `.github/workflows/qa.yml`
-- `.github/workflows/roadmap-sync.yml`
 - `AGENTS.md`
 - `debts.toml`
 - `ratchet.toml`

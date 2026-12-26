@@ -268,8 +268,13 @@ describe('roadmap sync_project.mjs', () => {
       { number: 5, node_id: 'A', state: 'open', title: 'x', body, labels: [{ name: 'roadmap' }] },
       { number: 6, node_id: 'B', state: 'open', title: 'y', body: markerFor('alpha-core') },
       { number: 7, node_id: 'C', state: 'closed', title: 'z', body },
+      { number: 8, node_id: 'D', state: 'open', title: 'hand-made', body: 'no form here' },
+      { number: 9, node_id: 'E', state: 'open', title: '[Roadmap] t', body: '', labels: ['cat:backend'] },
     ]);
-    assert.equal(forms.length, 1);
+    assert.equal(forms.length, 2);
+    assert.equal(forms[1].issueNumber, 9);
+    assert.equal(forms[1].status, 'Raw Idea');
+    assert.deepEqual(forms[1].labels, ['cat:backend']);
     assert.equal(forms[0].label, 'cat:backend');
     assert.equal(forms[0].category, 'Backend');
     assert.equal(forms[0].status, 'Ideation');

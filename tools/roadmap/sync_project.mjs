@@ -102,9 +102,14 @@ export function parseFormIssue(body) {
   return { category, stage: FORM_STAGES.includes(stageLabel) ? stageLabel : 'Raw Idea' };
 }
 
+// Only Issue Form submissions; a hand-made roadmap-labelled issue is left alone.
+export function isFormIssue(i) {
+  return /^###\s+(Category|Stage)\s*$/m.test(i.body || '') || /^\[Roadmap\]/i.test(i.title || '');
+}
+
 export function planFormIssues(issues = []) {
   return issues
-    .filter((i) => !i.pull_request && i.state === 'open' && !extractRoadmapId(i.body))
+    .filter((i) => !i.pull_request && i.state === 'open' && !extractRoadmapId(i.body) && isFormIssue(i))
     .map((i) => {
       const { category, stage } = parseFormIssue(i.body);
       return {
@@ -398,12 +403,13 @@ async function main() {
   }
 
   const [owner] = repo.split('/');
-  for (const name of new Set([ROADMAP_LABEL, ...roadmap.features.map(categoryLabelFor)])) {
-    await ensureLabel(token, repo, name);
-  }
-
   const existingIssues = (await ghPaginate(token, `/repos/${repo}/issues?state=all&labels=${encodeURIComponent(ROADMAP_LABEL)}`))
     .filter((i) => !i.pull_request);
+  const forms = planFormIssues(existingIssues);
+  const labelNames = new Set([ROADMAP_LABEL, ...roadmap.features.map(categoryLabelFor), ...forms.map((f) => f.label).filter(Boolean)]);
+  for (const name of labelNames) {
+    await ensureLabel(token, repo, name);
+  }
   const openPrsWithFiles = await fetchOpenPrsWithFiles(token, repo);
   const plan = planSync({ features: roadmap.features, existingIssues, openPrsWithFiles });
 
@@ -440,14 +446,18 @@ async function main() {
     await setProjectFields(token, project, existingItems, issueNodeId, item.id, item.status, item.category);
   }
 
-  const forms = planFormIssues(existingIssues);
   for (const f of forms) {
     if (f.label && !f.labels.includes(f.label)) {
-      await ensureLabel(token, repo, f.label);
       await ghRest(token, 'POST', `/repos/${repo}/issues/${f.issueNumber}/labels`, { labels: [f.label] });
     }
+    // Fields are seeded once; afterwards the board owns them, so a drag is never reverted.
+    const isNew = !existingItems.has(f.issueNodeId);
+    if (!isNew) {
+      console.log(`form issue #${f.issueNumber}: already on the board, Status/Category left as set there`);
+      continue;
+    }
     await setProjectFields(token, project, existingItems, f.issueNodeId, `#${f.issueNumber}`, f.status, f.category);
-    console.log(`form issue #${f.issueNumber}: Status ${f.status}, Category ${f.category || '(none)'}`);
+    console.log(`form issue #${f.issueNumber}: added with Status ${f.status}, Category ${f.category || '(none)'}`);
   }
   if (!project.categoryFieldId) {
     console.log("note: Project has no single-select 'Category' field; Category values not set (labels still applied).");

@@ -9,6 +9,7 @@ on:
   pull_request:
     types: [opened, closed, reopened, synchronize]
     branches: [pointer-dev]
+  # issues + workflow_dispatch only fire from the default branch (master), so this file ships there; it checks out pointer-dev.
   issues:
     types: [opened, edited, closed, reopened, labeled]
   workflow_dispatch:
