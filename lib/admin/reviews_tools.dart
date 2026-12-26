@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/app/routes.dart';
+import 'package:cgpa_calculator/admin/course_tools.dart';
 import 'package:cgpa_calculator/admin/gate_switch.dart';
 import 'package:cgpa_calculator/admin/open_as.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
@@ -7,10 +8,10 @@ import 'package:cgpa_calculator/shared/widgets/note.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_tile.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/reviews/gate_state.dart';
-import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/count_badge.dart';
@@ -30,7 +31,7 @@ class ReviewsToolsPage extends StatefulWidget {
 }
 
 class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
-  String _campus = viewCampus() ?? 'goa';
+  String _campus = firstReachedCampus(reviewsCaps);
 
   Future<void> _push(String location, Widget page) async {
     await openRoute(context, location, () => page);
@@ -41,24 +42,9 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return PageFrame(
-      header: const AdminReviewsToolsView(
-        state: AdminReviewsToolsData(),
-        actions: AdminReviewsToolsActions(),
-      ),
-      children: [
-        if (myRoles.value.owner)
-          CampusPills(
-            campus: _campus,
-            onSelected: (c) => setState(() => _campus = c),
-          )
-        else
-          SectionLabel(campusName(_campus)),
-        const SizedBox(height: Space.sm),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
+    bool can(Capability c) => myRoles.value.reach(c).isNotEmpty;
+    final rows = [
+      if (can(Capability.moderateReviews))
               CardRow(
                 leading: IconTile(Icons.rate_review_outlined),
                 title: 'Review moderation',
@@ -74,7 +60,7 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
                       ),
                     ),
               ),
-              const CardDivider(),
+      if (can(Capability.reviewGateSwitch))
               CardRow(
                 leading: IconTile(Icons.lock_outline_rounded),
                 title: 'Compulsory reviews',
@@ -104,6 +90,29 @@ class _ReviewsToolsPageState extends State<ReviewsToolsPage> {
                       GateSwitchPage(campus: _campus),
                     ),
               ),
+    ];
+    return PageFrame(
+      header: const AdminReviewsToolsView(
+        state: AdminReviewsToolsData(),
+        actions: AdminReviewsToolsActions(),
+      ),
+      children: [
+        if (myRoles.value.owner)
+          CampusPills(
+            campus: _campus,
+            onSelected: (c) => setState(() => _campus = c),
+          )
+        else
+          SectionLabel(campusName(_campus)),
+        const SizedBox(height: Space.sm),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, r) in rows.indexed) ...[
+                if (i > 0) const CardDivider(),
+                r,
+              ],
             ],
           ),
         ),

@@ -22,33 +22,31 @@ const targets = {
   'hyderabad': (dept: 'CS', course: 'CS F211'),
 };
 
-/// Admin routes: the rows that open them, and whether a president may enter.
-const adminRoutes = <String, ({List<Capability> caps, bool presidents})>{
-  '/admin/people': (caps: appointCaps, presidents: false),
-  '/admin/grant': (caps: appointCaps, presidents: true),
-  '/admin/owners': (caps: [Capability.addRemoveOwners], presidents: false),
-  '/admin/analytics': (caps: [Capability.publish], presidents: false),
+/// Admin routes: the rows that open them, whatever role holds the row.
+const adminRoutes = <String, ({List<Capability> caps})>{
+  '/admin/people': (caps: appointCaps),
+  '/admin/grant': (caps: appointCaps),
+  '/admin/owners': (caps: [Capability.addRemoveOwners]),
+  '/admin/analytics': (caps: [Capability.publish]),
   '/admin/roles': (
-    caps: [Capability.manageRoles, Capability.grantTermsCrPresident, Capability.grantTermsAdmin],
-    presidents: false,
+    caps: [Capability.manageRoles, Capability.grantTermsCrPresident, Capability.grantTermsAdmin]
   ),
   '/admin/roles/x': (
-    caps: [Capability.manageRoles, Capability.grantTermsCrPresident, Capability.grantTermsAdmin],
-    presidents: false,
+    caps: [Capability.manageRoles, Capability.grantTermsCrPresident, Capability.grantTermsAdmin]
   ),
-  '/admin/contact': (caps: [Capability.publicContact], presidents: false),
-  '/admin/audit': (caps: [Capability.readAuditAndRoster], presidents: true),
-  '/admin/roster': (caps: [Capability.readAuditAndRoster], presidents: true),
-  '/admin/roster/volunteers': (caps: [Capability.readAuditAndRoster], presidents: true),
-  '/admin/open-as': (caps: [Capability.openAs], presidents: false),
-  '/admin/open-as/department': (caps: [Capability.openAs], presidents: false),
-  '/admin/open-as/course': (caps: [Capability.openAs], presidents: false),
-  '/admin/open-as/role': (caps: [Capability.openAs], presidents: false),
-  '/admin/publish': (caps: [Capability.publish], presidents: false),
-  '/admin/approvals': (caps: [Capability.approveContributors], presidents: false),
-  '/admin/course-tools': (caps: courseToolsCaps, presidents: false),
-  '/admin/reviews': (caps: reviewsCaps, presidents: false),
-  '/admin/professors/merge': (caps: [Capability.mergeProfessors], presidents: true),
+  '/admin/contact': (caps: [Capability.publicContact]),
+  '/admin/audit': (caps: [Capability.readAuditAndRoster]),
+  '/admin/roster': (caps: [Capability.readAuditAndRoster]),
+  '/admin/roster/volunteers': (caps: [Capability.readAuditAndRoster]),
+  '/admin/open-as': (caps: [Capability.openAs]),
+  '/admin/open-as/department': (caps: [Capability.openAs]),
+  '/admin/open-as/course': (caps: [Capability.openAs]),
+  '/admin/open-as/role': (caps: [Capability.openAs]),
+  '/admin/publish': (caps: [Capability.publish]),
+  '/admin/approvals': (caps: [Capability.approveContributors]),
+  '/admin/course-tools': (caps: courseToolsCaps),
+  '/admin/reviews': (caps: reviewsCaps),
+  '/admin/professors/merge': (caps: [Capability.mergeProfessors]),
 };
 
 const studentRoutes = [
@@ -178,15 +176,14 @@ void main() {
         // Role-only pages, per the table.
         // Switch role lists built-in grants only: a custom-only holder cannot open it (BRK-003, design question).
         final anyRole = p.isOwner || p.live.any((g) => g.role != 'contributor' && g.role != 'custom');
-        final reachesAdmin = p.isOwner || p.live.any((g) => g.role == 'admin') ||
-            p.live.any((g) => g.role == 'custom');
-        final pres = p.live.any((g) => g.role == 'dept');
+        // Controls opens for anyone holding a row behind one of its tiles.
+        final reachesAdmin = p.isOwner || controlsCaps.any((c) => p.may(c));
         if (await opens('/roles') != anyRole) bad.add('/roles opens=${!anyRole}');
         if (await opens('/campus') != p.isOwner) bad.add('/campus opens=${!p.isOwner}');
-        if (await opens('/admin') != (reachesAdmin || pres)) bad.add('/admin opens=${!(reachesAdmin || pres)}');
+        if (await opens('/admin') != reachesAdmin) bad.add('/admin opens=${!reachesAdmin}');
         for (final e in adminRoutes.entries) {
           final holds = e.value.caps.any((c) => p.may(c));
-          final want = (e.value.presidents ? reachesAdmin || pres : reachesAdmin) && holds;
+          final want = reachesAdmin && holds;
           if (await opens(e.key) != want) bad.add('${e.key} opens=${!want}');
         }
         // Maintain pages: own place opens, someone else's refuses.

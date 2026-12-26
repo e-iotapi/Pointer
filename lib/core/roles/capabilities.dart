@@ -328,8 +328,25 @@ const courseToolsCaps = [
   Capability.mergeProfessors,
   Capability.departmentResources,
   Capability.courseResources,
-  Capability.approveContributors,
+  Capability.claimElectives,
 ];
 
 /// The rows behind Controls › Reviews.
 const reviewsCaps = [Capability.moderateReviews, Capability.reviewGateSwitch];
+
+/// Every row behind a Controls tile: holding any one opens Controls.
+const controlsCaps = [
+  ...appointCaps,
+  Capability.readAuditAndRoster,
+  ...courseToolsCaps,
+  ...reviewsCaps,
+  Capability.approveContributors,
+  Capability.publishTimetable,
+  Capability.manageRoles,
+  Capability.grantTermsCrPresident,
+  Capability.grantTermsAdmin,
+  Capability.publicContact,
+  Capability.addRemoveOwners,
+  Capability.publish,
+  Capability.openAs,
+];

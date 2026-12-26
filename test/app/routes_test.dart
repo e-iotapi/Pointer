@@ -238,7 +238,7 @@ void main() {
       }
     });
 
-    testWidgets('a president keeps today\'s Controls access (M4)', (t) async {
+    testWidgets('a president opens every Controls route their rows reach', (t) async {
       myRoles.value = MyRoles(
         email: goa,
         grants: [
@@ -254,18 +254,19 @@ void main() {
         ],
       );
       for (final p in [
-        '/admin/people',
+        '/admin/grant',
+        '/admin/roster',
+        '/admin/audit',
+        '/admin/contributors',
         '/admin/approvals',
         '/admin/course-tools',
         '/admin/reviews',
       ]) {
-        expect(await land(t, p), '/', reason: p);
-      }
-      // C2: the new Contributors page is open to a president (scoped as the
-      // department Approvals screen is); the old /admin/approvals path is not.
-      expect(await land(t, '/admin/contributors'), '/admin/contributors');
-      for (final p in ['/admin/grant', '/admin/roster', '/admin/audit']) {
         expect(await land(t, p), p, reason: p);
+      }
+      // Rows a president does not hold stay shut.
+      for (final p in ['/admin/publish', '/admin/owners']) {
+        expect(await land(t, p), isNot(p), reason: p);
       }
     });
 

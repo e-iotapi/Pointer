@@ -45,8 +45,8 @@
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 8 | 2 | 0 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 3 | 2 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
-| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 4 | 3 | 0 |
-| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 6 | 9 | 1 |
+| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 5 | 3 | 0 |
+| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 7 | 9 | 1 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 6 | 4 | 1 |
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
@@ -543,6 +543,7 @@
 - Contributor approvals, course tools, professor merge, timetable upload/edit, review gate, and role management
 - Campus/Dept All filters, Approve all/Reject all with Other reason, username-only activity log, and cross-campus approveContributors rules (on master)
 - Figma Section 4 admin generated header views (PR #221; pointer-dev only)
+- Unified capability-driven Controls hub and Course tools > Claim a course screen (Figma 148:2; pointer-dev only)
 
 **Needed**
 - Add explicit redirect guards on /maintain sub-routes (debt: UI-09)
@@ -562,6 +563,7 @@
 **Built**
 - BITS Pilani domain allowlist enforced across Dart auth and firestore.rules mayUse()
 - Built-in role hierarchy (owner, admin, president, secretary, CR)
+- Controls access from capabilities alone (reachesControls over controlsCaps; no president route whitelist; pointer-dev only)
 - Owner setup, role switcher, privileged welcome flow, and onboarding tour
 - contracts/capabilities.json, tools/rules/build.mjs modular rules parts, test/rules/parity.test.mjs, and test/core/capabilities_test.dart (pointer-dev only)
 - Figma Section 1 generated views (PR #216; pointer-dev only)

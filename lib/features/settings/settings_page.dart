@@ -217,7 +217,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     }
                   : null,
               // The door to Controls: the screens inside ask for their rows.
-              onControls: myRoles.value.reachesAdmin
+              onControls: myRoles.value.reachesControls
                   ? () => openRoute(context, Routes.admin, () => const SizedBox())
                   : null,
               // Owners and admins switch the campus the student pages show.
