@@ -6,7 +6,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { checkCoChange, findNewFeatureDirs, hasUnaffectedTrailer } from './check.mjs';
 import { renderRoadmap } from './gen.mjs';
-import { STAGE_LABELS, VALID_STAGES, parseRoadmapToml, validateRoadmap } from './parse.mjs';
+import { CATEGORIES, CATEGORY_LABELS, STAGE_LABELS, VALID_STAGES, parseRoadmapToml, validateRoadmap } from './parse.mjs';
 import { extractRoadmapId, issueTitleFor, markerFor, planSync, renderIssueBody } from './sync_project.mjs';
 
 const SAMPLE_TOML = `
@@ -15,6 +15,7 @@ const SAMPLE_TOML = `
 id = "alpha-core"
 title = "Alpha Core"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/alpha/**", # inline comment
   "lib/core/alpha/**",
@@ -33,6 +34,7 @@ notes = "Stable on production"
 id = "beta-idea"
 title = "Beta Idea"
 stage = "raw_idea"
+category = "ui"
 covers = []
 built = []
 needed = ["Design spec"]
@@ -68,6 +70,18 @@ describe('roadmap parser and validator', () => {
     assert.ok(res.errors.some((e) => e.includes("optional 'figma' must be a string")));
   });
 
+  it('accepts the 6 categories and rejects missing or invalid ones', () => {
+    assert.deepEqual(CATEGORIES, ['ui', 'architecture', 'backend', 'bugs', 'deployment', 'feature']);
+    assert.equal(CATEGORY_LABELS.ui, 'UI');
+    const base = { title: 'A', stage: 'ready', covers: [], built: [], needed: [], decisions: [] };
+    for (const category of CATEGORIES) {
+      assert.equal(validateRoadmap({ features: [{ ...base, id: 'x', category }] }).ok, true, category);
+    }
+    const res = validateRoadmap({ features: [{ ...base, id: 'a' }, { ...base, id: 'b', category: 'docs' }] });
+    assert.equal(res.ok, false);
+    assert.equal(res.errors.filter((e) => e.includes('invalid category')).length, 2);
+  });
+
   it('exposes the 7 lifecycle stages and labels', () => {
     assert.deepEqual(VALID_STAGES, [
       'raw_idea',
@@ -99,6 +113,9 @@ describe('roadmap gen.mjs', () => {
       assert.match(rendered1, /## Master Table/);
       assert.match(rendered1, /Alpha Core/);
       assert.match(rendered1, /Beta Idea/);
+      assert.match(rendered1, /\| ID \| Feature \| Category \| Stage \|/);
+      assert.match(rendered1, /\| Alpha Core \| Feature \| Shipped \|/);
+      assert.match(rendered1, /\*\*Category:\*\* UI \(`ui`\)/);
 
       execFileSync(process.execPath, ['tools/roadmap/gen.mjs', '--roadmap', tomlPath, '--out', mdPath]);
       execFileSync(process.execPath, ['tools/roadmap/gen.mjs', '--check', '--roadmap', tomlPath, '--out', mdPath]);
@@ -201,6 +218,19 @@ describe('roadmap sync_project.mjs', () => {
     assert.equal(plan[1].title, '[Roadmap] Beta Idea');
     assert.equal(plan[1].marker, markerFor('beta-idea'));
     assert.equal(plan[1].status, 'Raw Idea');
+    assert.equal(plan[1].category, 'UI');
+    assert.deepEqual(plan[1].labels, ['roadmap', 'cat:ui']);
+
+    const synced = planSync({
+      features: [features[0]],
+      existingIssues: [{ number: 101, node_id: 'N', title: issueTitleFor(features[0]), body: renderIssueBody(features[0], []), labels: [{ name: 'roadmap' }] }],
+    });
+    assert.equal(synced[0].action, 'update', 'missing cat: label forces update');
+    const done = planSync({
+      features: [features[0]],
+      existingIssues: [{ number: 101, node_id: 'N', title: issueTitleFor(features[0]), body: renderIssueBody(features[0], []), labels: [{ name: 'roadmap' }, { name: 'cat:feature' }] }],
+    });
+    assert.equal(done[0].action, 'noop');
   });
 
   it('supports --dry-run and exits 0 gracefully when token/project number are unset', () => {
@@ -216,6 +246,7 @@ describe('roadmap sync_project.mjs', () => {
     assert.match(dry, /\[Roadmap\]/);
     assert.match(dry, /<!-- roadmap-id:/);
     assert.match(dry, /Status:/);
+    assert.match(dry, /Category: (UI|Architecture|Backend|Bugs|Deployment|Feature) \| labels: roadmap, cat:[a-z]+/);
 
     const skipped = execFileSync(process.execPath, ['tools/roadmap/sync_project.mjs'], {
       encoding: 'utf8',

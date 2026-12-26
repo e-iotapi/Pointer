@@ -18,32 +18,32 @@
 
 ## Master Table
 
-| ID | Feature | Stage | Built | Needed | Open Decisions |
-|---|---|---|---:|---:|---:|
-| [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Raw Idea | 0 | 2 | 1 |
-| [`timetable-generator`](#timetable-generator) | Interactive Timetable Generator | Raw Idea | 1 | 2 | 0 |
-| [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Ideation | 1 | 2 | 1 |
-| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Ideation | 1 | 2 | 1 |
-| [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Architecture | 2 | 3 | 2 |
-| [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Architecture | 3 | 4 | 2 |
-| [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Architecture | 2 | 3 | 2 |
-| [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | Architecture | 2 | 4 | 1 |
-| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Ready | 2 | 3 | 1 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Ready | 2 | 4 | 2 |
-| [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | In Progress | 1 | 2 | 0 |
-| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | In Progress | 3 | 4 | 0 |
-| [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Beta | 2 | 2 | 0 |
-| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Shipped | 3 | 3 | 0 |
-| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Shipped | 5 | 5 | 2 |
-| [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Shipped | 4 | 4 | 1 |
-| [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Shipped | 3 | 5 | 1 |
-| [`erp-import`](#erp-import) | ERP Performance Sheet Import | Shipped | 2 | 0 | 0 |
-| [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Shipped | 3 | 6 | 2 |
-| [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Shipped | 3 | 2 | 0 |
-| [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Shipped | 4 | 5 | 1 |
-| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Shipped | 3 | 6 | 4 |
-| [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Shipped | 3 | 4 | 2 |
-| [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Shipped | 2 | 1 | 0 |
+| ID | Feature | Category | Stage | Built | Needed | Open Decisions |
+|---|---|---|---|---:|---:|---:|
+| [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Raw Idea | 0 | 2 | 1 |
+| [`timetable-generator`](#timetable-generator) | Interactive Timetable Generator | Feature | Raw Idea | 1 | 2 | 0 |
+| [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Backend | Ideation | 1 | 2 | 1 |
+| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | Ideation | 1 | 2 | 1 |
+| [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 2 | 3 | 2 |
+| [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 4 | 2 |
+| [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 3 | 2 |
+| [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 2 | 4 | 1 |
+| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 2 | 3 | 1 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Ready | 2 | 4 | 2 |
+| [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | In Progress | 1 | 2 | 0 |
+| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 3 | 4 | 0 |
+| [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 2 | 2 | 0 |
+| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 3 | 3 | 0 |
+| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 5 | 5 | 2 |
+| [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 4 | 4 | 1 |
+| [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 3 | 5 | 1 |
+| [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
+| [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 3 | 6 | 2 |
+| [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 3 | 2 | 0 |
+| [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 4 | 5 | 1 |
+| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 3 | 6 | 4 |
+| [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 3 | 4 | 2 |
+| [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 2 | 1 | 0 |
 
 ## Feature Details
 
@@ -51,6 +51,7 @@
 
 #### <a id="llm-review-ratings"></a>LLM-Estimated Review Ratings for Legacy Import (`llm-review-ratings`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Raw Idea (`raw_idea`)
 - **Covers:** *(none yet)*
 
@@ -66,6 +67,7 @@
 
 #### <a id="timetable-generator"></a>Interactive Timetable Generator (`timetable-generator`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Raw Idea (`raw_idea`)
 - **Covers:** *(none yet)*
 
@@ -83,6 +85,7 @@
 
 #### <a id="automated-backups"></a>Automated Snapshot Backups and Restore Drill (`automated-backups`)
 
+- **Category:** Backend (`backend`)
 - **Stage:** Ideation (`ideation`)
 - **Covers:** *(none yet)*
 
@@ -98,6 +101,7 @@
 
 #### <a id="learned-category-mapping"></a>Learned DEL/OPEL Course Category Mapping (`learned-category-mapping`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Ideation (`ideation`)
 - **Covers:** *(none yet)*
 
@@ -115,6 +119,7 @@
 
 #### <a id="app-check-turnstile"></a>Firebase App Check via Cloudflare Turnstile (`app-check-turnstile`)
 
+- **Category:** Backend (`backend`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** *(none yet)*
 
@@ -133,6 +138,7 @@
 
 #### <a id="backend-push-worker"></a>Backend Worker and Web Push Notifications (`backend-push-worker`)
 
+- **Category:** Backend (`backend`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** *(none yet)*
 
@@ -153,6 +159,7 @@
 
 #### <a id="logging-worker"></a>Dedicated Error Logging Worker (pointer-logs) (`logging-worker`)
 
+- **Category:** Backend (`backend`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** `functions/api/signin-log.js`, `lib/core/diag/**`
 
@@ -171,6 +178,7 @@
 
 #### <a id="pickable-themes-and-schemes"></a>Pickable Styles and Colour Schemes (`pickable-themes-and-schemes`)
 
+- **Category:** UI (`ui`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** `lib/shared/theme/**`
 
@@ -191,6 +199,7 @@
 
 #### <a id="in-app-notices"></a>In-App Broadcast and Per-User Notices (`in-app-notices`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Ready (`ready`)
 - **Covers:** `firestore/rules/17_notices.rules`
 
@@ -208,6 +217,7 @@
 
 #### <a id="worker-shared-lists"></a>Worker-Served Shared Lists and Schemes (`worker-shared-lists`)
 
+- **Category:** Backend (`backend`)
 - **Stage:** Ready (`ready`)
 - **Covers:** `server/src/**`, `lib/core/heads/**`, `lib/core/timings.dart`
 
@@ -229,6 +239,7 @@
 
 #### <a id="deep-linking-urls"></a>Bookmarkable Deep-Link URLs (`deep-linking-urls`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `lib/app/router.dart`, `lib/app/module.dart`
 
@@ -244,6 +255,7 @@
 
 #### <a id="figma-design-codegen"></a>Figma Design System and Screen Codegen (`figma-design-codegen`)
 
+- **Category:** UI (`ui`)
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `tools/figma/**`, `lib/shared/**`, `lib/app/router.dart`, `lib/app/features.dart`
 - **Figma:** Pages 00-04b (Guide, Tokens, Kit Catalog, 84-variant 03b Screen Sets, Preview Studio)
@@ -266,6 +278,7 @@
 
 #### <a id="beta-channel-opt-in"></a>In-App Beta Channel Opt-In (`beta-channel-opt-in`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Beta (`beta`)
 - **Covers:** `web/index.html`, `.github/workflows/deploy.yml`
 - **Notes:** Beta and stable share production Firestore, origin, and IndexedDB; all data changes must stay additive.
@@ -285,6 +298,7 @@
 
 #### <a id="admin-portal"></a>Deferred Admin, Dept, and CR Portal (`admin-portal`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/admin/**`, `lib/app/admin_module.dart`
 - **Figma:** Page 03 - Screen / Admin (Section 4 generated header views merged)
@@ -304,6 +318,7 @@
 
 #### <a id="auth-roles-and-setup"></a>BITS Auth, Roles, Setup, and Tour (`auth-roles-and-setup`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/auth/**`, `lib/features/roles/**`, `lib/features/setup/**`, `lib/features/tour/**`, `lib/auth_util.dart`, `lib/core/roles/**`, `contracts/**`, `firestore.rules`, `firestore/rules/**`, `tools/rules/**`
 - **Figma:** Page 03 - Screen / Sign-in & Setup (Section 1 generated views merged)
@@ -328,6 +343,7 @@
 
 #### <a id="calendar-and-timetable"></a>Calendar, Timetable, and Past Semesters (`calendar-and-timetable`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/calendar/**`, `lib/core/timetable/**`, `lib/core/calendar/**`, `tools/timetable/**`
 - **Figma:** Page 03 - Screen / Calendar (cal_month generated view merged)
@@ -349,6 +365,7 @@
 
 #### <a id="cgpa-and-semester-tracker"></a>CGPA, SGPA, and Semester Tracker (`cgpa-and-semester-tracker`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/semester/**`, `lib/features/offshoot/**`, `lib/core/grading/**`, `lib/home_page.dart`, `lib/course.dart`
 - **Figma:** Page 03 - Screen / Semester (sem_actual, sem_offshoot generated views)
@@ -370,6 +387,7 @@
 
 #### <a id="erp-import"></a>ERP Performance Sheet Import (`erp-import`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/import/**`
 - **Figma:** Page 03 - Screen / Import (s_import generated view merged)
@@ -386,6 +404,7 @@
 
 #### <a id="heads-worker"></a>Read-Only Heads, Timetable, and Live Hub Worker (`heads-worker`)
 
+- **Category:** Backend (`backend`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `server/**`
 
@@ -408,6 +427,7 @@
 
 #### <a id="marks-and-evaluatives"></a>Marks and Evaluative Breakdown (`marks-and-evaluatives`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/marks/**`
 - **Figma:** Page 03 - Screen / Marks (Section 2 generated views merged)
@@ -426,6 +446,7 @@
 
 #### <a id="more-and-settings"></a>More Hub, Settings, and Offline Support (`more-and-settings`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/more/**`, `lib/features/settings/**`, `lib/core/prefs/**`, `lib/core/settings/**`, `lib/core/cache/**`, `lib/core/storage/**`, `lib/core/prefetch/**`, `lib/core/load/**`, `lib/core/usage/**`, `lib/sync.dart`, `tools/sw/**`
 - **Figma:** Page 03 - Screen / More & Controls (s_more generated view merged)
@@ -448,6 +469,7 @@
 
 #### <a id="release-and-qa-platform"></a>Release Pipeline, QA Tiers, and Roadmap Tracker (`release-and-qa-platform`)
 
+- **Category:** Deployment (`deployment`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `.github/**`, `pointer.toml`, `debts.toml`, `ratchet.toml`, `docs/annotations.toml`, `docs/roadmap.toml`, `tools/qa/**`, `tools/fresh/**`, `tools/state/**`, `tools/roadmap/**`, `tools/backtest/**`, `tools/e2e/**`, `agent_toolchains/**`
 
@@ -472,6 +494,7 @@
 
 #### <a id="reviews-and-resources"></a>Course Reviews, Resources, and Contribute (`reviews-and-resources`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/reviews/**`, `lib/features/resources/**`, `lib/features/contribute/**`, `lib/core/resources/**`, `lib/core/reviews/**`, `lib/core/contrib/**`, `lib/core/professors/**`
 
@@ -492,6 +515,7 @@
 
 #### <a id="stats-and-analytics"></a>Stats and Degree Progression (`stats-and-analytics`)
 
+- **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/stats/**`
 - **Figma:** Page 03 - Screen / Stats (s_stats generated view merged)

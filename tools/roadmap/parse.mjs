@@ -21,12 +21,24 @@ export const STAGE_LABELS = {
   shipped: 'Shipped',
 };
 
+export const CATEGORIES = ['ui', 'architecture', 'backend', 'bugs', 'deployment', 'feature'];
+
+export const CATEGORY_LABELS = {
+  ui: 'UI',
+  architecture: 'Architecture',
+  backend: 'Backend',
+  bugs: 'Bugs',
+  deployment: 'Deployment',
+  feature: 'Feature',
+};
+
 const REQUIRED_STRING_FIELDS = ['id', 'title'];
 const REQUIRED_ARRAY_FIELDS = ['covers', 'built', 'needed', 'decisions'];
 const OPTIONAL_STRING_FIELDS = ['figma', 'notes'];
 const ALLOWED_KEYS = new Set([
   ...REQUIRED_STRING_FIELDS,
   'stage',
+  'category',
   ...REQUIRED_ARRAY_FIELDS,
   ...OPTIONAL_STRING_FIELDS,
 ]);
@@ -312,6 +324,9 @@ export function validateRoadmap(data) {
     }
     if (!VALID_STAGES.includes(f.stage)) {
       errors.push(`${label}: invalid stage '${f.stage}' (expected one of: ${VALID_STAGES.join(', ')})`);
+    }
+    if (!CATEGORIES.includes(f.category)) {
+      errors.push(`${label}: invalid category '${f.category}' (expected one of: ${CATEGORIES.join(', ')})`);
     }
     for (const key of REQUIRED_ARRAY_FIELDS) {
       if (!Array.isArray(f[key])) {

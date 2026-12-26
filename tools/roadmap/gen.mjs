@@ -3,7 +3,7 @@
 // Usage: node tools/roadmap/gen.mjs [--check] [--roadmap <path>] [--out <path>]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { STAGE_LABELS, VALID_STAGES, loadRoadmap } from './parse.mjs';
+import { CATEGORY_LABELS, STAGE_LABELS, VALID_STAGES, loadRoadmap } from './parse.mjs';
 
 function stageRank(stage) {
   return VALID_STAGES.indexOf(stage);
@@ -45,12 +45,12 @@ export function renderRoadmap(roadmap) {
   lines.push(
     '## Master Table',
     '',
-    '| ID | Feature | Stage | Built | Needed | Open Decisions |',
-    '|---|---|---|---:|---:|---:|',
+    '| ID | Feature | Category | Stage | Built | Needed | Open Decisions |',
+    '|---|---|---|---|---:|---:|---:|',
   );
   for (const f of sorted) {
     lines.push(
-      `| [\`${f.id}\`](#${f.id}) | ${escapeCell(f.title)} | ${STAGE_LABELS[f.stage]} | ${f.built.length} | ${f.needed.length} | ${f.decisions.length} |`,
+      `| [\`${f.id}\`](#${f.id}) | ${escapeCell(f.title)} | ${CATEGORY_LABELS[f.category]} | ${STAGE_LABELS[f.stage]} | ${f.built.length} | ${f.needed.length} | ${f.decisions.length} |`,
     );
   }
   lines.push('');
@@ -62,6 +62,7 @@ export function renderRoadmap(roadmap) {
     lines.push(`### ${STAGE_LABELS[s]} (\`${s}\`)`, '');
     for (const f of group) {
       lines.push(`#### <a id="${f.id}"></a>${f.title} (\`${f.id}\`)`, '');
+      lines.push(`- **Category:** ${CATEGORY_LABELS[f.category]} (\`${f.category}\`)`);
       lines.push(`- **Stage:** ${STAGE_LABELS[f.stage]} (\`${f.stage}\`)`);
       if (f.covers.length) {
         lines.push(`- **Covers:** ${f.covers.map((c) => `\`${c}\``).join(', ')}`);

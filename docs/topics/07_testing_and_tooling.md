@@ -141,6 +141,8 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/subset_fonts.sh` | font subsetting; needs `pyftsubset` (fonttools) | manual |
 | `tools/export_course_reviews.py` | one-off scrape of the old reviews site | nothing |
 
+Every `docs/roadmap.toml` feature needs one `category`: `ui`, `architecture`, `backend`, `bugs`, `deployment` or `feature` (synced as `cat:<category>` labels and the Project `Category` field when present).
+
 - `lib/core/env/test_accounts.g.dart` must equal `node tools/test_env/gen_accounts.mjs` output. T0's fixture check covers the fixtures; regenerate the accounts file yourself after you edit `test_env/accounts.json`.
 - Untracked owner tools (not in a clone): the owner's backend tools and prod-export scripts under `tools/`, and `graphify-out`.
 

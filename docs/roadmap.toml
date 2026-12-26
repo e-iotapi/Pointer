@@ -1,5 +1,6 @@
 # Pointer feature roadmap — single source of truth.
 # Regenerate docs/ROADMAP.md with: node tools/roadmap/gen.mjs
+# Valid categories: ui | architecture | backend | bugs | deployment | feature
 # Valid stages: raw_idea | ideation | architecture | ready | in_progress | beta | shipped
 # Keep entries free of private local paths, student emails, and unbuilt repo file paths.
 
@@ -9,6 +10,7 @@
 id = "cgpa-and-semester-tracker"
 title = "CGPA, SGPA, and Semester Tracker"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/semester/**",
   "lib/features/offshoot/**",
@@ -37,6 +39,7 @@ decisions = [
 id = "marks-and-evaluatives"
 title = "Marks and Evaluative Breakdown"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/marks/**",
 ]
@@ -56,6 +59,7 @@ decisions = []
 id = "stats-and-analytics"
 title = "Stats and Degree Progression"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/stats/**",
 ]
@@ -73,6 +77,7 @@ decisions = []
 id = "calendar-and-timetable"
 title = "Calendar, Timetable, and Past Semesters"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/calendar/**",
   "lib/core/timetable/**",
@@ -100,6 +105,7 @@ decisions = [
 id = "erp-import"
 title = "ERP Performance Sheet Import"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/import/**",
 ]
@@ -115,6 +121,7 @@ decisions = []
 id = "reviews-and-resources"
 title = "Course Reviews, Resources, and Contribute"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/reviews/**",
   "lib/features/resources/**",
@@ -144,6 +151,7 @@ decisions = [
 id = "auth-roles-and-setup"
 title = "BITS Auth, Roles, Setup, and Tour"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/auth/**",
   "lib/features/roles/**",
@@ -180,6 +188,7 @@ decisions = [
 id = "more-and-settings"
 title = "More Hub, Settings, and Offline Support"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/features/more/**",
   "lib/features/settings/**",
@@ -215,6 +224,7 @@ decisions = [
 id = "admin-portal"
 title = "Deferred Admin, Dept, and CR Portal"
 stage = "shipped"
+category = "feature"
 covers = [
   "lib/admin/**",
   "lib/app/admin_module.dart",
@@ -236,6 +246,7 @@ decisions = []
 id = "heads-worker"
 title = "Read-Only Heads, Timetable, and Live Hub Worker"
 stage = "shipped"
+category = "backend"
 covers = [
   "server/**",
 ]
@@ -261,6 +272,7 @@ decisions = [
 id = "release-and-qa-platform"
 title = "Release Pipeline, QA Tiers, and Roadmap Tracker"
 stage = "shipped"
+category = "deployment"
 covers = [
   ".github/**",
   "pointer.toml",
@@ -302,6 +314,7 @@ decisions = [
 id = "beta-channel-opt-in"
 title = "In-App Beta Channel Opt-In"
 stage = "beta"
+category = "feature"
 covers = [
   "web/index.html",
   ".github/workflows/deploy.yml",
@@ -323,6 +336,7 @@ notes = "Beta and stable share production Firestore, origin, and IndexedDB; all 
 id = "figma-design-codegen"
 title = "Figma Design System and Screen Codegen"
 stage = "in_progress"
+category = "ui"
 covers = [
   "tools/figma/**",
   "lib/shared/**",
@@ -347,6 +361,7 @@ decisions = []
 id = "deep-linking-urls"
 title = "Bookmarkable Deep-Link URLs"
 stage = "in_progress"
+category = "feature"
 covers = [
   "lib/app/router.dart",
   "lib/app/module.dart",
@@ -366,6 +381,7 @@ decisions = []
 id = "worker-shared-lists"
 title = "Worker-Served Shared Lists and Schemes"
 stage = "ready"
+category = "backend"
 covers = [
   "server/src/**",
   "lib/core/heads/**",
@@ -390,6 +406,7 @@ decisions = [
 id = "in-app-notices"
 title = "In-App Broadcast and Per-User Notices"
 stage = "ready"
+category = "feature"
 covers = [
   "firestore/rules/17_notices.rules",
 ]
@@ -412,6 +429,7 @@ decisions = [
 id = "logging-worker"
 title = "Dedicated Error Logging Worker (pointer-logs)"
 stage = "architecture"
+category = "backend"
 covers = [
   "functions/api/signin-log.js",
   "lib/core/diag/**",
@@ -434,6 +452,7 @@ decisions = [
 id = "backend-push-worker"
 title = "Backend Worker and Web Push Notifications"
 stage = "architecture"
+category = "backend"
 covers = []
 built = [
   "Complete architecture for standalone pointer-backend Worker using one SQLite Durable Object per campus and FCM HTTP v1",
@@ -455,6 +474,7 @@ decisions = [
 id = "app-check-turnstile"
 title = "Firebase App Check via Cloudflare Turnstile"
 stage = "architecture"
+category = "backend"
 covers = []
 built = [
   "Custom-provider Turnstile design finalized to stay strictly free at 8,000 weekly users (avoids reCAPTCHA billing)",
@@ -474,6 +494,7 @@ decisions = [
 id = "pickable-themes-and-schemes"
 title = "Pickable Styles and Colour Schemes"
 stage = "architecture"
+category = "ui"
 covers = [
   "lib/shared/theme/**",
 ]
@@ -497,6 +518,7 @@ decisions = [
 id = "learned-category-mapping"
 title = "Learned DEL/OPEL Course Category Mapping"
 stage = "ideation"
+category = "feature"
 covers = []
 built = [
   "Problem and candidate heuristic captured (first manual DEL/OPEL/HEL placement per degree, 10 counts / 70% threshold) (debt: QA-23)",
@@ -513,6 +535,7 @@ decisions = [
 id = "automated-backups"
 title = "Automated Snapshot Backups and Restore Drill"
 stage = "ideation"
+category = "backend"
 covers = []
 built = [
   "Manual owner export script exists for on-demand Spark backups",
@@ -531,6 +554,7 @@ decisions = [
 id = "timetable-generator"
 title = "Interactive Timetable Generator"
 stage = "raw_idea"
+category = "feature"
 covers = []
 built = [
   "Week view grid, class blocks, and sheet designed to support generator state as an overlay",
@@ -545,6 +569,7 @@ decisions = []
 id = "llm-review-ratings"
 title = "LLM-Estimated Review Ratings for Legacy Import"
 stage = "raw_idea"
+category = "feature"
 covers = []
 built = []
 needed = [

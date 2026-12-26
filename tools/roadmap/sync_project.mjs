@@ -4,7 +4,7 @@
 // Usage: node tools/roadmap/sync_project.mjs [--dry-run] [--roadmap <path>]
 import { pathToFileURL } from 'node:url';
 import { matches } from '../fresh/common.mjs';
-import { STAGE_LABELS, loadRoadmap } from './parse.mjs';
+import { CATEGORY_LABELS, STAGE_LABELS, loadRoadmap } from './parse.mjs';
 
 const API_BASE = 'https://api.github.com';
 const GRAPHQL_URL = 'https://api.github.com/graphql';
@@ -13,6 +13,10 @@ const ROADMAP_LABEL = 'roadmap';
 
 export function issueTitleFor(feature) {
   return `[Roadmap] ${feature.title}`;
+}
+
+export function categoryLabelFor(feature) {
+  return `cat:${feature.category}`;
 }
 
 export function markerFor(id) {
@@ -38,6 +42,7 @@ export function renderIssueBody(feature, matchingPrs = []) {
     '> Generated from `docs/roadmap.toml` by `tools/roadmap/sync_project.mjs`. Do not edit the marker above.',
     '',
     `- **ID:** \`${feature.id}\``,
+    `- **Category:** ${CATEGORY_LABELS[feature.category]} (\`${feature.category}\`)`,
     `- **Stage:** ${STAGE_LABELS[feature.stage]} (\`${feature.stage}\`)`,
     `- **Covers:** ${feature.covers.length ? feature.covers.map((c) => `\`${c}\``).join(', ') : '*(none yet)*'}`,
   ];
@@ -90,7 +95,10 @@ export function planSync({ features, existingIssues = [], openPrsWithFiles = [] 
     const title = issueTitleFor(feature);
     const status = STAGE_LABELS[feature.stage];
     const body = renderIssueBody(feature, matchingPrs);
-    const action = existing ? (existing.title === title && existing.body === body ? 'noop' : 'update') : 'create';
+    const labels = [ROADMAP_LABEL, categoryLabelFor(feature)];
+    const have = new Set((existing?.labels || []).map((l) => (typeof l === 'string' ? l : l.name)));
+    const same = existing && existing.title === title && existing.body === body && labels.every((l) => have.has(l));
+    const action = existing ? (same ? 'noop' : 'update') : 'create';
     return {
       id: feature.id,
       action,
@@ -99,6 +107,8 @@ export function planSync({ features, existingIssues = [], openPrsWithFiles = [] 
       title,
       marker: markerFor(feature.id),
       status,
+      category: CATEGORY_LABELS[feature.category],
+      labels,
       matchingPrs: matchingPrs.map((p) => p.number),
       body,
     };
@@ -157,10 +167,10 @@ async function ghGraphql(token, query, variables = {}) {
   return json.data;
 }
 
-async function ensureRoadmapLabel(token, repo) {
+async function ensureLabel(token, repo, name) {
   try {
     await ghRest(token, 'POST', `/repos/${repo}/labels`, {
-      name: ROADMAP_LABEL,
+      name,
       color: '1d76db',
       description: 'Synced from docs/roadmap.toml',
     });
@@ -224,11 +234,18 @@ async function resolveProjectV2(token, owner, number) {
   if (!project) {
     throw new Error(`GitHub Project v2 #${number} not found for owner '${owner}'`);
   }
-  const statusField = (project.fields?.nodes || []).find(
-    (f) => f && f.name === 'Status' && Array.isArray(f.options),
-  );
+  const fields = project.fields?.nodes || [];
+  const statusField = fields.find((f) => f && f.name === 'Status' && Array.isArray(f.options));
+  const categoryField = fields.find((f) => f && f.name?.toLowerCase() === 'category' && Array.isArray(f.options));
   const options = new Map((statusField?.options || []).map((o) => [o.name, o.id]));
-  return { id: project.id, title: project.title, statusFieldId: statusField?.id || null, statusOptions: options };
+  return {
+    id: project.id,
+    title: project.title,
+    statusFieldId: statusField?.id || null,
+    statusOptions: options,
+    categoryFieldId: categoryField?.id || null,
+    categoryOptions: new Map((categoryField?.options || []).map((o) => [o.name, o.id])),
+  };
 }
 
 async function fetchProjectItems(token, projectId) {
@@ -278,7 +295,9 @@ async function main() {
     const plan = planSync({ features: roadmap.features });
     console.log(`roadmap sync --dry-run: ${plan.length} features from ${roadmapPath}`);
     for (const item of plan) {
-      console.log(`- [${item.action}] ${item.title} | ${item.marker} | Status: ${item.status}`);
+      console.log(
+        `- [${item.action}] ${item.title} | ${item.marker} | Status: ${item.status} | Category: ${item.category} | labels: ${item.labels.join(', ')}`,
+      );
     }
     return;
   }
@@ -299,7 +318,9 @@ async function main() {
   }
 
   const [owner] = repo.split('/');
-  await ensureRoadmapLabel(token, repo);
+  for (const name of new Set([ROADMAP_LABEL, ...roadmap.features.map(categoryLabelFor)])) {
+    await ensureLabel(token, repo, name);
+  }
 
   const existingIssues = (await ghPaginate(token, `/repos/${repo}/issues?state=all&labels=${encodeURIComponent(ROADMAP_LABEL)}`))
     .filter((i) => !i.pull_request);
@@ -315,7 +336,7 @@ async function main() {
       const created = await ghRest(token, 'POST', `/repos/${repo}/issues`, {
         title: item.title,
         body: item.body,
-        labels: [ROADMAP_LABEL],
+        labels: item.labels,
       });
       issueNodeId = created.node_id;
       console.log(`created #${created.number}: ${item.title}`);
@@ -323,7 +344,7 @@ async function main() {
       await ghRest(token, 'PATCH', `/repos/${repo}/issues/${item.issueNumber}`, {
         title: item.title,
         body: item.body,
-        labels: [ROADMAP_LABEL],
+        labels: item.labels,
       });
       console.log(`updated #${item.issueNumber}: ${item.title}`);
     } else {
@@ -345,27 +366,33 @@ async function main() {
       existingItems.set(issueNodeId, projectItemId);
     }
 
-    if (project.statusFieldId) {
-      const optionId = project.statusOptions.get(item.status);
+    const fieldsToSet = [['Status', project.statusFieldId, project.statusOptions, item.status]];
+    if (project.categoryFieldId) fieldsToSet.push(['Category', project.categoryFieldId, project.categoryOptions, item.category]);
+    for (const [name, fieldId, opts, value] of fieldsToSet) {
+      if (!fieldId) continue;
+      const optionId = opts.get(value);
       if (!optionId) {
-        console.warn(`warning: Project Status option '${item.status}' not found for '${item.id}'`);
-      } else {
-        await ghGraphql(
-          token,
-          `mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
-            updateProjectV2ItemFieldValue(input: {
-              projectId: $projectId
-              itemId: $itemId
-              fieldId: $fieldId
-              value: { singleSelectOptionId: $optionId }
-            }) {
-              projectV2Item { id }
-            }
-          }`,
-          { projectId: project.id, itemId: projectItemId, fieldId: project.statusFieldId, optionId },
-        );
+        console.warn(`note: Project ${name} option '${value}' not found for '${item.id}'; skipped`);
+        continue;
       }
+      await ghGraphql(
+        token,
+        `mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+          updateProjectV2ItemFieldValue(input: {
+            projectId: $projectId
+            itemId: $itemId
+            fieldId: $fieldId
+            value: { singleSelectOptionId: $optionId }
+          }) {
+            projectV2Item { id }
+          }
+        }`,
+        { projectId: project.id, itemId: projectItemId, fieldId, optionId },
+      );
     }
+  }
+  if (!project.categoryFieldId) {
+    console.log("note: Project has no single-select 'Category' field; Category values not set (labels still applied).");
   }
 
   console.log(`roadmap sync: done (${plan.length} features synced to Project #${projectNumber} '${project.title}')`);
