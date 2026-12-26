@@ -1,0 +1,10 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"All courses\" 139x36",
+  "tap: \"Back\" 42x42",
+  "tap: \"Changed by me · 1\" 139x36",
+  "truncated: \"Find a course by code or title\"",
+  "truncated: \"L1 · Mon Wed Fri · 09:00–10:00\""
+ ]
+}

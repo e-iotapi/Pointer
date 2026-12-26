@@ -1,15 +1,8 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"Applications · 2\" 1.04:1, needs 3.0 (18.8 px)",
-  "contrast: \"Approve\" 1.04:1, needs 3.0 (18.8 px)",
-  "contrast: \"Approvers are not named; everyone else s…\" 1.30:1, needs 4.5 (16.5 px)",
-  "contrast: \"Decline\" 2.38:1, needs 3.0 (18.8 px)",
-  "contrast: \"GOA · CS\" 1.30:1, needs 3.0 (16.5 px)",
-  "contrast: \"Revoke\" 1.64:1, needs 3.0 (18.0 px)",
-  "contrast: \"approved 3 Aug\" 1.42:1, needs 4.5 (15.8 px)",
-  "truncated: \"f20230002@goa.bits-pilani.ac.in · just n…\"",
-  "truncated: \"f20240009@goa.bits-pilani.ac.in · just n…\"",
+  "contrast: \"CONTRIBUTORS\" 1.30:1, needs 3.0 (16.5 px)",
+  "truncated: \"Search name or username\"",
   "truncated: \"ramesh_menon\""
  ]
 }

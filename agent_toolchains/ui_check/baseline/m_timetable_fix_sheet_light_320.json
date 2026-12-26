@@ -1,0 +1,16 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Back\" 1.86:1, needs 4.5 (13.0 px)",
+  "contrast: \"Publish to Goa\" 1.02:1, needs 4.5 (13.5 px)",
+  "tap: \"Fri\" 48x36",
+  "tap: \"Lecture\" 89x36",
+  "tap: \"Mon\" 60x36",
+  "tap: \"Practical\" 89x36",
+  "tap: \"Sat\" 52x36",
+  "tap: \"Thu\" 56x36",
+  "tap: \"Tue\" 55x36",
+  "tap: \"Tutorial\" 89x36",
+  "tap: \"Wed\" 62x36"
+ ]
+}

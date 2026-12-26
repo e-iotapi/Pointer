@@ -1,0 +1,16 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"All courses\" 3.92:1, needs 4.5 (12.5 px)",
+  "contrast: \"CCC F311\" 1.00:1, needs 4.5 (13.0 px)",
+  "contrast: \"Gadget Design\" 1.72:1, needs 4.5 (10.5 px)",
+  "tap: \"Fri\" 48x36",
+  "tap: \"Lecture\" 113x36",
+  "tap: \"Mon\" 61x36",
+  "tap: \"Practical\" 113x36",
+  "tap: \"Thu\" 56x36",
+  "tap: \"Tue\" 55x36",
+  "tap: \"Tutorial\" 113x36",
+  "tap: \"Wed\" 62x36"
+ ]
+}

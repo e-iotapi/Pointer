@@ -1,0 +1,26 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"AAA F111\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"CCC F311\" 1.00:1, needs 4.5 (13.0 px)",
+  "contrast: \"Changed by me · 0\" 3.58:1, needs 4.5 (12.5 px)",
+  "contrast: \"Find a course by code or title\" 1.42:1, needs 4.5 (13.0 px)",
+  "contrast: \"Gadget Design\" 2.75:1, needs 4.5 (10.5 px)",
+  "contrast: \"Goa · 2026-27 Sem 1 · live\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"Intro Widgets\" 1.42:1, needs 4.5 (10.5 px)",
+  "contrast: \"L1 · Mon Wed Fri · 09:00–10:00\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"Room F101 · A Teacher\" 1.42:1, needs 4.5 (10.5 px)",
+  "contrast: \"T1 · Thu · 11:00–12:00\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"󰄽\" 1.42:1, needs 4.5 (16.0 px)",
+  "contrast: \"\" 2.10:1, needs 3.0 (24.0 px)",
+  "contrast: \"\" 1.42:1, needs 3.0 (24.0 px)",
+  "tap: \"Fri\" 48x36",
+  "tap: \"Lecture\" 113x36",
+  "tap: \"Mon\" 61x36",
+  "tap: \"Practical\" 113x36",
+  "tap: \"Thu\" 56x36",
+  "tap: \"Tue\" 55x36",
+  "tap: \"Tutorial\" 113x36",
+  "tap: \"Wed\" 62x36"
+ ]
+}

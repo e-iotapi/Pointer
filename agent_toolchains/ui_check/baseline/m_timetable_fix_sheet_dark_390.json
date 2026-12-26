@@ -1,0 +1,16 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"412 sections · +18 new · −4 removed · 37…\" 2.94:1, needs 3.0 (38.0 px)",
+  "contrast: \"COMPARED WITH THE LIVE TIMETABLE\" 2.94:1, needs 4.5 (11.0 px)",
+  "contrast: \"Publish to Goa\" 1.00:1, needs 4.5 (13.5 px)",
+  "tap: \"Fri\" 48x36",
+  "tap: \"Lecture\" 113x36",
+  "tap: \"Mon\" 60x36",
+  "tap: \"Practical\" 113x36",
+  "tap: \"Thu\" 56x36",
+  "tap: \"Tue\" 55x36",
+  "tap: \"Tutorial\" 113x36",
+  "tap: \"Wed\" 62x36"
+ ]
+}

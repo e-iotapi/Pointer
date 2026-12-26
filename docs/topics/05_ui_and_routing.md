@@ -110,6 +110,7 @@ Screen use: `lib/app/screen_observer.dart` listens to the router and counts one 
 
 - Two independent layers in `lib/shared/theme/`. `scheme.dart`: `AppScheme` holds the accent family (`accent`, `hero`, `onHero`, `onHeroMuted`) per light and dark; `AppPalette.withScheme(s)` returns a palette with those four swapped (Mint returns the same instance). `style.dart`: `AppStyle` (a `ThemeExtension`, registered in `AppPalette`'s Material theme) holds corner radii (`shape`), text styles (`text`, not `type`, because `ThemeExtension.type` is the lookup key), and `density`.
 - `lib/shared/theme/tokens.g.dart` is generated from `tools/figma/design/tokens.json` via `node tools/figma/codegen_tokens.mjs` (`--check` verifies it is current); `tokens.dart`, `palette.dart`, `scheme.dart` and `style.dart` read its `static const` values.
+- WCAG AA contrast (PR-09): `light.faint` (`#6F6F66`), `light.outline` (`#8C8C84`) and `dark.outline` (`#68685D`) were adjusted so text roles meet >= 4.5:1 and non-text `outline` meets >= 3.0:1 (`test/shared/theme_contrast_test.dart`; 320px/200% text-scale layout checks in `test/shared/a11y_layout_test.dart`).
 - Standard with Mint is the reference: its values are the `Radii` and `TypeScale` constants, and ui_check must show no change.
 - Only `lib/shared/**` reads `AppStyle`; feature code asks the kit. Shared widgets read `AppStyle.of(context)`; the `Radii` and `TypeScale` statics are the Standard values and are read only by `shared/theme`, `AppStyle.standard`, `appFieldDecoration` and `appFieldStyle` (public, no `BuildContext`, used by legacy `settings_page`; marked `// skin: n/a`) and feature code not yet migrated (Waves 2-3, 6). `AppCard.radius` and `SliverRowGroup.radius` are nullable and default to the style's `row`. `test/shared/skin_test.dart` checks it, including that no kit file uses the statics unmarked. Nothing is persisted.
 
@@ -192,7 +193,7 @@ Settings has an EARLY ACCESS section (`SettingsView.onBeta`, `askAndSwitch` in `
 
 ## ui_check
 
-- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1510 files).
+- `python3 agent_toolchains/ui_check/ui_check.py run --card <screen>` renders screens in light and dark and reports UI problems against a baseline (`agent_toolchains/ui_check/baseline/`, 1966 files).
 - Gallery: `test/ui/gallery_test.dart` renders every `lib/shared/widgets` widget, in every `AppStyle` x `AppScheme`, light and dark, as `gallery_<widget>_<style>_<scheme>_<mode>_<frame>`. A new shared widget needs an entry in `test/ui/gallery_entries.dart` (`gallery_complete_test.dart` fails without it). A new style or scheme added to `AppStyle.all` / `AppScheme.all` renders its own cards on the next run; accept only those. Findings recorded as they are: the `official` `CompactField` overflows by 2 px at 150% text (dropped from the entry; debt not yet filed).
 - Subcommands: `run`, `compare`, `accept`, `sheet`, `show`, `audit`, `atlas`. Exit 0 clean, 1 look at it, 2 tooling broken.
 - Needs Flutter, `pillow` and `numpy`. Tier T0 runs it locally and skips it when `$CI` is set.

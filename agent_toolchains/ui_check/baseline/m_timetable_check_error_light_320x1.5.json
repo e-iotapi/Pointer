@@ -1,0 +1,9 @@
+{
+ "errors": [],
+ "issues": [
+  "tap: \"Back\" 42x42",
+  "tap: \"Back\" 91x36",
+  "truncated: \"All course codes exist in the catalogue\"",
+  "truncated: \"COMPARED WITH THE LIVE TIMETABLE\""
+ ]
+}

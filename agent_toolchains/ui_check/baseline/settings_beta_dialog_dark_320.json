@@ -1,0 +1,7 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"Light\" 3.92:1, needs 4.5 (12.5 px)",
+  "contrast: \"\" 3.92:1, needs 4.5 (16.0 px)"
+ ]
+}

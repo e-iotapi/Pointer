@@ -1,0 +1,25 @@
+{
+ "errors": [],
+ "issues": [
+  "contrast: \"412 sections · +18 new · −4 removed · 37…\" 2.95:1, needs 3.0 (38.0 px)",
+  "contrast: \"??? T2 Th 5\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"All course codes exist in the catalogue\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"CHECKS\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"COMPARED WITH THE LIVE TIMETABLE\" 1.37:1, needs 4.5 (11.0 px)",
+  "contrast: \"CS F211 L1 M W 3 4 F102 A TEACHER\" 3.91:1, needs 4.5 (13.0 px)",
+  "contrast: \"FIX\" 1.33:1, needs 4.5 (10.5 px)",
+  "contrast: \"GOA · STEP 2 OF 3\" 1.30:1, needs 4.5 (11.0 px)",
+  "contrast: \"OK\" 1.02:1, needs 4.5 (10.5 px)",
+  "contrast: \"Page 12 · line 40 · no time found\" 1.42:1, needs 4.5 (10.5 px)",
+  "contrast: \"Publish to Goa\" 1.02:1, needs 4.5 (13.5 px)",
+  "contrast: \"UNREADABLE ROWS · 2 LEFT\" 1.30:1, needs 4.5 (11.0 px)",
+  "tap: \"Fri\" 48x36",
+  "tap: \"Lecture\" 113x36",
+  "tap: \"Mon\" 60x36",
+  "tap: \"Practical\" 113x36",
+  "tap: \"Thu\" 56x36",
+  "tap: \"Tue\" 55x36",
+  "tap: \"Tutorial\" 113x36",
+  "tap: \"Wed\" 62x36"
+ ]
+}
