@@ -1,5 +1,5 @@
 // GENERATED from tools/figma/design/screens/m_admin_open_as.json by tools/figma/codegen.mjs — do not edit.
-// Figma 53jYX8qOcJyFvDODpPwl7r node 1:6.
+// Figma 53jYX8qOcJyFvDODpPwl7r node 144:12426.
 
 sealed class AdminOpenAsState {
   const AdminOpenAsState();
