@@ -172,7 +172,7 @@ export function synthesise({ users = 2000, seed = 1, like = null, now = Math.flo
     roleDocs[id] = o;
     put(`roles/${id}`, { name: o.name, caps: o.caps, termDays: o.termDays, campus: o.campus, dept: o.dept, createdBy: { email: ownerA.email, name: ownerA.name }, updatedAt: ts(now - 60 * DAY), auditId: aid });
   };
-  mkRole('timetable-editor', { name: 'Timetable editor', caps: ['contribute', 'readAuditAndRoster'], termDays: 180, campus: 'all', dept: 'all' });
+  mkRole('timetable-editor', { name: 'Timetable editor', caps: ['publishTimetable', 'readAuditAndRoster'], termDays: 180, campus: 'all', dept: 'all' });
   mkRole('goa-moderator', { name: 'Goa moderator', caps: ['moderateReviews', 'readAuditAndRoster'], termDays: 120, campus: 'goa', dept: 'all' });
   mkRole('elec-resources', { name: 'ELEC resources', caps: ['departmentResources', 'courseResources', 'contribute'], termDays: 365, campus: 'goa', dept: 'ELEC' });
   mkRole('hyd-cs-courses', { name: 'CS course structures', caps: ['courseStructures', 'averages'], termDays: 365, campus: 'hyderabad', dept: 'CS' });

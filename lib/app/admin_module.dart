@@ -48,11 +48,7 @@ final adminModule = FeatureModule(
           _admin(
             'roles',
             () => admin.RolesPage(),
-            const [
-              Capability.manageRoles,
-              Capability.grantTermsCrPresident,
-              Capability.grantTermsAdmin,
-            ],
+            rolesCaps,
             // The parent's gate also guards `roles/:id`.
             routes: [
               GoRoute(
@@ -147,7 +143,7 @@ final adminModule = FeatureModule(
                 (c) => admin.ViewAsDeptPage(tools: true, campus: c),
                 // A CR's course-only reach does not open a department.
                 allow:
-                    () => _toolDeptCaps.any(
+                    () => courseToolsDeptCaps.any(
                       (x) =>
                           myRoles.value.reach(x).any((r) => r.course == null),
                     ),
@@ -155,7 +151,7 @@ final adminModule = FeatureModule(
               _toolPage(
                 'course',
                 (c) => admin.ViewAsCoursePage(tools: true, campus: c),
-                allow: () => anyOf(_courseScreenCaps),
+                allow: () => anyOf(courseToolsCourseCaps),
               ),
               _toolPage(
                 'merge',
@@ -194,7 +190,11 @@ final adminModule = FeatureModule(
           ),
           _admin(
             'timetable',
-            () => admin.TimetableHome(campus: viewCampus() ?? 'goa'),
+            () => admin.TimetableHome(
+              campus: admin.firstReachedCampus(const [
+                Capability.publishTimetable,
+              ]),
+            ),
             Capability.publishTimetable,
             routes: [
               GoRoute(
@@ -383,32 +383,10 @@ final adminModule = FeatureModule(
 bool _mayMaintain(GoRouterState s, {bool course = false}) {
   final campus = s.pathParameters['campus'];
   final scope = s.pathParameters[course ? 'courseId' : 'dept'];
-  return (course ? _courseScreenCaps : _deptScreenCaps).any(
+  return (course ? courseToolsCourseCaps : deptHomeCaps).any(
     (c) => myRoles.value.may(c, campus: campus, scope: scope),
   );
 }
-
-const _deptScreenCaps = [
-  Capability.bulkUpload,
-  Capability.degreeRequirements,
-  Capability.departmentResources,
-  Capability.professors,
-  Capability.moderateReviews,
-  Capability.approveContributors,
-];
-/// CourseToolsPage's "By department" rows.
-const _toolDeptCaps = [
-  Capability.courseStructures,
-  Capability.bulkUpload,
-  Capability.degreeRequirements,
-  Capability.departmentResources,
-  Capability.professors,
-];
-const _courseScreenCaps = [
-  Capability.courseStructures,
-  Capability.averages,
-  Capability.courseResources,
-];
 
 /// Controls opens for anyone who reaches a row behind one of its tiles.
 bool _staff() => myRoles.value.reachesControls;

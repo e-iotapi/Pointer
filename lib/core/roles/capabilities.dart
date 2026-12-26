@@ -10,6 +10,31 @@ enum Role { owner, admin, president, cr, student }
 /// How wide a role's reach must be for a row to mean anything.
 enum CapReach { everywhere, campus, dept }
 
+/// Where a row shows up in the app: a Controls tile, or a surface outside
+/// Controls. Every [Capability] names exactly one.
+enum CapabilityDoor {
+  maintainers,
+  rosterAndAudit,
+  courseTools,
+  reviews,
+  contributors,
+  timetable,
+  roles,
+  publicContact,
+  owners,
+  publishAndAnalytics,
+  openAs,
+
+  /// The student Contribute screen, not Controls.
+  contribute,
+
+  /// Not built yet: no screen uses the row.
+  unbuilt;
+
+  /// Whether this door is a Controls tile.
+  bool get inControls => this != contribute && this != unbuilt;
+}
+
 /// One row of the table. The cells are the document's text, verbatim.
 enum Capability {
   addRemoveOwners(
@@ -228,6 +253,50 @@ enum Capability {
   /// The narrowest reach this row is meaningful at.
   final CapReach reach;
 
+  /// The tile or surface this row opens. No default: a new row must pick one.
+  CapabilityDoor get door => switch (this) {
+    appointAdmins || appointPresidents || appointCrs => CapabilityDoor.maintainers,
+    readAuditAndRoster => CapabilityDoor.rosterAndAudit,
+    courseStructures || bulkUpload || degreeRequirements || averages || professors || mergeProfessors || departmentResources || courseResources || claimElectives => CapabilityDoor.courseTools,
+    moderateReviews || reviewGateSwitch => CapabilityDoor.reviews,
+    approveContributors => CapabilityDoor.contributors,
+    publishTimetable => CapabilityDoor.timetable,
+    manageRoles || grantTermsCrPresident || grantTermsAdmin => CapabilityDoor.roles,
+    publicContact => CapabilityDoor.publicContact,
+    addRemoveOwners => CapabilityDoor.owners,
+    publish => CapabilityDoor.publishAndAnalytics,
+    openAs => CapabilityDoor.openAs,
+    contribute || publishDirectly => CapabilityDoor.contribute,
+    postNotices => CapabilityDoor.unbuilt,
+  };
+
+  /// A row of the department screen a president uses (`DeptHome`).
+  bool get onDeptHome => switch (this) {
+    bulkUpload ||
+    degreeRequirements ||
+    departmentResources ||
+    professors ||
+    moderateReviews ||
+    approveContributors => true,
+    _ => false,
+  };
+
+  /// A row Course tools' "By department" opens.
+  bool get courseToolsDept => switch (this) {
+    courseStructures ||
+    bulkUpload ||
+    degreeRequirements ||
+    departmentResources ||
+    professors => true,
+    _ => false,
+  };
+
+  /// A row Course tools' "By course" (the CR's course screen) opens.
+  bool get courseToolsCourse => switch (this) {
+    courseStructures || averages || courseResources => true,
+    _ => false,
+  };
+
   /// Stable storage key for this row.
   String get key => name;
 
@@ -311,42 +380,43 @@ Map<String, Set<Capability>> defaultBuiltinCaps() => {
     },
 };
 
-/// The appoint rows: any of them opens Maintainers and the grant form.
-const appointCaps = [
-  Capability.appointAdmins,
-  Capability.appointPresidents,
-  Capability.appointCrs,
+List<Capability> _at(CapabilityDoor d) => [
+  for (final c in Capability.values)
+    if (c.door == d) c,
 ];
+
+/// The appoint rows: any of them opens Maintainers and the grant form.
+final appointCaps = _at(CapabilityDoor.maintainers);
 
 /// The rows behind Controls › Course tools.
-const courseToolsCaps = [
-  Capability.courseStructures,
-  Capability.bulkUpload,
-  Capability.degreeRequirements,
-  Capability.averages,
-  Capability.professors,
-  Capability.mergeProfessors,
-  Capability.departmentResources,
-  Capability.courseResources,
-  Capability.claimElectives,
-];
+final courseToolsCaps = _at(CapabilityDoor.courseTools);
 
 /// The rows behind Controls › Reviews.
-const reviewsCaps = [Capability.moderateReviews, Capability.reviewGateSwitch];
+final reviewsCaps = _at(CapabilityDoor.reviews);
+
+/// The rows behind Controls › Roles.
+final rolesCaps = _at(CapabilityDoor.roles);
+
+/// Course tools' "By department" rows.
+final courseToolsDeptCaps = [
+  for (final c in Capability.values)
+    if (c.courseToolsDept) c,
+];
+
+/// Course tools' "By course" rows.
+final courseToolsCourseCaps = [
+  for (final c in Capability.values)
+    if (c.courseToolsCourse) c,
+];
+
+/// The department screen's rows.
+final deptHomeCaps = [
+  for (final c in Capability.values)
+    if (c.onDeptHome) c,
+];
 
 /// Every row behind a Controls tile: holding any one opens Controls.
-const controlsCaps = [
-  ...appointCaps,
-  Capability.readAuditAndRoster,
-  ...courseToolsCaps,
-  ...reviewsCaps,
-  Capability.approveContributors,
-  Capability.publishTimetable,
-  Capability.manageRoles,
-  Capability.grantTermsCrPresident,
-  Capability.grantTermsAdmin,
-  Capability.publicContact,
-  Capability.addRemoveOwners,
-  Capability.publish,
-  Capability.openAs,
+final controlsCaps = [
+  for (final c in Capability.values)
+    if (c.door.inControls) c,
 ];

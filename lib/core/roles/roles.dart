@@ -720,11 +720,13 @@ class MyRoles {
       if (_customRole(action) case final r?)
         if (action.reach == CapReach.everywhere && !_ownCampus.contains(action))
           const Reach(role: 'custom', campus: 'all')
-        else if (own != null)
+        // Same answer as [may]: never across campuses, and a whole-campus
+        // role reaches every department (dept null, never 'all').
+        else if (own != null && (r.campus == 'all' || r.campus == own))
           Reach(
             role: 'custom',
             campus: own,
-            dept: r.campus == 'all' ? null : r.dept,
+            dept: r.campus == 'all' || r.dept == 'all' ? null : r.dept,
           ),
     ];
   }

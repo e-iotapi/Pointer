@@ -4639,7 +4639,12 @@
       "slots": [
         "children"
       ],
-      "props": [],
+      "props": [
+        {
+          "name": "tools",
+          "kind": "bool"
+        }
+      ],
       "texts": []
     }
   ],
