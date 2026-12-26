@@ -198,7 +198,7 @@
 - Create logserver Worker, D1 schema, secret-key /logs CLI endpoints, and daily retention cron
 - Wire FlutterError.onError, PlatformDispatcher.onError, sync, rules, worker, and timetable PDF reporters
 - Add POINTER_LOG_URL to release builds and retire legacy signin-log.js endpoint
-- Remove unused cloud_firestore import (lib/core/diag/sign_in_log.dart:9)
+- Swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException)
 - Owner sets up D1 and LOG_READ_KEY
 
 **Open Decisions**
@@ -212,7 +212,7 @@
 - **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/admin/approvals.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/admin/professors.dart`, `lib/features/semester/add_course_sheet.dart`, `lib/admin/dept_resources.dart`
 
 **Built**
-- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3 (Hive. calls) while 4 files import package:hive (adds lib/course.dart)
+- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3 (Hive. calls) while 4 files import Hive (adds lib/course.dart via package:hive_ce)
 - Zero-debt ratchets: feature_to_admin, admin_to_feature, feature_to_feature, script_dart_importers, cycles, largest_scc, kit_duplicate_names all 0
 
 **Needed**
@@ -395,7 +395,7 @@
 - SEC-05: unauthenticated signInLog creates refused and client Firestore signInLog write removed (PR #211; pointer-dev only)
 
 **Needed**
-- SEC-05: drop unused cloud_firestore import (lib/core/diag/sign_in_log.dart:9), promote to prod, owner deploys rules
+- SEC-05: swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException), promote to prod, owner deploys rules
 - Harden remaining rule gaps: SEC-07, SEC-08, SEC-09, SEC-10, SEC-12, and QUOTA-11 marker jumps
 - Tighten bare isBits() checks to mayUse() where intended (debt: ROLE-11)
 - Auth or rate-limit the public Pages Function signin-log endpoint (debt: TOPO-06)
