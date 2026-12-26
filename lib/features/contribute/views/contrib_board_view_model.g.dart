@@ -1,5 +1,5 @@
 // GENERATED from tools/figma/design/screens/contrib_board.json by tools/figma/codegen.mjs — do not edit.
-// Figma 53jYX8qOcJyFvDODpPwl7r node 1:6.
+// Figma 53jYX8qOcJyFvDODpPwl7r node 144:12297.
 
 sealed class ContribBoardState {
   const ContribBoardState();

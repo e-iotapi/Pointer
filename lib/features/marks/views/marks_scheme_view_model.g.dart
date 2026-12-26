@@ -1,5 +1,5 @@
 // GENERATED from tools/figma/design/screens/marks_scheme.json by tools/figma/codegen.mjs — do not edit.
-// Figma 53jYX8qOcJyFvDODpPwl7r node 1:6.
+// Figma 53jYX8qOcJyFvDODpPwl7r node 144:12094.
 
 sealed class MarksSchemeState {
   const MarksSchemeState();

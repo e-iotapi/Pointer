@@ -1,5 +1,5 @@
 // GENERATED from tools/figma/design/screens/m_admin_approvals.json by tools/figma/codegen.mjs — do not edit.
-// Figma 53jYX8qOcJyFvDODpPwl7r node 1:6.
+// Figma 53jYX8qOcJyFvDODpPwl7r node 144:12328.
 
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';

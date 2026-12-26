@@ -42,7 +42,7 @@
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Architecture | 2 | 9 | 2 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 4 | 0 |
-| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 8 | 3 | 0 |
+| [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 8 | 2 | 0 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 3 | 2 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 4 | 3 | 0 |
@@ -480,11 +480,10 @@
 - Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool
 - codegen.mjs --check and codegen_tokens.mjs --check run in T0 t0-tools (pointer-dev only; codegen_kit_styles.mjs --check runs via kit_styles_codegen_test.dart)
 - 42 generated screens (84 files): pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)
-- Only 5 screen JSONs (cal_month, m_admin_home, s_more, s_stats, sem_actual) have real Figma frames; 37 use placeholder nodeId 1:6 on page 05
+- All 42 screen JSONs link to real Figma Component Set frames on page 03b - Screen Sources (Generated); the 37 header/title screens are drawn across 7 Sections below Controls (pointer-dev only until promoted)
 - WCAG AA contrast for light.faint, light.outline, dark.outline: PR #225 modified 1,236 of 1,966 ui_check baselines and added theme_contrast_test.dart and a11y_layout_test.dart
 
 **Needed**
-- Draw real Figma frames for the 37 placeholder screens
 - Optional: generate app_nav, app_text_field, and timetable_view
 - Optional: corner shapes (kit_hard_shapes = 217) left untouched on purpose (debt: UI-07)
 
