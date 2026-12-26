@@ -6,6 +6,8 @@ import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/features/contribute/president_contact.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_pending_view.g.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_pending_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// "Application sent": what happens next, and the president to ask.
@@ -18,7 +20,11 @@ class PendingPage extends StatelessWidget {
     final campus = viewCampus(), dept = myContribDept();
     final username = peekMyContrib()?.me.username;
     return PageFrame(
-      header: const PageHeader(eyebrow: 'CONTRIBUTE', title: 'Application sent'),
+      // The header is generated (`contrib_pending`).
+      header: const ContribPendingView(
+        state: ContribPendingData(),
+        actions: ContribPendingActions(),
+      ),
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),

@@ -11,6 +11,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_edit_view.g.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_edit_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// Board `ContributeEdit`: change the name or the link of one of my links.
@@ -47,7 +49,11 @@ class _EditPageState extends State<EditPage> {
   @override
   Widget build(BuildContext context) {
     final campus = viewCampus();
-    const header = PageHeader(eyebrow: 'CONTRIBUTE', title: 'Edit link');
+    // The header is generated (`contrib_edit`).
+    const header = ContribEditView(
+      state: ContribEditData(),
+      actions: ContribEditActions(),
+    );
     final store = resourceStore;
     if (store == null || campus == null) {
       return const PageFrame(header: header, children: [Note('Sign in to edit.')]);
