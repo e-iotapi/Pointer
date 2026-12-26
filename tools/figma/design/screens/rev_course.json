@@ -1,0 +1,48 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "rev_course",
+  "feature": "reviews",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The course Reviews header: course id and campus, the title, and the Resources button. Professor picker, reviews and the gate stay in course_reviews.dart.",
+      "fields": {
+        "eyebrow": "String",
+        "title": "String",
+        "actions": "Widget"
+      }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "{eyebrow}",
+        "title": "{title}"
+      },
+      "c": [
+        {
+          "t": "slot",
+          "slot": "actions",
+          "c": [
+            {
+              "t": "code_owned",
+              "name": "actions",
+              "field": "actions"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

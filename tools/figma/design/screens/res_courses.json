@@ -1,0 +1,33 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "res_courses",
+  "feature": "resources",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Course resources header: campus eyebrow. Search and the course list stay in resource_courses_page.dart.",
+      "fields": {
+        "eyebrow": "String"
+      }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "{eyebrow}",
+        "title": "Course resources"
+      }
+    }
+  }
+}

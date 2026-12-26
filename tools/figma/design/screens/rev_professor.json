@@ -1,0 +1,34 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "rev_professor",
+  "feature": "reviews",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The professor Reviews header: department and campus, and the name. Courses taught and reviews stay in professor_reviews.dart.",
+      "fields": {
+        "eyebrow": "String",
+        "title": "String"
+      }
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "{eyebrow}",
+        "title": "{title}"
+      }
+    }
+  }
+}

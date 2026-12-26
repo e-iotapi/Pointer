@@ -20,6 +20,8 @@ import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
 import 'package:cgpa_calculator/core/reviews/own_reviews.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_professor_view.g.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_professor_view_model.g.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:flutter/material.dart';
 
@@ -83,7 +85,13 @@ class ProfessorReviewsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (roleStore == null || myCampus == null) {
       return PageFrame(
-        header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
+        header: const RevProfessorView(
+          state: RevProfessorData(
+            eyebrow: 'PROFESSOR',
+            title: 'Reviews',
+          ),
+          actions: RevProfessorActions(),
+        ),
         children: [
           if (roleStore != null)
             campusPrompt(context)
@@ -94,7 +102,13 @@ class ProfessorReviewsPage extends StatelessWidget {
     }
     return GateReady(
       campus: myCampus!,
-      header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
+      header: const RevProfessorView(
+        state: RevProfessorData(
+          eyebrow: 'PROFESSOR',
+          title: 'Reviews',
+        ),
+        actions: RevProfessorActions(),
+      ),
       builder: _body,
     );
   }
@@ -103,7 +117,13 @@ class ProfessorReviewsPage extends StatelessWidget {
     final p = AppPalette.of(context);
     if (myGate(myCampus!) == GateState.locked) {
       return PageFrame(
-        header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
+        header: const RevProfessorView(
+          state: RevProfessorData(
+            eyebrow: 'PROFESSOR',
+            title: 'Reviews',
+          ),
+          actions: RevProfessorActions(),
+        ),
         children: [LockedReviews(onBack: () => Navigator.of(context).maybePop())],
       );
     }
@@ -112,21 +132,30 @@ class ProfessorReviewsPage extends StatelessWidget {
       liveReload: false,
       frame:
           (body) => PageFrame(
-            header: const PageHeader(eyebrow: 'PROFESSOR', title: 'Reviews'),
+            header: const RevProfessorView(
+              state: RevProfessorData(
+                eyebrow: 'PROFESSOR',
+                title: 'Reviews',
+              ),
+              actions: RevProfessorActions(),
+            ),
             children: [body],
           ),
       load: _load,
       peek: _peek,
       builder: (context, data, _) {
         final (prof, taught) = data;
-        final header = PageHeader(
-          eyebrow:
-              prof == null
-                  ? 'PROFESSOR'
-                  : '${departments[prof.department]?.name ?? prof.department} · '
-                          '${campusName(prof.campus)}'
-                      .toUpperCase(),
-          title: prof?.name ?? 'Not found',
+        final header = RevProfessorView(
+          state: RevProfessorData(
+            eyebrow:
+                prof == null
+                    ? 'PROFESSOR'
+                    : '${departments[prof.department]?.name ?? prof.department} · '
+                            '${campusName(prof.campus)}'
+                        .toUpperCase(),
+            title: prof?.name ?? 'Not found',
+          ),
+          actions: const RevProfessorActions(),
         );
         final all = taught.fold(const ReviewStats(), (s, t) => s + t.stats);
         return PageFrame(

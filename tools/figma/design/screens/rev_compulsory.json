@@ -1,0 +1,31 @@
+{
+  "$schema": "pointer-design-screen/v1",
+  "screen": "rev_compulsory",
+  "feature": "reviews",
+  "fileKey": "53jYX8qOcJyFvDODpPwl7r",
+  "nodeId": "1:6",
+  "owner": "figma",
+  "devices": [
+    "Phone"
+  ],
+  "states": {
+    "data": {
+      "doc": "The Pick electives header. The course list and the post button stay in compulsory_pick.dart.",
+      "fields": {}
+    }
+  },
+  "actions": [],
+  "handles": [],
+  "sections": {},
+  "layouts": {
+    "data": {
+      "t": "comp",
+      "comp": "PageHeader",
+      "name": "header",
+      "props": {
+        "eyebrow": "COMPULSORY REVIEWS",
+        "title": "Pick electives"
+      }
+    }
+  }
+}
