@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { checkCoChange, findNewFeatureDirs, hasUnaffectedTrailer } from './check.mjs';
 import { renderRoadmap } from './gen.mjs';
 import { CATEGORIES, CATEGORY_LABELS, STAGE_LABELS, VALID_STAGES, parseRoadmapToml, validateRoadmap } from './parse.mjs';
-import { extractRoadmapId, issueTitleFor, markerFor, planSync, renderIssueBody } from './sync_project.mjs';
+import { extractRoadmapId, issueTitleFor, markerFor, planSync, renderIssueBody, resolveProjectV2 } from './sync_project.mjs';
 
 const SAMPLE_TOML = `
 # Sample roadmap with comments and multiline strings
@@ -266,4 +266,21 @@ describe('docs/roadmap.toml and docs/ROADMAP.md hygiene', () => {
       assert.equal(leakRe.test(text), false, `${file} must not mention private local paths`);
     }
   });
+});
+
+describe('resolveProjectV2', () => {
+  const run = async (kind) => {
+    const orig = globalThis.fetch;
+    globalThis.fetch = async (_url, init) => {
+      const q = JSON.parse(init.body).query;
+      const asked = q.includes('organization(') ? 'organization' : 'user';
+      const json = asked === kind
+        ? { data: { [asked]: { projectV2: { id: 'P1', title: 'T', fields: { nodes: [] } } } } }
+        : { data: { [asked]: null }, errors: [{ type: 'NOT_FOUND', path: [asked] }] };
+      return { ok: true, status: 200, json: async () => json };
+    };
+    try { return await resolveProjectV2('t', 'someone', 1); } finally { globalThis.fetch = orig; }
+  };
+  it('resolves a personal user project', async () => assert.equal((await run('user')).id, 'P1'));
+  it('resolves an organization project', async () => assert.equal((await run('organization')).id, 'P1'));
 });
