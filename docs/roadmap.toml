@@ -502,6 +502,7 @@ built = [
   "Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)",
   "pointer-heads deployed on staging (pointer-heads-staging) and production",
   "Flutter SharedFeed client (lib/core/shared_feed/) with Hive cache and Firestore fallback, used by resources, leaderboard, reviews and maintain stores",
+  "DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks (PRs #289/#290)",
   "Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)",
 ]
 needed = [
@@ -523,10 +524,10 @@ built = [
   "POST /t, POST /learn/tags, GET /learn/{tags,defaults}/<campus> and owner-only GET /analytics/summary in pointer-heads (PRs #289/#291)",
   "Zero-PII hybrid telemetry: batched Flutter Telemetry client into D1, server-side forward to PostHog US on production only (staging never sends) (PRs #289/#291/#293)",
   "UserHabits 7A-7D (adaptive prefetch, UI habits, learned course tags, cold-start campus defaults), funnels, error counter and router tracking (PRs #291/#293)",
+  "Owner Site Analytics shows D1 rollups (WorkerAnalyticsSummary, 'Worker telemetry, last 30 days') alongside PeopleCounts (PR #291)",
 ]
 needed = [
   "Wave 1: enrich telemetry for causal-impact and emergent-usage analysis",
-  "Upgrade Owner Site Analytics to display D1 rollups alongside PeopleCounts",
 ]
 decisions = []
 [[features]]

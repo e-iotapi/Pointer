@@ -45,9 +45,9 @@
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 4 | 1 | 0 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 3 | 3 | 1 |
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 3 | 3 | 0 |
-| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 4 | 2 | 0 |
+| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 5 | 1 | 0 |
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 0 | 2 | 0 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 4 | 5 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 5 | 5 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 6 | 3 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 3 | 2 | 0 |
@@ -533,10 +533,10 @@
 - POST /t, POST /learn/tags, GET /learn/{tags,defaults}/<campus> and owner-only GET /analytics/summary in pointer-heads (PRs #289/#291)
 - Zero-PII hybrid telemetry: batched Flutter Telemetry client into D1, server-side forward to PostHog US on production only (staging never sends) (PRs #289/#291/#293)
 - UserHabits 7A-7D (adaptive prefetch, UI habits, learned course tags, cold-start campus defaults), funnels, error counter and router tracking (PRs #291/#293)
+- Owner Site Analytics shows D1 rollups (WorkerAnalyticsSummary, 'Worker telemetry, last 30 days') alongside PeopleCounts (PR #291)
 
 **Needed**
 - Wave 1: enrich telemetry for causal-impact and emergent-usage analysis
-- Upgrade Owner Site Analytics to display D1 rollups alongside PeopleCounts
 
 **Open Decisions**
 - *(none)*
@@ -567,6 +567,7 @@
 - Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)
 - pointer-heads deployed on staging (pointer-heads-staging) and production
 - Flutter SharedFeed client (lib/core/shared_feed/) with Hive cache and Firestore fallback, used by resources, leaderboard, reviews and maintain stores
+- DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks (PRs #289/#290)
 - Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
 
 **Needed**
