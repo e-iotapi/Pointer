@@ -14,6 +14,30 @@ const FANOUT_GAP_MS = 1_000; // per socket: pokes that reach other campuses' hub
 const USER_GAP_MS = 250; // per socket: pokeUser frames
 const USER_POKES_PER_HOUR = 30; // per sender: pokeUser frames (an appointer does a few an hour; a stranger's cost is capped)
 const MAX_SENDERS = 512;
+const GZIP_THRESHOLD_BYTES = 64 * 1024;
+const CHUNK_SIZE = 512 * 1024;
+const GZIP_PREFIX = "gz:";
+const CHUNKED_PREFIX = "__chunked__:";
+const encoder = new TextEncoder();
+
+async function gzipToBase64(text: string): Promise<string> {
+  const input = encoder.encode(text);
+  const stream = new Blob([input]).stream().pipeThrough(new CompressionStream("gzip"));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return GZIP_PREFIX + btoa(binary);
+}
+
+async function gunzipFromBase64(encoded: string): Promise<string> {
+  const binary = atob(encoded.slice(GZIP_PREFIX.length));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).text();
+}
 
 export const CAMPUSES = ["goa", "hyderabad", "pilani"];
 const STUDENT = new RegExp(`^[fhp][0-9]{4}[0-9]+@(${CAMPUSES.join("|")})[.]bits-pilani[.]ac[.]in$`);
@@ -78,6 +102,10 @@ export class CampusHub extends DurableObject<Env> {
     ctx.storage.sql.exec(
       "CREATE TABLE IF NOT EXISTS shared_cache (k TEXT PRIMARY KEY, marker TEXT NOT NULL, body TEXT NOT NULL, updated_at INTEGER NOT NULL)"
     );
+    // Overflow chunks when a (gzipped) shared_cache payload exceeds CHUNK_SIZE, staying under the 2 MB DO SQLite row limit.
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS shared_cache_chunks (k TEXT NOT NULL, idx INTEGER NOT NULL, chunk TEXT NOT NULL, PRIMARY KEY (k, idx))"
+    );
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -124,18 +152,71 @@ export class CampusHub extends DurableObject<Env> {
   async notifyInbox(email: string): Promise<void> {
     this.ctx.storage.sql.exec("INSERT INTO inbox (email, v) VALUES (?, 1) ON CONFLICT(email) DO UPDATE SET v = v + 1", email);
     const out = JSON.stringify({ t: "inbox", v: this.inboxV(email) });
-    for (const s of this.ctx.getWebSockets(`e:${email}`)) s.send(out);
+    for (const s of this.ctx.getWebSockets(`e:${email}`)) {
+      try {
+        s.send(out);
+      } catch {}
+    }
   }
 
   async getCached(key: string): Promise<{ marker: string; body: string; updatedAt: number } | null> {
     const rows = this.ctx.storage.sql.exec("SELECT marker, body, updated_at FROM shared_cache WHERE k = ?", key).toArray();
-    return rows.length ? { marker: String(rows[0].marker), body: String(rows[0].body), updatedAt: Number(rows[0].updated_at) } : null;
+    if (!rows.length) return null;
+    const marker = String(rows[0].marker);
+    const updatedAt = Number(rows[0].updated_at);
+    let raw = String(rows[0].body);
+    if (raw.startsWith(CHUNKED_PREFIX)) {
+      const count = Number(raw.slice(CHUNKED_PREFIX.length));
+      if (!Number.isInteger(count) || count <= 0) return null;
+      const parts = this.ctx.storage.sql
+        .exec("SELECT idx, chunk FROM shared_cache_chunks WHERE k = ? ORDER BY idx", key)
+        .toArray();
+      if (parts.length !== count) return null;
+      for (let i = 0; i < count; i++) {
+        if (Number(parts[i].idx) !== i) return null;
+      }
+      raw = parts.map((p) => String(p.chunk)).join("");
+    }
+    if (raw.startsWith(GZIP_PREFIX)) {
+      try {
+        return { marker, body: await gunzipFromBase64(raw), updatedAt };
+      } catch {
+        return null;
+      }
+    }
+    return { marker, body: raw, updatedAt };
   }
 
-  async putCached(key: string, marker: string, body: string): Promise<void> {
+  async putCached(key: string, marker: string, body: string, updatedAt?: number): Promise<void> {
+    // Perform async compression before any SQL write so chunk deletion + replacement happen synchronously.
+    const stored = encoder.encode(body).byteLength > GZIP_THRESHOLD_BYTES ? await gzipToBase64(body) : body;
+    const at = updatedAt ?? Date.now();
+    this.ctx.storage.sql.exec("DELETE FROM shared_cache_chunks WHERE k = ?", key);
+    if (stored.length > CHUNK_SIZE) {
+      const count = Math.ceil(stored.length / CHUNK_SIZE);
+      for (let i = 0; i < count; i++) {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO shared_cache_chunks (k, idx, chunk) VALUES (?, ?, ?)",
+          key,
+          i,
+          stored.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
+        );
+      }
+      this.ctx.storage.sql.exec(
+        "INSERT INTO shared_cache (k, marker, body, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET marker = excluded.marker, body = excluded.body, updated_at = excluded.updated_at",
+        key,
+        marker,
+        `${CHUNKED_PREFIX}${count}`,
+        at,
+      );
+      return;
+    }
     this.ctx.storage.sql.exec(
       "INSERT INTO shared_cache (k, marker, body, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET marker = excluded.marker, body = excluded.body, updated_at = excluded.updated_at",
-      key, marker, body, Date.now()
+      key,
+      marker,
+      stored,
+      at,
     );
   }
 
@@ -158,7 +239,11 @@ export class CampusHub extends DurableObject<Env> {
   async notifyUser(email: string): Promise<void> {
     this.ctx.storage.sql.exec("INSERT INTO roles (email, v) VALUES (?, 1) ON CONFLICT(email) DO UPDATE SET v = v + 1", email);
     const out = JSON.stringify({ t: "roles", v: this.rolesV(email) });
-    for (const s of this.ctx.getWebSockets(`e:${email}`)) s.send(out);
+    for (const s of this.ctx.getWebSockets(`e:${email}`)) {
+      try {
+        s.send(out);
+      } catch {}
+    }
   }
 
   /** A write moved this campus's head: arm one read (a no-op while one is already due). */
@@ -219,7 +304,11 @@ export class CampusHub extends DurableObject<Env> {
         uid
       );
       const out = JSON.stringify({ t: "me", v: this.me(uid) });
-      for (const s of this.ctx.getWebSockets(uid)) s.send(out);
+      for (const s of this.ctx.getWebSockets(uid)) {
+        try {
+          s.send(out);
+        } catch {}
+      }
     }
   }
 
@@ -247,7 +336,11 @@ export class CampusHub extends DurableObject<Env> {
     await this.ctx.storage.put("last", next);
     if (!Object.keys(diff).length) return;
     const out = JSON.stringify({ t: "head", v: diff });
-    for (const s of this.ctx.getWebSockets()) s.send(out);
+    for (const s of this.ctx.getWebSockets()) {
+      try {
+        s.send(out);
+      } catch {}
+    }
   }
 
   webSocketClose(ws: WebSocket, code: number): void {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import worker, { headMemo } from "../src/index";
 import { readDoc, runCollectionGroupQuery } from "../src/firestore";
-import { sharedMemo } from "../src/shared_cache";
+import { sharedMemo, etagMatches } from "../src/shared_cache";
 import { fakeHub } from "./d1";
 import { student } from "./accounts";
 
@@ -115,13 +115,19 @@ describe("GET /shared/<kind>/<campus>: doc kinds", () => {
     expect(hubs.pilani.rows.get("shared:notices:pilani")).toMatchObject({ marker: "0", body: "{}" });
   });
 
-  it("If-None-Match equal to the ETag answers 304 with the ETag", async () => {
+  it("If-None-Match handles exact, weak W/, comma lists, wildcard, and rejects lowercase w/ or mismatches", async () => {
     const etag = (await call("/shared/notices/goa")).headers.get("ETag")!;
     const r = await call("/shared/notices/goa", { Authorization: "Bearer tok", "If-None-Match": etag });
     expect(r.status).toBe(304);
     expect(r.headers.get("ETag")).toBe(etag);
     expect(await r.text()).toBe("");
+    expect((await call("/shared/notices/goa", { Authorization: "Bearer tok", "If-None-Match": `W/${etag}` })).status).toBe(304);
+    expect((await call("/shared/notices/goa", { Authorization: "Bearer tok", "If-None-Match": `"old", W/${etag}, "other"` })).status).toBe(304);
+    expect((await call("/shared/notices/goa", { Authorization: "Bearer tok", "If-None-Match": "*" })).status).toBe(304);
     expect((await call("/shared/notices/goa", { Authorization: "Bearer tok", "If-None-Match": '"old"' })).status).toBe(200);
+    expect(etagMatches(`"a,b", W/"x"`, '"x"')).toBe(true);
+    expect(etagMatches('w/"x"', '"x"')).toBe(false); // RFC 9110 weak indicator is case-sensitive
+    expect(etagMatches(null, '"x"')).toBe(false);
   });
 
   it("502s on a Firestore error and caches nothing; a head error 502s too", async () => {
@@ -191,5 +197,45 @@ describe("GET /shared/schemes/<campus>?term=", () => {
     vi.mocked(runCollectionGroupQuery).mockRejectedValue(new Error("boom"));
     expect((await call("/shared/schemes/goa?term=2026-1")).status).toBe(502);
     expect(hubs.goa.putCached).not.toHaveBeenCalled();
+  });
+
+  it("filters by &dept= server-side from the single cached term payload, includes dept in ETag, and 400s invalid dept", async () => {
+    vi.mocked(runCollectionGroupQuery).mockResolvedValue([
+      { id: "a", path: "x/a", data: { courseId: "CS F372" } },
+      { id: "b", path: "x/b", data: { course: "MATH F111" } },
+      { id: "c", path: "x/c", data: { courseId: "BITS F111", department: "CS" } },
+      { id: "d", path: "x/d", data: { courseId: "CSM F100" } },
+    ]);
+    expect((await call("/shared/schemes/goa?term=2026-1&dept=cs")).status).toBe(400);
+    expect((await call("/shared/schemes/goa?term=2026-1&dept=")).status).toBe(400);
+    expect((await call("/shared/schemes/goa?term=2026-1&dept=A")).status).toBe(400);
+    expect((await call("/shared/schemes/goa?term=2026-1&dept=TOOLONG")).status).toBe(400);
+    expect(runCollectionGroupQuery).not.toHaveBeenCalled();
+
+    const full = await call("/shared/schemes/goa?term=2026-1");
+    const cs = await call("/shared/schemes/goa?term=2026-1&dept=CS");
+    const math = await call("/shared/schemes/goa?term=2026-1&dept=MATH");
+    expect(runCollectionGroupQuery).toHaveBeenCalledTimes(1); // single Firestore query for all depts
+    expect(hubs.goa.putCached).toHaveBeenCalledTimes(1);
+    expect(hubs.goa.putCached.mock.calls[0][0]).toBe("shared:schemes:goa:2026-1");
+
+    expect(cs.status).toBe(200);
+    expect(await cs.json()).toEqual({
+      term: "2026-1",
+      campus: "goa",
+      items: [{ courseId: "CS F372" }, { courseId: "BITS F111", department: "CS" }],
+    });
+    expect(await math.json()).toEqual({
+      term: "2026-1",
+      campus: "goa",
+      items: [{ course: "MATH F111" }],
+    });
+    const fullEtag = full.headers.get("ETag")!;
+    const csEtag = cs.headers.get("ETag")!;
+    const mathEtag = math.headers.get("ETag")!;
+    expect(csEtag).toMatch(/^"schemes:goa:2026-1:CS:\d+"$/);
+    expect(csEtag).not.toBe(fullEtag);
+    expect(csEtag).not.toBe(mathEtag);
+    expect((await call("/shared/schemes/goa?term=2026-1&dept=CS", { Authorization: "Bearer tok", "If-None-Match": `W/${csEtag}` })).status).toBe(304);
   });
 });

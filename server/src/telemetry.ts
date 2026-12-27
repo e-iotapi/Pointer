@@ -12,7 +12,9 @@ const MAX_PROPS_BYTES = 512;
 const DAY_MS = 86_400_000;
 const IST_OFFSET_MS = 330 * 60_000;
 const KEEP_EVENTS_DAYS = 90;
+const RECENT_TAGS_DAYS = 180;
 const PRUNE_EVERY_MS = 6 * 3_600_000;
+const WILSON_Z = 1.96;
 export const LEARN_TAGS_TTL_MS = 6 * 3_600_000;
 export const LEARN_DEFAULTS_TTL_MS = 24 * 3_600_000;
 
@@ -20,14 +22,81 @@ export const ALLOWED_EVENTS = new Set(["screen_view", "action", "funnel", "error
 export const ALLOWED_TAGS = new Set(["CORE", "DEL", "HUEL", "OPEL"]);
 const NAME = /^[a-z0-9._:/-]{1,64}$/;
 const PROP_KEY = /^[a-zA-Z0-9_.-]{1,40}$/;
-const PII_KEY = /email|uid|name|grade|mark|score|token|auth|secret|pass/i;
+const FORBIDDEN_PROP_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const PII_KEY = /email|uid|name|grade|mark|score|token|auth|secret|pass|phone|mobile|roll|cgpa|sgpa|gpa/i;
+const PII_VAL = /@|%40|＠/;
 const COURSE = /^[A-Z0-9][A-Z0-9 _-]{1,23}$/;
+const PROG = /^[A-Z][0-9A-Z]{1,3}$/;
 const META: Record<string, RegExp> = {
   batch: /^[0-9]{4}$/,
   prog: /^[A-Za-z0-9]{1,8}$/,
   app_channel: /^(stable|beta|staging)$/,
   platform: /^(ios|android|desktop|pwa|web)$/,
 };
+
+export interface TagCounts {
+  CORE: number;
+  DEL: number;
+  HUEL: number;
+  OPEL: number;
+  total: number;
+}
+
+export interface CourseTagVotes extends TagCounts {
+  recent?: TagCounts;
+}
+
+function wilsonLowerBound(wins: number, total: number, z = WILSON_Z): number {
+  if (total <= 0) return 0;
+  const p = wins / total;
+  const z2 = z * z;
+  const denom = 1 + z2 / total;
+  const center = p + z2 / (2 * total);
+  const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * total)) / total);
+  return (center - margin) / denom;
+}
+
+function pickConsensus(counts: TagCounts, minVotes: number, minLower: number): string | null {
+  if (counts.total < minVotes) return null;
+  let bestTag: string | null = null;
+  let bestCount = -1;
+  let tied = false;
+  for (const tag of ALLOWED_TAGS) {
+    const c = counts[tag as keyof TagCounts];
+    if (c > bestCount) {
+      bestCount = c;
+      bestTag = tag;
+      tied = false;
+    } else if (c === bestCount) {
+      tied = true;
+    }
+  }
+  if (!bestTag || bestCount <= 0 || tied) return null;
+  return wilsonLowerBound(bestCount, counts.total) >= minLower ? bestTag : null;
+}
+
+/**
+ * Dynamic cohort-scaled consensus tag (95% Wilson lower bound).
+ * Known course: minVotes = clamp(round(sqrt(N)), 5, 35), lower >= 0.55.
+ * Brand-new course: minVotes = clamp(round(0.6 * sqrt(N)), 3, 20), lower >= 0.43.
+ * Uses `recent` (180d) counts when `recent.total >= minVotes`, else falls back to all-time counts, else `null`.
+ */
+export function consensusTag(
+  votes: CourseTagVotes,
+  cohortSize: number,
+  opts?: { isNewCourse?: boolean },
+): string | null {
+  const n = Math.max(0, Number.isFinite(cohortSize) ? cohortSize : 0);
+  const isNew = opts?.isNewCourse === true;
+  const minVotes = isNew
+    ? Math.min(20, Math.max(3, Math.round(0.6 * Math.sqrt(n))))
+    : Math.min(35, Math.max(5, Math.round(Math.sqrt(n))));
+  const minLower = isNew ? 0.43 : 0.55;
+  if (votes.recent && votes.recent.total >= minVotes) {
+    return pickConsensus(votes.recent, minVotes, minLower);
+  }
+  return pickConsensus(votes, minVotes, minLower);
+}
 
 const ttlMemo = new Map<string, { body: string; at: number }>();
 let lastPruneAt = 0;
@@ -53,13 +122,13 @@ export async function hmacHex(secret: string, message: string): Promise<string> 
 export const istDay = (tsMs: number): string => new Date(tsMs + IST_OFFSET_MS).toISOString().slice(0, 10);
 
 export function scrubProps(raw: unknown): Record<string, string | number | boolean | null> {
-  const out: Record<string, string | number | boolean | null> = {};
+  const out: Record<string, string | number | boolean | null> = Object.create(null);
   if (!isPlain(raw)) return out;
   for (const [k, v] of Object.entries(raw)) {
-    if (PII_KEY.test(k) || !PROP_KEY.test(k)) continue;
+    if (FORBIDDEN_PROP_KEYS.has(k) || PII_KEY.test(k) || !PROP_KEY.test(k)) continue;
     let val: string | number | boolean | null;
     if (typeof v === "string") {
-      if (v.length > 120 || v.includes("@")) continue;
+      if (v.length > 120 || PII_VAL.test(v)) continue;
       val = v;
     } else if ((typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean" || v === null) val = v;
     else continue;
@@ -177,33 +246,54 @@ export async function handleTelemetryPost(req: Request, env: Env, ctx: Execution
   if (env.POSTHOG_API_KEY && env.POSTHOG_HOST) {
     const payload = {
       api_key: env.POSTHOG_API_KEY,
-      batch: accepted.map((e) => ({
-        event: `${e.event}:${e.name}`,
-        distinct_id: anonId,
-        timestamp: new Date(now).toISOString(),
-        properties: {
-          ...e.props,
-          campus,
-          ...(batch ? { batch } : {}),
-          ...(prog ? { prog } : {}),
-          ...(appChannel ? { app_channel: appChannel } : {}),
-          ...(platform ? { platform } : {}),
-          env: env.PROJECT_ID === "pointer-staging" ? "staging" : "prod",
-          $process_person_profile: false,
-        },
-      })),
+      batch: accepted.map((e) => {
+        const {
+          batch: _b,
+          prog: _p,
+          app_channel: _a,
+          platform: _pl,
+          campus: _c,
+          env: _e,
+          $process_person_profile: _ppp,
+          ...safeProps
+        } = e.props;
+        return {
+          event: `${e.event}:${e.name}`,
+          distinct_id: anonId,
+          timestamp: new Date(now).toISOString(),
+          properties: {
+            ...safeProps,
+            campus,
+            ...(batch ? { batch } : {}),
+            ...(prog ? { prog } : {}),
+            ...(appChannel ? { app_channel: appChannel } : {}),
+            ...(platform ? { platform } : {}),
+            env: env.PROJECT_ID === "pointer-staging" ? "staging" : "prod",
+            $process_person_profile: false,
+          },
+        };
+      }),
     };
     const url = `${env.POSTHOG_HOST.replace(/\/$/, "")}/batch/`;
     ctx.waitUntil(
       (async () => {
         try {
-          await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          await res.body?.cancel();
         } catch {}
       })()
     );
   }
 
   return json({ accepted: accepted.length }, 202);
+}
+
+function parsePostProg(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return "";
+  if (typeof raw !== "string") return null;
+  const p = raw.trim().toUpperCase();
+  if (p === "") return "";
+  return PROG.test(p) ? p : null;
 }
 
 // POST /learn/tags
@@ -218,23 +308,27 @@ export async function handleLearnTagsPost(req: Request, env: Env): Promise<Respo
   const campus = body.campus ?? caller.campus;
   if (typeof campus !== "string" || !CAMPUSES.includes(campus)) return json({ error: "bad campus" }, 400);
   if (!canReadCampus(caller, campus)) return json({ error: "forbidden" }, 403);
+  const defaultProg = parsePostProg(body.prog);
+  if (defaultProg === null) return json({ error: "bad prog" }, 400);
   const tags = body.tags;
   if (!Array.isArray(tags) || !tags.length || tags.length > MAX_TAGS) return json({ error: "bad tags" }, 400);
 
-  const items: { courseId: string; tag: string }[] = [];
+  const items: { courseId: string; tag: string; prog: string }[] = [];
   for (const t of tags) {
     const courseId = isPlain(t) && typeof t.course_id === "string" ? t.course_id.trim().toUpperCase() : "";
     if (!COURSE.test(courseId) || !isPlain(t) || typeof t.tag !== "string" || !ALLOWED_TAGS.has(t.tag)) {
       return json({ error: "bad tag" }, 400);
     }
-    items.push({ courseId, tag: t.tag });
+    const prog = t.prog === undefined || t.prog === null ? defaultProg : parsePostProg(t.prog);
+    if (prog === null) return json({ error: "bad prog" }, 400);
+    items.push({ courseId, tag: t.tag, prog });
   }
   const now = Date.now();
   const up = db.prepare(
-    "INSERT INTO learned_course_tags (voter_hash, campus, course_id, tag, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(voter_hash) DO UPDATE SET tag = excluded.tag, updated_at = excluded.updated_at"
+    "INSERT INTO learned_course_tags (voter_hash, campus, prog, course_id, tag, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(voter_hash) DO UPDATE SET tag = excluded.tag, prog = excluded.prog, updated_at = excluded.updated_at"
   );
   const stmts = await Promise.all(
-    items.map(async (i) => up.bind(await hmacHex(secret, `${caller.uid}:${campus}:${i.courseId}`), campus, i.courseId, i.tag, now))
+    items.map(async (i) => up.bind(await hmacHex(secret, `${caller.uid}:${campus}:${i.prog}:${i.courseId}`), campus, i.prog, i.courseId, i.tag, now))
   );
   try {
     await db.batch(stmts);
@@ -253,8 +347,14 @@ async function readGate(req: Request, env: Env, campus: string): Promise<D1Datab
   return requireDb(env);
 }
 
-/** `compute()`'s body, kept `ttl` in the isolate and in the campus hub's SQLite. */
-async function ttlCached(env: Env, campus: string, key: string, ttl: number, compute: () => Promise<string>): Promise<Response> {
+/** `compute()`'s body, kept `ttl` in the isolate and in the campus hub's SQLite using its real timestamp `at`. */
+async function ttlCached(
+  env: Env,
+  campus: string,
+  key: string,
+  ttl: number,
+  compute: () => Promise<{ body: string; at: number }>,
+): Promise<Response> {
   const now = Date.now();
   const memo = ttlMemo.get(key);
   if (memo && now - memo.at < ttl) return reply(memo.body);
@@ -264,35 +364,72 @@ async function ttlCached(env: Env, campus: string, key: string, ttl: number, com
     ttlMemo.set(key, { body: stored.body, at: stored.updatedAt });
     return reply(stored.body);
   }
-  let body: string;
+  let fresh: { body: string; at: number };
   try {
-    body = await compute();
+    fresh = await compute();
   } catch {
     return json({ error: "telemetry unavailable" }, 503);
   }
-  ttlMemo.set(key, { body, at: now });
-  await hub.putCached(key, "ttl", body).catch(() => {});
-  return reply(body);
+  ttlMemo.set(key, { body: fresh.body, at: fresh.at });
+  const store = fresh.at !== now ? hub.putCached(key, "ttl", fresh.body, fresh.at) : hub.putCached(key, "ttl", fresh.body);
+  await store.catch(() => {});
+  return reply(fresh.body);
 }
 const reply = (body: string) => new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "private, max-age=0" } });
 
-// GET /learn/tags/<campus>
+// GET /learn/tags/<campus>?prog=<PROG>
 export async function handleLearnTagsGet(req: Request, env: Env, campus: string): Promise<Response> {
   const db = await readGate(req, env, campus);
   if (db instanceof Response) return db;
-  return ttlCached(env, campus, `learn_tags:${campus}`, LEARN_TAGS_TTL_MS, async () => {
-    const { results } = await db
-      .prepare("SELECT course_id, tag, COUNT(*) AS n FROM learned_course_tags WHERE campus = ? GROUP BY course_id, tag")
-      .bind(campus)
-      .all<{ course_id: string; tag: string; n: number }>();
-    const courses: Record<string, Record<string, number>> = {};
+  const rawProg = new URL(req.url).searchParams.get("prog");
+  if (rawProg !== null && !PROG.test(rawProg)) return json({ error: "bad prog" }, 400);
+  const prog = rawProg ?? "";
+  return ttlCached(env, campus, `learn_tags:${campus}:${prog || "all"}`, LEARN_TAGS_TTL_MS, async () => {
+    const now = Date.now();
+    const recentSinceMs = now - RECENT_TAGS_DAYS * DAY_MS;
+    const recentSinceDay = istDay(recentSinceMs);
+    const filterProg = prog !== "";
+    const [{ results }, teRow, lctRow] = await Promise.all([
+      db
+        .prepare(
+          `SELECT course_id, tag, COUNT(*) AS n, SUM(CASE WHEN updated_at >= ? THEN 1 ELSE 0 END) AS recent_n FROM learned_course_tags WHERE campus = ?${filterProg ? " AND prog = ?" : ""} GROUP BY course_id, tag`
+        )
+        .bind(...(filterProg ? [recentSinceMs, campus, prog] : [recentSinceMs, campus]))
+        .all<{ course_id: string; tag: string; n: number; recent_n: number }>(),
+      db
+        .prepare(
+          `SELECT COUNT(DISTINCT anon_id) AS n FROM telemetry_events WHERE campus = ? AND day >= ?${filterProg ? " AND prog = ?" : ""}`
+        )
+        .bind(...(filterProg ? [campus, recentSinceDay, prog] : [campus, recentSinceDay]))
+        .first<{ n: number }>(),
+      db
+        .prepare(
+          `SELECT COUNT(DISTINCT voter_hash) AS n FROM learned_course_tags WHERE campus = ? AND updated_at >= ?${filterProg ? " AND prog = ?" : ""}`
+        )
+        .bind(...(filterProg ? [campus, recentSinceMs, prog] : [campus, recentSinceMs]))
+        .first<{ n: number }>(),
+    ]);
+    const cohortSize = Math.max(Number(teRow?.n ?? 0), Number(lctRow?.n ?? 0));
+    const courses: Record<string, TagCounts & { recent: TagCounts }> = {};
     for (const r of results) {
       if (!ALLOWED_TAGS.has(r.tag)) continue;
-      const c = (courses[r.course_id] ??= { CORE: 0, DEL: 0, HUEL: 0, OPEL: 0, total: 0 });
-      c[r.tag] += Number(r.n);
-      c.total += Number(r.n);
+      const c = (courses[r.course_id] ??= {
+        CORE: 0,
+        DEL: 0,
+        HUEL: 0,
+        OPEL: 0,
+        total: 0,
+        recent: { CORE: 0, DEL: 0, HUEL: 0, OPEL: 0, total: 0 },
+      });
+      const n = Number(r.n);
+      const recentN = Number(r.recent_n ?? 0);
+      const key = r.tag as keyof Omit<TagCounts, "total">;
+      c[key] += n;
+      c.total += n;
+      c.recent[key] += recentN;
+      c.recent.total += recentN;
     }
-    return JSON.stringify({ campus, updatedAt: Date.now(), courses });
+    return { body: JSON.stringify({ campus, prog: prog || null, cohortSize, updatedAt: now, courses }), at: now };
   });
 }
 
@@ -306,7 +443,9 @@ export async function handleLearnDefaultsGet(req: Request, env: Env, campus: str
       .prepare("SELECT payload, updated_at FROM cold_start_defaults WHERE campus = ?")
       .bind(campus)
       .first<{ payload: string; updated_at: number }>();
-    if (row && now - Number(row.updated_at) < LEARN_DEFAULTS_TTL_MS) return row.payload;
+    if (row && now - Number(row.updated_at) < LEARN_DEFAULTS_TTL_MS) {
+      return { body: row.payload, at: Number(row.updated_at) };
+    }
     const since = istDay(now - 30 * DAY_MS);
     const top = async (event: string) =>
       (
@@ -324,7 +463,7 @@ export async function handleLearnDefaultsGet(req: Request, env: Env, campus: str
       )
       .bind(campus, payload, now)
       .run();
-    return payload;
+    return { body: payload, at: now };
   });
 }
 
@@ -336,7 +475,8 @@ export async function handleAnalyticsSummary(req: Request, env: Env): Promise<Re
   const db = requireDb(env);
   if (db instanceof Response) return db;
   const url = new URL(req.url);
-  const asked = Math.trunc(Number(url.searchParams.get("days") ?? 30));
+  const rawDays = url.searchParams.get("days");
+  const asked = rawDays === null || rawDays.trim() === "" ? 30 : Math.trunc(Number(rawDays));
   const days = Number.isFinite(asked) ? Math.min(90, Math.max(1, asked)) : 30;
   const campus = url.searchParams.get("campus");
   if (campus !== null && !CAMPUSES.includes(campus)) return json({ error: "bad campus" }, 400);

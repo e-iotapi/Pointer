@@ -16,11 +16,33 @@ const DOC_KINDS: Record<string, [string, string]> = {
   "reviews-index": ["reviewIndex", "reviews"],
 };
 const TERM = /^[A-Za-z0-9_-]{1,32}$/;
+const DEPT = /^[A-Z]{2,5}$/;
 
 export const getHubStub = (env: Env, campus: string) =>
   env.HUB.get(env.HUB.idFromName(campus)) as unknown as Pick<CampusHub, "getCached" | "putCached">;
 
 const text = (body: string, status: number) => new Response(body, { status });
+
+/** RFC 9110 §13.1.2 / §8.8.3.2 weak comparison for If-None-Match (`*`, comma lists, weak `W/` prefix). */
+export function etagMatches(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const stripWeak = (t: string) => (t.startsWith("W/") ? t.slice(2) : t);
+  const target = stripWeak(etag.trim());
+  const parts = header.match(/\*|(?:W\/)?"(?:\\.|[^"\\])*"|[^,\s]+/g) ?? [];
+  return parts.some((p) => {
+    const t = p.trim();
+    return t === "*" || stripWeak(t) === target;
+  });
+}
+
+function matchesDept(item: unknown, dept: string): boolean {
+  if (!item || typeof item !== "object") return false;
+  const o = item as Record<string, unknown>;
+  if (typeof o.department === "string" && o.department.trim().toUpperCase() === dept) return true;
+  const course = typeof o.courseId === "string" ? o.courseId : typeof o.course === "string" ? o.course : "";
+  const prefix = course.trim().toUpperCase().split(/[\s_-]/)[0];
+  return prefix === dept;
+}
 
 export async function handleShared(
   req: Request,
@@ -33,8 +55,11 @@ export async function handleShared(
   const caller = await verifyBearer(req, env);
   if (caller instanceof Response) return caller;
   if (!canReadCampus(caller, campus)) return text("forbidden", 403);
-  const term = kind === "schemes" ? new URL(req.url).searchParams.get("term") ?? "" : "";
+  const url = new URL(req.url);
+  const term = kind === "schemes" ? url.searchParams.get("term") ?? "" : "";
+  const deptParam = kind === "schemes" ? url.searchParams.get("dept") : null;
   if (kind === "schemes" && !TERM.test(term)) return text("bad term", 400);
+  if (kind === "schemes" && deptParam !== null && !DEPT.test(deptParam)) return text("bad dept", 400);
 
   let head: Record<string, unknown>;
   try {
@@ -76,8 +101,17 @@ export async function handleShared(
     sharedMemo.set(key, hit);
   }
 
-  const etag = `"${kind}:${campus}${kind === "schemes" ? ":" + term : ""}:${marker}"`;
+  const etag = `"${kind}:${campus}${kind === "schemes" ? ":" + term + (deptParam ? ":" + deptParam : "") : ""}:${marker}"`;
   const headers = { "Content-Type": "application/json", "Cache-Control": "private, max-age=0", ETag: etag };
-  if (req.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers });
+  if (etagMatches(req.headers.get("If-None-Match"), etag)) return new Response(null, { status: 304, headers });
+  if (kind === "schemes" && deptParam) {
+    try {
+      const parsed = JSON.parse(hit.body) as { items?: unknown[]; [k: string]: unknown };
+      const items = Array.isArray(parsed.items) ? parsed.items.filter((it) => matchesDept(it, deptParam)) : [];
+      return new Response(JSON.stringify({ ...parsed, items }), { headers });
+    } catch {
+      return text("upstream error", 502);
+    }
+  }
   return new Response(hit.body, { headers });
 }
