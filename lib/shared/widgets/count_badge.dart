@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'count_badge.style.g.dart';
+
 /// The colouring of a count badge.
 enum CountTone { waiting, on, neutral }
 
@@ -34,28 +36,22 @@ class CountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final (fill, ink) = switch (tone) {
-      CountTone.waiting => (p.noticeTone.fill, p.noticeTone.text),
-      CountTone.on => (p.hero, p.onHero),
-      CountTone.neutral => (p.mutedTone.fill, p.mutedTone.text),
-    };
     return Container(
-      height: small ? 16 : 24,
-      padding: EdgeInsets.symmetric(horizontal: small ? 6 : 10),
+      height: CountBadgeStyle.height(small),
+      padding: CountBadgeStyle.padding(small),
       decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(small ? 8 : 12),
+        color: CountBadgeStyle.fill(p, tone),
+        borderRadius: BorderRadius.circular(CountBadgeStyle.radius(small)),
       ),
       child: Center(
         widthFactor: 1,
         heightFactor: 1,
         child: Text(
           text,
-          style: AppStyle.of(context).text.caption.copyWith(
-            fontSize: small ? 9 : 10.5,
-            fontWeight: FontWeight.w800,
-            color: ink,
-          ),
+          style: CountBadgeStyle.label(
+            AppStyle.of(context),
+            small,
+          ).copyWith(color: CountBadgeStyle.ink(p, tone)),
         ),
       ),
     );

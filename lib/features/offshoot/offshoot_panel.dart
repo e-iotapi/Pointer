@@ -8,6 +8,8 @@ import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/grade_chip.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/features/offshoot/views/sem_offshoot_view.g.dart';
+import 'package:cgpa_calculator/features/offshoot/views/sem_offshoot_view_model.g.dart';
 
 /// The offshoot tab below the header: the total, the /50 or /60 toggle and
 /// the six courses, each tickable. Purely presentational.
@@ -186,35 +188,13 @@ class _Total extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    '${score.total}',
-                    style: TypeScale.display.copyWith(
-                      fontSize: 62,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -3,
-                      height: 0.92,
-                      color: p.onHero,
-                    ),
-                  ),
-                  const SizedBox(width: Space.sm),
-                  Text(
-                    '/ ${score.outOf}',
-                    style: TypeScale.title.copyWith(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.5,
-                      color: p.onHeroMuted,
-                    ),
-                  ),
-                ],
+            // The score is generated (`sem_offshoot`).
+            SemOffshootView(
+              state: SemOffshootData(
+                total: '${score.total}',
+                outOf: '/ ${score.outOf}',
               ),
+              actions: const SemOffshootActions(),
             ),
             const SizedBox(height: 10),
             ClipRRect(

@@ -1,0 +1,47 @@
+name: "Roadmap Item / Feature Idea"
+description: "Add a new idea, feature, bug, or architecture item to the Pointer Roadmap board"
+title: "[Roadmap] "
+labels: ["roadmap"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Category"
+      options: ["Feature", "UI", "Architecture", "Backend", "Bugs", "Deployment"]
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: "Stage"
+      options: ["Raw Idea", "Ideation", "Architecture", "Ready"]
+    validations:
+      required: true
+  - type: textarea
+    id: built
+    attributes:
+      label: "Already Built"
+      placeholder: "What already exists in code (screens, tools, PRs merged)"
+    validations:
+      required: false
+  - type: textarea
+    id: needed
+    attributes:
+      label: "Still Needed"
+      placeholder: "What remains to design or build"
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: "Open Decisions"
+      placeholder: "Questions waiting on the owner"
+    validations:
+      required: false
+  - type: input
+    id: links
+    attributes:
+      label: "Links"
+      placeholder: "Figma, PR, or reference links"
+    validations:
+      required: false

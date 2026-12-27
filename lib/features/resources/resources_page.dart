@@ -18,6 +18,8 @@ import 'package:cgpa_calculator/features/resources/resource_degree_page.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/resources/views/res_home_view.g.dart';
+import 'package:cgpa_calculator/features/resources/views/res_home_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
@@ -105,9 +107,11 @@ class _ResourcesPageState extends State<ResourcesPage> {
       peek: peekDegrees,
       builder:
           (context, degrees, reload) => PageFrame(
-            header: PageHeader(
-              eyebrow: resourcesEyebrow(campus, dual: dual),
-              title: 'Resources',
+            header: ResHomeView(
+              state: ResHomeData(
+                eyebrow: resourcesEyebrow(campus, dual: dual),
+              ),
+              actions: const ResHomeActions(),
             ),
             // Asks the department or the course; no default (owner,
             // 2026-10-06).

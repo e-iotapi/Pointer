@@ -1,10 +1,8 @@
 /// Why sign-in fails, from the people it fails for: every failed attempt,
-/// and the success that follows failures, go to Firestore (`signInLog`,
-/// owner-read) and to the site's /api/signin-log (Cloudflare's real-time
-/// logs). No address is ever sent.
+/// and the success that follows failures, go to the site's /api/signin-log
+/// (Cloudflare's real-time logs). No address is ever sent.
 library;
 
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:cgpa_calculator/core/platform/browser.dart';
@@ -80,10 +78,4 @@ Map<String, Object> signInEntry(
 void _send(Map<String, Object> entry) {
   if (!kIsWeb) return;
   sendBeacon('${Uri.base.origin}/api/signin-log', jsonEncode(entry));
-  unawaited(
-    FirebaseFirestore.instance
-        .collection('signInLog')
-        .add({...entry, 'at': FieldValue.serverTimestamp()})
-        .then((_) {}, onError: (_) {}),
-  );
 }

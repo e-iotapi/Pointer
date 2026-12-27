@@ -28,6 +28,8 @@ import 'package:cgpa_calculator/features/calendar/sources/mine_source.dart';
 import 'package:cgpa_calculator/features/calendar/sources/notice_source.dart';
 import 'package:cgpa_calculator/features/calendar/sources/timetable_source.dart';
 import 'package:cgpa_calculator/features/calendar/class_sheet.dart';
+import 'package:cgpa_calculator/features/calendar/views/cal_month_view.g.dart';
+import 'package:cgpa_calculator/features/calendar/views/cal_month_view_model.g.dart';
 import 'package:cgpa_calculator/features/calendar/timings_sheet.dart';
 import 'package:cgpa_calculator/shared/calendar/calendar_rows.dart';
 import 'package:cgpa_calculator/shared/calendar/calendar_tabs.dart';
@@ -101,8 +103,10 @@ class _CalendarPageState extends State<CalendarPage> {
   _View _view = _View.month;
   _Show _show = _Show.all;
 
-  // The page's own sources over the controller's loaded data. (Registering
-  // them through FeatureModule.calendarSources is for later.)
+  // The page's own sources over this page's controller. Not registered through
+  // FeatureModule.calendarSources: its no-argument factories cannot reach the
+  // controller, and an eager factory would pull these files out of the
+  // deferred page.
   late final _timetable = TimetableSource(() => _c.tt, () => _c.state);
   final _past = <String, TimetableSource>{};
   Iterable<TimetableSource> get _pastSources => [
@@ -278,41 +282,28 @@ class _CalendarPageState extends State<CalendarPage> {
                                 ),
                               ),
                               const SizedBox(height: 13),
-                              Row(
-                                children: [
-                                  Expanded(
+                              // The Next up heading is generated (`cal_month`).
+                              CalMonthView(
+                                state: CalMonthData(
+                                  heading: _c.selected == null
+                                      ? 'Next up'
+                                      : 'On ${_c.selected!.day} '
+                                          '${monthNames[_c.selected!.month - 1].substring(0, 3)}',
+                                  remaining: '${rows.length} remaining',
+                                  showRemaining: _c.selected == null,
+                                  showClear: _c.selected != null,
+                                  clear: TextButton(
+                                    onPressed: () =>
+                                        setState(() => _c.selected = null),
                                     child: Text(
-                                      _c.selected == null
-                                          ? 'Next up'
-                                          : 'On ${_c.selected!.day} '
-                                              '${monthNames[_c.selected!.month - 1].substring(0, 3)}',
-                                      style: TypeScale.section.copyWith(
+                                      'Show all',
+                                      style: TypeScale.button.copyWith(
                                         color: p.text,
                                       ),
                                     ),
                                   ),
-                                  if (_c.selected != null)
-                                    TextButton(
-                                      onPressed:
-                                          () =>
-                                              setState(() => _c.selected = null),
-                                      child: Text(
-                                        'Show all',
-                                        style: TypeScale.button.copyWith(
-                                          color: p.text,
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    Text(
-                                      '${rows.length} remaining',
-                                      style: TypeScale.caption.copyWith(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: p.textMuted,
-                                      ),
-                                    ),
-                                ],
+                                ),
+                                actions: const CalMonthActions(),
                               ),
                               const SizedBox(height: Space.sm),
                               if (rows.isEmpty)

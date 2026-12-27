@@ -33,12 +33,14 @@
         var x = new XMLHttpRequest();
         x.open('GET', '/beta/shell', false);
         x.send();
-        if (x.status !== 200 || x.responseText.indexOf('<html') < 0) return;
+        // Pages answers a missing file with the landing page and a 200: only a real app shell passes (marker split so this page's own marker stays unique).
+        var h = x.responseText;
+        if (x.status !== 200 || h.indexOf('<!-- channel' + '-loader -->') < 0 || h.indexOf('flutter_bootstrap.js') < 0) return;
         S.setItem(T, String(tries + 1));
         w.__pointerChannel = 'beta';
         w.__pointerShell = 'beta';
         document.open();
-        document.write(x.responseText);
+        document.write(h);
         document.close();
       } catch (e) {}
     })();

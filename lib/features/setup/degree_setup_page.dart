@@ -23,6 +23,8 @@ import 'package:cgpa_calculator/shared/short_email.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cgpa_calculator/core/storage/settings_prefs.dart';
+import 'package:cgpa_calculator/features/setup/views/setup_view.g.dart';
+import 'package:cgpa_calculator/features/setup/views/setup_view_model.g.dart';
 
 /// What a discipline seeds: core courses, the semesters they span, and
 /// their credits.
@@ -237,20 +239,10 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
                     BottomAction.heightOf(context, hasCaption: true),
                   ),
                   children: [
-                    Text('ONE-TIME SETUP', style: label),
-                    const SizedBox(height: 3),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Your degree',
-                        style: TypeScale.title.copyWith(
-                          fontSize: 27,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1,
-                          height: 1.05,
-                          color: p.text,
-                        ),
-                      ),
+                    // The heading is generated (`s_setup`).
+                    const SetupView(
+                      state: SetupData(),
+                      actions: SetupActions(),
                     ),
                     const SizedBox(height: Space.sm),
                     Text(
@@ -278,16 +270,23 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
                         Wrap(
                           spacing: 6,
                           runSpacing: 6,
+                          // Scale a chip down rather than overflow at 320 and 200% text.
                           children: [
-                            ScopeChip(
-                              _campus!.label,
-                              icon: Icons.place_outlined,
-                              height: 32,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: ScopeChip(
+                                _campus!.label,
+                                icon: Icons.place_outlined,
+                                height: 32,
+                              ),
                             ),
-                            ScopeChip(
-                              '${_yearValue ?? _year.text} batch',
-                              icon: Icons.calendar_today_rounded,
-                              height: 32,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: ScopeChip(
+                                '${_yearValue ?? _year.text} batch',
+                                icon: Icons.calendar_today_rounded,
+                                height: 32,
+                              ),
                             ),
                           ],
                         )

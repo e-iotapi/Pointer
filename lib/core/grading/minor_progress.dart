@@ -1,10 +1,12 @@
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
+import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/grading/requirements.dart';
 import 'package:cgpa_calculator/core/models/course_graph.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/models/elective.dart';
 import 'package:cgpa_calculator/core/models/minors.dart';
+import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/course.dart';
 
 /// Where a minor's course stands, on the Actual profile.
@@ -130,6 +132,12 @@ MinorProgress minorProgress(
   Iterable<Course> all,
   String discipline,
 ) {
+  // A repeated course is its deciding attempt, as in the CGPA.
+  final attempts = latestAttempts(
+    all,
+    Profile.actual,
+    semestersFor(discipline),
+  );
   final used = <Course>{};
   bool passed(Course c) => c.grade1 > 0 || creditsWithoutPoints(c.grade1);
   bool core(Course c) => switch (auditCategory(c, discipline)) {
@@ -139,7 +147,7 @@ MinorProgress minorProgress(
 
   MinorSlotStatus fill(MinorSlot slot) {
     final found = [
-      for (final c in all)
+      for (final c in attempts)
         if (!used.contains(c) && slot.any((id) => courseGraph.same(c.id, id)))
           c,
     ];
@@ -164,9 +172,8 @@ MinorProgress minorProgress(
   final poolSlots = [for (final p in minor.pools) p.courses.map(fill).toList()];
 
   // Core first, then electives: the core has to count.
-  var courses = 0, overlapCourses = 0, overlapDropped = 0, projects = 0;
-  var projectsDropped = 0;
-  var units = 0.0, overlapUnits = 0.0, points = 0.0, graded = 0.0;
+  final counted = <Course>[], overlapping = <Course>[];
+  var overlapDropped = 0, projects = 0, projectsDropped = 0;
   for (final s in [...coreSlots, ...poolSlots.expand((p) => p)]) {
     final c = s.course;
     if (c == null || s.state != MinorState.done) continue;
@@ -178,29 +185,25 @@ MinorProgress minorProgress(
       projects++;
     }
     if (s.overlap) {
-      if (overlapCourses == minorOverlapCourses ||
-          overlapUnits + c.credits > minorOverlapUnits) {
+      if (overlapping.length == minorOverlapCourses ||
+          tally([...overlapping, c], Profile.actual).shownCredits >
+              minorOverlapUnits) {
         overlapDropped++;
         continue;
       }
-      overlapCourses++;
-      overlapUnits += c.credits;
+      overlapping.add(c);
     }
-    courses++;
-    units += c.credits;
-    if (c.grade1 > 0) {
-      points += c.grade1 * c.credits;
-      graded += c.credits;
-    }
+    counted.add(c);
   }
+  final total = tally(counted, Profile.actual);
   return MinorProgress(
     minor: minor,
     core: coreSlots,
     pools: poolSlots,
-    courses: courses,
-    units: units,
+    courses: counted.length,
+    units: total.shownCredits,
     overlapDropped: overlapDropped,
     projectsDropped: projectsDropped,
-    gpa: graded == 0 ? null : points / graded,
+    gpa: total.gradedCredits == 0 ? null : total.gpa,
   );
 }

@@ -26,6 +26,8 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cgpa_calculator/admin/views/admin_people_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_people_view_model.g.dart';
 
 /// One grant as a card: tier, scope pills, name and email, and a line.
 class GrantTile extends StatelessWidget {
@@ -252,7 +254,10 @@ class _AdminPeopleState extends State<AdminPeople> {
               if (g.liveAt(now)) g.email,
           }.length;
       return PageFrame(
-        header: PageHeader(eyebrow: '$people PEOPLE', title: 'Maintainers'),
+        header: AdminPeopleView(
+          state: AdminPeopleData(eyebrow: '$people PEOPLE'),
+          actions: const AdminPeopleActions(),
+        ),
         bottom: BottomAction(
           child: PrimaryButton(
             label: 'Appoint someone',

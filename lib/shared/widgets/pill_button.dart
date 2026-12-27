@@ -3,6 +3,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
+part 'pill_button.style.g.dart';
+
 /// Stadium-shaped button: semester pills, sort, export, mode toggles.
 ///
 /// Selected pills are filled with the palette's inverse colour; the rest are
@@ -14,9 +16,9 @@ class PillButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.selected = false,
-    this.height = Sizes.pill,
+    this.height = PillButtonStyle.height,
     this.expand = false,
-    this.padding = 15,
+    this.padding = PillButtonStyle.paddingX,
   }) : semanticLabel = null;
 
   /// Round, icon-only. [semanticLabel] is what a screen reader announces.
@@ -26,7 +28,7 @@ class PillButton extends StatelessWidget {
     required String this.semanticLabel,
     required this.onPressed,
     this.selected = false,
-    this.height = Sizes.pillSmall,
+    this.height = PillButtonStyle.iconOnlyHeight,
   }) : label = null,
        expand = false,
        padding = 0;
@@ -47,26 +49,29 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final fg = selected ? p.onInverse : p.icon;
+    final fg = PillButtonStyle.ink(p, selected);
     final shape = StadiumBorder(
-      side: selected ? BorderSide.none : BorderSide(color: p.outline),
+      side:
+          selected
+              ? BorderSide.none
+              : BorderSide(color: PillButtonStyle.stroke(p)),
     );
 
     final Widget content;
     if (label == null) {
       content = SizedBox.square(
         dimension: height,
-        child: Icon(icon, size: 15, color: fg),
+        child: Icon(icon, size: PillButtonStyle.iconOnlySize, color: fg),
       );
     } else {
       final text = Text(
         label!,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppStyle.of(context).text.button.copyWith(
-          color: fg,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        ),
+        style: PillButtonStyle.label(
+          AppStyle.of(context),
+          selected,
+        ).copyWith(color: fg),
       );
       // No `alignment` here: with one, the Container grows to the full width
       // it is offered instead of hugging the label.
@@ -78,8 +83,8 @@ class PillButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: fg),
-              const SizedBox(width: 6),
+              Icon(icon, size: PillButtonStyle.iconSize, color: fg),
+              const SizedBox(width: PillButtonStyle.iconGap),
             ],
             Flexible(child: text),
           ],
@@ -93,7 +98,7 @@ class PillButton extends StatelessWidget {
       label: semanticLabel,
       excludeSemantics: semanticLabel != null,
       child: Material(
-        color: selected ? p.inverse : Colors.transparent,
+        color: PillButtonStyle.fill(p, selected),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: onPressed, customBorder: shape, child: content),

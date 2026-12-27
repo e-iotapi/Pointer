@@ -31,6 +31,8 @@ import 'package:cgpa_calculator/shared/tour_key.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/retired_tag.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_course_view.g.dart';
+import 'package:cgpa_calculator/features/marks/views/marks_course_view_model.g.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -159,13 +161,13 @@ class _MarksPageState extends State<MarksPage> {
     return PageFrame(
       header: KeyedSubtree(
         key: tourKey('page.course'),
-        child: PageHeader(
-          eyebrow:
-              '${c.id} · ${formatCredits(c.credits)} CREDITS'.toUpperCase(),
-          title: displayTitle(c.id, c.title),
-          leading: false,
-          actions: [
-            KeyedSubtree(
+        // The header is generated (`marks_course`).
+        child: MarksCourseView(
+          state: MarksCourseData(
+            eyebrow:
+                '${c.id} · ${formatCredits(c.credits)} CREDITS'.toUpperCase(),
+            title: displayTitle(c.id, c.title),
+            actions: KeyedSubtree(
               key: tourKey('marks.actions'),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -198,7 +200,8 @@ class _MarksPageState extends State<MarksPage> {
                 ],
               ),
             ),
-          ],
+          ),
+          actions: const MarksCourseActions(),
         ),
       ),
       children: [

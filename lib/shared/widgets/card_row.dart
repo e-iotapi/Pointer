@@ -3,16 +3,18 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
+part 'card_row.style.g.dart';
+
 /// A hairline between rows in a card, inset 13 (§3.13 `.hr`).
 class CardDivider extends StatelessWidget {
   const CardDivider({super.key});
 
   @override
   Widget build(BuildContext context) => Divider(
-    height: 1,
-    indent: 13,
-    endIndent: 13,
-    color: AppPalette.of(context).divider,
+    height: CardRowStyle.dividerHeight,
+    indent: CardRowStyle.dividerInset,
+    endIndent: CardRowStyle.dividerInset,
+    color: CardRowStyle.dividerColor(AppPalette.of(context)),
   );
 }
 
@@ -26,7 +28,7 @@ class CardRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
-    this.minHeight = 52,
+    this.minHeight = CardRowStyle.minHeight,
     this.titleLines = 1,
     this.titleBadge,
   });
@@ -46,22 +48,24 @@ class CardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final s = AppStyle.of(context);
+    final muted = CardRowStyle.mutedInk(AppPalette.of(context));
     final titleText = Text(
       title,
       maxLines: titleLines,
       overflow: TextOverflow.ellipsis,
-      style: AppStyle.of(
-        context,
-      ).text.body.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
+      style: CardRowStyle.title(s),
     );
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+        padding: CardRowStyle.padding,
         child: Row(
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 10)],
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: CardRowStyle.leadingGap),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,7 +76,7 @@ class CardRow extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(child: titleText),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: CardRowStyle.badgeGap),
                         titleBadge!,
                       ],
                     ),
@@ -81,19 +85,16 @@ class CardRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppStyle.of(context).text.caption.copyWith(
-                        fontSize: 10.5,
-                        color: p.textMuted,
-                      ),
+                      style: CardRowStyle.subtitle(s).copyWith(color: muted),
                     ),
                 ],
               ),
             ),
             if (trailing != null) ...[
-              const SizedBox(width: Space.sm),
+              const SizedBox(width: CardRowStyle.trailingGap),
               trailing!,
             ] else if (onTap != null)
-              Icon(Icons.chevron_right_rounded, color: p.textMuted),
+              Icon(Icons.chevron_right_rounded, color: muted),
           ],
         ),
       ),

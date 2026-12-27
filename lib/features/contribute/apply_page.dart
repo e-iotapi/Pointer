@@ -12,6 +12,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_apply_view.g.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_apply_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// Board `ContributorApply`: the rules up front, a username, Apply. On
@@ -96,7 +98,11 @@ class _ApplyPageState extends State<ApplyPage> {
     if (_sent) return const PendingPage();
     final p = AppPalette.of(context);
     final campus = viewCampus(), dept = myContribDept();
-    const header = PageHeader(eyebrow: 'CONTRIBUTE', title: 'Apply');
+    // The header is generated (`contrib_apply`).
+    const header = ContribApplyView(
+      state: ContribApplyData(),
+      actions: ContribApplyActions(),
+    );
     if (roleStore == null || campus == null || dept == null) {
       return PageFrame(
         header: header,
