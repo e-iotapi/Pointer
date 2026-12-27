@@ -1,6 +1,8 @@
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'icon_tile.style.g.dart';
+
 /// A row's leading icon on a 34 px rounded tile; amber for an action that
 /// needs care (Hand over).
 class IconTile extends StatelessWidget {
@@ -11,28 +13,27 @@ class IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final t = p.noticeTone;
     return Container(
-      width: 34,
-      height: 34,
+      width: IconTileStyle.size,
+      height: IconTileStyle.size,
       decoration: BoxDecoration(
         color:
             amber
-                ? t.fill
+                ? IconTileStyle.amberFill(p)
                 : mint
-                ? p.hero
-                : p.surfaceSunken,
-        borderRadius: BorderRadius.circular(11),
+                ? IconTileStyle.mintFill(p)
+                : IconTileStyle.fill(p),
+        borderRadius: BorderRadius.circular(IconTileStyle.radius),
       ),
       child: Icon(
         icon,
-        size: 17,
+        size: IconTileStyle.iconSize,
         color:
             amber
-                ? t.text
+                ? IconTileStyle.amberInk(p)
                 : mint
-                ? p.onHero
-                : p.icon,
+                ? IconTileStyle.mintInk(p)
+                : IconTileStyle.ink(p),
       ),
     );
   }

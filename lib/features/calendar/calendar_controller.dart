@@ -55,6 +55,10 @@ Map<(String, OccKind), String> examDates(Iterable<CalendarEntry> entries) {
   };
 }
 
+/// Whether [e] is hidden: a published exam part of a course whose exams the
+/// student switched off. The Month and the Week both filter by this (A6-01).
+bool examOff(CalendarState s, CalendarEntry e) => e.kind != null && s.examsOff.contains(e.courseId);
+
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// One calendar entry per dated part of each of [evals].
@@ -103,7 +107,7 @@ List<CalendarEntry> evalEntries(
   return [
     ...exams,
     for (final e in marks)
-      if (!exams.any((x) => x.courseId == e.courseId && x.date == e.date)) e,
+      if (!examOff(s, e) && !exams.any((x) => x.courseId == e.courseId && x.date == e.date)) e,
   ]..sort((a, b) => a.date.compareTo(b.date));
 }
 
@@ -144,6 +148,7 @@ bool _isExam(Occurrence o) => o.kind == OccKind.midsem || o.kind == OccKind.comp
   final allDay = <CalendarEntry>[];
   final seen = {for (final o in occs) if (_isExam(o)) o.id};
   for (final e in entries) {
+    if (examOff(s, e)) continue;
     final d = dayStr(e.date);
     if (d.compareTo(from) < 0 || d.compareTo(to) > 0) continue;
     if (occs.any((o) => _isExam(o) && o.courseId == e.courseId && o.date == d)) continue;

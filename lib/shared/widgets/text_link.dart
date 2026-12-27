@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'text_link.style.g.dart';
+
 /// An underlined text action with a 44 px target.
 class TextLink extends StatelessWidget {
   const TextLink(this.text, {super.key, required this.onTap});
@@ -14,14 +16,16 @@ class TextLink extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      constraints: const BoxConstraints(
+        minWidth: TextLinkStyle.minSize,
+        minHeight: TextLinkStyle.minSize,
+      ),
       child: Center(
         child: Text(
           text,
-          style: AppStyle.of(context).text.caption.copyWith(
-            fontWeight: FontWeight.w700,
+          style: TextLinkStyle.label(AppStyle.of(context)).copyWith(
             decoration: TextDecoration.underline,
-            color: AppPalette.of(context).text,
+            color: TextLinkStyle.ink(AppPalette.of(context)),
           ),
         ),
       ),

@@ -138,6 +138,15 @@ class ViewAs {
 /// The active [ViewAs] lens, or `null` when the app renders as the person.
 final viewAs = ValueNotifier<ViewAs?>(null);
 
+/// What screens render as: an owner's Open as lens, else the person's own
+/// roles. The Student lens keeps the owner's roles so Controls can switch back.
+/// Display only: route gates and writes keep reading [myRoles].
+MyRoles get effectiveRoles {
+  final r = myRoles.value;
+  final v = viewAs.value;
+  return r.owner && v != null && v.role.id != 'student' ? v.roles : r;
+}
+
 /// The signed-in uid: the salt of every pseudonymous id (reviews, votes,
 /// reports), never stored beside them. Set at startup.
 String? myUid;

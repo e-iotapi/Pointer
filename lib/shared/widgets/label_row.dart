@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+part 'label_row.style.g.dart';
+
 /// Reports [child]'s laid-out size after every layout, without affecting
 /// it.
 class _MeasureSize extends SingleChildRenderObjectWidget {
@@ -52,13 +54,15 @@ class _LabelRowState extends State<LabelRow> {
         },
         child: widget.trailing,
       );
-      final stack = _trailingWidth != null && c.maxWidth - _trailingWidth! < 96;
+      final stack =
+          _trailingWidth != null &&
+          c.maxWidth - _trailingWidth! < LabelRowStyle.minSpare;
       if (stack) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             widget.label,
-            const SizedBox(height: 6),
+            const SizedBox(height: LabelRowStyle.stackGap),
             Align(alignment: Alignment.centerRight, child: measured),
           ],
         );
@@ -66,7 +70,7 @@ class _LabelRowState extends State<LabelRow> {
       return Row(
         children: [
           Expanded(child: widget.label),
-          const SizedBox(width: 8),
+          const SizedBox(width: LabelRowStyle.gap),
           measured,
         ],
       );

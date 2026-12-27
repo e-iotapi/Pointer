@@ -15,6 +15,8 @@ import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_gate_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_gate_view_model.g.dart';
 
 const _gateCampuses = ['goa', 'hyderabad', 'pilani'];
 
@@ -26,9 +28,9 @@ class GateSwitchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-    header: PageHeader(
-      eyebrow: 'AT · ${campus.toUpperCase()}',
-      title: 'Compulsory reviews',
+    header: AdminGateView(
+      state: AdminGateData(eyebrow: 'AT · ${campus.toUpperCase()}'),
+      actions: const AdminGateActions(),
     ),
     children: [GateSwitchRow(campus: campus)],
   );

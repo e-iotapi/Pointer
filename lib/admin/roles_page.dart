@@ -25,6 +25,8 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cgpa_calculator/admin/views/admin_roles_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_roles_view_model.g.dart';
 
 void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
@@ -125,7 +127,10 @@ class RolesPage extends StatelessWidget {
         'cr': 'one course',
       };
       return PageFrame(
-        header: const PageHeader(eyebrow: 'CONTROLS · ROLES', title: 'Roles'),
+        header: const AdminRolesView(
+          state: AdminRolesData(),
+          actions: AdminRolesActions(),
+        ),
         bottom: BottomAction(
           child: PrimaryButton(
             label: '+ New role',

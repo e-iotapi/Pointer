@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/shared/theme/tokens.g.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -30,19 +31,19 @@ class AppScheme {
 
   /// Today's colours.
   static const mint = AppScheme(
-    id: 'mint',
-    label: 'Mint',
+    id: GeneratedSchemes.mintId,
+    label: GeneratedSchemes.mintLabel,
     light: SchemeColors(
-      accent: Color(0xFF1F5C4D),
-      hero: Color(0xFFB4DED0),
-      onHero: Color(0xFF17170F),
-      onHeroMuted: Color(0xFF24564A),
+      accent: GeneratedSchemes.mintLightAccent,
+      hero: GeneratedSchemes.mintLightHero,
+      onHero: GeneratedSchemes.mintLightOnHero,
+      onHeroMuted: GeneratedSchemes.mintLightOnHeroMuted,
     ),
     dark: SchemeColors(
-      accent: Color(0xFFCDE8C8),
-      hero: Color(0xFFCDE8C8),
-      onHero: Color(0xFF14210F),
-      onHeroMuted: Color(0xFF14210F),
+      accent: GeneratedSchemes.mintDarkAccent,
+      hero: GeneratedSchemes.mintDarkHero,
+      onHero: GeneratedSchemes.mintDarkOnHero,
+      onHeroMuted: GeneratedSchemes.mintDarkOnHeroMuted,
     ),
   );
   static const all = <AppScheme>[mint];

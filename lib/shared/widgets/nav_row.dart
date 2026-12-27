@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:flutter/material.dart';
 
+part 'nav_row.style.g.dart';
+
 /// Icon, title, a muted line under it, and a chevron; the whole row taps.
 class NavRow extends StatelessWidget {
   const NavRow({
@@ -28,13 +30,17 @@ class NavRow extends StatelessWidget {
     final p = AppPalette.of(context);
     return CardRow(
       leading: Container(
-        width: 32,
-        height: 32,
+        width: NavRowStyle.tileSize,
+        height: NavRowStyle.tileSize,
         decoration: BoxDecoration(
-          color: accent ? p.hero : p.surfaceSunken,
-          borderRadius: BorderRadius.circular(11),
+          color: NavRowStyle.fill(p, accent),
+          borderRadius: BorderRadius.circular(NavRowStyle.tileRadius),
         ),
-        child: Icon(icon, size: 17, color: accent ? p.onHero : p.icon),
+        child: Icon(
+          icon,
+          size: NavRowStyle.iconSize,
+          color: NavRowStyle.ink(p, accent),
+        ),
       ),
       title: title,
       subtitle: subtitle,

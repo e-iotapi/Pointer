@@ -12,6 +12,8 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_board_view.g.dart';
+import 'package:cgpa_calculator/features/contribute/views/contrib_board_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
 import 'package:flutter/material.dart';
 
@@ -266,7 +268,11 @@ class LeaderboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final campus = viewCampus();
-    const header = PageHeader(eyebrow: 'CONTRIBUTE', title: 'Leaderboard');
+    // The header is generated (`contrib_board`).
+    const header = ContribBoardView(
+      state: ContribBoardData(),
+      actions: ContribBoardActions(),
+    );
     if (roleStore == null || campus == null) {
       return PageFrame(
         header: header,

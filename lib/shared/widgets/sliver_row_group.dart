@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'sliver_row_group.style.g.dart';
+
 /// A long card of rows that builds only the rows on screen (docs/topics/05_ui_and_routing.md):
 /// the same rounded `surface` card and inset hairlines as `RowGroup`, as a
 /// sliver. `PageFrame` places it among its children as it is; elsewhere put
@@ -12,7 +14,7 @@ class SliverRowGroup extends StatelessWidget {
     super.key,
     required this.count,
     required this.row,
-    this.inset = 15,
+    this.inset = SliverRowGroupStyle.inset,
     this.radius,
   });
 
@@ -26,20 +28,22 @@ class SliverRowGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final corner = Radius.circular(radius ?? AppStyle.of(context).shape.row);
+    final corner = Radius.circular(
+      radius ?? SliverRowGroupStyle.radius(AppStyle.of(context)),
+    );
     return DecoratedSliver(
       decoration: BoxDecoration(
-        color: p.surface,
+        color: SliverRowGroupStyle.fill(p),
         borderRadius: BorderRadius.all(corner),
       ),
       sliver: SliverList.separated(
         itemCount: count,
         separatorBuilder:
             (_, _) => Divider(
-              height: 1,
+              height: SliverRowGroupStyle.dividerHeight,
               indent: inset,
               endIndent: inset,
-              color: p.divider,
+              color: SliverRowGroupStyle.dividerColor(p),
             ),
         // Each row hosts its own ink over the card's fill; the end rows
         // clip it to the card's corners.

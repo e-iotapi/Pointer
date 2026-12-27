@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'code_badge.style.g.dart';
+
 /// The colouring of a [CodeBadge].
 enum CodeTone { neutral, first, second, selected, empty }
 
@@ -16,36 +18,30 @@ class CodeBadge extends StatelessWidget {
     final p = AppPalette.of(context);
     if (tone == CodeTone.empty) {
       return Container(
-        width: 38,
-        height: 29,
+        width: CodeBadgeStyle.width,
+        height: CodeBadgeStyle.height,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: p.outline, width: 1),
+          borderRadius: BorderRadius.circular(CodeBadgeStyle.radius),
+          border: Border.all(
+            color: CodeBadgeStyle.emptyStroke(p),
+            width: CodeBadgeStyle.emptyStrokeWidth,
+          ),
         ),
       );
     }
-    final (fill, ink) = switch (tone) {
-      CodeTone.neutral => (const Color(0xFFF0F0EA), const Color(0xFF45453C)),
-      CodeTone.first => (p.hero, p.onHero),
-      CodeTone.second => (p.inverse, p.hero),
-      CodeTone.selected => (p.inverse, p.onInverse),
-      CodeTone.empty => (p.surface, p.text),
-    };
     return Container(
-      width: 38,
-      height: 29,
+      width: CodeBadgeStyle.width,
+      height: CodeBadgeStyle.height,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(9),
+        color: CodeBadgeStyle.fill(p, tone),
+        borderRadius: BorderRadius.circular(CodeBadgeStyle.radius),
       ),
       child: Text(
         code,
-        style: AppStyle.of(context).text.body.copyWith(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w800,
-          color: ink,
-        ),
+        style: CodeBadgeStyle.label(
+          AppStyle.of(context),
+        ).copyWith(color: CodeBadgeStyle.ink(p, tone)),
       ),
     );
   }

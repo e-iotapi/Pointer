@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'tier_tag.style.g.dart';
+
 /// OWNER, ADMIN, PRESIDENT, CR.
 class TierTag extends StatelessWidget {
   const TierTag(
@@ -22,23 +24,23 @@ class TierTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     return Container(
-      height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
+      height: TierTagStyle.height,
+      padding: TierTagStyle.padding,
       decoration: BoxDecoration(
         color:
             plain
-                ? p.surfaceSunken
+                ? TierTagStyle.plainFill(p)
                 : strong
-                ? p.navBackground
-                : p.hero,
-        borderRadius: BorderRadius.circular(11),
+                ? TierTagStyle.strongFill(p)
+                : TierTagStyle.fill(p),
+        borderRadius: BorderRadius.circular(TierTagStyle.radius),
       ),
       // On top, not a border: one size in both themes.
       foregroundDecoration:
           strong && p.isDark
               ? BoxDecoration(
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: p.divider),
+                borderRadius: BorderRadius.circular(TierTagStyle.radius),
+                border: Border.all(color: TierTagStyle.darkStroke(p)),
               )
               : null,
       child: Center(
@@ -46,16 +48,13 @@ class TierTag extends StatelessWidget {
         heightFactor: 1,
         child: Text(
           text,
-          style: AppStyle.of(context).text.caption.copyWith(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.3,
+          style: TierTagStyle.label(AppStyle.of(context)).copyWith(
             color:
                 plain
-                    ? p.text
+                    ? TierTagStyle.plainInk(p)
                     : strong
-                    ? p.hero
-                    : p.onHero,
+                    ? TierTagStyle.strongInk(p)
+                    : TierTagStyle.ink(p),
           ),
         ),
       ),

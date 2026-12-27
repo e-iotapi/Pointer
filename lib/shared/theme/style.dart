@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.g.dart';
 import 'package:flutter/material.dart';
 
 /// Corner radii of a style.
@@ -68,16 +69,17 @@ class AppStyle extends ThemeExtension<AppStyle> {
 
   /// Today's look: every value is the matching constant in tokens.dart.
   static const standard = AppStyle(
-    id: 'standard',
-    label: 'Standard',
+    id: GeneratedStyles.standardId,
+    label: GeneratedStyles.standardLabel,
+    density: GeneratedStyles.standardDensity,
     shape: StyleShape(
-      check: Radii.check,
-      chip: Radii.chip,
-      badge: Radii.badge,
-      row: Radii.row,
-      card: Radii.card,
-      hero: Radii.hero,
-      nav: Radii.nav,
+      check: GeneratedStyles.standardRadiusCheck,
+      chip: GeneratedStyles.standardRadiusChip,
+      badge: GeneratedStyles.standardRadiusBadge,
+      row: GeneratedStyles.standardRadiusRow,
+      card: GeneratedStyles.standardRadiusCard,
+      hero: GeneratedStyles.standardRadiusHero,
+      nav: GeneratedStyles.standardRadiusNav,
     ),
     text: StyleType(
       family: TypeScale.family,
