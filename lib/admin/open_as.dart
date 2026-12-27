@@ -9,6 +9,7 @@ import 'package:cgpa_calculator/app/routes.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
+import 'package:cgpa_calculator/core/catalog/course_search.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/professors/professor_store.dart';
 import 'package:cgpa_calculator/core/roles/maintain_store.dart';
@@ -587,21 +588,22 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
       return out..sort((a, b) => a.id.compareTo(b.id));
     },
     builder: (context, offered, _) {
-      final q = _search.text.trim().toLowerCase();
+      final q = _search.text.trim();
       final recent = [
         for (final r in openedRecently())
           if (r.startsWith('course:$_campus:')) r.split(':').last,
       ];
+      final titles = {for (final m in catalog.master) m.id: m.title};
       final byId = {for (final o in offered) o.id: o};
       final order = recentFirst([for (final o in offered) o.id], recent);
       final shown = [
         for (final id in order)
-          if (q.isEmpty ||
-              queryPhrases(q).any(
-                (ph) =>
-                    textMatches(ph, id) ||
-                    byId[id]!.professors.any((n) => textMatches(ph, n)),
-              ))
+          if (matchesCourseQuery(
+            q,
+            code: id,
+            title: titles[id] ?? '',
+            professors: byId[id]!.professors,
+          ))
             byId[id]!,
       ];
       return _PickerFrame(
@@ -612,7 +614,7 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
         campus: _campus,
         onCampus: (c) => setState(() => _campus = c),
         search: _search,
-        hint: 'Code or professor',
+        hint: 'Code, course name, or professor',
         onSearch: () => setState(() {}),
         children: [
           SectionLabel('${campusName(_campus)} · offered ${termLabel(_term)}'),
@@ -627,7 +629,7 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
             _rows([
               for (final o in shown)
                 (
-                  '${o.id} · ${catalog.master.where((m) => m.id == o.id).firstOrNull?.title ?? ''}',
+                  '${o.id} · ${titles[o.id] ?? ''}',
                   '${o.professors.isEmpty ? 'No professor yet' : o.professors.join(', ')}'
                       ' · ${o.crs} CR${o.crs == 1 ? '' : 's'}',
                   () => _open(o.id),

@@ -793,6 +793,9 @@ class _AdminGrantState extends State<AdminGrant> {
 /// Every department, the chosen one ticked.
 /// The shared department list ([deptBranches]) as a sheet: a row per
 /// branch, so ELEC shows as its four branches. Pops the [Branch].
+/// The [DeptSheet] row that stands for every listed department.
+const Branch allBranch = (dept: 'all', programme: null);
+
 class DeptSheet extends StatelessWidget {
   const DeptSheet({
     super.key,
@@ -800,7 +803,11 @@ class DeptSheet extends StatelessWidget {
     this.selected,
     this.only,
     this.gen = false,
+    this.all = false,
   });
+
+  /// Whether to start the list with "All departments" ([allBranch]).
+  final bool all;
 
   /// Whether to start the list with Electives (GEN, B2) when [only] is null.
   final bool gen;
@@ -852,6 +859,7 @@ class DeptSheet extends StatelessWidget {
                 builder: (context, snap) {
                   // Board DeptSheetAppoint: Electives first.
                   final rows = [
+                    if (all) allBranch,
                     if (only?.contains(genDept) ?? gen)
                       (dept: genDept, programme: null),
                     for (final b in snap.data ?? const <Branch>[])
@@ -870,9 +878,14 @@ class DeptSheet extends StatelessWidget {
                         for (final (i, b) in rows.indexed) ...[
                           if (i > 0) const CardDivider(),
                           CardRow(
-                            title: branchName(b),
+                            title:
+                                b == allBranch
+                                    ? 'All departments'
+                                    : branchName(b),
                             subtitle:
-                                b.dept == genDept
+                                b == allBranch
+                                    ? 'Every department listed below'
+                                    : b.dept == genDept
                                     ? 'GEN · makes an Elective Contributor'
                                     : branchCodes(b),
                             titleLines: 2,

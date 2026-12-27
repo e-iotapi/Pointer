@@ -40,26 +40,55 @@ List<String> deptsReached(Capability cap, String campus) {
 String? defaultDept(String campus) =>
     deptsReached(Capability.appointCrs, campus).firstOrNull;
 
-/// Open offers the Volunteers tab starts on, for its label.
+/// The Volunteers tab's "All departments" choice, for wider reach.
+const allDepts = 'all';
+
+/// Open offers in [depts] of [campus] this term, by course. A course is in
+/// one department, so the maps merge without clashes.
+Future<Map<String, List<Volunteer>>> offersIn(
+  String campus,
+  List<String> depts,
+) async {
+  final store = ContactStore(roleStore!);
+  final term = currentTerm(DateTime.now());
+  final each = await Future.wait([
+    for (final d in depts) store.offers(campus, d, term: term),
+  ]);
+  return {for (final m in each) ...m};
+}
+
+/// The saved [offersIn]; null if any department is not saved.
+Map<String, List<Volunteer>>? peekOffersIn(String campus, List<String> depts) {
+  final store = ContactStore(roleStore!);
+  final term = currentTerm(DateTime.now());
+  final out = <String, List<Volunteer>>{};
+  for (final d in depts) {
+    final m = store.peekOffers(campus, d, term: term);
+    if (m == null) return null;
+    out.addAll(m);
+  }
+  return out;
+}
+
+int _count(Map<String, List<Volunteer>> byCourse) =>
+    byCourse.values.fold<int>(0, (n, l) => n + l.length);
+
+/// Open offers the Volunteers tab starts on, for its label: every department
+/// I reach (one for a president).
 Future<int> openOffers(String campus) async {
-  final dept = defaultDept(campus);
-  final store = roleStore;
-  if (dept == null || store == null) return 0;
-  final byCourse = await ContactStore(
-    store,
-  ).offers(campus, dept, term: currentTerm(DateTime.now()));
-  return byCourse.values.fold<int>(0, (n, l) => n + l.length);
+  final depts = deptsReached(Capability.appointCrs, campus);
+  if (depts.isEmpty || roleStore == null) return 0;
+  return _count(await offersIn(campus, depts));
 }
 
 /// The saved [openOffers]; null when not saved.
 int? peekOpenOffers(String campus) {
-  final dept = defaultDept(campus);
-  final store = roleStore;
-  if (dept == null || store == null) return 0;
-  final byCourse = ContactStore(
-    store,
-  ).peekOffers(campus, dept, term: currentTerm(DateTime.now()));
-  return byCourse?.values.fold<int>(0, (n, l) => n + l.length);
+  final depts = deptsReached(Capability.appointCrs, campus);
+  if (depts.isEmpty || roleStore == null) return 0;
+  return switch (peekOffersIn(campus, depts)) {
+    final m? => _count(m),
+    null => null,
+  };
 }
 
 /// Roster › Volunteers (§16.3 fix 16): open CR offers in a department, by
@@ -74,7 +103,9 @@ class VolunteersTab extends StatefulWidget {
 }
 
 class _VolunteersTabState extends State<VolunteersTab> {
-  late String? _dept = defaultDept(widget.campus);
+  /// Wider reach opens on every department at once; a president on theirs.
+  late String? _dept =
+      _depts.length > 1 ? allDepts : defaultDept(widget.campus);
 
   /// The row picked from the shared department list; its label.
   Branch? _branch;
@@ -85,10 +116,11 @@ class _VolunteersTabState extends State<VolunteersTab> {
   List<String> get _depts => deptsReached(Capability.appointCrs, widget.campus);
 
   String _message(String courseId, List<Volunteer> offers) {
+    final dept = _dept == allDepts ? deptOf(courseId) : _dept!;
     // Display: the name the message is signed with.
     final pres =
         myRoles.value.presidencies
-            .where((g) => g.campus == widget.campus && g.scope == _dept)
+            .where((g) => g.campus == widget.campus && g.scope == dept)
             .firstOrNull;
     return volunteerMessage(
       courseCode: courseId,
@@ -98,8 +130,8 @@ class _VolunteersTabState extends State<VolunteersTab> {
       volunteers: [for (final v in offers) v.name],
       deadline: deadlineText(defaultDeadline(DateTime.now())),
       presidentName: pres?.name ?? roleStore!.myName,
-      departmentName: departments[_dept]?.name ?? _dept!,
-      deptKey: _dept!,
+      departmentName: departments[dept]?.name ?? dept,
+      deptKey: dept,
       campusName: campusName(widget.campus),
     );
   }
@@ -128,6 +160,7 @@ class _VolunteersTabState extends State<VolunteersTab> {
     if (dept == null) {
       return const Note('Volunteers reach department presidents.');
     }
+    final depts = dept == allDepts ? _depts : [dept];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -135,8 +168,10 @@ class _VolunteersTabState extends State<VolunteersTab> {
           // The shared department list, as Open as and Merge show it.
           SelectRow(
             text:
-                '${branchName(_branch ?? (dept: dept, programme: null))} · '
-                '${branchCodes(_branch ?? (dept: dept, programme: null))}',
+                dept == allDepts
+                    ? 'All departments'
+                    : '${branchName(_branch ?? (dept: dept, programme: null))} · '
+                        '${branchCodes(_branch ?? (dept: dept, programme: null))}',
             onTap: () async {
               final v = await showModalBottomSheet<Branch>(
                 context: context,
@@ -144,8 +179,9 @@ class _VolunteersTabState extends State<VolunteersTab> {
                 builder:
                     (_) => DeptSheet(
                       campus: widget.campus,
-                      selected: _branch,
+                      selected: dept == allDepts ? allBranch : _branch,
                       only: _depts,
+                      all: true,
                     ),
               );
               if (v == null || !mounted) return;
@@ -160,23 +196,14 @@ class _VolunteersTabState extends State<VolunteersTab> {
         Loaded<Map<String, List<Volunteer>>>(
           cacheKey: 'volunteers|${widget.campus}|$dept|${currentTerm(DateTime.now())}',
           key: ValueKey('$dept|$_loads'),
-          load:
-              () => _store.offers(
-                widget.campus,
-                dept,
-                term: currentTerm(DateTime.now()),
-              ),
-          peek:
-              () => _store.peekOffers(
-                widget.campus,
-                dept,
-                term: currentTerm(DateTime.now()),
-              ),
+          load: () => offersIn(widget.campus, depts),
+          peek: () => peekOffersIn(widget.campus, depts),
           builder: (context, byCourse, _) {
             if (byCourse.isEmpty) {
               return Note(
-                'No open offers in $dept. Students volunteer from '
-                'Representatives when a course has no CR.',
+                'No open offers in '
+                '${dept == allDepts ? 'any department' : dept}. Students '
+                'volunteer from Representatives when a course has no CR.',
               );
             }
             final courses = byCourse.keys.toList()..sort();

@@ -107,3 +107,25 @@ List<Mastercourselist> _found(String q, Iterable<Mastercourselist> all) {
         });
   return found;
 }
+
+/// Whether a course row matches a search box: by code, course name (the
+/// shown title or the raw one), any professor, or a synonym or taught pair
+/// of the query ([queryPhrases]). Case- and space-insensitive; a blank query
+/// matches everything. The one row test of every course search box.
+bool matchesCourseQuery(
+  String query, {
+  required String code,
+  String title = '',
+  Iterable<String> professors = const [],
+}) {
+  if (query.trim().isEmpty) return true;
+  final fields = [code, displayTitle(code, title), title, ...professors];
+  String compact(String s) => s.toLowerCase().replaceAll(' ', '');
+  return queryPhrases(query.trim()).any(
+    (ph) => fields.any(
+      (f) =>
+          textMatches(ph, f) ||
+          (compact(ph).isNotEmpty && compact(f).contains(compact(ph))),
+    ),
+  );
+}

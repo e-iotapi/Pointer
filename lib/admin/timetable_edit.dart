@@ -5,6 +5,7 @@
 library;
 
 import 'package:cgpa_calculator/admin/timetable_upload.dart';
+import 'package:cgpa_calculator/core/catalog/course_search.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart' show campusName;
 import 'package:cgpa_calculator/core/roles/session.dart';
@@ -272,14 +273,12 @@ class _TimetableEditState extends State<TimetableEdit> {
   }
 
   List<Widget> _list(TimetableDraft d) {
-    final q = _search.text.trim().toLowerCase();
+    final q = _search.text;
     final all = d.courses;
     final ids = [
       for (final id in all.keys.toList()..sort())
         if (!_changedOnly || _anyChanged(d, id, all[id]!))
-          if (q.isEmpty ||
-              id.toLowerCase().contains(q) ||
-              '${all[id]!['t']}'.toLowerCase().contains(q))
+          if (matchesCourseQuery(q, code: id, title: '${all[id]!['t'] ?? ''}'))
             id,
     ];
     if (ids.isEmpty) {

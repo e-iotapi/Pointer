@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cgpa_calculator/admin/bulk_upload.dart';
 import 'package:cgpa_calculator/admin/maintain_basics.dart';
 import 'package:cgpa_calculator/admin/maintain_upload.dart';
-import 'package:cgpa_calculator/core/search/hints.dart';
+import 'package:cgpa_calculator/core/catalog/course_search.dart';
 import 'package:cgpa_calculator/admin/dept_resources.dart';
 import 'package:cgpa_calculator/admin/leaderboard_name.dart';
 import 'package:cgpa_calculator/admin/offering_scale.dart';
