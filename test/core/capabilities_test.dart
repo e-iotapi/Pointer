@@ -106,4 +106,10 @@ void main() {
     );
     expect(Capability.openAs.reach, CapReach.everywhere);
   });
+
+  test('Post notices opens Controls › Notices', () {
+    expect(Capability.postNotices.door, CapabilityDoor.notices);
+    expect(CapabilityDoor.notices.inControls, isTrue);
+    expect(controlsCaps, contains(Capability.postNotices));
+  });
 }

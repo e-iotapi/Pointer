@@ -572,6 +572,7 @@ class MyRoles {
   /// roles'.
   bool may(Capability action, {String? campus, String? scope}) {
     if (owner) return true;
+    if (action == Capability.postNotices) return _mayNotify(campus, scope);
     final deptRow = action.reach == CapReach.dept;
     final campusRow = action.reach == CapReach.campus;
     if (admin &&
@@ -616,6 +617,52 @@ class MyRoles {
             : (scope.contains(' ') ? deptOf(scope) : scope);
     return r.campus == (campus ?? own) &&
         (r.dept == 'all' || r.dept == d || d == 'all');
+  }
+
+  /// `mayNotify` in 17_notices.rules. [scope] is `all` (the whole campus), a
+  /// department key or a course id; null asks "anywhere". Admins post anywhere; a
+  /// president to their own department only, never `all`; a custom role on
+  /// its holder's campus, where its `noticeDepts` allow. CRs never.
+  bool _mayNotify(String? campus, String? scope) {
+    const c = Capability.postNotices;
+    // A course id stands for its department, as in [may].
+    final dept = scope != null && scope.contains(' ') ? deptOf(scope) : scope;
+    if (admin && _ticked('admin', c)) return true;
+    if (dept != 'all' && _ticked('president', c)) {
+      for (final g in presidencies) {
+        if ((campus == null || campus == g.campus) &&
+            (dept == null || dept == g.scope)) {
+          return true;
+        }
+      }
+    }
+    final nd = _customRole(c)?.noticeDepts ?? const <String>[];
+    final own = campusOfAddress(email);
+    if (nd.isEmpty || own == null || (campus != null && campus != own)) {
+      return false;
+    }
+    return nd.contains('all') ||
+        (dept == null ? nd.isNotEmpty : dept != 'all' && nd.contains(dept));
+  }
+
+  /// Every place [_mayNotify] allows: a null dept is the whole campus and
+  /// every department.
+  List<Reach> _notifyReach() {
+    const c = Capability.postNotices;
+    if (owner || (admin && _ticked('admin', c))) {
+      return const [Reach(role: 'admin', campus: 'all')];
+    }
+    final own = campusOfAddress(email);
+    final nd = _customRole(c)?.noticeDepts ?? const <String>[];
+    return [
+      if (_ticked('president', c))
+        for (final g in presidencies)
+          Reach(role: 'president', campus: g.campus, dept: g.scope),
+      if (own != null && nd.contains('all'))
+        Reach(role: 'custom', campus: own)
+      else if (own != null)
+        for (final d in nd) Reach(role: 'custom', campus: own, dept: d),
+    ];
   }
 
   static String? _deptOfCourse(String? c) => c == null ? null : deptOf(c);
@@ -695,6 +742,7 @@ class MyRoles {
 
   /// Every place this person may do [action].
   List<Reach> reach(Capability action) {
+    if (action == Capability.postNotices) return _notifyReach();
     final own = campusOfAddress(email);
     if (owner ||
         (admin && _ticked('admin', action) && !_ownCampus.contains(action))) {

@@ -102,6 +102,11 @@ final adminModule = FeatureModule(
           ),
           _admin('open-as', () => admin.OpenAsPage(), Capability.openAs),
           _admin('publish', () => admin.PublishPage(), Capability.publish),
+          _admin(
+            'notices',
+            () => admin.AdminNoticesPage(),
+            Capability.postNotices,
+          ),
           // The old path stays for saved links and the stable app's.
           _admin(
             'approvals',

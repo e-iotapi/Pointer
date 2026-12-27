@@ -213,6 +213,7 @@ class RoleStore extends RoleStoreBase
         'termDays': r.termDays,
         'campus': r.campus,
         'dept': r.dept,
+        if (r.noticeDepts.isNotEmpty) 'noticeDepts': r.noticeDepts,
         'builtin': r.builtin,
       },
   };

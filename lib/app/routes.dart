@@ -73,6 +73,7 @@ abstract final class Routes {
   static const adminContribLog = '/admin/contributors/log';
   static const adminCourseTools = '/admin/course-tools';
   static const adminReviews = '/admin/reviews';
+  static const adminNotices = '/admin/notices';
   // Pages the two tools hubs open, for one campus (query `campus`).
   static String courseToolsDept(String campus) =>
       '/admin/course-tools/department?campus=$campus';

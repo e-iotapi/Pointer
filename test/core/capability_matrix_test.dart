@@ -58,6 +58,8 @@ RoleDefs _defsWith(
       builtin: false,
       campus: scope[e.key]?.campus ?? 'all',
       dept: scope[e.key]?.dept ?? 'all',
+      // Notice reach follows the scope: its department, or the whole campus.
+      noticeDepts: [scope[e.key]?.dept ?? 'all'],
     ),
 });
 
@@ -196,6 +198,11 @@ bool _expected(Capability cap, MyRoles a, _Target t) {
   final r = defs[g.roleId!];
   if (r == null || !r.caps.contains(cap) || customExcluded.contains(cap)) {
     return false;
+  }
+  // postNotices reads the role's noticeDepts, not its scope (mayNotify).
+  if (cap == Capability.postNotices) {
+    return campusOfAddress(a.email) == t.campus &&
+        (r.noticeDepts.contains('all') || r.noticeDepts.contains(t.dept));
   }
   if (cap.reach == CapReach.everywhere && !ownCampusOnly) return true;
   if (campusOfAddress(a.email) != t.campus) return false;

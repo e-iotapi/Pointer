@@ -16,6 +16,7 @@
 /admin/course-tools/merge
 /admin/course-tools/upload
 /admin/grant
+/admin/notices
 /admin/open-as
 /admin/open-as/course
 /admin/open-as/department

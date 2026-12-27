@@ -20,6 +20,7 @@ class RoleDef {
     this.campus,
     this.dept,
     this.fixedReach,
+    this.noticeDepts = const [],
   });
 
   /// `admin`, `president`, `cr`, `owner`, or a custom role's document id.
@@ -39,6 +40,10 @@ class RoleDef {
 
   /// The reach every grant of a built-in role has; null for custom roles.
   final ReachKind? fixedReach;
+
+  /// A custom role's notice reach (owner-set): `all` (the holder's whole
+  /// campus) or department keys. Empty: the role posts no notices.
+  final List<String> noticeDepts;
 }
 
 /// Every role the app knows, by id.
@@ -99,6 +104,12 @@ class RoleDefs {
         builtin: false,
         campus: e.value['campus'] as String? ?? 'all',
         dept: e.value['dept'] as String? ?? 'all',
+        noticeDepts: [
+          if (e.value['noticeDepts'] case final List l) ...{
+            for (final v in l)
+              if (v is String) v,
+          },
+        ],
       );
     }
     return RoleDefs(out);

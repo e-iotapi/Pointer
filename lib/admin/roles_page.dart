@@ -244,6 +244,7 @@ class _RoleFormState extends State<_RoleForm> {
   final _name = TextEditingController();
   late final RoleDef? _def = widget.data.defs[widget.id];
   late final Set<Capability> _caps = {...?_def?.caps};
+  late final Set<String> _noticeDepts = {...?_def?.noticeDepts};
   late int _days = _def?.termDays ?? 365;
   late _Kind _kind;
   late String _campus, _dept;
@@ -345,6 +346,14 @@ class _RoleFormState extends State<_RoleForm> {
           termDays: _days,
           campus: _kind == _Kind.all ? 'all' : _campus,
           dept: _kind == _Kind.dept ? _dept : 'all',
+          // Owners set notice reach; for anyone else the store keeps it.
+          noticeDepts:
+              !_caps.contains(Capability.postNotices)
+                  ? const []
+                  : _noticeDepts.contains('all')
+                  ? const ['all']
+                  : (_noticeDepts.toList()..sort()),
+          isOwner: _me.owner,
         );
       }
       if (!mounted) return;
@@ -576,6 +585,66 @@ class _RoleFormState extends State<_RoleForm> {
     );
   }
 
+  /// Departments an owner may pick for notice reach: the scope's campus (or
+  /// every department for an every-campus role), plus electives.
+  List<String> get _noticeChoices => [
+    ...(_kind == _Kind.all ? departments.keys : departmentsAt(_campus)),
+    genDept,
+  ];
+
+  void _toggleNotice(String d) => setState(() {
+    if (d == 'all') {
+      final on = _noticeDepts.contains('all');
+      _noticeDepts.clear();
+      if (!on) _noticeDepts.add('all');
+      return;
+    }
+    _noticeDepts.remove('all');
+    // The rules cap the list at 20.
+    if (!_noticeDepts.remove(d) && _noticeDepts.length < 20) {
+      _noticeDepts.add(d);
+    }
+  });
+
+  /// Board-less addition (Stage 2): who a role holding Post notices reaches.
+  List<Widget> _noticeReach() {
+    final summary =
+        _noticeDepts.isEmpty
+            ? 'None yet'
+            : _noticeDepts.contains('all')
+            ? 'Whole campus'
+            : (_noticeDepts.map(departmentName).toList()..sort()).join(', ');
+    Widget box(String d, String title) => CardRow(
+      minHeight: 46,
+      leading: Checkbox(
+        value: _noticeDepts.contains(d),
+        onChanged: (_) => _toggleNotice(d),
+      ),
+      title: title,
+      onTap: () => _toggleNotice(d),
+    );
+    return [
+      const SectionLabel('Notice reach'),
+      if (_me.owner) ...[
+        RowGroup(
+          children: [
+            box('all', 'Whole campus'),
+            if (!_noticeDepts.contains('all'))
+              for (final d in _noticeChoices) box(d, departmentName(d)),
+          ],
+        ),
+        Note(
+          _noticeDepts.isEmpty
+              ? 'Pick where holders may post. With none picked they post nowhere.'
+              : 'Holders post on their own campus only: $summary.',
+        ),
+      ] else ...[
+        AppCard(child: Text(summary, style: TypeScale.body)),
+        const Note('Only owners set where a role may post notices.'),
+      ],
+    ];
+  }
+
   Widget _customPage(int holders, bool cannotSave) {
     final d = _def;
     final (mc, _) = _mine;
@@ -654,6 +723,7 @@ class _RoleFormState extends State<_RoleForm> {
         RowGroup(children: [for (final c in scoped) _tick(c, campusTag: true)]),
         const SectionLabel('Permissions · everywhere'),
         RowGroup(children: [for (final c in everywhere) _tick(c)]),
+        if (_caps.contains(Capability.postNotices)) ..._noticeReach(),
         const SizedBox(height: Space.sm),
         const Notice(
           text: TextSpan(
