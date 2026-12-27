@@ -23,6 +23,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_form_view.g.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_form_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 typedef _Took = ({String term, ReviewProfs profs});
@@ -283,9 +285,12 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
       load: _load,
       peek: _peek,
       builder: (context, t, _) {
-        final header = PageHeader(
-          eyebrow: '${widget.courseId} · ${(myCampus ?? '').toUpperCase()}',
-          title: editing ? 'Edit your review' : 'Your review',
+        final header = RevFormView(
+          state: RevFormData(
+            eyebrow: '${widget.courseId} · ${(myCampus ?? '').toUpperCase()}',
+            title: editing ? 'Edit your review' : 'Your review',
+          ),
+          actions: const RevFormActions(),
         );
         if (t == null) {
           return PageFrame(

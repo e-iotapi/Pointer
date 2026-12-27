@@ -28,6 +28,10 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_audit_log_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_audit_log_view_model.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_public_contact_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_public_contact_view_model.g.dart';
 
 part 'config_owners.dart';
 part 'config_public_contact.dart';

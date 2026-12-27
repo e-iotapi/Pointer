@@ -2,13 +2,15 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'app_card.style.g.dart';
+
 /// The rounded surface everything sits on: course rows, chart panels,
 /// settings groups.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+    this.padding = AppCardStyle.padding,
     this.radius,
     this.color,
     this.border,
@@ -36,12 +38,12 @@ class AppCard extends StatelessWidget {
     final p = AppPalette.of(context);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(
-        radius ?? AppStyle.of(context).shape.row,
+        radius ?? AppCardStyle.radius(AppStyle.of(context)),
       ),
       side: border ?? BorderSide.none,
     );
     return Material(
-      color: color ?? p.surface,
+      color: color ?? AppCardStyle.fill(p),
       shape: shape,
       // The shape rounds the card and InkWell's customBorder clips its own
       // splash; only edge-to-edge content needs the clip.

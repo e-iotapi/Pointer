@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'icon_dialog.style.g.dart';
+
 /// The 52-tall pill of a board sheet or dialog: outlined, ink, or [fill]
 /// with [fg] text (the red Revoke / Send).
 class SheetButton extends StatelessWidget {
@@ -33,15 +35,13 @@ class SheetButton extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: SizedBox(
-          height: 52,
+          height: IconDialogStyle.buttonHeight,
           child: Center(
             child: Text(
               label,
-              style: AppStyle.of(context).text.body.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: fg ?? (ink ? p.onInverse : p.text),
-              ),
+              style: IconDialogStyle.buttonLabel(
+                AppStyle.of(context),
+              ).copyWith(color: fg ?? (ink ? p.onInverse : p.text)),
             ),
           ),
         ),
@@ -78,50 +78,53 @@ class IconDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     return Dialog(
-      backgroundColor: p.background,
+      backgroundColor: IconDialogStyle.fill(p),
       surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      insetPadding: IconDialogStyle.insetPadding,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(IconDialogStyle.radius),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: IconDialogStyle.padding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
+          spacing: IconDialogStyle.gap,
           children: [
             Align(
               alignment: Alignment.centerLeft,
               child: Container(
-                width: 44,
-                height: 44,
+                width: IconDialogStyle.tileSize,
+                height: IconDialogStyle.tileSize,
                 decoration: BoxDecoration(
                   color: tint ?? p.hero,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(
+                    IconDialogStyle.tileRadius,
+                  ),
                 ),
-                child: Icon(icon, size: 20, color: tintFg ?? p.onHero),
+                child: Icon(
+                  icon,
+                  size: IconDialogStyle.iconSize,
+                  color: tintFg ?? p.onHero,
+                ),
               ),
             ),
             Semantics(
               header: true,
               child: Text(
                 title,
-                style: AppStyle.of(context).text.title.copyWith(
-                  fontSize: 18,
-                  letterSpacing: -0.3,
-                  height: 1.25,
-                  color: p.text,
-                ),
+                style: IconDialogStyle.titleText(
+                  AppStyle.of(context),
+                ).copyWith(height: 1.25, color: p.text),
               ),
             ),
             Text(
               body,
-              style: AppStyle.of(context).text.caption.copyWith(
-                fontSize: 12,
-                height: 1.45,
-                color: p.textMuted,
-              ),
+              style: IconDialogStyle.bodyText(
+                AppStyle.of(context),
+              ).copyWith(height: 1.45, color: p.textMuted),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: IconDialogStyle.buttonGap),
             SheetButton(
               primary,
               onTap: () => Navigator.pop(context, true),

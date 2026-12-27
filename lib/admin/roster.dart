@@ -21,6 +21,8 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cgpa_calculator/admin/views/admin_roster_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_roster_view_model.g.dart';
 
 /// Board `Roster`: every grant on the campus with name and email, for
 /// owners, admins and presidents (§4). Presidents see their own campus plus
@@ -124,9 +126,9 @@ class _RosterPageState extends State<RosterPage> {
           for (final o in activeOwners) o['email'] as String? ?? '',
         };
         return PageFrame(
-          header: PageHeader(
-            eyebrow: '${people.length} PEOPLE',
-            title: 'Roster',
+          header: AdminRosterView(
+            state: AdminRosterData(eyebrow: '${people.length} PEOPLE'),
+            actions: const AdminRosterActions(),
           ),
           bottom: BottomAction(
             child: PrimaryButton(

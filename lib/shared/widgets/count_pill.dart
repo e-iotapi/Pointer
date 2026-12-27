@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'count_pill.style.g.dart';
+
 /// Board 3.6: the selected count pill is mint.
 class CountPill extends StatelessWidget {
   const CountPill({
@@ -22,25 +24,23 @@ class CountPill extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? p.hero : Colors.transparent,
+        color: CountPillStyle.fill(p, selected),
         shape: StadiumBorder(
-          side: BorderSide(color: selected ? p.hero : p.outline),
+          side: BorderSide(color: CountPillStyle.stroke(p, selected)),
         ),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: CountPillStyle.height,
+            padding: CountPillStyle.padding,
             child: Center(
               widthFactor: 1,
               child: Text(
                 label,
-                style: AppStyle.of(context).text.caption.copyWith(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? p.onHero : p.text,
-                ),
+                style: CountPillStyle.label(
+                  AppStyle.of(context),
+                ).copyWith(color: CountPillStyle.ink(p, selected)),
               ),
             ),
           ),

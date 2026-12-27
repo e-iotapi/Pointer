@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'search_box.style.g.dart';
+
 /// A search field, 46 tall, radius 23 (§3.20).
 class SearchBox extends StatelessWidget {
   const SearchBox({
@@ -26,37 +28,42 @@ class SearchBox extends StatelessWidget {
     return Semantics(
       container: true,
       child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        height: SearchBoxStyle.height,
+        padding: SearchBoxStyle.padding,
         decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(23),
+          color: SearchBoxStyle.fill(p),
+          borderRadius: BorderRadius.circular(SearchBoxStyle.radius),
         ),
         child: Row(
           children: [
-            Icon(Icons.search_rounded, size: 16, color: p.textMuted),
-            const SizedBox(width: 8),
+            Icon(
+              Icons.search_rounded,
+              size: SearchBoxStyle.iconSize,
+              color: SearchBoxStyle.hintInk(p),
+            ),
+            const SizedBox(width: SearchBoxStyle.gap),
             Expanded(
               child: TextField(
                 controller: controller,
                 onChanged: onChanged,
-                style: AppStyle.of(
-                  context,
-                ).text.body.copyWith(fontSize: 13, color: p.text),
-                cursorColor: p.text,
+                style: SearchBoxStyle.input(
+                  AppStyle.of(context),
+                ).copyWith(color: SearchBoxStyle.ink(p)),
+                cursorColor: SearchBoxStyle.ink(p),
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
                   hintText: hint,
-                  hintStyle: AppStyle.of(context).text.body.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: p.textMuted,
-                  ),
+                  hintStyle: SearchBoxStyle.hint(
+                    AppStyle.of(context),
+                  ).copyWith(color: SearchBoxStyle.hintInk(p)),
                 ),
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            if (trailing != null) ...[
+              const SizedBox(width: SearchBoxStyle.gap),
+              trailing!,
+            ],
           ],
         ),
       ),

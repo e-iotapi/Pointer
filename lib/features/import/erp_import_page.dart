@@ -8,12 +8,13 @@ import 'package:cgpa_calculator/features/import/erp_import_controller.dart';
 import 'package:cgpa_calculator/features/import/import_preview.dart';
 import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
-import 'package:cgpa_calculator/shared/widgets/circle_icon_button.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/pointer_mark.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
+import 'package:cgpa_calculator/features/import/views/import_view.g.dart';
+import 'package:cgpa_calculator/features/import/views/import_view_model.g.dart';
 import 'package:flutter/material.dart';
 
 /// ERP → My Academics. A component link rather than a report, so a
@@ -201,42 +202,14 @@ class _ErpImportPageState extends State<ErpImportPage> {
                         : Space.xxl,
                   ),
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _setup ? 'SETUP · 2 OF 2' : 'YOUR DATA',
-                                style: label,
-                              ),
-                              const SizedBox(height: 3),
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  'Bring your grades in',
-                                  style: TypeScale.title.copyWith(
-                                    fontSize: 27,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -1,
-                                    height: 1.05,
-                                    color: p.text,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: Space.md),
-                        CircleIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          tooltip: 'Back',
-                          size: 44,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                      ],
+                    // The header is generated (`s_import`).
+                    ImportView(
+                      state: ImportData(
+                        eyebrow: _setup ? 'SETUP · 2 OF 2' : 'YOUR DATA',
+                      ),
+                      actions: ImportActions(
+                        onBack: () => Navigator.of(context).maybePop(),
+                      ),
                     ),
                     const SizedBox(height: Space.md),
                     Text.rich(

@@ -123,9 +123,9 @@ class _PublicContactPageState extends State<PublicContactPage> {
           final p = AppPalette.of(context);
           final name = _name.text.trim();
           return PageFrame(
-            header: const PageHeader(
-              eyebrow: 'CONFIG · PUBLIC · OWNERS AND ADMINS',
-              title: 'Public contact',
+            header: const AdminPublicContactView(
+              state: AdminPublicContactData(),
+              actions: AdminPublicContactActions(),
             ),
             // The contact is read live, so a save shows at once (a Departure
             // from "after the next publish", agreed with the user).

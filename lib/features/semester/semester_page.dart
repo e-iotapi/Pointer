@@ -5,6 +5,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/semester/semester_controller.dart';
+import 'package:cgpa_calculator/features/semester/views/sem_actual_view.g.dart';
+import 'package:cgpa_calculator/features/semester/views/sem_actual_view_model.g.dart';
 import 'package:cgpa_calculator/shared/format.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_row.dart';
 import 'package:cgpa_calculator/features/semester/widgets/semester_pills.dart';
@@ -239,23 +241,17 @@ class _SemesterViewState extends State<SemesterView> {
 
   Widget _listBody(bool wide, {required bool pinned}) {
     final p = AppPalette.of(context);
-    final sticky = ColoredBox(
-      color: p.background,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.gutter,
-          Space.sm,
-          Space.gutter,
-          Space.sm,
+    // The sticky strip is generated (`sem_actual`); the list stays here.
+    final sticky = SemActualView(
+      state: SemActualData(
+        showSummary: !wide,
+        summary: Padding(
+          padding: const EdgeInsets.only(bottom: 15),
+          child: _stats(false),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!wide) ...[_stats(false), const SizedBox(height: 15)],
-            _semesterPills(),
-          ],
-        ),
+        pills: _semesterPills(),
       ),
+      actions: const SemActualActions(),
     );
     final scroll = NotificationListener<ScrollNotification>(
       onNotification: _onScroll,

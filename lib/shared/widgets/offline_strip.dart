@@ -5,6 +5,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/platform/online.dart';
 import 'package:flutter/material.dart';
 
+part 'offline_strip.style.g.dart';
+
 /// Shown only while offline: says plainly that work is saved locally and
 /// whether anything is waiting to sync. Offline already works; this only
 /// surfaces it.
@@ -46,42 +48,44 @@ class _OfflineStripState extends State<OfflineStrip> {
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: OfflineStripStyle.padding,
         decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: p.outline),
-          borderRadius: BorderRadius.circular(22),
+          color: OfflineStripStyle.fill(p),
+          border: Border.all(color: OfflineStripStyle.stroke(p)),
+          borderRadius: BorderRadius.circular(OfflineStripStyle.radius),
         ),
         child: Row(
           children: [
             Container(
-              width: 30,
-              height: 30,
+              width: OfflineStripStyle.iconTileSize,
+              height: OfflineStripStyle.iconTileSize,
               decoration: BoxDecoration(
                 color: tone.fill,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.cloud_off_rounded, size: 16, color: tone.text),
+              child: Icon(
+                Icons.cloud_off_rounded,
+                size: OfflineStripStyle.iconSize,
+                color: tone.text,
+              ),
             ),
-            const SizedBox(width: 11),
+            const SizedBox(width: OfflineStripStyle.gap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Working offline',
-                    style: AppStyle.of(context).text.body.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: p.text,
-                    ),
+                    style: OfflineStripStyle.title(
+                      AppStyle.of(context),
+                    ).copyWith(color: OfflineStripStyle.titleInk(p)),
                   ),
                   Text(
                     'Everything is saved on this device'
                     '${waiting ? ' · changes will sync when you reconnect' : ''}',
-                    style: AppStyle.of(
-                      context,
-                    ).text.caption.copyWith(fontSize: 10, color: p.textMuted),
+                    style: OfflineStripStyle.subtitle(
+                      AppStyle.of(context),
+                    ).copyWith(color: OfflineStripStyle.subtitleInk(p)),
                   ),
                 ],
               ),

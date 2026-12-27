@@ -29,9 +29,16 @@ List<Course> outstandingCourses(Iterable<Course> all, String discipline) {
 bool _pending(Course c) =>
     c.grade1 == GradeCode.clr || c.grade1 == GradeCode.ongoing;
 
+/// The credits [courses] would add if passed, counted by [tally].
+double _credits(Iterable<Course> courses) =>
+    tally(
+      courses.map((c) => c.withGrade(Profile.actual.id, GradeCode.gd)),
+      Profile.actual,
+    ).shownCredits;
+
 /// The credits of [outstandingCourses] for [discipline].
 double remainingCredits(Iterable<Course> all, String discipline) =>
-    outstandingCourses(all, discipline).fold(0.0, (s, c) => s + c.credits);
+    _credits(outstandingCourses(all, discipline));
 
 /// Semesters with ungraded courses, in [order], with their credits.
 List<({String sem, double credits})> futureSemesters(
@@ -39,15 +46,12 @@ List<({String sem, double credits})> futureSemesters(
   String discipline,
   List<String> order,
 ) {
-  final bySem = <String, double>{};
-  for (final c in all) {
-    if (_pending(c) && inDiscipline(c, discipline)) {
-      bySem[c.sem] = (bySem[c.sem] ?? 0) + c.credits;
-    }
-  }
+  final pending =
+      all.where((c) => _pending(c) && inDiscipline(c, discipline)).toList();
   return [
     for (final s in order)
-      if (bySem[s] != null) (sem: s, credits: bySem[s]!),
+      if (pending.any((c) => c.sem == s))
+        (sem: s, credits: _credits(pending.where((c) => c.sem == s))),
   ];
 }
 
@@ -64,8 +68,25 @@ double? requiredAverage({
 }
 
 /// [done] plus a planned SGPA over some credits.
-GpaTally withPlanned(GpaTally done, double credits, double sgpa) => GpaTally(
-  points: done.points + sgpa * credits,
-  gradedCredits: done.gradedCredits + credits,
-  shownCredits: done.shownCredits + credits,
-);
+// A planned retake of a graded course counts its credits twice (debt: UI-13).
+GpaTally withPlanned(GpaTally done, double credits, double sgpa) {
+  // An SGPA is not a grade code: tally the credits as A, then set the points.
+  final term = tally([
+    Course(
+      title: '',
+      id: '',
+      sem: '',
+      discipline: '',
+      elective: '',
+      credits: credits,
+      grade1: gradeValues['A']!,
+      grade2: GradeCode.clr,
+    ),
+  ], Profile.actual);
+  return done +
+      GpaTally(
+        points: sgpa * term.gradedCredits,
+        gradedCredits: term.gradedCredits,
+        shownCredits: term.shownCredits,
+      );
+}

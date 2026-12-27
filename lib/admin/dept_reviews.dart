@@ -20,6 +20,8 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_dept_reviews_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_dept_reviews_view_model.g.dart';
 
 enum _View { all, reported, hidden }
 
@@ -123,11 +125,13 @@ class _DeptReviewsState extends State<DeptReviews> {
             if (!r.hidden) r,
         ];
         return PageFrame(
-          header: PageHeader(
-            eyebrow:
-                '${campusName(widget.campus).toUpperCase()} ONLY · '
-                '${widget.dept}',
-            title: 'Reviews',
+          header: AdminDeptReviewsView(
+            state: AdminDeptReviewsData(
+              eyebrow:
+                  '${campusName(widget.campus).toUpperCase()} ONLY · '
+                  '${widget.dept}',
+            ),
+            actions: const AdminDeptReviewsActions(),
           ),
           children: [
             _Summary(dept: widget.dept, campus: widget.campus, shown: shown),
