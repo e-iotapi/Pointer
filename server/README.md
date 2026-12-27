@@ -6,7 +6,9 @@ Cloudflare Worker that reads Firestore via the REST API using a service-account 
 
 1. Create a service account with the **Datastore Viewer** role only (no write access).
 2. `cd server && npx wrangler secret put FIREBASE_SA` — paste the full service-account JSON key when prompted.
-3. `npx wrangler deploy`.
+3. `npx wrangler secret put ANON_HMAC_SECRET` (a long random string; keys the anonymous telemetry id) and, production only, `npx wrangler secret put POSTHOG_API_KEY`.
+4. `npx wrangler d1 migrations apply pointer-data --remote` (every deploy that adds a file to `migrations/`; staging: `pointer-data-staging --remote --env staging`).
+5. `npx wrangler deploy`.
 
 Staging (its own Worker, `pointer-heads-staging`) uses `[env.staging]` in `wrangler.toml`:
 `npx wrangler secret put FIREBASE_SA --env staging` (a service account of the staging project), then `npx wrangler deploy --env staging`.
@@ -34,8 +36,11 @@ Staging must differ from production only in names, URLs and the project id. Chec
 | `ALLOWED_ORIGINS` | `https://pointer-bits-pilani.pages.dev` | `https://pointer-staging.web.app` | URL only |
 | Durable Object `HUB` -> `CampusHub` | yes | yes (bindings are not inherited, so repeated) | yes |
 | Migration `v1` (`new_sqlite_classes = ["CampusHub"]`) | yes | yes (repeated) | yes |
+| D1 `DB` (`migrations_dir = "migrations"`) | `pointer-data` | `pointer-data-staging` | name/id only |
+| `[observability]` logs and traces | on | on (repeated) | yes |
+| `POSTHOG_HOST` | `https://us.i.posthog.com` | absent | by design: staging never sends to PostHog |
 | Routes / `workers_dev` | none (workers.dev) | none | yes |
-| Secrets the code reads | `FIREBASE_SA` (Datastore Viewer SA of `cgpa-calculator-fb90c`) | `FIREBASE_SA` (SA of `pointer-staging`) | names only |
+| Secrets the code reads | `FIREBASE_SA` (Datastore Viewer SA of `cgpa-calculator-fb90c`), `OWNER_EMAILS`, `ANON_HMAC_SECRET`, `POSTHOG_API_KEY` | the same minus `POSTHOG_API_KEY` | names only |
 | App build vars (`deploy.yml` / `deploy-staging.yml`) | `PROD_POINTER_HEADS_URL`, `PROD_POINTER_LIVE_URL` | `POINTER_HEADS_URL`, `POINTER_LIVE_URL` | names/URLs only |
 
 Whenever a binding, migration or var is added to the top level, add it under `[env.staging]` too (Wrangler does not inherit bindings, migrations or `[vars]`).
@@ -46,14 +51,15 @@ Check the staging secret exists with `npx wrangler secret list --env staging` (n
 
 ## HTTP routes
 
-`GET /heads/<campus>` (markers, 60 s per instance), `/timetable/<campus>.json` and `/calendar/<campus>.ics` (the academic calendar feed), all built from Firestore. `src/index.ts` has the full list.
+`GET /heads/<campus>` (markers, 60 s per instance), `/timetable/<campus>.json` and `/calendar/<campus>.ics` (the academic calendar feed), all built from Firestore. With `Authorization: Bearer <idToken>`: `GET /shared/<kind>/<campus>` (read shield, `src/shared_cache.ts`), `POST /t`, `POST /learn/tags`, `GET /learn/tags/<campus>`, `GET /learn/defaults/<campus>`, and the owner-only `GET /analytics/summary` (D1, `src/telemetry.ts`). `src/index.ts` has the full list.
 
 ## Live socket frames
 
-`wss://<worker>/live/<campus>`, token in `Sec-WebSocket-Protocol: pointer, <idToken>`. Server to client: `hello {head, me, roles}`, `head {v}`, `me {v}`, `roles {v}`. `head.v` and `hello.head` map each marker path to a number: the head doc's `v` map, the scheme versions as `o:<course|term>`, and a hash of the public contact as `#contact` (so a contact edit moves a marker; nothing else of the head leaves). Client to server:
+`wss://<worker>/live/<campus>`, token in `Sec-WebSocket-Protocol: pointer, <idToken>`. Server to client: `hello {head, me, roles, inbox}`, `head {v}`, `me {v}`, `roles {v}`, `inbox {v}`. `head.v` and `hello.head` map each marker path to a number: the head doc's `v` map, the scheme versions as `o:<course|term>`, and a hash of the public contact as `#contact` (so a contact edit moves a marker; nothing else of the head leaves). Client to server:
 
 - `poke {path, campuses?}`: a marker moved on those campuses' heads (default: this socket's own). Each named hub arms its own head read (at most one per 20 s per hub), so a write on another campus, or on every campus, reaches those clients. At most one fan-out a second per socket.
 - `pokeUser {email}`: that person's roles changed. Every hub bumps a counter for the address and sends `roles {v}` to the person's sockets (tagged by the token's verified email); `hello.roles` carries the counter for devices that were closed. 4 a second per socket, 30 an hour per sender; no data travels.
+- `pokeInbox {email}`: like `pokeUser`, for that person's inbox (`inbox {v}`, `hello.inbox`), with its own counters and the same limits.
 - `pokeMe`: this account changed on another device (`me`).
 
 Tests: `npm test` (frames, fan-out, limits) and `tools/e2e/specs/live/` (`npm run live`) (the real Worker under `wrangler dev` against the emulators, `wrangler.live.toml` + `server/test/live/entry.ts`).

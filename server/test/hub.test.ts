@@ -18,6 +18,8 @@ class FakeWs {
 function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<string, unknown>()) {
   const users = new Map<string, number>();
   const rolesV = new Map<string, number>();
+  const inboxV = new Map<string, number>();
+  const shared = new Map<string, { marker: string; body: string; updated_at: number }>();
   const sockets: FakeWs[] = [];
   let alarm: number | null = null;
   const setAlarm = vi.fn(async (t: number) => void (alarm = t));
@@ -31,7 +33,11 @@ function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<st
       sql: {
         exec: (q: string, ...p: any[]) => {
           if (/^\s*CREATE/i.test(q)) return { toArray: () => [] };
-          const t = /roles/i.test(q) ? rolesV : users;
+          if (/shared_cache/i.test(q)) {
+            if (/^\s*INSERT/i.test(q)) return void shared.set(p[0], { marker: p[1], body: p[2], updated_at: p[3] }), { toArray: () => [] };
+            if (/^\s*SELECT/i.test(q)) return { toArray: () => (shared.has(p[0]) ? [shared.get(p[0])] : []) };
+          }
+          const t = /roles/i.test(q) ? rolesV : /inbox/i.test(q) ? inboxV : users;
           if (/^\s*INSERT/i.test(q)) {
             t.set(p[0], (t.get(p[0]) ?? 0) + 1);
             return { toArray: () => [] };
@@ -54,7 +60,7 @@ function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<st
     await hub.sendHello(ws as any, uid, campus);
     return ws;
   };
-  return { hub, ctx, connect, setAlarm, clearAlarm: () => void (alarm = null) };
+  return { hub, ctx, connect, setAlarm, clearAlarm: () => void (alarm = null), inboxV, shared };
 }
 
 beforeEach(() => {
@@ -86,7 +92,7 @@ describe("CampusHub", () => {
     vi.mocked(readDoc).mockResolvedValue({ catalog: 9, contact: { name: "x" }, v: { "a/b": 4 } });
     const { connect } = makeHub();
     const ws = await connect("u1");
-    expect(ws.sent).toEqual([{ t: "hello", head: { "a/b": 4, "#contact": expect.any(Number) }, me: 0, roles: 0 }]);
+    expect(ws.sent).toEqual([{ t: "hello", head: { "a/b": 4, "#contact": expect.any(Number) }, me: 0, roles: 0, inbox: 0 }]);
     expect(readDoc).toHaveBeenCalledWith("heads/goa", expect.anything());
   });
 
@@ -491,5 +497,78 @@ describe("CampusHub", () => {
     await a.hub.webSocketMessage(owner as any, JSON.stringify({ t: "pokeUser", email: S1 }));
     expect(b.setAlarm).toHaveBeenCalledTimes(1);
     expect(sam.sent.filter((f) => f.t === "roles")).toHaveLength(1);
+  });
+
+  describe("inbox", () => {
+    async function three() {
+      vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
+      const hubs: Record<string, any> = {};
+      const m = Object.fromEntries(["goa", "hyderabad", "pilani"].map((c) => [c, makeHub(c, hubs)]));
+      for (const [c, h] of Object.entries(m)) await h.ctx.storage.put("campus", c);
+      return m;
+    }
+    const inboxFrames = (ws: { sent: any[] }) => ws.sent.filter((f) => f.t === "inbox");
+
+    it("pokeInbox counts in SQLite on every hub and pushes {t:inbox, v} only to the target's sockets", async () => {
+      const m = await three();
+      const sender = await m.goa.connect("u1", S2);
+      const hyd = await m.hyderabad.connect("u2", S1);
+      const goa = await m.goa.connect("u2", S1);
+      const other = await m.pilani.connect("u3", S2);
+      await m.goa.hub.webSocketMessage(sender as any, JSON.stringify({ t: "pokeInbox", email: ` ${S1.toUpperCase()} ` }));
+      for (const w of [hyd, goa]) expect(w.sent.at(-1)).toEqual({ t: "inbox", v: 1 });
+      expect(inboxFrames(other)).toHaveLength(0);
+      expect(inboxFrames(sender)).toHaveLength(0);
+      for (const h of Object.values(m)) expect(h.inboxV.get(S1)).toBe(1);
+      expect(sender.sent.some((f) => f.t === "roles")).toBe(false); // pokeInbox never moves roles
+      const again = await m.pilani.connect("u2", S1);
+      expect(again.sent[0]).toMatchObject({ t: "hello", inbox: 1, roles: 0 });
+    });
+
+    it("pokeInbox: 250 ms per socket, 30 an hour per sender, own counters apart from pokeUser", async () => {
+      const m = await three();
+      const sender = await m.goa.connect("u1");
+      const sam = await m.hyderabad.connect("u2", S1);
+      const tell = (t = "pokeInbox") => m.goa.hub.webSocketMessage(sender as any, JSON.stringify({ t, email: S1 }));
+      await tell();
+      await tell(); // same instant: the socket gap
+      expect(inboxFrames(sam)).toHaveLength(1);
+      await tell("pokeUser"); // same instant, other kind: not held back
+      expect(sam.sent.filter((f) => f.t === "roles")).toHaveLength(1);
+      for (let i = 0; i < 40; i++) {
+        vi.setSystemTime(1_000_000 + 300 + i * 300);
+        await tell();
+      }
+      expect(inboxFrames(sam)).toHaveLength(30);
+      vi.setSystemTime(1_000_000 + 3_700_000);
+      await tell();
+      expect(inboxFrames(sam)).toHaveLength(31);
+    });
+
+    it("pokeInbox ignores a non-student, missing or oversized target", async () => {
+      const m = await three();
+      const sender = await m.goa.connect("u1");
+      const gmail = await m.goa.connect("u2", "someone@gmail.com");
+      const tell = (email?: string) => m.goa.hub.webSocketMessage(sender as any, JSON.stringify({ t: "pokeInbox", email }));
+      await tell("someone@gmail.com");
+      vi.setSystemTime(1_000_000 + 300);
+      await tell("prof@goa.bits-pilani.ac.in");
+      vi.setSystemTime(1_000_000 + 600);
+      await tell();
+      await tell("a".repeat(300));
+      expect(inboxFrames(gmail)).toHaveLength(0);
+      for (const h of Object.values(m)) expect(h.inboxV.size).toBe(0);
+    });
+  });
+
+  it("getCached/putCached round-trip in SQLite and overwrite", async () => {
+    const { hub, shared } = makeHub();
+    expect(await hub.getCached("shared:notices:goa")).toBeNull();
+    await hub.putCached("shared:notices:goa", "3", '{"a":1}');
+    expect(await hub.getCached("shared:notices:goa")).toEqual({ marker: "3", body: '{"a":1}', updatedAt: 1_000_000 });
+    vi.setSystemTime(1_000_500);
+    await hub.putCached("shared:notices:goa", "4", '{"a":2}');
+    expect(await hub.getCached("shared:notices:goa")).toEqual({ marker: "4", body: '{"a":2}', updatedAt: 1_000_500 });
+    expect(shared.size).toBe(1);
   });
 });

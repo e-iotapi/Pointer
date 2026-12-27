@@ -1,8 +1,10 @@
 import { readDoc, type Env } from "./firestore";
-import { verifyIdToken } from "./token";
+import { verifyWsCaller } from "./auth";
 import { loadTimetable, toIcs } from "./timetable";
+import { handleShared } from "./shared_cache";
+import { handleAnalyticsSummary, handleLearnDefaultsGet, handleLearnTagsGet, handleLearnTagsPost, handleTelemetryPost } from "./telemetry";
 
-import { CAMPUSES as CAMPUS_LIST, isStudentEmail } from "./hub";
+import { CAMPUSES as CAMPUS_LIST } from "./hub";
 
 export { CampusHub } from "./hub";
 
@@ -14,7 +16,9 @@ function withCors(res: Response, req: Request, env: Env): Response {
   const origin = req.headers.get("Origin");
   if (origin && (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).includes(origin)) {
     out.headers.set("Access-Control-Allow-Origin", origin);
-    out.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    out.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    out.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, If-None-Match");
+    out.headers.set("Access-Control-Expose-Headers", "ETag");
   }
   out.headers.append("Vary", "Origin");
   return out;
@@ -24,22 +28,12 @@ function withCors(res: Response, req: Request, env: Env): Response {
 async function liveSocket(campus: string, req: Request, env: Env): Promise<Response> {
   if (!CAMPUSES.has(campus)) return new Response("not found", { status: 404 });
   if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
-  const [proto, token] = (req.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((s) => s.trim());
-  if (proto !== "pointer" || !token) return new Response("unauthorized", { status: 401 });
-  let uid: string, email: string | undefined, emailVerified: boolean;
-  try {
-    ({ uid, email, emailVerified } = await verifyIdToken(token, env.PROJECT_ID));
-  } catch {
-    return new Response("unauthorized", { status: 401 });
-  }
   // Students and owners only; any campus (owners and admins view other campuses), no Origin check.
-  const lower = email?.toLowerCase() ?? "";
-  const owners = (env.OWNER_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (!emailVerified || !(isStudentEmail(lower) || owners.includes(lower))) return new Response("forbidden", { status: 403 });
+  const caller = await verifyWsCaller(req, env);
+  if (caller instanceof Response) return caller;
   const fwd = new Request(req);
-  fwd.headers.set("X-Uid", uid);
-  if (email) fwd.headers.set("X-Email", email);
-  else fwd.headers.delete("X-Email"); // never trust a caller's
+  fwd.headers.set("X-Uid", caller.uid);
+  fwd.headers.set("X-Email", caller.email); // never a caller's own header
   fwd.headers.set("Sec-WebSocket-Protocol", "pointer");
   return env.HUB.get(env.HUB.idFromName(campus)).fetch(fwd);
 }
@@ -131,11 +125,33 @@ async function built(
   return reply(body, headers);
 }
 
+/** The authenticated routes (`auth.ts`): read shield, telemetry, learning, owner summary. Null = not one of them. */
+async function route(path: string, req: Request, env: Env, ctx: ExecutionContext): Promise<Response | null> {
+  if (req.method === "POST") {
+    if (path === "/t") return handleTelemetryPost(req, env, ctx);
+    if (path === "/learn/tags") return handleLearnTagsPost(req, env);
+    return null;
+  }
+  if (req.method !== "GET") return null;
+  const shared = path.match(/^\/shared\/([^/]+)\/([^/]+)$/);
+  if (shared) {
+    const campus = shared[2];
+    return handleShared(req, env, shared[1], campus, async () => JSON.parse(await headDoc(campus, req, env, ctx)) as Record<string, unknown>);
+  }
+  const learn = path.match(/^\/learn\/(tags|defaults)\/([^/]+)$/);
+  if (learn) return learn[1] === "tags" ? handleLearnTagsGet(req, env, learn[2]) : handleLearnDefaultsGet(req, env, learn[2]);
+  if (path === "/analytics/summary") return handleAnalyticsSummary(req, env);
+  return null;
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (req.method === "OPTIONS") return withCors(new Response(null, { status: 204 }), req, env);
-    const live = req.method === "GET" ? new URL(req.url).pathname.match(/^\/live\/([^/]+)$/) : null;
+    const path = new URL(req.url).pathname;
+    const live = req.method === "GET" ? path.match(/^\/live\/([^/]+)$/) : null;
     if (live) return liveSocket(live[1], req, env);
+    const routed = await route(path, req, env, ctx);
+    if (routed) return withCors(routed, req, env);
     const b = req.method === "GET" ? new URL(req.url).pathname.match(/^\/(?:timetable\/([^/]+)\.json|calendar\/([^/]+)\.ics)$/) : null;
     if (b) {
       const campus = b[1] ?? b[2];

@@ -2,9 +2,16 @@ name = "pointer-heads"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
 
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
 [vars]
 PROJECT_ID = "cgpa-calculator-fb90c"
 ALLOWED_ORIGINS = "https://pointer-bits-pilani.pages.dev"
+POSTHOG_HOST = "https://us.i.posthog.com" # prod only: staging never sends to PostHog
 
 [[durable_objects.bindings]]
 name = "HUB"
@@ -14,8 +21,20 @@ class_name = "CampusHub"
 tag = "v1"
 new_sqlite_classes = ["CampusHub"]
 
+[[d1_databases]]
+binding = "DB"
+database_name = "pointer-data"
+database_id = "4d2c8abe-01bd-4fb2-88b6-34d87bfdddc2"
+migrations_dir = "migrations"
+
 [env.staging]
 name = "pointer-heads-staging"
+
+[env.staging.observability]
+enabled = true
+
+[env.staging.observability.traces]
+enabled = true
 
 [env.staging.vars]
 PROJECT_ID = "pointer-staging"
@@ -28,3 +47,9 @@ class_name = "CampusHub"
 [[env.staging.migrations]]
 tag = "v1"
 new_sqlite_classes = ["CampusHub"]
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "pointer-data-staging"
+database_id = "4b9c7e80-bdb5-49a1-ac81-1ef844fd0903"
+migrations_dir = "migrations"
