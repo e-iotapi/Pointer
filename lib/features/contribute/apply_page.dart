@@ -8,6 +8,7 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/features/contribute/pending_page.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
@@ -56,6 +57,7 @@ class _ApplyPageState extends State<ApplyPage> {
       } else {
         await store.apply(campus, dept);
       }
+      TelemetryFunnels.contributorApplied();
       await refreshContribState();
       if (mounted) setState(() => _sent = true);
     } on UsernameTaken {

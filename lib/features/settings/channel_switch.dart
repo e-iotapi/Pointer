@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/core/platform/browser.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 
@@ -36,6 +37,8 @@ Future<void> askAndSwitch(
       // Offline or timed out: the local choice stands.
     }
   }
+  TelemetryFunnels.betaChannelToggled(enabled: toBeta);
+  await telemetry.flush(); // the reload would drop the buffer
   (reload ?? reloadPage)();
 }
 

@@ -5,6 +5,7 @@ import 'package:cgpa_calculator/shared/theme/theme_state.dart';
 import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/routes.dart';
@@ -72,6 +73,9 @@ Future<bool> mayLeave(BuildContext context, bool unsynced) async =>
 Future<void> signOut({bool flush = true}) async {
   if (flush) await Sync.flush();
   await Sync.stop();
+  // Telemetry goes out while signed in, then nothing crosses accounts.
+  await telemetry.flush();
+  telemetry.clear();
   await FirebaseAuth.instance.signOut();
   await Sync.clearLocal();
   clearBetaMirror();
@@ -362,6 +366,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void _exportCsv(BuildContext context) {
     try {
       _toast(context, 'Downloaded ${exportGradesCsv()}');
+      TelemetryFunnels.gradesExported();
     } catch (e) {
       _toast(context, 'Export failed: $e');
     }

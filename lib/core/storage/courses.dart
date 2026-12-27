@@ -1,6 +1,9 @@
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/grading/requirements.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
+import 'package:cgpa_calculator/core/roles/roles.dart' show campusOfAddress;
+import 'package:cgpa_calculator/core/roles/session.dart' show roleStore;
+import 'package:cgpa_calculator/core/usage/user_habits.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -53,7 +56,17 @@ Future<void> saveCourse(Course course) async {
 Future<void> setCourseCategory(Course course, String tag) async {
   await pinCategory(course.id);
   await saveCourse(course.copyWith(elective: tag));
+  voteCourseTag(course.id, tag);
 }
+
+/// 7C: a hand-set category becomes an anonymous, debounced tag vote for the
+/// student's own campus (Worker `POST /learn/tags`, 0 Firestore reads).
+void voteCourseTag(String courseId, String tag) =>
+    userHabits.voteCourseCategory(
+      campusOfAddress(roleStore?.me ?? ''),
+      courseId,
+      tag,
+    );
 
 const _pinnedKey = 'pinned_categories';
 

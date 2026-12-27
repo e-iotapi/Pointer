@@ -3,6 +3,7 @@
 import 'dart:ui' as ui;
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -224,5 +225,6 @@ Future<String> saveDataAsImage(
   final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
   final pngBytes = byteData!.buffer.asUint8List();
   saveImageWeb(pngBytes, "Gradesheet.png");
+  TelemetryFunnels.gradesheetImageSaved();
   return "Saved as Image";
 }

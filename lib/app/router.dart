@@ -25,7 +25,6 @@ export 'package:cgpa_calculator/app/deferred.dart';
 final GoRouter appRouter = _scored(
   appRouterRef = GoRouter(
     routes: appRoutes,
-    observers: [TelemetryNavigatorObserver()],
     refreshListenable: Listenable.merge([profileDue, ownerSetupDue, myRoles]),
     redirect: (_, s) {
       leaveRoleOutside(s.matchedLocation);
@@ -35,9 +34,11 @@ final GoRouter appRouter = _scored(
   ),
 );
 
-/// Counts each screen the person opens (device only, see `screen_score.dart`).
+/// Counts each screen the person opens (device only, see `screen_score.dart`)
+/// and sends an anonymous `screen_view` (`telemetry_hooks.dart`).
 GoRouter _scored(GoRouter r) {
   scoreScreens(r, screenIds(modules, appRoutes));
+  attachTelemetryRouter(r);
   return r;
 }
 

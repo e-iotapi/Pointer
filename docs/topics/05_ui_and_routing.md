@@ -71,7 +71,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 
 ## Routes
 
-`lib/app/router.dart`, `lib/app/routes.dart`. The global redirect first runs `leaveRoleOutside(location)`, then `profileGate(location) ?? movedPath(uri)`.
+`lib/app/router.dart`, `lib/app/routes.dart`. The global redirect first runs `leaveRoleOutside(location)`, then `profileGate(location) ?? movedPath(uri)`. `_scored` hooks the router delegate twice: `scoreScreens` (device screen scores) and `attachTelemetryRouter` (`lib/core/telemetry/telemetry_hooks.dart`, one anonymous `screen_view` per screen change, named from the route pattern).
 
 - `profileGate`: while `ownerSetupDue`, every location goes to `/setup/owner`. While `profileDue`, every location except `/welcome` goes to `/welcome`.
 - `movedPath`: `/` goes to the selected tab (`/home`, `/expected`, `/compare` or `/offshoot`). Old paths `/resources`, `/leaderboard`, `/contribute`, `/representatives`, `/reviews` are rewritten under `/more`.

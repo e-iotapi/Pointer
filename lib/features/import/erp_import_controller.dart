@@ -2,6 +2,7 @@ import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/stats.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/features/import/import_plan.dart';
 import 'package:cgpa_calculator/features/import/performance_sheet.dart';
 import 'package:flutter/foundation.dart';
@@ -89,6 +90,7 @@ class ErpImportController extends ChangeNotifier {
   /// True once the sheet's grades are saved.
   Future<bool> import(Future<String?> Function() read) async {
     importLog('picking');
+    TelemetryFunnels.erpImportStarted();
     String? json;
     try {
       json = await read();
@@ -147,6 +149,7 @@ class ErpImportController extends ChangeNotifier {
     importLog('applying');
     if (newNeeds) await setDegreeNeeds(needs);
     await applyCourseImport(remove: plan.remove, put: plan.put, add: plan.add);
+    TelemetryFunnels.erpImportCompleted(courseCount: sheet.rows.length);
     return true;
   }
 
