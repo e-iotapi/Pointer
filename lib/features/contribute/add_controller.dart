@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/shared/sheets/link_sheet.dart';
 import 'package:flutter/widgets.dart';
 
@@ -120,6 +121,11 @@ class AddController extends ChangeNotifier {
         await (stores?.addBatch ??
             (l) => resourceStore!.addBatchAsContributor(l))(links);
       }
+      TelemetryFunnels.resourceSubmitted(
+        linkCount: links.length,
+        scope: isCourse ? 'course' : 'department',
+        direct: direct,
+      );
       return direct
           ? (links.length == 1 ? 'Link published' : 'Links published')
           : 'Sent for approval. Your links are live now.';

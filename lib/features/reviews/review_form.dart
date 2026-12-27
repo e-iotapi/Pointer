@@ -13,6 +13,7 @@ import 'package:cgpa_calculator/core/professors/professor_store.dart';
 import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/core/catalog/official.dart';
 import 'package:cgpa_calculator/shared/sheets/pick_sheet.dart';
 import 'package:cgpa_calculator/features/reviews/review_widgets.dart';
@@ -264,6 +265,11 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
         before: widget.existing,
       );
       await rememberReview(widget.courseId);
+      TelemetryFunnels.reviewSubmitted(
+        isEdit: widget.existing != null,
+        hasText: _text.text.trim().isNotEmpty,
+        hasProfessor: _professorId != null,
+      );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {

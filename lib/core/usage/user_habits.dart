@@ -256,6 +256,14 @@ class UserHabits {
     _tagTimer = Timer(tagDebounce, () => unawaited(flushTags()));
   }
 
+  /// Queues one hand-set category (a stored [Elective.tag]) as a tag vote;
+  /// a missing campus or a tag outside `CORE|DEL|HUEL|OPEL` is skipped.
+  void voteCourseCategory(String? campus, String courseId, String stored) {
+    final tag = courseTagOfElective(Elective.fromTag(stored));
+    if (campus == null || tag == null) return;
+    scheduleTagSubmission(campus, {courseId: tag});
+  }
+
   /// Immediately sends queued tag votes (max 60 per request) to `POST /learn/tags`.
   Future<bool> flushTags() async {
     _tagTimer?.cancel();

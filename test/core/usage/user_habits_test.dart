@@ -190,4 +190,42 @@ void main() {
     );
     expect(returningSel.leftOut(resources), isTrue);
   });
+
+  test('7C: voteCourseCategory sends only known hand-set categories', () async {
+    Map<String, dynamic>? posted;
+    final feed = SharedFeed(
+      url: 'https://w.test',
+      token: () async => 'tok',
+      online: () => true,
+      send: ({
+        required method,
+        required url,
+        required headers,
+        body,
+        keepalive = false,
+      }) async {
+        posted = jsonDecode(body!) as Map<String, dynamic>;
+        return (status: 200, body: '{}', etag: null);
+      },
+    );
+    final h = UserHabits(
+      get: (k) => disk[k],
+      put: (k, v) => disk[k] = v,
+      feed: feed,
+      scores: scores,
+      tagDebounce: const Duration(hours: 1),
+    );
+    h.voteCourseCategory('goa', 'hss f222', Elective.humanity.tag);
+    h.voteCourseCategory('goa', 'CS F111', 'CDC'); // unknown tag: skipped
+    h.voteCourseCategory('goa', 'CS F112', ''); // no category: skipped
+    h.voteCourseCategory(null, 'CS F113', Elective.open.tag); // no campus
+    expect(await h.flushTags(), isTrue);
+    expect(posted, {
+      'campus': 'goa',
+      'tags': [
+        {'course_id': 'HSS F222', 'tag': 'HUEL'},
+      ],
+    });
+    h.dispose();
+  });
 }

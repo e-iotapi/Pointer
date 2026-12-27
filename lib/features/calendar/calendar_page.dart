@@ -7,6 +7,8 @@ import 'package:cgpa_calculator/app/routes.dart' show Routes, openRoute;
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
+import 'package:cgpa_calculator/core/usage/user_habits.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/occurrences.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
@@ -233,6 +235,8 @@ class _CalendarPageState extends State<CalendarPage> {
           value: _view,
           onChanged: (v) {
             setState(() => _view = v);
+            TelemetryFunnels.calendarViewed(v.name);
+            userHabits.saveCalView(v.name);
             _ensurePast();
           },
         ),

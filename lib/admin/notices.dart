@@ -4,6 +4,7 @@ import 'package:cgpa_calculator/core/notices/notice_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/shared/dates.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
@@ -262,6 +263,9 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
         failed = '${campusName(c)}: ${problem(e)}';
         break;
       }
+    }
+    if (done.isNotEmpty) {
+      TelemetryFunnels.noticePosted(kind: _kind.name, campusCount: done.length);
     }
     if (!mounted) return;
     setState(() {

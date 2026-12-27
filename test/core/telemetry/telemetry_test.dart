@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   test('ring buffer caps at 30 events and flushes with keepalive: true', () async {
@@ -156,56 +157,142 @@ void main() {
     expect(tDisabled.bufferedCount, 0);
   });
 
-  test('TelemetryNavigatorObserver redacts dynamic segments and emails', () {
-    final feed = SharedFeed(
-      url: 'https://w.test',
-      token: () async => 'tok',
-      online: () => true,
-      send: ({
-        required method,
-        required url,
-        required headers,
-        body,
-        keepalive = false,
-      }) async => (status: 202, body: '{}', etag: null),
-    );
-    final t = Telemetry(
-      feed: feed,
-      online: () => true,
-      registerHidden: (_) {},
-    );
-    expect(
-      telemetryRouteName('/reviews/CS%20F211?tab=all'),
-      '/reviews/id',
-    );
-    expect(
-      telemetryRouteName('/resources/BIO%20F111'),
-      '/resources/id',
-    );
+  test('telemetryRouteName redacts ids, queries and emails', () {
+    expect(telemetryRouteName('/reviews/CS%20F211?tab=all'), '/reviews/id');
+    expect(telemetryRouteName('/resources/BIO%20F111'), '/resources/id');
+    expect(telemetryRouteName('/more/reviews/CS F211/x'), '/more/reviews/id');
+    expect(telemetryRouteName('/course/CS%20F111'), '/course/id');
     expect(
       telemetryRouteName('/user/f20240001@goa.bits-pilani.ac.in'),
       'redacted',
     );
-    final obs = TelemetryNavigatorObserver(sink: t);
-    obs.didPush(
-      PageRouteBuilder<void>(
-        settings: const RouteSettings(name: '/reviews/CS%20F211?x=1'),
-        pageBuilder: (_, _, _) => const SizedBox.shrink(),
-      ),
-      null,
+    // Route patterns: only `:param` segments are replaced.
+    expect(
+      telemetryRouteName('/more/reviews/:id', pattern: true),
+      '/more/reviews/id',
     );
-    // Duplicate push to same normalised route does not double-record.
-    obs.didPush(
-      PageRouteBuilder<void>(
-        settings: const RouteSettings(name: '/reviews/CS%20F342'),
-        pageBuilder: (_, _, _) => const SizedBox.shrink(),
-      ),
-      null,
+    expect(
+      telemetryRouteName('/more/resources/upload', pattern: true),
+      '/more/resources/upload',
     );
-    expect(t.bufferedCount, 1);
-    TelemetryFunnels.calendarViewed('Week', t);
-    TelemetryFunnels.erpImportCompleted(courseCount: 5, sink: t);
-    expect(t.bufferedCount, 3);
-    t.stop();
+    expect(telemetryRouteName(null), 'unknown');
   });
+
+  testWidgets('attachTelemetryRouter sends one redacted screen_view per '
+      'route change', (tester) async {
+    final t = _RecordingTelemetry();
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const SizedBox.shrink(),
+          routes: [
+            GoRoute(
+              path: 'reviews/:id',
+              pageBuilder: (_, _) =>
+                  const NoTransitionPage(child: SizedBox.shrink()),
+            ),
+          ],
+        ),
+      ],
+    );
+    attachTelemetryRouter(router, sink: t);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    router.go('/home/reviews/CS%20F211?tab=1');
+    await tester.pumpAndSettle();
+    router.go('/home/reviews/CS%20F342'); // same screen: not counted again
+    await tester.pumpAndSettle();
+    router.go('/home');
+    await tester.pumpAndSettle();
+    expect(
+      [for (final e in t.events) '${e.event} ${e.name}'],
+      [
+        'screen_view /home',
+        'screen_view /home/reviews/id',
+        'screen_view /home',
+      ],
+    );
+  });
+
+  test('funnel helpers send only safe, allowlisted props', () {
+    final t = _RecordingTelemetry();
+    TelemetryFunnels.erpImportStarted(t);
+    TelemetryFunnels.erpImportCompleted(courseCount: 5, sink: t);
+    TelemetryFunnels.reviewSubmitted(
+      isEdit: true,
+      hasText: false,
+      hasProfessor: true,
+      sink: t,
+    );
+    TelemetryFunnels.resourceSubmitted(sink: t);
+    TelemetryFunnels.resourceSubmitted(
+      linkCount: 2,
+      scope: 'Course',
+      direct: false,
+      sink: t,
+    );
+    TelemetryFunnels.contributorApplied(t);
+    TelemetryFunnels.gradesExported(sink: t);
+    TelemetryFunnels.gradesheetImageSaved(t);
+    TelemetryFunnels.noticePosted(kind: 'alert', campusCount: 3, sink: t);
+    TelemetryFunnels.calendarViewed('Week', t);
+    TelemetryFunnels.courseOpened(t);
+    TelemetryFunnels.betaChannelToggled(enabled: true, sink: t);
+    final byName = {for (final e in t.events) e.name: e};
+    expect(byName.keys, [
+      'erp_import_started',
+      'erp_import_completed',
+      'review_submitted',
+      'resource_submitted',
+      'contributor_applied',
+      'grades_exported',
+      'gradesheet_image_saved',
+      'notice_posted',
+      'calendar_view',
+      'course_open',
+      'beta_channel_toggled',
+    ]);
+    expect(byName['erp_import_completed']!.props, {'courses': 5});
+    final review = byName['review_submitted']!;
+    expect(review.event, 'funnel');
+    expect(review.props, {'edit': true, 'text': false, 'prof': true});
+    for (final k in ['course_id', 'course', 'stars', 'recommend', 'grade']) {
+      expect(review.props.containsKey(k), isFalse);
+    }
+    expect(byName['resource_submitted']!.props, {
+      'links': 2,
+      'scope': 'course',
+      'direct': false,
+    });
+    expect(byName['grades_exported']!.props, {'format': 'csv'});
+    expect(byName['notice_posted']!.props, {'kind': 'alert', 'campuses': 3});
+    expect(byName['calendar_view']!.props, {'view': 'week'});
+    expect(byName['beta_channel_toggled']!.props, {'enabled': true});
+  });
+}
+
+SharedFeed _enabledFeed() => SharedFeed(
+  url: 'https://w.test',
+  token: () async => 'tok',
+  online: () => true,
+  send: ({
+    required method,
+    required url,
+    required headers,
+    body,
+    keepalive = false,
+  }) async => (status: 202, body: '{}', etag: null),
+);
+
+/// Keeps each event as it would be sent (props scrubbed), without timers.
+class _RecordingTelemetry extends Telemetry {
+  _RecordingTelemetry()
+    : super(feed: _enabledFeed(), online: () => true, registerHidden: (_) {});
+
+  final events = <TelemetryEvent>[];
+
+  @override
+  void record(String event, String name, {Map<String, Object?>? props}) =>
+      events.add((event: event, name: name, props: scrubTelemetryProps(props)));
 }

@@ -11,6 +11,8 @@ import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/storage/overrides.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
+import 'package:cgpa_calculator/core/usage/user_habits.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/features/marks/add_evaluative_page.dart';
 import 'package:cgpa_calculator/features/marks/marks_controller.dart';
@@ -68,6 +70,8 @@ class _MarksPageState extends State<MarksPage> {
     super.initState();
     _m.addListener(_changed);
     _m.init();
+    TelemetryFunnels.courseOpened();
+    userHabits.recordCourseOpen(widget.course.id);
   }
 
   @override

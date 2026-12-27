@@ -45,7 +45,10 @@ Future<CourseEdit?> showEditCourseSheet(
 Future<void> applyCourseEdit(Course course, CourseEdit edit) async {
   final saved = edit.saved;
   // A category changed here is set by hand, as on the Degree page.
-  if (saved.elective != course.elective) await pinCategory(course.id);
+  if (saved.elective != course.elective) {
+    await pinCategory(course.id);
+    voteCourseTag(course.id, saved.elective);
+  }
   // Under the key read (§14.6): a dual's two PS II rows share an id, so
   // matching on id and semester would overwrite the other after a move.
   if (course.isInBox) {

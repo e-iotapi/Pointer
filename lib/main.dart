@@ -53,6 +53,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
+import 'package:cgpa_calculator/core/telemetry/error_telemetry.dart';
 
 void main() async {
   // Real paths (/calculator/stats), not #/stats (docs/topics/05_ui_and_routing.md).
@@ -60,6 +61,7 @@ void main() async {
   // Pages opened with push show their path too, so they can be bookmarked.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   WidgetsFlutterBinding.ensureInitialized();
+  captureAnonymousErrors();
   // Touch resampling (on since 26 Sep) held the finger's position ~38 ms
   // back and let it catch up in a leap on lift; with frames on time since
   // the 2x cap, the owner found the app smoother and more responsive
