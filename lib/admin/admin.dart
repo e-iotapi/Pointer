@@ -16,6 +16,7 @@ export 'package:cgpa_calculator/admin/succession.dart';
 export 'package:cgpa_calculator/admin/volunteers.dart';
 export 'package:cgpa_calculator/admin/grant_form.dart';
 export 'package:cgpa_calculator/admin/maintain.dart';
+export 'package:cgpa_calculator/admin/notices.dart';
 export 'package:cgpa_calculator/admin/open_as.dart';
 export 'package:cgpa_calculator/admin/people.dart';
 export 'package:cgpa_calculator/admin/professors.dart';

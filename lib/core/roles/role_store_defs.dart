@@ -161,6 +161,7 @@ mixin RoleStoreDefs on RoleStoreAudit {
               'termDays',
               'campus',
               'dept',
+              'noticeDepts',
             ])
               k: e.value[k],
           },
@@ -300,15 +301,24 @@ mixin RoleStoreDefs on RoleStoreAudit {
     required int termDays,
     required String campus,
     required String dept,
+    List<String>? noticeDepts,
+    bool isOwner = false,
   }) async {
     final ref = db.collection('roles').doc(id);
     final was = id == null ? null : (await ref.get()).data();
+    // noticeDepts is the owner's alone (10_roles_config.rules): an owner sets
+    // it (empty clears it); anyone else, or a null list, keeps the stored one.
+    final kept =
+        isOwner && noticeDepts != null
+            ? noticeDepts
+            : was?['noticeDepts'] as List?;
     final data = {
       'name': name,
       'caps': [for (final c in caps) c.key],
       'termDays': termDays,
       'campus': campus,
       'dept': dept,
+      if (kept != null && kept.isNotEmpty) 'noticeDepts': kept,
     };
     final b = db.batch();
     final auditId = logInto(

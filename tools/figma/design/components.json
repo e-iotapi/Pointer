@@ -171,6 +171,16 @@
       "texts": []
     }
   ],
+  "AdminNoticesPage": [
+    {
+      "file": "lib/admin/notices.dart",
+      "doc": "Controls › Notices (`/admin/notices`): compose a broadcast notice for the\ncampuses and departments the person reaches (`postNotices`), preview it,\npost it, and remove posted ones (`17_notices.rules`).",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "AdminOpenAsView": [
     {
       "file": "lib/admin/views/admin_open_as_view.g.dart",

@@ -24,6 +24,7 @@ enum CapabilityDoor {
   owners,
   publishAndAnalytics,
   openAs,
+  notices,
 
   /// The student Contribute screen, not Controls.
   contribute,
@@ -267,11 +268,15 @@ enum Capability {
     publish => CapabilityDoor.publishAndAnalytics,
     openAs => CapabilityDoor.openAs,
     contribute || publishDirectly => CapabilityDoor.contribute,
-    postNotices => CapabilityDoor.unbuilt,
+    postNotices => CapabilityDoor.notices,
   };
 
-  /// A row of the department screen a president uses (`DeptHome`).
+  /// A row of the department screen a president uses (`DeptHome`): every
+  /// row it draws, so a one-row custom role is not bounced Home.
   bool get onDeptHome => switch (this) {
+    courseStructures ||
+    mergeProfessors ||
+    readAuditAndRoster ||
     bulkUpload ||
     degreeRequirements ||
     departmentResources ||

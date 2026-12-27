@@ -46,6 +46,7 @@ final adminRoutes = <String, ({List<Capability> caps})>{
   '/admin/approvals': (caps: [Capability.approveContributors]),
   '/admin/course-tools': (caps: courseToolsCaps),
   '/admin/reviews': (caps: reviewsCaps),
+  '/admin/notices': (caps: [Capability.postNotices]),
   '/admin/professors/merge': (caps: [Capability.mergeProfessors]),
 };
 
@@ -189,9 +190,12 @@ void main() {
         // Maintain pages: own place opens, someone else's refuses.
         for (final c in const ['goa', 'hyderabad', 'pilani']) {
           for (final d in const ['ELEC', 'CS', 'ME', 'MF']) {
+            // The rows DeptHome draws (onDeptHome); courseStructures is left out because the table reads a
+            // CR's own-course tick as the whole department, which the dept screen never was.
             const dept = [
               Capability.bulkUpload, Capability.degreeRequirements, Capability.departmentResources,
               Capability.professors, Capability.moderateReviews, Capability.approveContributors,
+              Capability.mergeProfessors, Capability.readAuditAndRoster,
             ];
             // The dept screen asks about a department key; a course in it stands in for the key's scope.
             final want = dept.any((cap) => p.may(cap, campus: c, dept: d));

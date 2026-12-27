@@ -863,11 +863,13 @@ void main() {
     expect(find.text('Course tools'), findsOneWidget);
     expect(find.text('Reviews'), findsOneWidget);
     expect(find.text('Timetable'), findsOneWidget);
+    expect(find.text('Notices'), findsOneWidget);
     expect(find.text('Contributors'), findsOneWidget);
-    // Roles, Course tools, Reviews, Contributors, Timetable: NEW until the date.
+    // Roles, Course tools, Reviews, Contributors, Timetable, Notices: NEW
+    // until the date.
     expect(
       find.text('NEW'),
-      findsNWidgets(DateTime.now().isBefore(controlsNewUntil) ? 5 : 0),
+      findsNWidgets(DateTime.now().isBefore(controlsNewUntil) ? 6 : 0),
     );
     // They moved inside Course tools and Reviews.
     expect(find.text('Merge professors'), findsNothing);

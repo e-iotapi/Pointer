@@ -30,7 +30,12 @@ const _owner = 'owner@example.com';
 
 String _student(String campus) => 'f20240001@$campus.bits-pilani.ac.in';
 
-RoleDef _role(Set<Capability> caps, String campus, String dept) => RoleDef(
+RoleDef _role(
+  Set<Capability> caps,
+  String campus,
+  String dept, {
+  List<String>? noticeDepts,
+}) => RoleDef(
   id: 'custom-x',
   name: 'Custom',
   tag: 'CUSTOM',
@@ -39,6 +44,10 @@ RoleDef _role(Set<Capability> caps, String campus, String dept) => RoleDef(
   builtin: false,
   campus: campus,
   dept: dept,
+  // Post notices needs an owner-set reach to reach anywhere.
+  noticeDepts:
+      noticeDepts ??
+      (caps.contains(Capability.postNotices) ? const ['all'] : const []),
 );
 
 /// A student holding [role] directly.
@@ -70,6 +79,7 @@ const _tiles = {
   CapabilityDoor.owners: ['Owners'],
   CapabilityDoor.publishAndAnalytics: ['Publish catalogue', 'Site analytics'],
   CapabilityDoor.openAs: ['Open Pointer as'],
+  CapabilityDoor.notices: ['Notices'],
 };
 
 void main() {
@@ -147,7 +157,12 @@ void main() {
       }
       expect(Capability.contribute.door, CapabilityDoor.contribute);
       expect(Capability.publishDirectly.door, CapabilityDoor.contribute);
-      expect(Capability.postNotices.door, CapabilityDoor.unbuilt);
+      expect(Capability.postNotices.door, CapabilityDoor.notices);
+      // Every row now opens a real screen.
+      expect(
+        Capability.values.where((c) => c.door == CapabilityDoor.unbuilt),
+        isEmpty,
+      );
       // Inner tool rows all sit behind the Course tools tile.
       for (final c in [...courseToolsDeptCaps, ...courseToolsCourseCaps]) {
         expect(c.door, CapabilityDoor.courseTools, reason: c.name);
@@ -166,7 +181,40 @@ void main() {
     });
   });
 
-  // 24 Controls rows × 3 scopes × direct holder and Open as lens.
+  group('onDeptHome (PR #273 audit)', () {
+    for (final c in [
+      Capability.courseStructures,
+      Capability.mergeProfessors,
+      Capability.readAuditAndRoster,
+    ]) {
+      test('a one-row ${c.name} CS role may open DeptHome', () {
+        expect(c.onDeptHome, isTrue);
+        final me = _holder(_role({c}, 'goa', 'CS'));
+        // The `/maintain/:campus/:dept` gate (`_mayMaintain`).
+        expect(
+          deptHomeCaps.any((x) => me.may(x, campus: 'goa', scope: 'CS')),
+          isTrue,
+        );
+      });
+    }
+  });
+
+  testWidgets('Post notices with no notice reach shows no Notices tile', (
+    t,
+  ) async {
+    for (final lens in [false, true]) {
+      as(
+        _role({Capability.postNotices}, 'goa', 'all', noticeDepts: const []),
+        lens: lens,
+      );
+      expect(effectiveRoles.reach(Capability.postNotices), isEmpty);
+      expect(effectiveRoles.may(Capability.postNotices), isFalse);
+      await show(t, const AdminHomeTiles());
+      expect(find.text('Notices'), findsNothing, reason: 'lens $lens');
+    }
+  });
+
+  // 25 Controls rows × 3 scopes × direct holder and Open as lens.
   for (final c in controlsCaps) {
     for (final (campus, dept) in [('all', 'all'), ('goa', 'all'), ('goa', 'CS')]) {
       for (final lens in [false, true]) {

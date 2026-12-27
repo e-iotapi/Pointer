@@ -334,7 +334,8 @@ class AdminHomeTilesState extends State<AdminHomeTiles> {
         if (can(courseToolsCaps) ||
             can(reviewsCaps) ||
             can(const [Capability.publishTimetable]) ||
-            can(const [Capability.approveContributors])) ...[
+            can(const [Capability.approveContributors]) ||
+            can(const [Capability.postNotices])) ...[
           const SectionLabel('Tools'),
           _Rows([
             if (can(courseToolsCaps))
@@ -368,6 +369,14 @@ class AdminHomeTilesState extends State<AdminHomeTiles> {
                 'Upload or edit a campus timetable',
                 () => open(Routes.adminTimetable),
                 titleBadge: fresh(Routes.adminTimetable),
+              ),
+            if (can(const [Capability.postNotices]))
+              _Row(
+                Icons.campaign_outlined,
+                'Notices',
+                'Post or remove notices for students',
+                () => open(Routes.adminNotices),
+                titleBadge: fresh(Routes.adminNotices),
               ),
           ]),
         ],
