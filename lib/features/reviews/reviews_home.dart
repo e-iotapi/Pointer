@@ -34,6 +34,8 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_home_view.g.dart';
+import 'package:cgpa_calculator/features/reviews/views/rev_home_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
@@ -128,10 +130,14 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     final p = AppPalette.of(context);
     final store = reviewStore;
     final campus = myCampus;
-    final header = PageHeader(
-      eyebrow:
-          campus == null ? 'COURSE REVIEWS' : campusName(campus).toUpperCase(),
-      title: 'Course reviews',
+    final header = RevHomeView(
+      state: RevHomeData(
+        eyebrow:
+            campus == null
+                ? 'COURSE REVIEWS'
+                : campusName(campus).toUpperCase(),
+      ),
+      actions: const RevHomeActions(),
     );
     if (store == null || campus == null) {
       return PageFrame(

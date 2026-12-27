@@ -2,6 +2,7 @@ import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';
 import 'package:cgpa_calculator/shared/theme/scheme.dart';
 import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.g.dart';
 import 'package:flutter/material.dart';
 
 /// Fill and text colour for one grade chip.
@@ -125,24 +126,42 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// an official change waiting, a reported link.
   GradeTone get noticeTone =>
       isDark
-          ? const GradeTone(Color(0xFF3B2F16), Color(0xFFF1C77A))
-          : const GradeTone(Color(0xFFFAEFD8), Color(0xFF7A5410));
+          ? const GradeTone(
+            GeneratedPaletteDark.noticeToneFill,
+            GeneratedPaletteDark.noticeToneText,
+          )
+          : const GradeTone(
+            GeneratedPaletteLight.noticeToneFill,
+            GeneratedPaletteLight.noticeToneText,
+          );
 
   /// A link waiting for approval (Your links board): amber, a little deeper
   /// in dark than [noticeTone].
   GradeTone get waitingTone =>
       isDark
-          ? const GradeTone(Color(0xFF2E2616), Color(0xFFE6C06F))
-          : const GradeTone(Color(0xFFFAEFD8), Color(0xFF7A5410));
+          ? const GradeTone(
+            GeneratedPaletteDark.waitingToneFill,
+            GeneratedPaletteDark.waitingToneText,
+          )
+          : const GradeTone(
+            GeneratedPaletteLight.waitingToneFill,
+            GeneratedPaletteLight.waitingToneText,
+          );
 
   /// A rejected link, and the reason beside it.
   GradeTone get rejectedTone =>
       isDark
-          ? const GradeTone(Color(0xFF3A1F1B), Color(0xFFF2A79B))
-          : const GradeTone(Color(0xFFF3E0DC), Color(0xFF9B2C1F));
+          ? const GradeTone(
+            GeneratedPaletteDark.rejectedToneFill,
+            GeneratedPaletteDark.rejectedToneText,
+          )
+          : const GradeTone(
+            GeneratedPaletteLight.rejectedToneFill,
+            GeneratedPaletteLight.rejectedToneText,
+          );
 
   /// Fill of a small tag chip (a branch beside a name).
-  Color get chipFill => isDark ? surfaceSunken : const Color(0xFFE4E4DC);
+  Color get chipFill => isDark ? surfaceSunken : GeneratedPaletteLight.chipFill;
 
   /// Tone for a course that exists but does not count (e.g. a dropped
   /// offshoot course).
@@ -150,25 +169,30 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   /// The Calendar's NOW line and its label (boards FlS_CalendarWeek).
   Color get nowLine =>
-      isDark ? const Color(0xFFE8845A) : const Color(0xFFC8501A);
+      isDark ? GeneratedPaletteDark.nowLine : GeneratedPaletteLight.nowLine;
 
   /// Hour labels on the week grid, fainter than [textMuted].
-  Color get faint => isDark ? const Color(0xFF8F8F85) : const Color(0xFF84847A);
+  Color get faint =>
+      isDark ? GeneratedPaletteDark.faint : GeneratedPaletteLight.faint;
 
   /// A destructive action's ink, and the wash behind its icon.
   Color get danger =>
-      isDark ? const Color(0xFFE8928A) : const Color(0xFF9B2C1F);
+      isDark ? GeneratedPaletteDark.danger : GeneratedPaletteLight.danger;
   Color get dangerSoft =>
-      isDark ? const Color(0xFF3A201C) : const Color(0xFFF3E0DC);
+      isDark
+          ? GeneratedPaletteDark.dangerSoft
+          : GeneratedPaletteLight.dangerSoft;
 
   /// A bottom sheet's or a small dialog's fill (boards PfCalSheet and
   /// PfCalSheetDark) and the round close button on it.
   Color get sheetFill =>
-      isDark ? const Color(0xFF161614) : const Color(0xFFF6F6F2);
-  Color get closeFill => isDark ? surfaceSunken : const Color(0xFFE8E8E1);
+      isDark ? GeneratedPaletteDark.sheetFill : GeneratedPaletteLight.sheetFill;
+  Color get closeFill =>
+      isDark ? surfaceSunken : GeneratedPaletteLight.closeFill;
 
   /// What dims the page behind a sheet or dialog.
-  Color get scrim => isDark ? const Color(0x9E000000) : const Color(0x5717170F);
+  Color get scrim =>
+      isDark ? GeneratedPaletteDark.scrim : GeneratedPaletteLight.scrim;
 
   static final _themes = <String, ThemeData>{};
 
@@ -364,51 +388,51 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// The redesign's light mode.
   static const light = AppPalette(
     name: 'Light',
-    background: Color(0xFFF2F2EF),
-    surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFFFFFFF),
-    surfaceSunken: Color(0xFFF2F2EF),
-    text: Color(0xFF17170F),
-    textMuted: Color(0xFF5E5E54),
-    divider: Color(0xFFEBEBE4),
-    border: Color(0xFF17170F),
-    outline: Color(0xFFD6D6CD),
-    accent: Color(0xFF1F5C4D),
-    icon: Color(0xFF45453C),
-    inverse: Color(0xFF17170F),
-    onInverse: Color(0xFFF6F6F2),
-    hero: Color(0xFFB4DED0),
-    onHero: Color(0xFF17170F),
-    onHeroMuted: Color(0xFF24564A),
-    navBackground: Color(0xFF17170F),
-    navIcon: Color(0xFFB0B0A4),
-    ahead: Color(0xFF1F5240),
-    behind: Color(0xFF8A4B2A),
+    background: GeneratedPaletteLight.background,
+    surface: GeneratedPaletteLight.surface,
+    surfaceRaised: GeneratedPaletteLight.surfaceRaised,
+    surfaceSunken: GeneratedPaletteLight.surfaceSunken,
+    text: GeneratedPaletteLight.text,
+    textMuted: GeneratedPaletteLight.textMuted,
+    divider: GeneratedPaletteLight.divider,
+    border: GeneratedPaletteLight.border,
+    outline: GeneratedPaletteLight.outline,
+    accent: GeneratedPaletteLight.accent,
+    icon: GeneratedPaletteLight.icon,
+    inverse: GeneratedPaletteLight.inverse,
+    onInverse: GeneratedPaletteLight.onInverse,
+    hero: GeneratedPaletteLight.hero,
+    onHero: GeneratedPaletteLight.onHero,
+    onHeroMuted: GeneratedPaletteLight.onHeroMuted,
+    navBackground: GeneratedPaletteLight.navBackground,
+    navIcon: GeneratedPaletteLight.navIcon,
+    ahead: GeneratedPaletteLight.ahead,
+    behind: GeneratedPaletteLight.behind,
   );
 
   /// The redesign's dark mode.
   static const dark = AppPalette(
     name: 'Dark',
-    background: Color(0xFF0D0D0C),
-    surface: Color(0xFF1C1C1A),
-    surfaceRaised: Color(0xFF1C1C1A),
-    surfaceSunken: Color(0xFF262622),
-    text: Color(0xFFF4F4EF),
-    textMuted: Color(0xFFBDBDB2),
-    divider: Color(0xFF2A2A26),
-    border: Color(0xFFF4F4EF),
-    outline: Color(0xFF3A3A34),
-    accent: Color(0xFFCDE8C8),
-    icon: Color(0xFFD8D8CD),
-    inverse: Color(0xFFF4F4EF),
-    onInverse: Color(0xFF0D0D0C),
-    hero: Color(0xFFCDE8C8),
-    onHero: Color(0xFF14210F),
-    onHeroMuted: Color(0xFF14210F),
-    navBackground: Color(0xFF1C1C1A),
-    navIcon: Color(0xFFADADA2),
-    ahead: Color(0xFF7FC9A8),
-    behind: Color(0xFFE0A272),
+    background: GeneratedPaletteDark.background,
+    surface: GeneratedPaletteDark.surface,
+    surfaceRaised: GeneratedPaletteDark.surfaceRaised,
+    surfaceSunken: GeneratedPaletteDark.surfaceSunken,
+    text: GeneratedPaletteDark.text,
+    textMuted: GeneratedPaletteDark.textMuted,
+    divider: GeneratedPaletteDark.divider,
+    border: GeneratedPaletteDark.border,
+    outline: GeneratedPaletteDark.outline,
+    accent: GeneratedPaletteDark.accent,
+    icon: GeneratedPaletteDark.icon,
+    inverse: GeneratedPaletteDark.inverse,
+    onInverse: GeneratedPaletteDark.onInverse,
+    hero: GeneratedPaletteDark.hero,
+    onHero: GeneratedPaletteDark.onHero,
+    onHeroMuted: GeneratedPaletteDark.onHeroMuted,
+    navBackground: GeneratedPaletteDark.navBackground,
+    navIcon: GeneratedPaletteDark.navIcon,
+    ahead: GeneratedPaletteDark.ahead,
+    behind: GeneratedPaletteDark.behind,
   );
 
   /// The two user-selectable themes. The names are what `selected_theme`
@@ -435,31 +459,76 @@ class AppPalette extends ThemeExtension<AppPalette> {
 // below extend the same scheme: amber for C, the "behind" orange for D and
 // under, and neutral for anything that is not a letter grade.
 const _lightTones = {
-  'A': GradeTone(Color(0xFFCDE8D8), Color(0xFF1F5240)),
-  'A-': GradeTone(Color(0xFFDBEBDF), Color(0xFF29614C)),
-  'B': GradeTone(Color(0xFFE4E9F2), Color(0xFF33445E)),
-  'B-': GradeTone(Color(0xFFEDE7F5), Color(0xFF4A3372)),
-  'C': GradeTone(Color(0xFFF4EBD3), Color(0xFF6B5217)),
-  'C-': GradeTone(Color(0xFFF4EBD3), Color(0xFF6B5217)),
-  'D': GradeTone(Color(0xFFF6E2D6), Color(0xFF8A4B2A)),
-  'E': GradeTone(Color(0xFFF6E2D6), Color(0xFF8A4B2A)),
-  'NC': GradeTone(Color(0xFFF6E2D6), Color(0xFF8A4B2A)),
-  '': GradeTone(Color(0xFFECECE6), Color(0xFF6E6E63)),
+  'A': GradeTone(
+    GeneratedGradeTones.lightAFill,
+    GeneratedGradeTones.lightAText,
+  ),
+  'A-': GradeTone(
+    GeneratedGradeTones.lightAMinusFill,
+    GeneratedGradeTones.lightAMinusText,
+  ),
+  'B': GradeTone(
+    GeneratedGradeTones.lightBFill,
+    GeneratedGradeTones.lightBText,
+  ),
+  'B-': GradeTone(
+    GeneratedGradeTones.lightBMinusFill,
+    GeneratedGradeTones.lightBMinusText,
+  ),
+  'C': GradeTone(
+    GeneratedGradeTones.lightCFill,
+    GeneratedGradeTones.lightCText,
+  ),
+  'C-': GradeTone(
+    GeneratedGradeTones.lightCMinusFill,
+    GeneratedGradeTones.lightCMinusText,
+  ),
+  'D': GradeTone(
+    GeneratedGradeTones.lightDFill,
+    GeneratedGradeTones.lightDText,
+  ),
+  'E': GradeTone(
+    GeneratedGradeTones.lightEFill,
+    GeneratedGradeTones.lightEText,
+  ),
+  'NC': GradeTone(
+    GeneratedGradeTones.lightNcFill,
+    GeneratedGradeTones.lightNcText,
+  ),
+  '': GradeTone(
+    GeneratedGradeTones.lightBlankFill,
+    GeneratedGradeTones.lightBlankText,
+  ),
 };
 
 const _darkTones = {
-  'A': GradeTone(Color(0xFF2C4433), Color(0xFFC6E8C0)),
-  'A-': GradeTone(Color(0xFF33503B), Color(0xFFCFEBCA)),
-  'B': GradeTone(Color(0xFF2B3A4A), Color(0xFFBCD7EC)),
-  'B-': GradeTone(Color(0xFF3A3550), Color(0xFFD7CBF5)),
-  'C': GradeTone(Color(0xFF463C22), Color(0xFFEED9A0)),
-  'C-': GradeTone(Color(0xFF463C22), Color(0xFFEED9A0)),
-  'D': GradeTone(Color(0xFF4A3122), Color(0xFFE0A272)),
-  'E': GradeTone(Color(0xFF4A3122), Color(0xFFE0A272)),
-  'NC': GradeTone(Color(0xFF4A3122), Color(0xFFE0A272)),
+  'A': GradeTone(GeneratedGradeTones.darkAFill, GeneratedGradeTones.darkAText),
+  'A-': GradeTone(
+    GeneratedGradeTones.darkAMinusFill,
+    GeneratedGradeTones.darkAMinusText,
+  ),
+  'B': GradeTone(GeneratedGradeTones.darkBFill, GeneratedGradeTones.darkBText),
+  'B-': GradeTone(
+    GeneratedGradeTones.darkBMinusFill,
+    GeneratedGradeTones.darkBMinusText,
+  ),
+  'C': GradeTone(GeneratedGradeTones.darkCFill, GeneratedGradeTones.darkCText),
+  'C-': GradeTone(
+    GeneratedGradeTones.darkCMinusFill,
+    GeneratedGradeTones.darkCMinusText,
+  ),
+  'D': GradeTone(GeneratedGradeTones.darkDFill, GeneratedGradeTones.darkDText),
+  'E': GradeTone(GeneratedGradeTones.darkEFill, GeneratedGradeTones.darkEText),
+  'NC': GradeTone(
+    GeneratedGradeTones.darkNcFill,
+    GeneratedGradeTones.darkNcText,
+  ),
   // Matches AppPalette.dark.surfaceSunken/textMuted (BUG-27): the old fill
   // was a hair off surface (0xFF1C1C1A), so GD/W/"–" badges were invisible.
-  '': GradeTone(Color(0xFF262622), Color(0xFFBDBDB2)),
+  '': GradeTone(
+    GeneratedGradeTones.darkBlankFill,
+    GeneratedGradeTones.darkBlankText,
+  ),
 };
 
 /// One leaderboard medal: a 135-degree gradient and the ink on it. The
@@ -475,29 +544,57 @@ class Medal {
 /// Places 1 to 5 on the leaderboard page (board PfLeaderboard).
 const pageMedals = [
   Medal(
-    [Color(0xFFFBE9A0), Color(0xFFE5B232), Color(0xFFF8E08C)],
-    Color(0xFF3A2A05),
-    [0, .55, 1],
+    GeneratedMedals.page1Colors,
+    GeneratedMedals.page1Ink,
+    GeneratedMedals.page1Stops,
   ),
   Medal(
-    [Color(0xFFF6F8FA), Color(0xFFB4BDC6), Color(0xFFE8ECEF)],
-    Color(0xFF20262C),
-    [0, .55, 1],
+    GeneratedMedals.page2Colors,
+    GeneratedMedals.page2Ink,
+    GeneratedMedals.page2Stops,
   ),
   Medal(
-    [Color(0xFFF7D6B3), Color(0xFFC6824A), Color(0xFFEDBB8E)],
-    Color(0xFF38200A),
-    [0, .55, 1],
+    GeneratedMedals.page3Colors,
+    GeneratedMedals.page3Ink,
+    GeneratedMedals.page3Stops,
   ),
-  Medal([Color(0xFFEFE9FB), Color(0xFFC8B6EE)], Color(0xFF2B1F4A)),
-  Medal([Color(0xFFF1ECFB), Color(0xFFCDBFF0)], Color(0xFF2B1F4A)),
+  Medal(
+    GeneratedMedals.page4Colors,
+    GeneratedMedals.page4Ink,
+    GeneratedMedals.page4Stops,
+  ),
+  Medal(
+    GeneratedMedals.page5Colors,
+    GeneratedMedals.page5Ink,
+    GeneratedMedals.page5Stops,
+  ),
 ];
 
 /// Places 1 to 5 on More's leaderboard card (board FlS_More).
 const cardMedals = [
-  Medal([Color(0xFFF3D66B), Color(0xFFE3B53A)], Color(0xFF17170F)),
-  Medal([Color(0xFFDADDE2), Color(0xFFB9BEC6)], Color(0xFF17170F)),
-  Medal([Color(0xFFE7B48A), Color(0xFFC98B5B)], Color(0xFF17170F)),
-  Medal([Color(0xFFE4DBF7), Color(0xFFCFC1F0)], Color(0xFF17170F)),
-  Medal([Color(0xFFEDE7FA), Color(0xFFDCD2F4)], Color(0xFF17170F)),
+  Medal(
+    GeneratedMedals.card1Colors,
+    GeneratedMedals.card1Ink,
+    GeneratedMedals.card1Stops,
+  ),
+  Medal(
+    GeneratedMedals.card2Colors,
+    GeneratedMedals.card2Ink,
+    GeneratedMedals.card2Stops,
+  ),
+  Medal(
+    GeneratedMedals.card3Colors,
+    GeneratedMedals.card3Ink,
+    GeneratedMedals.card3Stops,
+  ),
+  Medal(
+    GeneratedMedals.card4Colors,
+    GeneratedMedals.card4Ink,
+    GeneratedMedals.card4Stops,
+  ),
+  Medal(
+    GeneratedMedals.card5Colors,
+    GeneratedMedals.card5Ink,
+    GeneratedMedals.card5Stops,
+  ),
 ];

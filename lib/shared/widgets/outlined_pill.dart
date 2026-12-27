@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'outlined_pill.style.g.dart';
+
 /// An outlined stadium button, 42 tall, 1.5 px ink border (§3.22).
 class OutlinedPill extends StatelessWidget {
   const OutlinedPill({
@@ -17,34 +19,34 @@ class OutlinedPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final ink = OutlinedPillStyle.ink(AppPalette.of(context));
     return Semantics(
       button: true,
       enabled: onPressed != null,
       child: Material(
         color: Colors.transparent,
-        shape: StadiumBorder(side: BorderSide(color: p.text, width: 1.5)),
+        shape: StadiumBorder(
+          side: BorderSide(color: ink, width: OutlinedPillStyle.strokeWidth),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
           child: Container(
-            height: 42,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: OutlinedPillStyle.height,
+            padding: OutlinedPillStyle.padding,
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   label,
-                  style: AppStyle.of(context).text.body.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.text,
-                  ),
+                  style: OutlinedPillStyle.label(
+                    AppStyle.of(context),
+                  ).copyWith(color: ink),
                 ),
                 if (trailing != null) ...[
-                  const SizedBox(width: 6),
-                  Icon(trailing, size: 16, color: p.text),
+                  const SizedBox(width: OutlinedPillStyle.iconGap),
+                  Icon(trailing, size: OutlinedPillStyle.iconSize, color: ink),
                 ],
               ],
             ),

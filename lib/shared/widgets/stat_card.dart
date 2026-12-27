@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 
+part 'stat_card.style.g.dart';
+
 /// A labelled headline number, e.g. SGPA 9.17 · 24 credits.
 ///
 /// [hero] fills it with the accent; use it for at most one card per screen.
@@ -30,16 +32,17 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final fg = hero ? p.onHero : p.text;
-    final muted = hero ? p.onHeroMuted : p.textMuted;
+    final s = AppStyle.of(context);
+    final fg = StatCardStyle.ink(p, hero);
+    final muted = StatCardStyle.mutedInk(p, hero);
     final labelText = Text(
       label.toUpperCase(),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppStyle.of(context).text.label.copyWith(color: muted),
+      style: StatCardStyle.label(s).copyWith(color: muted),
     );
     final body = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      padding: StatCardStyle.padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -50,10 +53,14 @@ class StatCard extends StatelessWidget {
             Row(
               children: [
                 Flexible(child: labelText),
-                Icon(Icons.expand_more_rounded, size: 16, color: muted),
+                Icon(
+                  Icons.expand_more_rounded,
+                  size: StatCardStyle.labelIconSize,
+                  color: muted,
+                ),
               ],
             ),
-          const SizedBox(height: 1),
+          const SizedBox(height: StatCardStyle.valueGap),
           // Shrinks rather than clipping when the card is very narrow.
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -61,19 +68,16 @@ class StatCard extends StatelessWidget {
             child: Text(
               value,
               // Dark mode sets the number a weight heavier (`DarkMain`).
-              style: AppStyle.of(context).text.display.copyWith(
-                color: fg,
-                fontWeight: p.isDark ? FontWeight.w800 : FontWeight.w700,
-              ),
+              style: StatCardStyle.value(s, p.isDark).copyWith(color: fg),
             ),
           ),
           if (caption != null) ...[
-            const SizedBox(height: 1),
+            const SizedBox(height: StatCardStyle.captionGap),
             Text(
               caption!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppStyle.of(context).text.caption.copyWith(color: muted),
+              style: StatCardStyle.caption(s).copyWith(color: muted),
             ),
           ],
         ],
@@ -83,8 +87,8 @@ class StatCard extends StatelessWidget {
       button: onTap != null,
       hint: tapHint,
       child: Material(
-        color: hero ? p.hero : p.surface,
-        borderRadius: BorderRadius.circular(AppStyle.of(context).shape.card),
+        color: StatCardStyle.fill(p, hero),
+        borderRadius: BorderRadius.circular(StatCardStyle.radius(s)),
         clipBehavior: Clip.antiAlias,
         child: onTap == null ? body : InkWell(onTap: onTap, child: body),
       ),

@@ -36,7 +36,6 @@ final adminModule = FeatureModule(
             'grant',
             () => admin.AdminGrant(),
             appointCaps,
-            presidents: true,
           ),
           _admin(
             'owners',
@@ -49,11 +48,7 @@ final adminModule = FeatureModule(
           _admin(
             'roles',
             () => admin.RolesPage(),
-            const [
-              Capability.manageRoles,
-              Capability.grantTermsCrPresident,
-              Capability.grantTermsAdmin,
-            ],
+            rolesCaps,
             // The parent's gate also guards `roles/:id`.
             routes: [
               GoRoute(
@@ -74,7 +69,6 @@ final adminModule = FeatureModule(
             'audit',
             () => admin.AuditLogPage(),
             Capability.readAuditAndRoster,
-            presidents: true,
           ),
           _admin(
             'roster/volunteers',
@@ -83,7 +77,6 @@ final adminModule = FeatureModule(
               volunteersTab: (c) => admin.VolunteersTab(campus: c),
             ),
             Capability.readAuditAndRoster,
-            presidents: true,
           ),
           _admin(
             'roster',
@@ -91,7 +84,6 @@ final adminModule = FeatureModule(
               volunteersTab: (c) => admin.VolunteersTab(campus: c),
             ),
             Capability.readAuditAndRoster,
-            presidents: true,
           ),
           _admin(
             'open-as/department',
@@ -120,7 +112,6 @@ final adminModule = FeatureModule(
             'contributors',
             () => admin.ContributorsPage(),
             Capability.approveContributors,
-            presidents: true,
             routes: [
               GoRoute(
                 path: 'applications',
@@ -144,18 +135,39 @@ final adminModule = FeatureModule(
             'course-tools',
             () => admin.CourseToolsPage(),
             courseToolsCaps,
-            // The pages the hub opens; the parent's gate guards them.
+            // The pages the hub opens: the parent's gate, then each page's
+            // own row, as CourseToolsPage shows it.
             routes: [
               _toolPage(
                 'department',
                 (c) => admin.ViewAsDeptPage(tools: true, campus: c),
+                // A CR's course-only reach does not open a department.
+                allow:
+                    () => courseToolsDeptCaps.any(
+                      (x) =>
+                          myRoles.value.reach(x).any((r) => r.course == null),
+                    ),
               ),
               _toolPage(
                 'course',
                 (c) => admin.ViewAsCoursePage(tools: true, campus: c),
+                allow: () => anyOf(courseToolsCourseCaps),
               ),
-              _toolPage('merge', (c) => admin.ProfessorMerge(campus: c)),
-              _toolPage('upload', (c) => admin.BulkUploadDropPage(campus: c)),
+              _toolPage(
+                'merge',
+                (c) => admin.ProfessorMerge(campus: c),
+                allow: () => anyOf(const [Capability.mergeProfessors]),
+              ),
+              _toolPage(
+                'upload',
+                (c) => admin.BulkUploadDropPage(campus: c),
+                allow: () => anyOf(const [Capability.bulkUpload]),
+              ),
+              _toolPage(
+                'claim',
+                (c) => admin.ClaimCoursePage(campus: c),
+                allow: () => anyOf(const [Capability.claimElectives]),
+              ),
             ],
           ),
           _admin(
@@ -167,13 +179,22 @@ final adminModule = FeatureModule(
                 'department',
                 (c) =>
                     admin.ViewAsDeptPage(tools: true, reviews: true, campus: c),
+                allow: () => anyOf(const [Capability.moderateReviews]),
               ),
-              _toolPage('gate', (c) => admin.GateSwitchPage(campus: c)),
+              _toolPage(
+                'gate',
+                (c) => admin.GateSwitchPage(campus: c),
+                allow: () => anyOf(const [Capability.reviewGateSwitch]),
+              ),
             ],
           ),
           _admin(
             'timetable',
-            () => admin.TimetableHome(campus: viewCampus() ?? 'goa'),
+            () => admin.TimetableHome(
+              campus: admin.firstReachedCampus(const [
+                Capability.publishTimetable,
+              ]),
+            ),
             Capability.publishTimetable,
             routes: [
               GoRoute(
@@ -214,7 +235,6 @@ final adminModule = FeatureModule(
             'professors/merge',
             () => admin.ProfessorMerge(),
             Capability.mergeProfessors,
-            presidents: true,
           ),
         ],
       ),
@@ -363,47 +383,27 @@ final adminModule = FeatureModule(
 bool _mayMaintain(GoRouterState s, {bool course = false}) {
   final campus = s.pathParameters['campus'];
   final scope = s.pathParameters[course ? 'courseId' : 'dept'];
-  return (course ? _courseScreenCaps : _deptScreenCaps).any(
+  return (course ? courseToolsCourseCaps : deptHomeCaps).any(
     (c) => myRoles.value.may(c, campus: campus, scope: scope),
   );
 }
 
-const _deptScreenCaps = [
-  Capability.bulkUpload,
-  Capability.degreeRequirements,
-  Capability.departmentResources,
-  Capability.professors,
-  Capability.moderateReviews,
-  Capability.approveContributors,
-];
-const _courseScreenCaps = [
-  Capability.courseStructures,
-  Capability.averages,
-  Capability.courseResources,
-];
+/// Controls opens for anyone who reaches a row behind one of its tiles.
+bool _staff() => myRoles.value.reachesControls;
 
-/// Controls opens for an owner, an admin, a custom holder or a president
-/// (display of the role itself, no row to ask: the screens inside ask).
-bool _staff() =>
-    myRoles.value.reachesAdmin || myRoles.value.presidencies.isNotEmpty;
-
-/// An admin screen behind [caps]: one row, or a list of which any opens it.
-/// An admin-level route: owners, admins and custom holders, gated by [caps]
-/// (a [Capability] or a list). Built-in presidents keep exactly today's
-/// Controls access (docs/topics/03_roles_and_rules.md): only routes marked
-/// [presidents] let them in, still gated by [caps].
+/// An admin screen behind [caps] (a [Capability] or a list, any of which
+/// opens it), whatever role grants the row.
 GoRoute _admin(
   String path,
   Widget Function() page,
   Object caps, {
-  bool presidents = false,
   List<RouteBase> routes = const [],
 }) => GoRoute(
   path: path,
   routes: routes,
   redirect:
       (_, _) =>
-          (presidents ? _staff() : myRoles.value.reachesAdmin) &&
+          _staff() &&
                   anyOf(
                     caps is Capability ? [caps] : caps as Iterable<Capability>,
                   )
@@ -423,10 +423,16 @@ String? _mayPublishCampus(BuildContext _, GoRouterState s) {
 
 /// A page a tools hub opens for one campus (`?campus=`). A campus that is
 /// not one of ours (a stale link) goes Home; no `campus` means the viewed one.
-GoRoute _toolPage(String path, Widget Function(String campus) page) => GoRoute(
+/// [allow], when given, must also hold (the hub row that opens the page).
+GoRoute _toolPage(
+  String path,
+  Widget Function(String campus) page, {
+  bool Function()? allow,
+}) => GoRoute(
   path: path,
   redirect: (_, s) {
     final c = s.uri.queryParameters['campus'];
+    if (allow != null && !allow()) return Routes.home;
     return c != null && !campusNames.containsKey(c) ? Routes.home : null;
   },
   builder:

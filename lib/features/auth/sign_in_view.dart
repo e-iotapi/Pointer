@@ -4,6 +4,8 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/dashed_outline.dart';
 import 'package:cgpa_calculator/shared/widgets/pointer_mark.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/features/auth/views/sign_in_title_view.g.dart';
+import 'package:cgpa_calculator/features/auth/views/sign_in_title_view_model.g.dart';
 
 /// The sign-in screen: what Pointer does, and one button.
 class SignInView extends StatelessWidget {
@@ -98,18 +100,10 @@ class SignInView extends StatelessWidget {
                               const SizedBox(height: 30),
                               entrance(
                                 1,
-                                Semantics(
-                                  header: true,
-                                  child: Text(
-                                    'Pointer',
-                                    style: TypeScale.display.copyWith(
-                                      fontSize: 52,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -2.4,
-                                      height: 0.98,
-                                      color: p.text,
-                                    ),
-                                  ),
+                                // The title is generated (`s_sign_in_title`).
+                                const SignInTitleView(
+                                  state: SignInTitleData(),
+                                  actions: SignInTitleActions(),
                                 ),
                               ),
                               const SizedBox(height: 14),

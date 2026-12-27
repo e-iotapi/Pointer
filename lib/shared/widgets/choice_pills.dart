@@ -3,6 +3,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
+part 'choice_pills.style.g.dart';
+
 /// A row of choices, one selected, flexing to the width.
 class ChoicePills<T> extends StatelessWidget {
   const ChoicePills({
@@ -40,10 +42,9 @@ class ChoicePills<T> extends StatelessWidget {
       final text = Text(
         n == null ? label(v) : '${label(v)} $n',
         maxLines: equal ? 1 : null,
-        style: AppStyle.of(context).text.body.copyWith(
-          fontSize: small ? 11.5 : 12.5,
-          fontWeight: on ? FontWeight.w700 : FontWeight.w600,
-          color: on ? p.onInverse : p.text,
+        style: ChoicePillsStyle.label(AppStyle.of(context), on).copyWith(
+          fontSize: ChoicePillsStyle.fontSize(small),
+          color: ChoicePillsStyle.ink(p, on),
         ),
       );
       return Semantics(
@@ -54,12 +55,12 @@ class ChoicePills<T> extends StatelessWidget {
         excludeSemantics: true,
         onTap: () => onSelected(v),
         child: Material(
-          color: on ? p.inverse : Colors.transparent,
+          color: ChoicePillsStyle.fill(p, on),
           shape: StadiumBorder(
             side:
                 on
                     ? BorderSide.none
-                    : BorderSide(color: small ? p.outline : p.border),
+                    : BorderSide(color: ChoicePillsStyle.stroke(p, small)),
           ),
           child: InkWell(
             customBorder: const StadiumBorder(),
@@ -67,14 +68,17 @@ class ChoicePills<T> extends StatelessWidget {
             child: Container(
               // A long label wraps and the pill grows; it never clips.
               constraints: BoxConstraints(
-                minWidth: 44,
-                minHeight: small ? 32 : Sizes.pill,
+                minWidth: ChoicePillsStyle.minWidth,
+                minHeight: ChoicePillsStyle.minHeight(small),
               ),
               // Equal tabs share the width, so they keep only a little
               // padding of their own (§10.1 item 2).
               padding: EdgeInsets.symmetric(
-                horizontal: equal ? 4 : (small ? 12 : 14),
-                vertical: equal ? 0 : 5,
+                horizontal:
+                    equal
+                        ? ChoicePillsStyle.equalPadX
+                        : ChoicePillsStyle.padX(small),
+                vertical: equal ? 0 : ChoicePillsStyle.padY,
               ),
               child: Center(
                 widthFactor: 1,
@@ -95,15 +99,15 @@ class ChoicePills<T> extends StatelessWidget {
       return Row(
         children: [
           for (final (i, v) in values.indexed) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: ChoicePillsStyle.gap),
             Expanded(child: pill(v)),
           ],
         ],
       );
     }
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: ChoicePillsStyle.gap,
+      runSpacing: ChoicePillsStyle.gap,
       children: [for (final v in values) pill(v)],
     );
   }

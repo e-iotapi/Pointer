@@ -497,9 +497,15 @@ class MyRoles {
   /// to contribute. A CR alone is not staff.
   bool get staff => owner || grants.any((g) => g.role != GrantRole.course);
 
-  /// Whether the person may open the admin screens.
+  /// Owner, admin or live custom role: Settings › Campus and the
+  /// `viewCampus()` override. Controls itself asks [reachesControls].
   bool get reachesAdmin =>
       owner || admin || (custom?.liveAt(DateTime.now()) ?? false);
+
+  /// Whether the person may open Controls: the owner, or anyone who reaches
+  /// a row behind one of its tiles (built-in or custom role alike).
+  bool get reachesControls =>
+      owner || controlsCaps.any((c) => reach(c).isNotEmpty);
 
   /// The live department grants.
   Iterable<Grant> get presidencies =>
@@ -714,11 +720,13 @@ class MyRoles {
       if (_customRole(action) case final r?)
         if (action.reach == CapReach.everywhere && !_ownCampus.contains(action))
           const Reach(role: 'custom', campus: 'all')
-        else if (own != null)
+        // Same answer as [may]: never across campuses, and a whole-campus
+        // role reaches every department (dept null, never 'all').
+        else if (own != null && (r.campus == 'all' || r.campus == own))
           Reach(
             role: 'custom',
             campus: own,
-            dept: r.campus == 'all' ? null : r.dept,
+            dept: r.campus == 'all' || r.dept == 'all' ? null : r.dept,
           ),
     ];
   }

@@ -24,6 +24,8 @@ import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cgpa_calculator/core/roles/recent_open_as.dart';
+import 'package:cgpa_calculator/admin/views/admin_open_as_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_open_as_view_model.g.dart';
 
 const _campuses = ['goa', 'hyderabad', 'pilani'];
 
@@ -79,9 +81,9 @@ class OpenAsPage extends StatelessWidget {
     );
 
     return PageFrame(
-      header: const PageHeader(
-        eyebrow: 'OWNER · TESTING AND DEVELOPMENT',
-        title: 'Open Pointer as',
+      header: const AdminOpenAsView(
+        state: AdminOpenAsData(),
+        actions: AdminOpenAsActions(),
       ),
       children: [
         Container(
@@ -229,8 +231,12 @@ class _PickerFrame extends StatelessWidget {
     required this.onSearch,
     required this.children,
     this.eyebrow = 'OPEN AS · DEPARTMENT PRESIDENT',
+    this.tools = false,
   });
   final String eyebrow, title, campus, hint;
+
+  /// A Controls tool: campus pills follow the Open as lens.
+  final bool tools;
   final ValueChanged<String> onCampus;
   final TextEditingController search;
   final VoidCallback onSearch;
@@ -241,7 +247,7 @@ class _PickerFrame extends StatelessWidget {
     header: PageHeader(eyebrow: eyebrow, title: title),
     children: [
       // Only owners cross campuses; an admin sees their own, as a label.
-      if (myRoles.value.owner)
+      if (tools ? effectiveRoles.owner : myRoles.value.owner)
         ChoicePills<String>(
           values: _campuses,
           selected: campus,
@@ -423,6 +429,7 @@ class _ViewAsDeptPageState extends State<ViewAsDeptPage> {
               )
               .length;
       return _PickerFrame(
+        tools: widget.tools,
         title: 'Which department?',
         eyebrow:
             widget.tools
@@ -598,6 +605,7 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
             byId[id]!,
       ];
       return _PickerFrame(
+        tools: widget.tools,
         eyebrow:
             widget.tools ? 'CONTROLS · COURSE TOOLS' : 'OPEN AS · COURSE MANAGER',
         title: 'Which course?',

@@ -13,6 +13,8 @@ import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
+import 'package:cgpa_calculator/admin/views/admin_scheme_editor_view.g.dart';
+import 'package:cgpa_calculator/admin/views/admin_scheme_editor_view_model.g.dart';
 
 class _Part {
   _Part(String name, double? outOf, this.date, [double? average])
@@ -454,9 +456,12 @@ class _SchemeEditorPageState extends State<AdminSchemeEditorPage> {
     final title =
         catalog.master.where((m) => m.id == widget.courseId).firstOrNull?.title;
     return PageFrame(
-      header: PageHeader(
-        eyebrow: '${widget.courseId} · ${termLabel(widget.term).toUpperCase()}',
-        title: 'Evaluation scheme',
+      header: AdminSchemeEditorView(
+        state: AdminSchemeEditorData(
+          eyebrow:
+              '${widget.courseId} · ${termLabel(widget.term).toUpperCase()}',
+        ),
+        actions: const AdminSchemeEditorActions(),
       ),
       children: [
         if (title != null)

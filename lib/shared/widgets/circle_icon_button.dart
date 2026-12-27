@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
+part 'circle_icon_button.style.g.dart';
+
 /// Round header action (analytics, settings…). [tooltip] doubles as the
 /// screen-reader label.
 class CircleIconButton extends StatelessWidget {
@@ -10,7 +12,7 @@ class CircleIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.size = Sizes.iconButton,
+    this.size = CircleIconButtonStyle.size,
     this.filled = false,
   });
 
@@ -39,7 +41,7 @@ class CircleIconButton extends StatelessWidget {
         message: tooltip,
         excludeFromSemantics: true,
         child: Material(
-          color: filled ? p.accent : p.surface,
+          color: CircleIconButtonStyle.fill(p, filled),
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -48,8 +50,8 @@ class CircleIconButton extends StatelessWidget {
               dimension: size,
               child: Icon(
                 icon,
-                size: 20,
-                color: filled ? p.background : p.text,
+                size: CircleIconButtonStyle.iconSize,
+                color: CircleIconButtonStyle.ink(p, filled),
               ),
             ),
           ),

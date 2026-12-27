@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Figma design file ID in screen design JSON"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^tools/figma/design/screens/.*\.json$''',
+]
+regexes = [
+  '''"fileKey":\s*"53jYX8qOcJyFvDODpPwl7r"''',
+]
