@@ -2079,6 +2079,29 @@
       "texts": []
     }
   ],
+  "NoticePopup": [
+    {
+      "file": "lib/shared/widgets/notice_popup.dart",
+      "doc": "A modal notice dialog built strictly on the existing kit (`AppDialog`,\n`TagBadge`, `DialogAction`).",
+      "kit": true,
+      "slots": [],
+      "props": [
+        {
+          "name": "body",
+          "kind": "set"
+        },
+        {
+          "name": "tone",
+          "kind": "enum"
+        }
+      ],
+      "texts": [
+        "title",
+        "body",
+        "tag"
+      ]
+    }
+  ],
   "OfflineStrip": [
     {
       "file": "lib/shared/widgets/offline_strip.dart",

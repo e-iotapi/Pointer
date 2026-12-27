@@ -201,3 +201,10 @@ Settings has an EARLY ACCESS section (`SettingsView.onBeta`, `askAndSwitch` in `
 - Widget tests: give them in-memory data (`test/helpers/fake_seed.dart`). See `docs/topics/02_data_sync_and_hive.md` for the Hive limit.
 - Files no test imports directly: 42 of 257, including `progression_view.dart`, `evaluative_card.dart`, `timings_sheet.dart`, `cal_sheet.dart`, `class_sheet.dart` (debt: HEALTH-02). Most are reached through their parent screen's test.
 - A6: Marks and the course page show a dated Midsem and Compre part for a course the timetable lists (see topic 02, "Exam dates in the course structure"). The Month list builds `ExamsSource.entries()` once per build and passes it to `nextUp(entries:)`. `examOff` (`calendar_controller.dart`) hides a published exam part of an `examsOff` course in both `evalEntries` and `marksInSpan`.
+
+## Startup notices
+
+- `lib/shared/widgets/notice_popup.dart` defines `NoticePopup` and `showNoticePopup`, built strictly on `AppDialog`, `TagBadge`, and `DialogAction` (no hard-coded colours, fonts, or shapes). Buttons are validated with `safeNoticeButton` from `lib/core/notices/notice.dart`.
+- `lib/app/notice_host.dart` defines `NoticeHost`, mounted inside `MaterialApp.router`'s `builder` in `lib/main.dart` with `appRouter.routerDelegate.navigatorKey`. It waits 1.5 s after the first frame and shows up to 3 unseen active notices once per app open (inbox first, then newest broadcast). Barrier tap counts as Dismiss.
+- `lib/admin/approvals.dart`'s `_RevokeDialog` uses `AppDialog` with an optional 200-character reason field (`appFieldDecoration`) passed to `ContributorStore.revoke(g, reason:)`.
+- `lib/core/notices/` holds the notice model (`NoticeItem` in `notice.dart`, avoiding collision with the inline banner `Notice` in `lib/shared/widgets/notice.dart`), Bearer `GET /shared/notices/<campus>` helper (`notice_http.dart`), store (`notice_store.dart`), and `deviceBox`-backed unseen feed (`notice_feed.dart`).

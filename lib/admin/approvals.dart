@@ -27,6 +27,7 @@ import 'package:cgpa_calculator/core/resources/resource_access.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
+import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/icon_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
@@ -1053,12 +1054,16 @@ class _ListBodyState extends State<_ListBody> with _Busy {
   }
 
   Future<void> _revoke(Grant g, String who) async {
-    final ok = await showDialog<bool>(
+    final reason = await showDialog<String>(
       context: context,
       builder: (_) => _RevokeDialog(who),
     );
-    if (ok != true || !mounted) return;
-    await run(1, () => _contrib.revoke(g), 'Revoked');
+    if (reason == null || !mounted) return;
+    await run(
+      1,
+      () => _contrib.revoke(g, reason: reason.isEmpty ? null : reason),
+      'Revoked',
+    );
   }
 
   @override
@@ -1535,25 +1540,52 @@ class _ContributorRow extends StatelessWidget {
   }
 }
 
-class _RevokeDialog extends StatelessWidget {
+class _RevokeDialog extends StatefulWidget {
   const _RevokeDialog(this.name);
   final String name;
 
   @override
+  State<_RevokeDialog> createState() => _RevokeDialogState();
+}
+
+class _RevokeDialogState extends State<_RevokeDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return IconDialog(
-      icon: Icons.person_outline_rounded,
-      tint: p.rejectedTone.fill,
-      tintFg: p.rejectedTone.text,
-      title: 'Revoke $name?',
+    return AppDialog(
+      title: 'Revoke ${widget.name}?',
       body:
           'They can’t add or edit links any more. Links they published '
           'stay up, and their points stay. They can apply again.',
-      primary: 'Revoke',
-      primaryFill: p.rejectedTone.text,
-      primaryFg: p.background,
-      secondary: 'Keep contributor',
+      content: TextField(
+        controller: _reason,
+        maxLength: 200,
+        maxLines: 2,
+        minLines: 1,
+        style: appFieldStyle(p),
+        cursorColor: p.text,
+        decoration: appFieldDecoration(
+          p,
+          label: 'Reason (optional)',
+          hint: 'Shared with them in their inbox',
+        ),
+      ),
+      actions: [
+        DialogAction('Keep contributor', onTap: () => Navigator.pop(context)),
+        DialogAction(
+          'Revoke',
+          danger: true,
+          onTap: () => Navigator.pop(context, _reason.text.trim()),
+        ),
+      ],
     );
   }
 }

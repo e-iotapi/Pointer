@@ -43,6 +43,14 @@ abstract final class LiveHeads {
   static int? Function()? _loadRoles;
   static void Function(int)? _saveRoles;
   static Future<void> Function()? _onRoles;
+  static int? _lastInbox, _wantInbox;
+  static Timer? _inboxTimer;
+  static bool _inboxBusy = false;
+  static DateTime? _inboxAt;
+  static Duration _inboxGap = const Duration(seconds: 10);
+  static int? Function()? _loadInbox;
+  static void Function(int)? _saveInbox;
+  static Future<void> Function()? _onInbox;
   // Heads a batch moved (bumpPath), by marker path: the campuses poke() names.
   static final _bumped = <String, Set<String>>{};
 
@@ -67,20 +75,28 @@ abstract final class LiveHeads {
     Future<void> Function()? onRoles,
     int? Function()? loadRoles,
     void Function(int)? saveRoles,
+    Future<void> Function()? onInbox,
+    int? Function()? loadInbox,
+    void Function(int)? saveInbox,
     Duration Function(int attempt)? retry,
     Duration pokeDelay = const Duration(seconds: 2),
     Duration rolesGap = const Duration(seconds: 10),
+    Duration inboxGap = const Duration(seconds: 10),
   }) {
     if (baseUrl.isEmpty || _started) return;
     _started = true;
     _pokeDelay = pokeDelay;
     _rolesGap = rolesGap;
+    _inboxGap = inboxGap;
     _onMe = onMe;
     _loadMe = loadMe;
     _saveMe = saveMe;
     _onRoles = onRoles;
     _loadRoles = loadRoles;
     _saveRoles = saveRoles;
+    _onInbox = onInbox;
+    _loadInbox = loadInbox;
+    _saveInbox = saveInbox;
     final base =
         baseUrl.endsWith('/')
             ? baseUrl.substring(0, baseUrl.length - 1)
@@ -116,6 +132,14 @@ abstract final class LiveHeads {
     _send({'t': 'pokeUser', 'email': email});
   }
 
+  /// Tells the server [email]'s inbox changed (a contributor decision or
+  /// revoke): their open apps, on any campus, read their inbox again. No data
+  /// goes.
+  static void pokeInbox(String email) {
+    if (email.isEmpty || email.length > 254) return;
+    _send({'t': 'pokeInbox', 'email': email});
+  }
+
   /// Tells the server this account changed, one frame about two seconds
   /// after the last call, so a burst of writes sends one.
   static void pokeMe() {
@@ -139,6 +163,14 @@ abstract final class LiveHeads {
     _rolesTimer = null;
     _rolesBusy = false;
     _rolesAt = null;
+    _lastInbox = _wantInbox = null;
+    _inboxTimer?.cancel();
+    _inboxTimer = null;
+    _inboxBusy = false;
+    _inboxAt = null;
+    _onInbox = null;
+    _loadInbox = null;
+    _saveInbox = null;
     _bumped.clear();
     _ownPokes = 0;
     _meTimer?.cancel();
@@ -228,6 +260,7 @@ abstract final class LiveHeads {
       case 'hello':
         _merge(campus, m['head']);
         _roles(m['roles']);
+        _inbox(m['inbox']);
         // An empty head means the hub couldn't read Firestore: not verified.
         versionsLive = (m['head'] as Map?)?.isNotEmpty ?? false;
         _me(m['me'], hello: true);
@@ -238,6 +271,8 @@ abstract final class LiveHeads {
         _me(m['v'], hello: false);
       case 'roles':
         _roles(m['v']);
+      case 'inbox':
+        _inbox(m['v']);
     }
     return false;
   }
@@ -383,6 +418,58 @@ abstract final class LiveHeads {
           _rolesBusy = false;
           _rolesAt = DateTime.now();
           if (ok && _lastRoles != _wantRoles) _readRoles();
+        }
+      }
+    });
+  }
+
+  /// The inbox counter (hello, or an `inbox` frame after a decision/revoke):
+  /// 0 on a fresh device is the baseline (0 Firestore reads for non-applicants);
+  /// a positive counter above the saved value reads the inbox once and saves
+  /// the number once that worked.
+  static void _inbox(Object? v) {
+    if (v is! num) return;
+    final n = v.toInt(), last = _lastInbox ?? _loadInbox?.call();
+    if (last == null && n == 0) {
+      _lastInbox = 0;
+      _saveInbox?.call(0);
+      return;
+    }
+    if (last != null && n == last) {
+      _lastInbox = last;
+      return;
+    }
+    if (_onInbox == null) return;
+    _wantInbox = n;
+    _readInbox();
+  }
+
+  static void _readInbox() {
+    if (_inboxTimer != null || _inboxBusy) return;
+    final at = _inboxAt;
+    final wait =
+        at == null
+            ? Duration.zero
+            : _inboxGap - DateTime.now().difference(at);
+    _inboxTimer = Timer(wait.isNegative ? Duration.zero : wait, () async {
+      _inboxTimer = null;
+      final n = _wantInbox, gen = _gen;
+      if (n == null || n == (_lastInbox ?? _loadInbox?.call())) return;
+      _inboxBusy = true;
+      var ok = false;
+      try {
+        await _onInbox!();
+        if (gen != _gen) return;
+        _lastInbox = n;
+        _saveInbox?.call(n);
+        ok = true;
+      } on Object catch (e) {
+        debugPrint('live inbox: $e'); // retried at the next hello
+      } finally {
+        if (gen == _gen) {
+          _inboxBusy = false;
+          _inboxAt = DateTime.now();
+          if (ok && _lastInbox != _wantInbox) _readInbox();
         }
       }
     });
