@@ -98,10 +98,10 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 
 ## Worker
 
-- Config: `server/wrangler.toml`. Top level = production. `[env.staging]` = worker `pointer-heads-staging`, `PROJECT_ID=pointer-staging`, own Durable Object binding.
-- Vars: `PROJECT_ID`, `ALLOWED_ORIGINS` (prod: `https://pointer-bits-pilani.pages.dev`; staging: `https://pointer-staging.web.app`). Binding: `HUB`.
-- Secrets (set by the owner before deploying, never in `wrangler.toml`): `FIREBASE_SA`, and `OWNER_EMAILS` (comma-separated owner addresses allowed on `/live` besides students; unset = students only).
-- Routes, GET only (OPTIONS answers 204 with CORS):
+- Config: `server/wrangler.toml`. Top level = production. `[env.staging]` = worker `pointer-heads-staging`, `PROJECT_ID=pointer-staging`, own Durable Object binding and D1 database. Workers Logs and traces (`[observability]`) are on in both.
+- Vars: `PROJECT_ID`, `ALLOWED_ORIGINS` (prod: `https://pointer-bits-pilani.pages.dev`; staging: `https://pointer-staging.web.app`), and `POSTHOG_HOST = https://us.i.posthog.com` in production only, so staging never reaches PostHog. Bindings: `HUB`, and `DB` (D1 `pointer-data` in production, `pointer-data-staging` in staging; schema in `server/migrations/0001_init.sql`).
+- Secrets (set by the owner before deploying, never in `wrangler.toml`): `FIREBASE_SA`; `OWNER_EMAILS` (comma-separated owner addresses allowed besides students; unset = students only); `ANON_HMAC_SECRET` (keys the daily anonymous id and tag votes; unset = the telemetry and learning routes answer 503); `POSTHOG_API_KEY` (production only; unset = no forwarding).
+- Routes (OPTIONS answers 204 with CORS: methods GET, POST; headers `Authorization`, `Content-Type`, `If-None-Match`; `ETag` exposed):
 
 | Route | Answers |
 |---|---|
@@ -109,6 +109,12 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 | `/heads/<campus>` | the `heads/<campus>` doc; 502 if Firestore fails |
 | `/timetable/<campus>.json` | the published timetable |
 | `/calendar/<campus>.ics` | the timetable as a calendar |
+| `GET /shared/<kind>/<campus>` | read shield (`server/src/shared_cache.ts`): `notices`, `resources`, `leaderboard`, `reviews-index`, or `schemes?term=<term>`; `ETag`, 304 on `If-None-Match`; 502 if Firestore fails |
+| `POST /t` | telemetry batch, up to 30 events in 16 KB; 202 `{accepted}` (`server/src/telemetry.ts`) |
+| `POST /learn/tags` | course tag votes (`CORE`, `DEL`, `HUEL`, `OPEL`), up to 60 |
+| `GET /learn/tags/<campus>` | vote counts per course |
+| `GET /learn/defaults/<campus>` | cold-start top screens and actions |
+| `GET /analytics/summary` | owner-only telemetry summary (`?days=1..90`, `?campus=`) |
 
 - Unknown campus or path: 404. Auth and abuse limits: `docs/topics/03_roles_and_rules.md`. Cost: `docs/topics/04_quota_and_perf.md`.
 - Local Worker for the live suite: `wrangler.live.toml` (`tools/e2e/live.sh`, which sets `OWNER_EMAILS=owner@pointer.test`, the test owner in `test_env/accounts.json`).

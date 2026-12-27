@@ -95,11 +95,14 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 | `/timetable/<campus>.json`, `/calendar/<campus>.ics` | memo 300 s per isolate, then the edge copy; after both miss, the head doc's `v.timetable` counter (the `/heads` path, memo 60 s) selects an edge copy `?m=<counter>` kept a week. Only a moved counter (or none) rebuilds: `timetable/{campus}\|current`, the meta doc and every chunk (up to 40), 2 + n reads |
 | `CampusHub` alarm | a `poke` arms one alarm; it reads `heads/<campus>` at most once per 20 s (1.5 s delay) and sends a `head` frame only if a number moved. Worst case 4,320 reads a day per campus, 12,960 for three |
 | `hello` | reuses a head cached under 60 s, else 1 read |
+| `/shared/<kind>/<campus>` | the head (the `/heads` path) gives the marker (`v.notices`, `v.resources`, `v.leaderboard`, `v.reviews`; for `schemes` a hash of that term's `offerings` entries). Isolate memo, then the campus hub's SQLite `shared_cache` table, then 1 Firestore read (`schemes`: one collection-group query, 1 read per offering), so a doc costs 1 read per marker move for every caller. Errors are never cached |
+| `/learn/tags/<campus>`, `/learn/defaults/<campus>` | 0 Firestore reads; D1 behind an isolate memo and `shared_cache`, 6 h and 24 h |
 
 - The 12,960 figure counts only alarm reads. `/heads`, `/timetable` and `/calendar` calls and `hello` reads add to it, each bounded per isolate. The total worst case is not computed (debt: QUOTA-05).
 - Frame limits: 1024 bytes; `pokeMe` 2 s per socket; `poke` fan-out 1 s per socket; `pokeUser` 250 ms per socket and 30 an hour per sender per hub (the counter is per hub; the app coalesces roles reads to one per 10 s) (debt: QUOTA-13).
-- Frames to the client: `hello {head, me, roles}`, `head {v}`, `me {v}`, `roles {v}`. Only numbers travel.
+- Frames to the client: `hello {head, me, roles, inbox}`, `head {v}`, `me {v}`, `roles {v}`, `inbox {v}`. Only numbers travel. `inbox` is a per-email counter in each hub's SQLite, moved by `pokeInbox` (same limits as `pokeUser`).
 - The client sends `poke` after a commit with the campuses `noteBump` recorded, `pokeUser` after appointments, and `pokeMe` about 2 s after a push.
+- Lane 3 (D1, `server/src/telemetry.ts`): 0 Firestore reads or writes. `POST /t` writes 2 D1 rows per event (an event row and a `telemetry_daily` upsert), at most 30 events per call; event rows older than 90 days are deleted at most once per 6 h per isolate. A tag vote is 1 upsert. D1's free plan (5M rows read, 100k rows written a day) bounds it: 100k writes is about 50k events a day, roughly 6 per weekly user per day at 8,000 users; the app's own batching is not yet sized against it.
 - The live socket backs off from 1-10 s, doubling to 5 min, and gives up for the session after 3 connects with no hello. Without `POINTER_LIVE_URL` it never starts.
 
 ## Measuring

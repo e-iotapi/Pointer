@@ -36,7 +36,7 @@ const numbers = (m: unknown, prefix = ""): [string, number][] =>
     : [];
 
 /** A 31-bit hash of `x`'s JSON, so a change to a head field that is not a counter still moves a number. */
-const hashOf = (x: unknown): number => {
+export const hashOf = (x: unknown): number => {
   let h = 0;
   for (const ch of JSON.stringify(x)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
   return h & 0x7fffffff;
@@ -64,12 +64,20 @@ export class CampusHub extends DurableObject<Env> {
   private fanoutAt = new WeakMap<WebSocket, number>(); // socket -> last poke it fanned out to other hubs
   private userAt = new WeakMap<WebSocket, number>(); // socket -> last pokeUser admitted
   private sent = new Map<string, { from: number; n: number }>(); // sender uid -> pokeUser count this hour
+  private inboxAt = new WeakMap<WebSocket, number>(); // socket -> last pokeInbox admitted
+  private inboxSent = new Map<string, { from: number; n: number }>(); // sender uid -> pokeInbox count this hour
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, v INTEGER NOT NULL DEFAULT 0)");
     // How many times each person's roles were announced (every hub counts them: pokeUser reaches all four).
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS roles (email TEXT PRIMARY KEY, v INTEGER NOT NULL DEFAULT 0)");
+    // How many times each person's inbox was poked (like roles: pokeInbox reaches every hub).
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS inbox (email TEXT PRIMARY KEY, v INTEGER NOT NULL DEFAULT 0)");
+    // Read shield (`shared_cache.ts`): one body per key, valid while its marker matches the head.
+    ctx.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS shared_cache (k TEXT PRIMARY KEY, marker TEXT NOT NULL, body TEXT NOT NULL, updated_at INTEGER NOT NULL)"
+    );
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -99,12 +107,51 @@ export class CampusHub extends DurableObject<Env> {
     }
     this.last ??= (await this.ctx.storage.get<Versions>("last")) ?? good;
     const email = this.ctx.getTags(ws).find((t) => t.startsWith("e:"))?.slice(2);
-    ws.send(JSON.stringify({ t: "hello", head, me: this.me(uid), roles: email ? this.rolesV(email) : 0 }));
+    ws.send(JSON.stringify({ t: "hello", head, me: this.me(uid), roles: email ? this.rolesV(email) : 0, inbox: email ? this.inboxV(email) : 0 }));
   }
 
   private rolesV(email: string): number {
     const rows = this.ctx.storage.sql.exec("SELECT v FROM roles WHERE email = ?", email).toArray();
     return rows.length ? Number(rows[0].v) : 0;
+  }
+
+  private inboxV(email: string): number {
+    const rows = this.ctx.storage.sql.exec("SELECT v FROM inbox WHERE email = ?", email).toArray();
+    return rows.length ? Number(rows[0].v) : 0;
+  }
+
+  /** Like notifyUser, for the person's inbox. */
+  async notifyInbox(email: string): Promise<void> {
+    this.ctx.storage.sql.exec("INSERT INTO inbox (email, v) VALUES (?, 1) ON CONFLICT(email) DO UPDATE SET v = v + 1", email);
+    const out = JSON.stringify({ t: "inbox", v: this.inboxV(email) });
+    for (const s of this.ctx.getWebSockets(`e:${email}`)) s.send(out);
+  }
+
+  async getCached(key: string): Promise<{ marker: string; body: string; updatedAt: number } | null> {
+    const rows = this.ctx.storage.sql.exec("SELECT marker, body, updated_at FROM shared_cache WHERE k = ?", key).toArray();
+    return rows.length ? { marker: String(rows[0].marker), body: String(rows[0].body), updatedAt: Number(rows[0].updated_at) } : null;
+  }
+
+  async putCached(key: string, marker: string, body: string): Promise<void> {
+    this.ctx.storage.sql.exec(
+      "INSERT INTO shared_cache (k, marker, body, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET marker = excluded.marker, body = excluded.body, updated_at = excluded.updated_at",
+      key, marker, body, Date.now()
+    );
+  }
+
+  /** The per-socket gap and per-sender hourly cap shared by pokeUser and pokeInbox (each with its own counters). */
+  private admit(ws: WebSocket, at: WeakMap<WebSocket, number>, sent: Map<string, { from: number; n: number }>): boolean {
+    const now = Date.now();
+    if (now - (at.get(ws) ?? -Infinity) < USER_GAP_MS) return false;
+    at.set(ws, now);
+    const uid = this.ctx.getTags(ws)[0];
+    let c = sent.get(uid);
+    if (!c || now - c.from >= 3_600_000) {
+      for (const [k, v] of sent) if (now - v.from >= 3_600_000) sent.delete(k);
+      if (sent.size >= MAX_SENDERS) sent.delete(sent.keys().next().value!);
+      sent.set(uid, (c = { from: now, n: 0 }));
+    }
+    return ++c.n <= USER_POKES_PER_HOUR;
   }
 
   /** Called by a poked hub (any campus): count the change and tell the person's sockets here. */
@@ -151,25 +198,17 @@ export class CampusHub extends DurableObject<Env> {
         if (c === own) await this.arm();
         else if (far) await campusHub(this.env, c).arm();
       }
-    } else if (msg.t === "pokeUser" && typeof msg.email === "string" && msg.email.length <= 254) {
-      // The appointer tells every hub that this person's roles changed. No data travels: the worst a stranger
-      // can do is make the target re-read their own roles; one sender gets USER_POKES_PER_HOUR of those, and the
-      // target's app coalesces what arrives.
-      const now = Date.now();
-      if (now - (this.userAt.get(ws) ?? -Infinity) < USER_GAP_MS) return;
-      this.userAt.set(ws, now);
-      const uid = this.ctx.getTags(ws)[0];
-      let c = this.sent.get(uid);
-      if (!c || now - c.from >= 3_600_000) {
-        for (const [k, v] of this.sent) if (now - v.from >= 3_600_000) this.sent.delete(k);
-        if (this.sent.size >= MAX_SENDERS) this.sent.delete(this.sent.keys().next().value!);
-        this.sent.set(uid, (c = { from: now, n: 0 }));
-      }
-      if (++c.n > USER_POKES_PER_HOUR) return;
+    } else if ((msg.t === "pokeUser" || msg.t === "pokeInbox") && typeof msg.email === "string" && msg.email.length <= 254) {
+      // The appointer (pokeUser) or sender (pokeInbox) tells every hub that this person's roles or inbox changed.
+      // No data travels: the worst a stranger can do is make the target re-read their own roles or inbox; one
+      // sender gets USER_POKES_PER_HOUR of each, and the target's app coalesces what arrives.
+      const inbox = msg.t === "pokeInbox";
+      if (!this.admit(ws, inbox ? this.inboxAt : this.userAt, inbox ? this.inboxSent : this.sent)) return;
       const email = msg.email.trim().toLowerCase();
-      if (!isStudentEmail(email)) return; // appointees are always students
+      if (!isStudentEmail(email)) return; // appointees and inbox targets are always students
       const own = await this.ctx.storage.get<string>("campus");
-      await Promise.all(CAMPUSES.map((c) => (c === own ? this.notifyUser(email) : campusHub(this.env, c).notifyUser(email))));
+      const notify = inbox ? "notifyInbox" : "notifyUser";
+      await Promise.all(CAMPUSES.map((c) => (c === own ? this : campusHub(this.env, c))[notify](email)));
     } else if (msg.t === "pokeMe") {
       const uid = this.ctx.getTags(ws)[0];
       const now = Date.now();
