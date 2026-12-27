@@ -89,7 +89,8 @@ jobs:
             sed -e 's#src="flutter_bootstrap.js"#src="/beta/flutter_bootstrap.js"#' \
                 -e 's#href="assets/#href="/beta/assets/#g' site/beta/index.html > site/beta/shell
             boot=site/beta/flutter_bootstrap.js
-            if grep -q serviceWorkerSettings "$boot"; then
+            # Check only the load() call: Flutter's inlined flutter.js mentions serviceWorkerSettings in its signature.
+            if awk '/_flutter\.loader\.load\(/,0' "$boot" | grep -q serviceWorkerSettings; then
               echo "Beta flutter_bootstrap.js registers a service worker; it would take over /calculator/." >&2
               exit 1
             fi
