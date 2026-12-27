@@ -499,29 +499,63 @@ decisions = []
 [[features]]
 id = "worker-shared-lists"
 title = "Worker-Served Shared Lists and Schemes"
-stage = "architecture"
+stage = "ready"
 category = "backend"
 covers = []
 built = [
-  "Directional agreement only (no formal spec or code yet) to serve resources, leaderboard, reviews index, and notices/{campus} through pointer-heads keyed by version marker",
+  "Architecture locked (3A): full Read Shield in CampusHub DO ctx.storage plus DO SQLite inbox counter, serving notices, resources, leaderboard, reviews index, and schemes",
   "Token verification and Durable Object hub already exist in pointer-heads",
+  "Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)",
 ]
 needed = [
-  "Write formal spec covering auth check, hub-storage caching, CPU under 10 ms, and Worker-down fallback",
-  "Depends on ctx.storage caching from heads-worker",
+  "Owner sets ANON_HMAC_SECRET and POSTHOG_API_KEY Worker secrets (--env=\"\" and --env staging)",
+  "Add DO ctx.storage marker-keyed cache (fixes workers.dev caches.default no-op) and /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus>",
+  "Add DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks",
+  "Wire Flutter SharedFeed client with automatic Hive cache and Firestore fallback (no stampede on Worker error)",
   "Check hub.ts CPU stays under 10 ms per request",
-  "Worker-down fallback serves the cached copy and must not stampede Firestore",
-  "Serve resources, leaderboard, and reviews index from Worker to eliminate per-online-student approval read multiplier",
-  "Serve notices/{campus} from the Worker edge cache keyed by notices marker (0 Firestore reads for students); single source for in-app-notices and backend-push-worker",
-  "Serve course marks schemes in phase 2 (currently 3-5 of 10-13 daily reads per student)",
   "Fold in cache-first offering reads (debt: QUOTA-14)",
   "Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)",
+  "Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars",
 ]
-decisions = [
-  "Confirm exam-week deadline so phase 1 lands ahead of peak traffic",
-  "Confirm whether QUOTA-14 fix ships inside phase 1",
-]
+decisions = []
 notes = "covers stays empty until Worker routes exist, to avoid overlapping heads-worker."
+
+[[features]]
+id = "telemetry-and-learning"
+title = "Hybrid Telemetry (D1 + PostHog) and Learning Behaviors"
+stage = "ready"
+category = "backend"
+covers = []
+built = [
+  "Architecture locked (2A + 7A-7D): batched POST /t into Cloudflare D1 plus server-side PostHog Cloud forward (1M events/mo free, zero ad-blocker loss, zero Firebase load)",
+  "Existing local ScreenScore (lib/core/usage/screen_score.dart) and sampled Firestore AnalyticsStore already on pointer-dev",
+  "Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)",
+]
+needed = [
+  "Add initial D1 migration (telemetry_daily, telemetry_events with 90d TTL, learned_course_tags, cold_start_defaults)",
+  "Add POST /t, POST /learn/tags, GET /learn/tags/<campus>, GET /learn/defaults/<campus>, and owner-only GET /analytics/summary in pointer-heads",
+  "Add Flutter batched Telemetry client (strictly pseudonymous, no email/UID/grades) and optional Cloudflare Web Analytics beacon on landing/index.html",
+  "Build UserHabits (7A adaptive prefetch, 7B personal UI habits, 7C learned DEL/OPEL/HUEL/CORE tags, 7D cold-start campus defaults)",
+  "Upgrade Owner Site Analytics to display D1 rollups alongside PeopleCounts",
+]
+decisions = []
+
+[[features]]
+id = "grade-curves"
+title = "De-Identified Grade Curves"
+stage = "architecture"
+category = "feature"
+covers = []
+built = [
+  "Architecture locked: Cloudflare D1 migration 0002_grade_curves.sql using HMAC(ANON_HMAC_SECRET, uid:campus:course_id:sem) primary key (zero email/UID stored)",
+  "Owner rule locked: automatic de-identified contribution with no opt-out UI; students only see the option to view grade curves",
+]
+needed = [
+  "Queued after Elective Planner: write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown",
+  "Add D1 migration 0002_grade_curves.sql, POST /curves/submit, and cached GET /curves/<campus>/<course>",
+  "Add view-only Grade Curves UI in Course Marks, Course Reviews, and Elective Planner",
+]
+decisions = []
 
 [[features]]
 id = "external-pr-213-wasm-startup"
@@ -555,9 +589,9 @@ built = [
   "Targeting documented as non-confidential campus-public feed (debt: NOTIF-01); push reserved as false (debt: NOTIF-02)",
 ]
 needed = [
-  "Worker-served notices/{campus}: see worker-shared-lists",
-  "Build client NoticeStore, startup pop-up using AppDialog, and posting UI for staff and custom roles with notice reach",
-  "Send per-user revoke notices with a reason",
+  "Read notices/{campus} through Worker /shared/notices/<campus> (DO ctx.storage) and gate inbox reads on DO SQLite inbox counter (0 Firestore reads when idle)",
+  "Build client NoticeStore, startup pop-up using AppDialog + TagBadge, and ContributorStore approve/decline/revoke inbox notices with optional revoke reason",
+  "Build Controls > Notices posting UI, flip Capability.postNotices to CapabilityDoor.notices (27/27 mapped), add owner-only noticeDepts picker in Roles, and include 1-line onDeptHome fix",
   "Optional one-time modal pop-up on app open for important announcements, eval updates, and new features (shown once per notice ID tracked in deviceBox, 0 extra Firestore reads)",
 ]
 decisions = []
@@ -749,7 +783,7 @@ decisions = []
 [[features]]
 id = "elective-planner"
 title = "Elective Planner"
-stage = "raw_idea"
+stage = "ideation"
 category = "feature"
 covers = []
 built = [
@@ -757,8 +791,9 @@ built = [
   "Semester timetable auto-fill (lib/core/timetable/auto_fill.dart) already shipped under calendar-and-timetable",
 ]
 needed = [
-  "Build the interactive Elective Planner on top of the auto-filled timetable",
-  "Filter and browse non-clashing electives by free slots and exam dates until the student finalises their semester",
+  "Top product priority right after Stage 1 architecture lands",
+  "Build the interactive Elective Planner on top of the auto-filled timetable, consuming learned_course_tags from telemetry-and-learning",
+  "Filter and browse non-clashing electives by free slots, exam dates, and category until the student finalises their semester",
   "Show inline course ratings from the cached reviewIndex (0 extra Firestore reads) with a direct link to each course's reviews page",
   "Add a slide/search entry button to open the planner",
 ]

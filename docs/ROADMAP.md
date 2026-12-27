@@ -7,14 +7,14 @@
 
 | Stage | Label | Count |
 |---|---|---:|
-| `raw_idea` | Raw Idea | 11 |
-| `ideation` | Ideation | 3 |
+| `raw_idea` | Raw Idea | 10 |
+| `ideation` | Ideation | 4 |
 | `architecture` | Architecture | 7 |
-| `ready` | Ready | 1 |
+| `ready` | Ready | 3 |
 | `in_progress` | In Progress | 2 |
 | `beta` | Beta | 1 |
 | `shipped` | Shipped | 13 |
-| **Total** | | **38** |
+| **Total** | | **40** |
 
 ## Master Table
 
@@ -24,7 +24,6 @@
 | [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Raw Idea | 0 | 3 | 0 |
 | [`animated-pet-assistant`](#animated-pet-assistant) | Animated Pet Navigation Assistant (Cat Mascot) | UI | Raw Idea | 0 | 2 | 0 |
 | [`contributor-custom-avatars`](#contributor-custom-avatars) | Custom Avatars for Contributors | UI | Raw Idea | 0 | 2 | 0 |
-| [`elective-planner`](#elective-planner) | Elective Planner | Feature | Raw Idea | 2 | 4 | 0 |
 | [`first-year-degree-planning`](#first-year-degree-planning) | First-Year & Dual-Degree Planning | Feature | Raw Idea | 0 | 2 | 0 |
 | [`product-demo-video`](#product-demo-video) | Product Demo Video (Remotion) | UI | Raw Idea | 0 | 2 | 0 |
 | [`resource-reordering`](#resource-reordering) | Privileged Resource Reordering for Everyone | Feature | Raw Idea | 0 | 2 | 0 |
@@ -32,16 +31,19 @@
 | [`system-theme-detection`](#system-theme-detection) | System Dark/Light Mode Detection | UI | Raw Idea | 0 | 2 | 0 |
 | [`whatsapp-communities`](#whatsapp-communities) | Curated WhatsApp Communities for Courses & Campus | Feature | Raw Idea | 0 | 2 | 0 |
 | [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Backend | Ideation | 2 | 3 | 1 |
+| [`elective-planner`](#elective-planner) | Elective Planner | Feature | Ideation | 2 | 5 | 0 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | Ideation | 2 | 2 | 1 |
 | [`pre-deploy-db-integrity-tests`](#pre-deploy-db-integrity-tests) | Pre-Deploy Database Integrity Tests | Backend | Ideation | 0 | 2 | 0 |
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 3 | 5 | 2 |
 | [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 6 | 1 |
 | [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Architecture | 1 | 1 | 0 |
+| [`grade-curves`](#grade-curves) | De-Identified Grade Curves | Feature | Architecture | 2 | 3 | 0 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | Architecture | 2 | 3 | 0 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Architecture | 2 | 9 | 2 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 4 | 0 |
+| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | Ready | 3 | 5 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Ready | 3 | 8 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 3 | 2 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
@@ -125,25 +127,6 @@
 **Needed**
 - Contributor avatar customization
 - Prefer preset/generated SVG avatar seeds stored as a tiny string on contributors/{email} (0 storage or moderation cost versus image uploads)
-
-**Open Decisions**
-- *(none)*
-
-#### <a id="elective-planner"></a>Elective Planner (`elective-planner`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
-
-**Built**
-- freeSlots and clashes helpers exist in lib/core/calendar/query.dart (0 callers in lib/ yet)
-- Semester timetable auto-fill (lib/core/timetable/auto_fill.dart) already shipped under calendar-and-timetable
-
-**Needed**
-- Build the interactive Elective Planner on top of the auto-filled timetable
-- Filter and browse non-clashing electives by free slots and exam dates until the student finalises their semester
-- Show inline course ratings from the cached reviewIndex (0 extra Firestore reads) with a direct link to each course's reviews page
-- Add a slide/search entry button to open the planner
 
 **Open Decisions**
 - *(none)*
@@ -263,6 +246,26 @@
 **Open Decisions**
 - Confirm cadence for manual exports (e.g., weekly) until automated Worker snapshots are scheduled
 
+#### <a id="elective-planner"></a>Elective Planner (`elective-planner`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Ideation (`ideation`)
+- **Covers:** *(none yet)*
+
+**Built**
+- freeSlots and clashes helpers exist in lib/core/calendar/query.dart (0 callers in lib/ yet)
+- Semester timetable auto-fill (lib/core/timetable/auto_fill.dart) already shipped under calendar-and-timetable
+
+**Needed**
+- Top product priority right after Stage 1 architecture lands
+- Build the interactive Elective Planner on top of the auto-filled timetable, consuming learned_course_tags from telemetry-and-learning
+- Filter and browse non-clashing electives by free slots, exam dates, and category until the student finalises their semester
+- Show inline course ratings from the cached reviewIndex (0 extra Firestore reads) with a direct link to each course's reviews page
+- Add a slide/search entry button to open the planner
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="learned-category-mapping"></a>Learned DEL/OPEL Course Category Mapping (`learned-category-mapping`)
 
 - **Category:** Feature (`feature`)
@@ -357,6 +360,24 @@
 **Open Decisions**
 - *(none)*
 
+#### <a id="grade-curves"></a>De-Identified Grade Curves (`grade-curves`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Architecture (`architecture`)
+- **Covers:** *(none yet)*
+
+**Built**
+- Architecture locked: Cloudflare D1 migration 0002_grade_curves.sql using HMAC(ANON_HMAC_SECRET, uid:campus:course_id:sem) primary key (zero email/UID stored)
+- Owner rule locked: automatic de-identified contribution with no opt-out UI; students only see the option to view grade curves
+
+**Needed**
+- Queued after Elective Planner: write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown
+- Add D1 migration 0002_grade_curves.sql, POST /curves/submit, and cached GET /curves/<campus>/<course>
+- Add view-only Grade Curves UI in Course Marks, Course Reviews, and Elective Planner
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="logging-worker"></a>Dedicated Error Logging Worker (pointer-logs) (`logging-worker`)
 
 - **Category:** Backend (`backend`)
@@ -416,32 +437,6 @@
 **Open Decisions**
 - Select the final 5 accent schemes from the 18 candidate palettes
 
-#### <a id="worker-shared-lists"></a>Worker-Served Shared Lists and Schemes (`worker-shared-lists`)
-
-- **Category:** Backend (`backend`)
-- **Stage:** Architecture (`architecture`)
-- **Covers:** *(none yet)*
-- **Notes:** covers stays empty until Worker routes exist, to avoid overlapping heads-worker.
-
-**Built**
-- Directional agreement only (no formal spec or code yet) to serve resources, leaderboard, reviews index, and notices/{campus} through pointer-heads keyed by version marker
-- Token verification and Durable Object hub already exist in pointer-heads
-
-**Needed**
-- Write formal spec covering auth check, hub-storage caching, CPU under 10 ms, and Worker-down fallback
-- Depends on ctx.storage caching from heads-worker
-- Check hub.ts CPU stays under 10 ms per request
-- Worker-down fallback serves the cached copy and must not stampede Firestore
-- Serve resources, leaderboard, and reviews index from Worker to eliminate per-online-student approval read multiplier
-- Serve notices/{campus} from the Worker edge cache keyed by notices marker (0 Firestore reads for students); single source for in-app-notices and backend-push-worker
-- Serve course marks schemes in phase 2 (currently 3-5 of 10-13 daily reads per student)
-- Fold in cache-first offering reads (debt: QUOTA-14)
-- Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
-
-**Open Decisions**
-- Confirm exam-week deadline so phase 1 lands ahead of peak traffic
-- Confirm whether QUOTA-14 fix ships inside phase 1
-
 ### Ready (`ready`)
 
 #### <a id="in-app-notices"></a>In-App Broadcast and Per-User Notices (`in-app-notices`)
@@ -456,10 +451,56 @@
 - Targeting documented as non-confidential campus-public feed (debt: NOTIF-01); push reserved as false (debt: NOTIF-02)
 
 **Needed**
-- Worker-served notices/{campus}: see worker-shared-lists
-- Build client NoticeStore, startup pop-up using AppDialog, and posting UI for staff and custom roles with notice reach
-- Send per-user revoke notices with a reason
+- Read notices/{campus} through Worker /shared/notices/<campus> (DO ctx.storage) and gate inbox reads on DO SQLite inbox counter (0 Firestore reads when idle)
+- Build client NoticeStore, startup pop-up using AppDialog + TagBadge, and ContributorStore approve/decline/revoke inbox notices with optional revoke reason
+- Build Controls > Notices posting UI, flip Capability.postNotices to CapabilityDoor.notices (27/27 mapped), add owner-only noticeDepts picker in Roles, and include 1-line onDeptHome fix
 - Optional one-time modal pop-up on app open for important announcements, eval updates, and new features (shown once per notice ID tracked in deviceBox, 0 extra Firestore reads)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="telemetry-and-learning"></a>Hybrid Telemetry (D1 + PostHog) and Learning Behaviors (`telemetry-and-learning`)
+
+- **Category:** Backend (`backend`)
+- **Stage:** Ready (`ready`)
+- **Covers:** *(none yet)*
+
+**Built**
+- Architecture locked (2A + 7A-7D): batched POST /t into Cloudflare D1 plus server-side PostHog Cloud forward (1M events/mo free, zero ad-blocker loss, zero Firebase load)
+- Existing local ScreenScore (lib/core/usage/screen_score.dart) and sampled Firestore AnalyticsStore already on pointer-dev
+- Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
+
+**Needed**
+- Add initial D1 migration (telemetry_daily, telemetry_events with 90d TTL, learned_course_tags, cold_start_defaults)
+- Add POST /t, POST /learn/tags, GET /learn/tags/<campus>, GET /learn/defaults/<campus>, and owner-only GET /analytics/summary in pointer-heads
+- Add Flutter batched Telemetry client (strictly pseudonymous, no email/UID/grades) and optional Cloudflare Web Analytics beacon on landing/index.html
+- Build UserHabits (7A adaptive prefetch, 7B personal UI habits, 7C learned DEL/OPEL/HUEL/CORE tags, 7D cold-start campus defaults)
+- Upgrade Owner Site Analytics to display D1 rollups alongside PeopleCounts
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="worker-shared-lists"></a>Worker-Served Shared Lists and Schemes (`worker-shared-lists`)
+
+- **Category:** Backend (`backend`)
+- **Stage:** Ready (`ready`)
+- **Covers:** *(none yet)*
+- **Notes:** covers stays empty until Worker routes exist, to avoid overlapping heads-worker.
+
+**Built**
+- Architecture locked (3A): full Read Shield in CampusHub DO ctx.storage plus DO SQLite inbox counter, serving notices, resources, leaderboard, reviews index, and schemes
+- Token verification and Durable Object hub already exist in pointer-heads
+- Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
+
+**Needed**
+- Owner sets ANON_HMAC_SECRET and POSTHOG_API_KEY Worker secrets (--env="" and --env staging)
+- Add DO ctx.storage marker-keyed cache (fixes workers.dev caches.default no-op) and /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus>
+- Add DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks
+- Wire Flutter SharedFeed client with automatic Hive cache and Firestore fallback (no stampede on Worker error)
+- Check hub.ts CPU stays under 10 ms per request
+- Fold in cache-first offering reads (debt: QUOTA-14)
+- Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
+- Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
 
 **Open Decisions**
 - *(none)*
