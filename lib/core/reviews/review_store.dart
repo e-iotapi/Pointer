@@ -7,6 +7,7 @@ import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/core/reviews/review_stats.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:hive_ce/hive.dart';
@@ -22,7 +23,8 @@ Future<void> openReviews() => Hive.openBox(reviewsBoxName);
 /// batch; the rules check the delta. Read live, only on the screens that
 /// show them, never on app open.
 class ReviewStore {
-  ReviewStore(this.db, {required this.uid, this.roles});
+  ReviewStore(this.db, {required this.uid, this.roles, SharedFeed? feed})
+    : _feed = feed ?? sharedFeed;
 
   /// The Firestore instance read and written.
   final FirebaseFirestore db;
@@ -32,6 +34,8 @@ class ReviewStore {
 
   /// For moderation: the moderator's name goes on the audit entry.
   final RoleStore? roles;
+
+  final SharedFeed _feed;
 
   /// The review entries collection of [courseId].
   CollectionReference<Map<String, dynamic>> entries(String courseId) =>
@@ -50,9 +54,11 @@ class ReviewStore {
     bool fresh = false,
   }) async {
     Future<Map<String, ReviewStats>> fetch() async {
-      final d = await Perf.time('reviews.index', () => _index(campus).get());
+      final data =
+          await _feed.shared('reviews-index', campus) ??
+          (await Perf.time('reviews.index', () => _index(campus).get())).data();
       return {
-        for (final e in ((d.data()?['c'] as Map?) ?? const {}).entries)
+        for (final e in ((data?['c'] as Map?) ?? const {}).entries)
           '${e.key}': ReviewStats.fromMap(Map<String, dynamic>.from(e.value)),
       };
     }

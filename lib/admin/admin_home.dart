@@ -5,6 +5,7 @@ import 'package:cgpa_calculator/shared/widgets/choice_pills.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
+import 'package:cgpa_calculator/core/analytics/worker_analytics.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
@@ -37,10 +38,14 @@ String _thousands(int n) =>
 /// sampled day docs and exact people counts (docs/topics/04_quota_and_perf.md). Rows of
 /// numbers, no charts; about 40 reads an open.
 class SiteAnalytics extends StatefulWidget {
-  const SiteAnalytics({super.key, this.now});
+  const SiteAnalytics({super.key, this.now, this.loadWorker});
 
   /// Fixed in render tests, so the dates do not move daily.
   final DateTime? now;
+
+  /// Optional override for fetching the Worker D1 telemetry summary in tests.
+  final Future<WorkerAnalyticsSummary?> Function({int days, String? campus})?
+  loadWorker;
 
   @override
   State<SiteAnalytics> createState() => _SiteAnalyticsState();
@@ -53,23 +58,35 @@ class _SiteAnalyticsState extends State<SiteAnalytics> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final store = AnalyticsStore(roleStore!.db);
-    return Loaded<(PeopleCounts, List<DayCounts>)>(
+    return Loaded<(PeopleCounts, List<DayCounts>, WorkerAnalyticsSummary?)>(
       cacheKey: 'admin-home|$_campus',
       key: ValueKey(_campus),
       load: () async {
-        final r = await Future.wait<Object>([
+        final workerFn =
+            widget.loadWorker ??
+            ({int days = 30, String? campus}) =>
+                fetchWorkerAnalytics(days: days, campus: campus);
+        final r = await Future.wait<Object?>([
           store.counts(campus: _campus, now: widget.now),
           store.days(30, campus: _campus, now: widget.now),
+          workerFn(days: 30, campus: _campus).then<WorkerAnalyticsSummary?>(
+            (v) => v,
+            onError: (Object _) => null,
+          ),
         ]);
-        return (r[0] as PeopleCounts, r[1] as List<DayCounts>);
+        return (
+          r[0] as PeopleCounts,
+          r[1] as List<DayCounts>,
+          r[2] as WorkerAnalyticsSummary?,
+        );
       },
       peek: () {
         final counts = store.peekCounts(campus: _campus);
         final days = store.peekDays(30, campus: _campus);
-        return counts == null || days == null ? null : (counts, days);
+        return counts == null || days == null ? null : (counts, days, null);
       },
       builder: (context, data, _) {
-        final (people, days) = data;
+        final (people, days, worker) = data;
         final today = days.first;
         final peakDay = days.fold<DayCounts?>(
           null,
@@ -208,12 +225,54 @@ class _SiteAnalyticsState extends State<SiteAnalytics> {
                   ),
               ]),
             ],
+            if (worker != null) ...[
+              const SectionLabel('Worker telemetry, last 30 days'),
+              rows([
+                row('Total events', _thousands(worker.totalEvents)),
+                for (final e in (worker.totalsByEvent.entries.toList()
+                  ..sort((a, b) => b.value.compareTo(a.value))))
+                  row(e.key, _thousands(e.value)),
+              ]),
+              if (worker.topScreens.isNotEmpty) ...[
+                const SectionLabel('Top screens'),
+                rows([
+                  for (final s in worker.topScreens.take(10))
+                    row(s.name, _thousands(s.count)),
+                ]),
+              ],
+              if (worker.topActions.isNotEmpty) ...[
+                const SectionLabel('Top actions'),
+                rows([
+                  for (final a in worker.topActions.take(10))
+                    row(a.name, _thousands(a.count)),
+                ]),
+              ],
+              if (worker.funnels.isNotEmpty) ...[
+                const SectionLabel('Funnels'),
+                rows([
+                  for (final f in worker.funnels.take(10))
+                    row(f.name, _thousands(f.count)),
+                ]),
+              ],
+              if (worker.errors.isNotEmpty) ...[
+                const SectionLabel('Errors'),
+                rows([
+                  for (final err in worker.errors.take(10))
+                    row(err.name, _thousands(err.count)),
+                ]),
+              ],
+            ],
             const SizedBox(height: Space.sm),
-            const Notice(
+            Notice(
               text: TextSpan(
                 text:
-                    'Active counts are estimates from 1 in 20 people a day, '
-                    'in India time. User counts are exact.',
+                    worker == null
+                        ? 'Active counts are estimates from 1 in 20 people a '
+                            'day, in India time. User counts are exact.'
+                        : 'Active counts are estimates from 1 in 20 people a '
+                            'day, in India time. User counts are exact. '
+                            'Telemetry rows come from anonymous Worker D1 '
+                            'aggregates (zero PII).',
               ),
             ),
           ],

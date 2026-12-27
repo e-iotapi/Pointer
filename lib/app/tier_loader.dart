@@ -5,7 +5,9 @@ import 'package:cgpa_calculator/app/module.dart';
 import 'package:cgpa_calculator/app/tier_map.g.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' as net;
 import 'package:cgpa_calculator/core/platform/tiers_done.dart';
+import 'package:cgpa_calculator/core/reviews/own_reviews.dart' show myCampus;
 import 'package:cgpa_calculator/core/roles/session.dart';
+import 'package:cgpa_calculator/core/usage/user_habits.dart';
 import 'package:flutter/foundation.dart' show Listenable;
 
 /// After the first frame and [delay], loads each module's deferred code a
@@ -26,6 +28,15 @@ Future<void> loadTiers({
 }) async {
   await Future<void>.delayed(delay);
   if (!(online ?? () => net.isOnline)()) return;
+  // 7D: on a fresh device, fetch campus cold-start defaults once in the
+  // background (0 Firestore reads; silent no-op if Worker URL is unset).
+  if (myCampus case final campus?) {
+    unawaited(
+      userHabits
+          .seedColdStartDefaults(campus)
+          .then<void>((_) {}, onError: (Object _) {}),
+    );
+  }
   final withLib = [
     for (final m in mods ?? modules)
       if (m.lib != null && tierOf.containsKey(m.id)) m,

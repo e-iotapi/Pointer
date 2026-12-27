@@ -6,6 +6,7 @@ import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -13,10 +14,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 /// in scope and the course's CRs. Every write is one batch with its audit
 /// entry; the rules check the grant and tie the two together.
 class MaintainStore {
-  MaintainStore(this.roles);
+  MaintainStore(this.roles, {SharedFeed? feed}) : _feed = feed ?? sharedFeed;
 
   /// The store whose identity and audit log the writes use.
   final RoleStore roles;
+
+  final SharedFeed _feed;
 
   FirebaseFirestore get _db => roles.db;
 
@@ -74,6 +77,10 @@ class MaintainStore {
         key: 'mco|$campus|$term',
         maxAge: adminMaxAge,
         fetch: () async {
+          final fromWorker = await _feed.shared('schemes', campus, term: term);
+          if (fromWorker?['items'] case final List items) {
+            return [for (final m in items) Offering.fromMap(m as Map)];
+          }
           final q =
               await _db
                   .collectionGroup('offerings')

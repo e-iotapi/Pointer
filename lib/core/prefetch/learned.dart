@@ -4,6 +4,8 @@ import 'package:cgpa_calculator/core/prefetch/tier_runner.dart';
 import 'package:cgpa_calculator/core/platform/online.dart' as net;
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
+import 'package:cgpa_calculator/core/usage/user_habits.dart'
+    show habitDefaultsKey;
 import 'package:hive_ce/hive.dart';
 
 // The tunable defaults of learned selection (C3). One place.
@@ -39,11 +41,13 @@ class LearnedSelect {
     bool Function()? live,
     bool Function()? online,
     this.open,
+    Set<String>? coldStartPrior,
   }) : _live = live ?? (() => versionsLive),
        _online = online ?? (() => net.isOnline),
        _get = get ?? _deviceGet,
        _put = put ?? _devicePut,
-       _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
+       _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
+       _priorOverride = coldStartPrior;
 
   /// On this device, for [campus]: the head comes from the saved copy.
   factory LearnedSelect.onDevice(
@@ -77,6 +81,28 @@ class LearnedSelect {
   /// not, a saved marker proves nothing and each store's own max age decides.
   final bool Function() _live;
   final bool Function() _online;
+  final Set<String>? _priorOverride;
+
+  /// Module IDs seeded from `GET /learn/defaults/<campus>` (7D).
+  late final Set<String> coldStartPrior = () {
+    if (_priorOverride != null) return _priorOverride;
+    final raw = _get(habitDefaultsKey);
+    if (raw is! Map || raw['screens'] is! List) return const <String>{};
+    final out = <String>{};
+    for (final s in raw['screens'] as List) {
+      if (s is! String || s.isEmpty) continue;
+      final seg =
+          s
+              .toLowerCase()
+              .split('?')
+              .first
+              .split('/')
+              .where((p) => p.isNotEmpty)
+              .firstOrNull;
+      if (seg != null && seg.isNotEmpty) out.add(seg);
+    }
+    return out;
+  }();
 
   static Object? _deviceGet(String k) =>
       Hive.isBoxOpen(deviceBoxName) ? Hive.box(deviceBoxName).get(k) : null;
@@ -91,6 +117,12 @@ class LearnedSelect {
   void markSeeded() => _put(seededKey, true);
 
   late final Set<String> _likely = () {
+    // 7A + 7D: returning users rely on personal ScreenScore (skipping
+    // non-cheap modules with near-zero score); fresh devices with no scores
+    // yet seed initial priority from campus cold-start defaults.
+    if (!scores.seen && coldStartPrior.isNotEmpty) {
+      return {...coldStartPrior};
+    }
     final out = <String>{
       for (final id in scores.top(1000))
         if (scores.score(id) >= likelyScore) id,

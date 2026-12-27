@@ -1,18 +1,22 @@
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// One row of the leaderboard: usernames only, never email or name. tag
 /// is the branch code, present for admins, presidents and secretaries.
 typedef LeaderEntry = ({String username, int points, String? tag});
 
-/// `leaderboard/<campus>`: one read per view.
+/// `leaderboard/<campus>`: Worker read shield first (0 Firestore reads),
+/// falling back to one Firestore read per view.
 class LeaderboardStore {
-  LeaderboardStore(this.db);
+  LeaderboardStore(this.db, {SharedFeed? feed}) : _feed = feed ?? sharedFeed;
 
   /// The Firestore instance read.
   final FirebaseFirestore db;
+
+  final SharedFeed _feed;
 
   /// Everyone on [campus] with points, highest first (ties by name).
   Future<List<LeaderEntry>> of(String campus) async =>
@@ -21,7 +25,9 @@ class LeaderboardStore {
         maxAge: const Duration(minutes: 10),
         version: await markerOf(db, campus, Paths.leaderboard),
         fetch: () async {
-          final m = (await db.collection('leaderboard').doc(campus).get()).data();
+          final m =
+              await _feed.shared('leaderboard', campus) ??
+              (await db.collection('leaderboard').doc(campus).get()).data();
           final p = (m?['p'] as Map?) ?? const {};
           final tags = (m?['tags'] as Map?) ?? const {};
           return [
