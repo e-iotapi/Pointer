@@ -3,6 +3,8 @@ import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/notices/notice.dart';
+import 'package:cgpa_calculator/core/notices/notice_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/store_error.dart';
@@ -397,14 +399,37 @@ class ContributorStore {
     });
     bumpPath(b, _db, r.campus, Paths.contribRequests(r.dept));
     bumpPath(b, _db, r.campus, Paths.grants);
+    NoticeStore.stageToUser(
+      b,
+      _db,
+      to: r.email,
+      auditId: audit,
+      ref: 'contributorRequests/${r.id}',
+      title: 'Contributor request approved',
+      body: 'Your request for ${r.dept} was approved. You can now add links.',
+      byEmail: roles.me,
+      byName: roles.myName,
+      buttons: const [
+        NoticeButton(label: 'Add a link', route: '/more/contribute/add'),
+      ],
+    );
     await b.commit();
     LiveHeads.poke(Paths.grants);
+    LiveHeads.pokeInbox(r.email);
     await _changed(r.dept);
     await forget('roster|');
   }
 
+  /// Trims [reason] and caps it at 200 characters, or returns `null` if blank.
+  static String? _cleanReason(String? reason) {
+    final t = reason?.trim() ?? '';
+    if (t.isEmpty) return null;
+    return t.length > 200 ? t.substring(0, 200) : t;
+  }
+
   /// Declines [r], with an optional [reason] (200 characters at most).
   Future<void> decline(ContributorRequest r, {String? reason}) async {
+    final cleanReason = _cleanReason(reason);
     final b = _db.batch();
     final audit = roles.logContrib(
       b,
@@ -420,12 +445,29 @@ class ContributorStore {
       'decidedBy': roles.me,
       'decidedAt': FieldValue.serverTimestamp(),
       'auditId': audit,
-      if (reason != null && reason.trim().isNotEmpty)
-        'reason': reason.trim().length > 200 ? reason.trim().substring(0, 200) : reason.trim(),
+      if (cleanReason != null) 'reason': cleanReason,
     });
     bumpPath(b, _db, r.campus, Paths.contribRequests(r.dept));
+    NoticeStore.stageToUser(
+      b,
+      _db,
+      to: r.email,
+      auditId: audit,
+      ref: 'contributorRequests/${r.id}',
+      title: 'Contributor request declined',
+      body:
+          cleanReason ??
+          'Your contributor request for ${r.dept} was declined. '
+              'You can apply again anytime.',
+      byEmail: roles.me,
+      byName: roles.myName,
+      buttons: const [
+        NoticeButton(label: 'View status', route: '/more/contribute'),
+      ],
+    );
     await _stageRelease(b, r);
     await b.commit();
+    LiveHeads.pokeInbox(r.email);
     await _changed(r.dept);
   }
 
@@ -447,9 +489,11 @@ class ContributorStore {
     }
   }
 
-  /// Revokes contributor grant [g]. (No staff entry: it would make the
-  /// contributor `privileged()` in the rules.)
-  Future<void> revoke(Grant g) async {
+  /// Revokes contributor grant [g], with an optional [reason] (200 characters
+  /// at most). (No staff entry: it would make the contributor `privileged()`
+  /// in the rules.)
+  Future<void> revoke(Grant g, {String? reason}) async {
+    final cleanReason = _cleanReason(reason);
     final b = _db.batch();
     final audit = roles.logContrib(
       b,
@@ -472,11 +516,32 @@ class ContributorStore {
     final ref = dept.isEmpty ? null : _request(g.campus, dept, g.email);
     final approved = ref != null && (await ref.get()).data()?['status'] == 'approved';
     if (approved) {
-      b.update(ref, {'status': 'withdrawn'});
+      b.update(ref, {
+        'status': 'withdrawn',
+        if (cleanReason != null) 'reason': cleanReason,
+      });
       bumpPath(b, _db, g.campus, Paths.contribRequests(dept));
+      NoticeStore.stageToUser(
+        b,
+        _db,
+        to: g.email,
+        auditId: audit,
+        ref: 'contributorRequests/${ref.id}',
+        title: 'Contributor access removed',
+        body:
+            cleanReason ??
+            'Your contributor access for $dept was removed. '
+                'You can apply again anytime.',
+        byEmail: roles.me,
+        byName: roles.myName,
+        buttons: const [
+          NoticeButton(label: 'View status', route: '/more/contribute'),
+        ],
+      );
     }
     await b.commit();
     LiveHeads.poke(Paths.grants);
+    if (approved) LiveHeads.pokeInbox(g.email);
     await forget('roster|');
     await forget('me-ct|');
     if (approved) await _changed(dept);

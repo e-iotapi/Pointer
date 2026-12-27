@@ -31,9 +31,12 @@ import 'package:cgpa_calculator/firebase_options.dart';
 import 'package:cgpa_calculator/firebase_options_staging.dart';
 import 'package:cgpa_calculator/app/tier_loader.dart';
 import 'package:cgpa_calculator/app/module_registry.dart';
+import 'package:cgpa_calculator/app/notice_host.dart';
 import 'package:cgpa_calculator/app/prefetch_levels.dart';
 import 'package:cgpa_calculator/app/router.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
+import 'package:cgpa_calculator/core/notices/notice_feed.dart';
+import 'package:cgpa_calculator/core/notices/notice_store.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/core/storage/startup.dart';
 import 'package:cgpa_calculator/shared/theme/theme_state.dart';
@@ -220,6 +223,9 @@ Future<void> startApp(User user) async {
           onRoles: () => refreshMyRoles().then((_) => checkProfile()), // BRK-012
           loadRoles: liveRolesSeen,
           saveRoles: setLiveRolesSeen,
+          onInbox: () => NoticeStore.fromRoles(roleStore!).inbox(force: true, rethrowOnError: true),
+          loadInbox: () => NoticeFeed.liveInboxSeen(email),
+          saveInbox: (n) => unawaited(NoticeFeed.markInboxFetched(email, n)),
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final campus = viewCampus();
@@ -499,7 +505,15 @@ class MyApp extends StatelessWidget {
             builder:
                 (_, child) => FrameHud(
                   child: ThemeReveal.root(
-                    TapOriginTracker(child: RoleStrip(child: child!)),
+                    TapOriginTracker(
+                      child: RoleStrip(
+                        child: NoticeHost(
+                          navigatorKey: appRouter.routerDelegate.navigatorKey,
+                          onRoute: appRouter.go,
+                          child: child!,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
           ),

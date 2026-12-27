@@ -25,7 +25,9 @@ import 'package:cgpa_calculator/shared/widgets/nav_row.dart';
 import 'package:cgpa_calculator/shared/widgets/no_connection.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
+import 'package:cgpa_calculator/core/notices/notice.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
+import 'package:cgpa_calculator/shared/widgets/notice_popup.dart';
 import 'package:cgpa_calculator/shared/widgets/offline_strip.dart';
 import 'package:cgpa_calculator/shared/widgets/outlined_pill.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
@@ -463,6 +465,37 @@ final galleryEntries = <GalleryEntry>[
           text:
               'A long notice that wraps over more than one line on a narrow phone screen.',
         ),
+      ),
+    ],
+  ),
+  (
+    name: 'notice_popup',
+    classes: {'NoticePopup'},
+    variants: [
+      const NoticePopup(
+        title: 'Maintenance window',
+        body: 'Grades sync will pause briefly tonight.',
+        tag: 'alert',
+        tone: TagTone.yours,
+      ),
+      const NoticePopup(
+        title: 'Contributor request approved',
+        body: 'You can now add links for your department.',
+        tag: 'request',
+        tone: TagTone.confirm,
+        buttons: [
+          NoticeButton(label: 'Add a link', route: '/more/contribute/add'),
+        ],
+      ),
+      const NoticePopup(
+        title: _long,
+        body: _long,
+        tag: 'update',
+        tone: TagTone.updated,
+        buttons: [
+          NoticeButton(label: 'Open app', route: '/more/resources'),
+          NoticeButton(label: 'Details', url: 'https://example.com/update'),
+        ],
       ),
     ],
   ),
