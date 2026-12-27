@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/analytics/track.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/shared/widgets/note.dart';
@@ -57,6 +58,11 @@ class _ApplyPageState extends State<ApplyPage> {
         await store.apply(campus, dept);
       }
       await refreshContribState();
+      track('contributor_application_submitted', {
+        'campus': campus,
+        'department': dept,
+        'had_username': have != null,
+      });
       if (mounted) setState(() => _sent = true);
     } on UsernameTaken {
       if (mounted) {

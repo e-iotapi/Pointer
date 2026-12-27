@@ -2,6 +2,8 @@ import 'package:cgpa_calculator/core/storage/course_ops.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/shared/theme/theme_state.dart';
+import 'package:cgpa_calculator/core/analytics/app_log.dart';
+import 'package:cgpa_calculator/core/analytics/track.dart';
 import 'package:cgpa_calculator/core/export/grades_csv.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
@@ -30,6 +32,7 @@ import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 
 /// Settings. Discipline changes only set [erase]; the home screen applies
 /// them through initializeCourses when this page closes, as before.
@@ -73,6 +76,11 @@ Future<void> signOut({bool flush = true}) async {
   if (flush) await Sync.flush();
   await Sync.stop();
   await FirebaseAuth.instance.signOut();
+  try {
+    await Posthog().reset();
+  } on Object catch (e) {
+    debugPrint('[Pointer analytics] reset failed: $e');
+  }
   await Sync.clearLocal();
   clearBetaMirror();
   await clearAccountCaches();
@@ -361,8 +369,13 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _exportCsv(BuildContext context) {
     try {
-      _toast(context, 'Downloaded ${exportGradesCsv()}');
+      final saved = exportGradesCsv();
+      track('grades_exported', {'format': 'csv'});
+      _toast(context, 'Downloaded $saved');
     } catch (e) {
+      appLog(PostHogLogSeverity.error, 'grades csv export failed', {
+        'error_type': e.runtimeType.toString(),
+      });
       _toast(context, 'Export failed: $e');
     }
   }

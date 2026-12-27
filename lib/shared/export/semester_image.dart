@@ -1,6 +1,7 @@
 // Contains code from CGPA_Calculator by Srijen Raja (Apache License 2.0),
 // modified by Siddharth Mishra. See NOTICE.
 import 'dart:ui' as ui;
+import 'package:cgpa_calculator/core/analytics/track.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:flutter/material.dart';
@@ -224,5 +225,6 @@ Future<String> saveDataAsImage(
   final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
   final pngBytes = byteData!.buffer.asUint8List();
   saveImageWeb(pngBytes, "Gradesheet.png");
+  track('gradesheet_image_saved');
   return "Saved as Image";
 }

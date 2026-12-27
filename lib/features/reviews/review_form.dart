@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/analytics/track.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/shared/dates.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
@@ -264,6 +265,15 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
         before: widget.existing,
       );
       await rememberReview(widget.courseId);
+      track('review_submitted', {
+        'course_id': widget.courseId,
+        'campus': myCampus!,
+        'stars': _stars,
+        'would_recommend': _recommend!,
+        'has_text': _text.text.trim().isNotEmpty,
+        'has_professor': _professorId != null,
+        'is_edit': widget.existing != null,
+      });
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {

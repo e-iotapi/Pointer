@@ -1,3 +1,5 @@
+import 'package:cgpa_calculator/core/analytics/app_log.dart';
+import 'package:cgpa_calculator/core/analytics/track.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
@@ -5,6 +7,7 @@ import 'package:cgpa_calculator/core/storage/stats.dart';
 import 'package:cgpa_calculator/features/import/import_plan.dart';
 import 'package:cgpa_calculator/features/import/performance_sheet.dart';
 import 'package:flutter/foundation.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 
 /// A marked line per import stage, so a failure on a phone can be read off
 /// chrome://inspect rather than guessed at.
@@ -147,6 +150,14 @@ class ErpImportController extends ChangeNotifier {
     importLog('applying');
     if (newNeeds) await setDegreeNeeds(needs);
     await applyCourseImport(remove: plan.remove, put: plan.put, add: plan.add);
+    appLog(PostHogLogSeverity.info, 'erp import applied', {
+      'sheet_rows': sheet.rows.length,
+      'during_setup': setup,
+    });
+    track('erp_import_completed', {
+      'sheet_rows': sheet.rows.length,
+      'during_setup': setup,
+    });
     return true;
   }
 

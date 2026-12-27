@@ -1,3 +1,4 @@
+import 'package:cgpa_calculator/core/analytics/track.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';
@@ -120,6 +121,13 @@ class AddController extends ChangeNotifier {
         await (stores?.addBatch ??
             (l) => resourceStore!.addBatchAsContributor(l))(links);
       }
+      track('resource_links_added', {
+        'link_count': links.length,
+        'campus': campus,
+        'department': d,
+        'scope': isCourse ? 'course' : 'department',
+        'published_directly': direct,
+      });
       return direct
           ? (links.length == 1 ? 'Link published' : 'Links published')
           : 'Sent for approval. Your links are live now.';

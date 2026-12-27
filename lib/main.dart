@@ -10,6 +10,8 @@ import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/perf/device_tier.dart';
 import 'package:cgpa_calculator/core/perf/frame_hud.dart';
 import 'package:cgpa_calculator/core/catalog/catalog_store.dart';
+import 'package:cgpa_calculator/core/analytics/app_log.dart';
+import 'package:cgpa_calculator/core/diag/error_tracking.dart';
 import 'package:cgpa_calculator/core/diag/sign_in_log.dart';
 import 'package:cgpa_calculator/core/env/app_env.dart';
 import 'package:cgpa_calculator/core/env/test_sign_in.dart';
@@ -46,6 +48,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
@@ -57,6 +60,8 @@ void main() async {
   // Pages opened with push show their path too, so they can be bookmarked.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   WidgetsFlutterBinding.ensureInitialized();
+  // Uncaught framework and async errors go to PostHog error tracking.
+  captureUncaughtErrors();
   // Touch resampling (on since 26 Sep) held the finger's position ~38 ms
   // back and let it catch up in a leap on lift; with frames on time since
   // the 2x cap, the owner found the app smoother and more responsive
@@ -167,6 +172,24 @@ Future<void> startApp(User user) async {
     () => Future.wait([openResources(), openReviews()]),
   );
   myUid = user.uid;
+  // Analytics identity: the Firebase uid is the distinct id; email and name
+  // are person properties only. Every sign-in path ends here.
+  try {
+    unawaited(
+      Posthog()
+          .identify(
+            userId: user.uid,
+            userProperties: {
+              if (user.email != null) 'email': user.email!,
+              if ((user.displayName ?? '').isNotEmpty) 'name': user.displayName!,
+            },
+          )
+          .catchError((Object _) {}),
+    );
+  } on Object catch (e) {
+    debugPrint('[Pointer analytics] identify failed: $e');
+  }
+  appLog(PostHogLogSeverity.info, 'app session started', {'app_env': appEnv.name});
   // Prefs (B1): the device copy is read at once; the server's follows after
   // the first frame.
   final prefs = prefsStore = PrefsStore(FirebaseFirestore.instance, uid: user.uid);

@@ -98,3 +98,4 @@ graphify-out/
 /STATE.md
 test/break/node_modules
 test/break/personas.json
+.env

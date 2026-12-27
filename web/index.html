@@ -48,6 +48,23 @@
   <!-- /channel-loader -->
   <base href="$FLUTTER_BASE_HREF">
 
+  <!-- PostHog for Flutter Web is initialized by this posthog-js snippet, because
+       the Dart Posthog().setup() call is a no-op on web (the app ships only a
+       web target). The project token is public. Dart code reaches the same
+       client through Posthog() from package:posthog_flutter, which forwards
+       to window.posthog on web. -->
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_BJpzgX5GaUgssJ9bQ4wGnavaExbWjJefEZoJ8HvjJFYw', {
+      api_host: 'https://us.i.posthog.com',
+      defaults: '2026-08-30',
+      // Logs: only lines the app sends through lib/core/analytics/app_log.dart.
+      logs: {
+        serviceName: 'pointer-web',
+      },
+    });
+  </script>
+
 
   <!-- Google tag (gtag.js). The page view is queued now, but the 174 KB
        script loads only after the app's first frame (or after 30 s), so it
