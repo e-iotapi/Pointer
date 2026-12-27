@@ -11,6 +11,7 @@ import 'package:cgpa_calculator/core/resources/resource.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/store_error.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:hive_ce/hive.dart';
@@ -39,13 +40,16 @@ String reportId(String uid, String resourceId) =>
 /// `resourceVersions/{campus}` has moved; every write bumps it in the same
 /// batch, with its audit entry.
 class ResourceStore {
-  ResourceStore(this.roles, {this.uid});
+  ResourceStore(this.roles, {this.uid, SharedFeed? feed})
+    : _feed = feed ?? sharedFeed;
 
   /// The store whose identity and audit log the writes use.
   final RoleStore roles;
 
   /// The signed-in uid that salts [reportId], or `null` when signed out.
   final String? uid;
+
+  final SharedFeed _feed;
 
   FirebaseFirestore get _db => roles.db;
   CollectionReference<Map<String, dynamic>> get _resources =>
@@ -139,6 +143,44 @@ class ResourceStore {
       return fromCache;
     }
     try {
+      // Worker read shield first (0 Firestore reads); silent fallback below.
+      final fromWorker = await _feed.shared('resources', campus);
+      if (fromWorker != null) {
+        final v = (fromWorker['v'] as num?)?.toInt() ?? 0;
+        if (fromCache != null && v == cachedV) {
+          await _cache?.put(
+            key,
+            jsonEncode({
+              'v': v,
+              'hv': marker,
+              'rows': [for (final r in fromCache) r.toMap()],
+            }),
+          );
+          return fromCache;
+        }
+        if (fromWorker['links'] case final Map links) {
+          final rows = [
+            for (final e in links.entries)
+              if (Resource.fromMap({
+                    ...e.value as Map,
+                    'campus': campus,
+                  }, '${e.key}')
+                  case final r
+                  when (department == null || r.department == department) &&
+                      !r.removed)
+                r,
+          ];
+          await _cache?.put(
+            key,
+            jsonEncode({
+              'v': v,
+              'hv': marker,
+              'rows': [for (final r in rows) r.toMap()],
+            }),
+          );
+          return rows;
+        }
+      }
       // 1 read: the campus's version doc carries every live link.
       final vd = await Perf.time(
         'resources.version',
