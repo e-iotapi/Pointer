@@ -3,8 +3,8 @@ import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/shared/theme/theme_state.dart';
 import 'package:cgpa_calculator/core/export/grades_csv.dart';
-import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
-import 'package:cgpa_calculator/core/usage/screen_score.dart';
+import 'package:cgpa_calculator/features/settings/settings_actions.dart';
+import 'package:cgpa_calculator/features/settings/settings_dialogs.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/app/module.dart';
@@ -27,7 +27,6 @@ import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
-import 'package:cgpa_calculator/features/settings/settings_dialogs.dart';
 import 'package:flutter/material.dart';
 
 /// Settings. Discipline changes only set [erase]; the home screen applies
@@ -68,19 +67,7 @@ Future<bool> mayLeave(BuildContext context, bool unsynced) async =>
     );
 
 /// Signs out, clears this device's copy and starts over.
-Future<void> signOut({bool flush = true}) async {
-  if (flush) await Sync.flush();
-  await Sync.stop();
-  // Telemetry goes out while signed in, then nothing crosses accounts.
-  await telemetry.flush();
-  telemetry.clear();
-  await FirebaseAuth.instance.signOut();
-  await Sync.clearLocal();
-  clearBetaMirror();
-  await clearAccountCaches();
-  ScreenScore.resetAll();
-  reloadPage();
-}
+Future<void> signOut({bool flush = true}) => runSignOut(flush: flush);
 
 /// Settings › Discipline: Pick a programme, with the same filter as setup's
 /// picker — M.Sc. for the dual half, B.E. (never A5) for the other — plus
@@ -289,17 +276,7 @@ class _SettingsPageState extends State<SettingsPage> {
         index: i, currentName: profileNames[i - 1]);
     if (name == null) return;
     final blank = name.trim().isEmpty;
-    setState(() {
-      final n = profileName(name, 'Profile $i');
-      switch (i) {
-        case 1:
-          AppSettings.instance.profile1 = n;
-        case 2:
-          AppSettings.instance.profile2 = n;
-        default:
-          AppSettings.instance.moreProfiles[i - 3] = n;
-      }
-    });
+    setState(() => applyRenamedProfile(i, name));
     await AppSettings.instance.saveProfiles();
     // A spaces-only name is silently dropped to the default (BUG-28): say so.
     if (blank && context.mounted) {
@@ -371,17 +348,8 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
     try {
-      await FirebaseFirestore.instance.collection('reports').add({
-        'uid': user.uid,
-        'email': user.email ?? '',
-        'type': type,
-        'message': message,
-        'discipline': AppSettings.instance.discipline,
-        'batch': AppSettings.instance.batch,
-        'appVersion': '2.3.1+131',
-        'userAgent': userAgent(),
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      await FirebaseFirestore.instance.collection('reports').add(buildReportPayload(
+          uid: user.uid, email: user.email, type: type, message: message));
       if (context.mounted) _toast(context, 'Thanks — your report was sent.');
     } catch (e) {
       if (context.mounted) _toast(context, 'Could not send the report: $e');
