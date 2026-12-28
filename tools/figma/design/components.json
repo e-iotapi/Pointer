@@ -4620,6 +4620,23 @@
       "texts": []
     }
   ],
+  "_OwnedField": [
+    {
+      "file": "lib/features/settings/settings_dialogs.dart",
+      "doc": "Owns a dialog's field controller, so it is disposed with the route and\nnot while the close animation still builds the field.",
+      "kit": false,
+      "slots": [],
+      "props": [
+        {
+          "name": "text",
+          "kind": "set"
+        }
+      ],
+      "texts": [
+        "text"
+      ]
+    }
+  ],
   "_PartLine": [
     {
       "file": "lib/features/marks/widgets/evaluative_card.dart",
