@@ -385,14 +385,16 @@ class Sync {
   }
 
   /// Puts back the offline edits a conflict stashed (SYNC-01) and pushes
-  /// them over the server copy as rev + 1. False when there is no backup or
-  /// it does not apply (the backup is then kept).
+  /// them over the server copy as rev + 1. The copy it replaces becomes the
+  /// new backup, so a second call undoes the first. False when there is no
+  /// backup or it does not apply (data and backup are then kept).
   static Future<bool> restoreConflictBackup() async {
     final String? b = _meta.get('backup');
     if (b == null) {
       hasConflictBackup.value = false;
       return false;
     }
+    final displaced = snapshot();
     try {
       await apply(b);
     } catch (e) {
@@ -400,8 +402,12 @@ class Sync {
       debugPrint('restore failed: $e');
       return false;
     }
-    await _meta.delete('backup');
-    hasConflictBackup.value = false;
+    if (displaced != snapshot()) {
+      await _meta.put('backup', displaced);
+    } else {
+      await _meta.delete('backup');
+    }
+    hasConflictBackup.value = displaced != snapshot();
     _dirty = true;
     _debounce?.cancel();
     await push();
