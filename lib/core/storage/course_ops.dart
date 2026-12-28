@@ -16,6 +16,7 @@ Future<void> initializeCourses() async {
   var settingsBox = await Hive.openBox('settingsBox');
   final coursesBox = await Hive.openBox<Course>('coursesBox');
   AppSettings.attach(settingsBox);
+  loadPinnedCategories(settingsBox);
   final rows = chartRows(AppSettings.instance.batch);
   if (erase == 1) {
     await coursesBox.clear();

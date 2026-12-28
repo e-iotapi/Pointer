@@ -27,6 +27,7 @@ void main() {
     await Sync.stop();
     Sync.db = null;
     Sync.failUpdateWith = null;
+    Sync.hasConflictBackup.value = false;
     await Hive.close();
     await dir.delete(recursive: true);
   });
@@ -179,5 +180,65 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await Sync.flush();
     expect((await db.doc('users/u1').get()).data()!['data'], contains('26'));
+  });
+
+  group('SYNC-01 conflict backup', () {
+    /// Pushes batch 24 at rev 2, edits batch 25 offline, then lets another
+    /// device move the server to rev 9: the pull stashes 25 as the backup.
+    Future<void> conflicted() async {
+      await Sync.init('u1');
+      await Hive.box('settingsBox').put('batch', 24);
+      await Sync.push();
+      await Hive.box('settingsBox').put('batch', 25);
+      await Future<void>.delayed(Duration.zero);
+      await Sync.push();
+      await Hive.box('settingsBox').put('batch', 26);
+      await Future<void>.delayed(Duration.zero);
+      final cur = (await db.doc('users/u1').get()).data()!;
+      await db.doc('users/u1').update({'rev': 9, 'data': cur['data']});
+      Sync.failUpdateWith = 'permission-denied';
+      await Sync.push();
+    }
+
+    test('a conflict raises the flag and keeps the backup', () async {
+      expect(Sync.hasConflictBackup.value, isFalse);
+      await conflicted();
+      expect(Hive.box('settingsBox').get('batch'), 25); // server wins
+      expect(Hive.box('syncMeta').get('backup'), contains('26'));
+      expect(Sync.hasConflictBackup.value, isTrue);
+    });
+
+    test('restore puts the offline edits back and pushes rev + 1', () async {
+      await conflicted();
+      expect(await Sync.restoreConflictBackup(), isTrue);
+      expect(Hive.box('settingsBox').get('batch'), 26);
+      expect(Hive.box('syncMeta').get('backup'), isNull);
+      expect(Sync.hasConflictBackup.value, isFalse);
+      final d = (await db.doc('users/u1').get()).data()!;
+      expect(d['rev'], 10);
+      expect(d['data'], contains('26'));
+      expect(await Sync.restoreConflictBackup(), isFalse); // nothing left
+    });
+
+    test('dismiss drops the backup and keeps the server copy', () async {
+      await conflicted();
+      await Sync.dismissConflictBackup();
+      expect(Hive.box('syncMeta').get('backup'), isNull);
+      expect(Sync.hasConflictBackup.value, isFalse);
+      expect(Hive.box('settingsBox').get('batch'), 25);
+    });
+
+    test(
+      'init raises the flag for a backup left from a past session',
+      () async {
+        await Sync.init('u1');
+        await Hive.box('syncMeta').put('backup', '{}');
+        await Sync.stop();
+        Sync.hasConflictBackup.value = false;
+        await Sync.init('u1');
+        expect(Sync.hasConflictBackup.value, isTrue);
+        await Sync.dismissConflictBackup();
+      },
+    );
   });
 }

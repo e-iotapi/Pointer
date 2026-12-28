@@ -10,6 +10,8 @@ import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/models/offering.dart' show termLabel;
 import 'package:cgpa_calculator/core/professors/professor.dart';
 import 'package:cgpa_calculator/core/professors/professor_store.dart';
+import 'package:cgpa_calculator/core/reviews/gate.dart';
+import 'package:cgpa_calculator/core/reviews/gate_state.dart';
 import 'package:cgpa_calculator/core/reviews/review.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/storage/offerings.dart';
@@ -29,6 +31,24 @@ import 'package:cgpa_calculator/features/reviews/views/rev_form_view_model.g.dar
 import 'package:flutter/material.dart';
 
 typedef _Took = ({String term, ReviewProfs profs});
+
+/// A route to [ReviewFormPage] opened from [source] (`gate`, `prompt_sheet`
+/// or `course_page`), read back for telemetry by [reviewSourceOf].
+MaterialPageRoute<bool> reviewFormRoute(
+  ReviewFormPage page, {
+  required String source,
+}) => MaterialPageRoute(
+  settings: RouteSettings(arguments: (reviewSource: source)),
+  builder: (_) => page,
+);
+
+/// Where the form on [route] was opened; `organic` when not said.
+String reviewSourceOf(ModalRoute<Object?>? route) => switch (route
+    ?.settings
+    .arguments) {
+  (reviewSource: final String s) => s,
+  _ => 'organic',
+};
 
 /// Who a review can name: the course's department on a campus, the term's
 /// offering's professors first. A review is of the course under a
@@ -196,10 +216,22 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
 
   @override
   void dispose() {
+    if (!_saved) {
+      final e = widget.existing;
+      TelemetryFunnels.formAbandoned(
+        'review',
+        hadInput:
+            _stars != (e?.stars ?? 0) ||
+            _recommend != e?.recommend ||
+            _text.text.trim() != (e?.text ?? '').trim(),
+      );
+    }
     _text.dispose();
     _marks.dispose();
     super.dispose();
   }
+
+  bool _saved = false;
 
   Future<_Took?> _load() async {
     final e = widget.existing;
@@ -250,6 +282,7 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
 
   Future<void> _save(_Took t) async {
     final store = reviewStore!;
+    final source = reviewSourceOf(ModalRoute.of(context));
     setState(() => _busy = true);
     try {
       await store.save(
@@ -265,10 +298,15 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
         before: widget.existing,
       );
       await rememberReview(widget.courseId);
+      _saved = true;
       TelemetryFunnels.reviewSubmitted(
         isEdit: widget.existing != null,
         hasText: _text.text.trim().isNotEmpty,
         hasProfessor: _professorId != null,
+        source: source,
+        gateOn: myGate(myCampus!) != GateState.open,
+        text: _text.text,
+        courseKind: courseKindOf(widget.courseId),
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {

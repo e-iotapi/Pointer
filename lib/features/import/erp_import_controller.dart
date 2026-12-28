@@ -45,6 +45,9 @@ class ErpImportController extends ChangeNotifier {
   String? error;
   bool _disposed = false;
 
+  /// Where [import] is, for `erp_import_failed`: parse, match or apply.
+  String _stage = 'parse';
+
   bool get alive => !_disposed;
 
   @override
@@ -75,6 +78,7 @@ class ErpImportController extends ChangeNotifier {
     } catch (e, st) {
       // No failure may leave a blank screen: the page stays, and says so.
       importLog('failed: $e\n$st');
+      TelemetryFunnels.erpImportFailed(_stage, e);
       if (alive) {
         _set(
           error:
@@ -91,11 +95,13 @@ class ErpImportController extends ChangeNotifier {
   Future<bool> import(Future<String?> Function() read) async {
     importLog('picking');
     TelemetryFunnels.erpImportStarted();
+    _stage = 'parse';
     String? json;
     try {
       json = await read();
     } catch (e) {
       importLog('pdf unreadable: $e');
+      TelemetryFunnels.erpImportFailed('parse', e);
       if (alive) {
         toast(
           '$e'.contains('timeout')
@@ -120,6 +126,10 @@ class ErpImportController extends ChangeNotifier {
       discipline: s.discipline,
     );
     if (sheet.rows.isEmpty) {
+      TelemetryFunnels.erpImportFailed(
+        'parse',
+        const FormatException('no rows'),
+      );
       toast('No courses found. Use the Performance Sheet from ERP.');
       return false;
     }
@@ -137,6 +147,7 @@ class ErpImportController extends ChangeNotifier {
     }
     if (!alive) return false;
     importLog('parsed ${sheet.rows.length} rows; planning');
+    _stage = 'match';
     final plan = planImport(
       sheet,
       storedCourses(),
@@ -147,6 +158,7 @@ class ErpImportController extends ChangeNotifier {
     final newNeeds = needs != null && needs != degreeNeeds;
     if (!await preview(sheet, plan, newNeeds)) return false;
     importLog('applying');
+    _stage = 'apply';
     if (newNeeds) await setDegreeNeeds(needs);
     await applyCourseImport(remove: plan.remove, put: plan.put, add: plan.add);
     TelemetryFunnels.erpImportCompleted(courseCount: sheet.rows.length);

@@ -10,6 +10,7 @@ import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/core/storage/course_link.dart';
 import 'package:cgpa_calculator/core/storage/migrations.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -54,6 +55,10 @@ class Sync {
   static FirebaseFirestore get _db => db ?? FirebaseFirestore.instance;
   static final List<StreamSubscription> _subs = [];
 
+  /// True while syncMeta['backup'] holds offline edits a conflict replaced
+  /// (SYNC-01): NoticeHost offers to restore them.
+  static final ValueNotifier<bool> hasConflictBackup = ValueNotifier(false);
+
   static Box _box(String n) =>
       n == 'settingsBox' || n == 'marksBox' ? Hive.box(n) : Hive.box<Course>(n);
 
@@ -72,6 +77,7 @@ class Sync {
       await _box(n).clear();
     }
     await _meta.clear();
+    hasConflictBackup.value = false;
   }
 
   /// Call after openBoxes(), before basicStartup().
@@ -82,6 +88,7 @@ class Sync {
       ScreenScore.resetAll();
       await _meta.put('uid', uid);
     }
+    hasConflictBackup.value = _meta.containsKey('backup');
     _doc = _db.collection('users').doc(uid);
     final at = _meta.get('pulledAt') as int?;
     if (at == null ||
@@ -230,7 +237,10 @@ class Sync {
         return;
       }
       // server wins; stash anything local that was never pushed
-      if (last != null && cur != last) await _meta.put('backup', cur);
+      if (last != null && cur != last) {
+        await _meta.put('backup', cur);
+        hasConflictBackup.value = true;
+      }
       await apply(s.data()!['data'] as String);
       ScreenScore.instance.restore(s.data()!['use'], tierOf.keys);
       await _meta.putAll({'rev': rev, 'last': snapshot()});
@@ -245,6 +255,7 @@ class Sync {
     } catch (e) {
       quotaGuard.note(e);
       _pullFailed = true;
+      TelemetryFunnels.errorCode('sync_err', e, stage: 'pull');
       debugPrint('pull failed: $e'); // offline: stay local
     }
   }
@@ -387,8 +398,39 @@ class Sync {
       _rearmIfEdited(cur);
     } catch (e) {
       quotaGuard.note(e);
+      TelemetryFunnels.errorCode('sync_err', e, stage: 'push');
       debugPrint('push failed: $e'); // retried on next change/launch
     }
+  }
+
+  /// Puts back the offline edits a conflict stashed (SYNC-01) and pushes
+  /// them over the server copy as rev + 1. False when there is no backup or
+  /// it does not apply (the backup is then kept).
+  static Future<bool> restoreConflictBackup() async {
+    final String? b = _meta.get('backup');
+    if (b == null) {
+      hasConflictBackup.value = false;
+      return false;
+    }
+    try {
+      await apply(b);
+    } catch (e) {
+      TelemetryFunnels.errorCode('sync_err', e, stage: 'restore');
+      debugPrint('restore failed: $e');
+      return false;
+    }
+    await _meta.delete('backup');
+    hasConflictBackup.value = false;
+    _dirty = true;
+    _debounce?.cancel();
+    await push();
+    return true;
+  }
+
+  /// Drops the stashed offline edits: the server copy stays.
+  static Future<void> dismissConflictBackup() async {
+    await _meta.delete('backup');
+    hasConflictBackup.value = false;
   }
 
   /// Parses a snapshot and checks it actually looks like one, so a stray file

@@ -2,7 +2,11 @@
 // the board comparison:
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/calendar_screens_test.dart
+import 'dart:async';
+
 import 'package:cgpa_calculator/core/models/marks.dart';
+import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
+import 'package:cgpa_calculator/core/usage/user_habits.dart';
 import 'package:cgpa_calculator/core/storage/marks.dart';
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';
@@ -11,6 +15,7 @@ import 'package:cgpa_calculator/features/calendar/calendar_page.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
 
 import '../helpers/fake_data.dart';
 import '../helpers/fake_timetable.dart';
@@ -91,7 +96,10 @@ void main() {
     final errors = await renderScreen(
       t,
       name,
-      () => CalendarPage(
+      () {
+        // 7B: every render starts on Month, whatever an earlier one tapped.
+        unawaited(Hive.box(deviceBoxName).delete(habitCalViewKey));
+        return CalendarPage(
         today: now ?? _now,
         timetables: FakeTimetableStore(
           published ? (tt ?? fakeTimetable()) : null,
@@ -100,7 +108,8 @@ void main() {
         calendar: cal,
         prefs: MemBox(),
         pastStore: past,
-      ),
+      );
+      },
       open: open,
     );
     expect(errors, isEmpty, reason: name);

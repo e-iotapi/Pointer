@@ -10,7 +10,17 @@ import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/core/platform/browser.dart' show openUrl;
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
+
+/// Opens [r] and counts `resource_opened` with its course's kind only.
+void openResource(Resource r) {
+  TelemetryFunnels.resourceOpened(
+    kind: courseKind(r.courseIds.firstOrNull ?? ''),
+  );
+  openUrl(r.url);
+}
 
 /// Board `ReportLink`: why, an optional note, send. Goes to the owners and
 /// the department's president; the link stays up until one of them acts.

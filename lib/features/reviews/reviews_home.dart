@@ -40,6 +40,7 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
 
 /// Boards `ReviewsSearch` and `YourReviews`: any course by code or name,
@@ -56,6 +57,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
   late final _c = ReviewsHomeController(yours: widget.yours);
   final _search = TextEditingController();
   final _mine = TextEditingController();
+  final _searchT = SearchTelemetry('reviews');
   Timer? _debounce;
 
   @override
@@ -68,6 +70,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
 
   @override
   void dispose() {
+    _searchT.done();
     _c.dispose();
     _debounce?.cancel();
     _search.dispose();
@@ -120,7 +123,10 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     );
     if (v == null || !mounted) return;
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ReviewFormPage(courseId: v.value)),
+      reviewFormRoute(
+        ReviewFormPage(courseId: v.value),
+        source: 'prompt_sheet',
+      ),
     );
     if (saved == true) setState(() => _c.loads++);
   }
@@ -289,6 +295,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
     }
     final q = _search.text.trim();
     final found = _c.searchCourses(q);
+    _searchT.typed(q.length >= 2 ? q : '', found.length);
     final now = takingNow().toList()..sort();
     return Loaded<
       ({
@@ -360,14 +367,16 @@ class _ReviewsHomeState extends State<ReviewsHome> {
                                 subtitle:
                                     departments[pr.department]?.name ??
                                     pr.department,
-                                onTap:
-                                    () => openRoute(
-                                      context,
-                                      Routes.professorReviews(pr.id),
-                                      () => ProfessorReviewsPage(
-                                        professorId: pr.id,
-                                      ),
+                                onTap: () {
+                                  _searchT.tapped();
+                                  openRoute(
+                                    context,
+                                    Routes.professorReviews(pr.id),
+                                    () => ProfessorReviewsPage(
+                                      professorId: pr.id,
                                     ),
+                                  );
+                                },
                               ),
                           ],
                         ),
@@ -385,6 +394,7 @@ class _ReviewsHomeState extends State<ReviewsHome> {
                         icon: Icons.menu_book_outlined,
                         title: '${m.id} · ${m.title}',
                         onTap: () {
+                          _searchT.tapped();
                           _c.learner.picked(m.id);
                           _open(m.id);
                         },

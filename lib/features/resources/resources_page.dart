@@ -24,8 +24,8 @@ import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
-import 'package:cgpa_calculator/core/platform/browser.dart';
 
 /// Board `Resources` (§10.4): a card per degree, then Course resources.
 class ResourcesPage extends StatefulWidget {
@@ -37,16 +37,19 @@ class ResourcesPage extends StatefulWidget {
 
 class _ResourcesPageState extends State<ResourcesPage> {
   final _c = ResourcesController();
+  final _searchT = SearchTelemetry('resources');
 
   String get _q => _c.q;
 
   void _open(Resource r) {
     _c.picked(r);
-    openUrl(r.url);
+    _searchT.tapped();
+    openResource(r);
   }
 
   @override
   void dispose() {
+    _searchT.done();
     _c.dispose();
     super.dispose();
   }
@@ -79,6 +82,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
   void initState() {
     super.initState();
     _c.addListener(() {
+      _searchT.typed(_q, _c.links == null ? 0 : _c.results().length);
       if (mounted) setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {

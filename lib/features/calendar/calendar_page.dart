@@ -102,7 +102,8 @@ class _CalendarPageState extends State<CalendarPage> {
     pastStore: widget.pastStore,
   );
 
-  _View _view = _View.month;
+  // 7B: the view last chosen on this device, else Month.
+  _View _view = _View.values.asNameMap()[userHabits.readCalView()?.view] ?? _View.month;
   _Show _show = _Show.all;
 
   // The page's own sources over this page's controller. Not registered through

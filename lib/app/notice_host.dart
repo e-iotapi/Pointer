@@ -14,6 +14,7 @@ import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
 import 'package:cgpa_calculator/shared/widgets/notice_popup.dart';
+import 'package:cgpa_calculator/sync.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -58,6 +59,8 @@ class _NoticeHostState extends State<NoticeHost> {
   @override
   void initState() {
     super.initState();
+    Sync.hasConflictBackup.addListener(_onConflict);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onConflict());
     if (!widget.enabled) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _ran) return;
@@ -68,8 +71,28 @@ class _NoticeHostState extends State<NoticeHost> {
 
   @override
   void dispose() {
+    Sync.hasConflictBackup.removeListener(_onConflict);
     _timer?.cancel();
     super.dispose();
+  }
+
+  /// SYNC-01: a pull replaced offline edits; say so and offer them back.
+  void _onConflict() {
+    if (!mounted || !Sync.hasConflictBackup.value) return;
+    final ctx = widget.navigatorKey?.currentContext ?? context;
+    ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+      SnackBar(
+        content: const Text(
+          'Newer changes synced from another device. Your offline edits '
+          'were backed up.',
+        ),
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: 'Restore mine',
+          onPressed: () => unawaited(Sync.restoreConflictBackup()),
+        ),
+      ),
+    );
   }
 
   Future<List<NoticeItem>> _defaultLoad() async {

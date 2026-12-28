@@ -37,8 +37,9 @@ final GoRouter appRouter = _scored(
 /// Counts each screen the person opens (device only, see `screen_score.dart`)
 /// and sends an anonymous `screen_view` (`telemetry_hooks.dart`).
 GoRouter _scored(GoRouter r) {
-  scoreScreens(r, screenIds(modules, appRoutes));
+  // Telemetry listens first: its `returning` is read before this visit is scored.
   attachTelemetryRouter(r);
+  scoreScreens(r, screenIds(modules, appRoutes));
   return r;
 }
 
