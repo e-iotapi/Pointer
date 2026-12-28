@@ -9,6 +9,7 @@ Object? componentField(dynamic w, String field) {
       'actions' => w.actions,
       'active' => w.active,
       'age' => w.age,
+      'all' => w.all,
       'b' => w.b,
       'back' => w.back,
       'best' => w.best,
