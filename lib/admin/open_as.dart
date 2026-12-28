@@ -614,7 +614,7 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
         campus: _campus,
         onCampus: (c) => setState(() => _campus = c),
         search: _search,
-        hint: 'Code, course name, or professor',
+        hint: 'Code, name, or prof',
         onSearch: () => setState(() {}),
         children: [
           SectionLabel('${campusName(_campus)} · offered ${termLabel(_term)}'),

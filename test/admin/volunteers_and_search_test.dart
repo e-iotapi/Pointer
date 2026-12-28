@@ -86,7 +86,7 @@ void main() {
         ),
       );
       await settle(t);
-      expect(find.text('Code, course name, or professor'), findsOneWidget);
+      expect(find.text('Code, name, or prof'), findsOneWidget);
       expect(row('CS F372'), findsOneWidget);
       expect(row('EEE F211'), findsOneWidget);
 
