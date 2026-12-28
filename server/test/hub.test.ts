@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { DatabaseSync } from "node:sqlite";
 import { CampusHub, diffVersions, markers } from "../src/hub";
 import { readDoc } from "../src/firestore";
 import { student } from "./accounts";
@@ -16,10 +17,7 @@ class FakeWs {
 }
 
 function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<string, unknown>()) {
-  const users = new Map<string, number>();
-  const rolesV = new Map<string, number>();
-  const inboxV = new Map<string, number>();
-  const shared = new Map<string, { marker: string; body: string; updated_at: number }>();
+  const raw = new DatabaseSync(":memory:");
   const sockets: FakeWs[] = [];
   let alarm: number | null = null;
   const setAlarm = vi.fn(async (t: number) => void (alarm = t));
@@ -32,18 +30,15 @@ function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<st
       setAlarm,
       sql: {
         exec: (q: string, ...p: any[]) => {
-          if (/^\s*CREATE/i.test(q)) return { toArray: () => [] };
-          if (/shared_cache/i.test(q)) {
-            if (/^\s*INSERT/i.test(q)) return void shared.set(p[0], { marker: p[1], body: p[2], updated_at: p[3] }), { toArray: () => [] };
-            if (/^\s*SELECT/i.test(q)) return { toArray: () => (shared.has(p[0]) ? [shared.get(p[0])] : []) };
-          }
-          const t = /roles/i.test(q) ? rolesV : /inbox/i.test(q) ? inboxV : users;
-          if (/^\s*INSERT/i.test(q)) {
-            t.set(p[0], (t.get(p[0]) ?? 0) + 1);
+          if (/^\s*CREATE/i.test(q)) {
+            raw.exec(q);
             return { toArray: () => [] };
           }
-          if (/^\s*SELECT/i.test(q)) return { toArray: () => (t.has(p[0]) ? [{ v: t.get(p[0]) }] : []) };
-          throw new Error("unexpected sql " + q);
+          if (/^\s*SELECT/i.test(q)) {
+            return { toArray: () => raw.prepare(q).all(...p).map((r) => ({ ...r })) };
+          }
+          raw.prepare(q).run(...p);
+          return { toArray: () => [] };
         },
       },
     },
@@ -60,7 +55,34 @@ function makeHub(campus = "goa", hubs: Record<string, any> = {}, kv = new Map<st
     await hub.sendHello(ws as any, uid, campus);
     return ws;
   };
-  return { hub, ctx, connect, setAlarm, clearAlarm: () => void (alarm = null), inboxV, shared };
+  const getMap = (table: string, col: string) =>
+    new Map<string, number>(
+      raw.prepare(`SELECT ${col}, v FROM ${table}`).all().map((r: any) => [String(r[col]), Number(r.v)]),
+    );
+  return {
+    hub,
+    ctx,
+    raw,
+    connect,
+    setAlarm,
+    clearAlarm: () => void (alarm = null),
+    get inboxV() {
+      return getMap("inbox", "email");
+    },
+    sharedMap: () =>
+      new Map<string, { marker: string; body: string; updated_at: number }>(
+        raw
+          .prepare("SELECT k, marker, body, updated_at FROM shared_cache")
+          .all()
+          .map((r: any) => [String(r.k), { marker: String(r.marker), body: String(r.body), updated_at: Number(r.updated_at) }]),
+      ),
+    chunksList: () =>
+      raw.prepare("SELECT k, idx, chunk FROM shared_cache_chunks ORDER BY k, idx").all() as Array<{
+        k: string;
+        idx: number;
+        chunk: string;
+      }>,
+  };
 }
 
 beforeEach(() => {
@@ -562,13 +584,94 @@ describe("CampusHub", () => {
   });
 
   it("getCached/putCached round-trip in SQLite and overwrite", async () => {
-    const { hub, shared } = makeHub();
+    const { hub, sharedMap } = makeHub();
     expect(await hub.getCached("shared:notices:goa")).toBeNull();
     await hub.putCached("shared:notices:goa", "3", '{"a":1}');
     expect(await hub.getCached("shared:notices:goa")).toEqual({ marker: "3", body: '{"a":1}', updatedAt: 1_000_000 });
     vi.setSystemTime(1_000_500);
     await hub.putCached("shared:notices:goa", "4", '{"a":2}');
     expect(await hub.getCached("shared:notices:goa")).toEqual({ marker: "4", body: '{"a":2}', updatedAt: 1_000_500 });
-    expect(shared.size).toBe(1);
+    expect(sharedMap().size).toBe(1);
+    await hub.putCached("shared:notices:goa", "5", '{"a":3}', 999_000);
+    expect(await hub.getCached("shared:notices:goa")).toEqual({ marker: "5", body: '{"a":3}', updatedAt: 999_000 });
+  });
+
+  it("getCached/putCached gzips > 64 KB payloads and reads legacy uncompressed rows transparently", async () => {
+    const { hub, raw, sharedMap } = makeHub();
+    const big = JSON.stringify({ items: Array.from({ length: 1600 }, (_, i) => ({ courseId: `CS F${i}`, name: "Operating Systems" })) });
+    expect(big.length).toBeGreaterThan(64 * 1024);
+    await hub.putCached("shared:schemes:goa:2026-1", "1", big);
+    const stored = sharedMap().get("shared:schemes:goa:2026-1")!;
+    expect(stored.body.startsWith("gz:")).toBe(true);
+    expect(stored.body.length).toBeLessThan(big.length);
+    expect(await hub.getCached("shared:schemes:goa:2026-1")).toEqual({ marker: "1", body: big, updatedAt: 1_000_000 });
+
+    // Legacy uncompressed single-row entry inserted directly into SQLite
+    raw
+      .prepare("INSERT INTO shared_cache (k, marker, body, updated_at) VALUES (?, ?, ?, ?)")
+      .run("shared:legacy:goa", "7", '{"legacy":true}', 950_000);
+    expect(await hub.getCached("shared:legacy:goa")).toEqual({ marker: "7", body: '{"legacy":true}', updatedAt: 950_000 });
+  });
+
+  it("getCached/putCached chunks > 2 MB incompressible payloads across 512 KB rows and cleans stale chunks on overwrite", async () => {
+    const { hub, raw, sharedMap, chunksList } = makeHub();
+    // Deterministic pseudo-random base64-safe payload (~2.2 MB) that stays > 1 MB even after gzip
+    let seed = 0x12345678;
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const chars = new Array<string>(2_200_000);
+    for (let i = 0; i < chars.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      chars[i] = alphabet[seed >>> 26];
+    }
+    const huge = chars.join("");
+    const key = "shared:schemes:goa:2026-2";
+    await hub.putCached(key, "10", huge);
+
+    const manifest = sharedMap().get(key)!;
+    expect(manifest.body).toMatch(/^__chunked__:[3-9]\d*$/);
+    const chunkCount = Number(manifest.body.slice("__chunked__:".length));
+    const storedChunks = chunksList();
+    expect(storedChunks).toHaveLength(chunkCount);
+    for (const c of storedChunks) expect(c.chunk.length).toBeLessThanOrEqual(512 * 1024);
+
+    // Round-trip reconstructs the exact > 2 MB payload
+    expect(await hub.getCached(key)).toEqual({ marker: "10", body: huge, updatedAt: 1_000_000 });
+
+    // Overwriting with a smaller payload deletes all stale chunks
+    vi.setSystemTime(1_001_000);
+    await hub.putCached(key, "11", '{"small":true}');
+    expect(chunksList()).toHaveLength(0);
+    expect(await hub.getCached(key)).toEqual({ marker: "11", body: '{"small":true}', updatedAt: 1_001_000 });
+
+    // Missing chunk or corrupt gzip returns null (cache miss) instead of throwing
+    raw.prepare("INSERT INTO shared_cache (k, marker, body, updated_at) VALUES (?, ?, ?, ?)").run("bad:chunk", "1", "__chunked__:2", 1_000_000);
+    raw.prepare("INSERT INTO shared_cache_chunks (k, idx, chunk) VALUES (?, ?, ?)").run("bad:chunk", 0, "only-one");
+    expect(await hub.getCached("bad:chunk")).toBeNull();
+
+    raw.prepare("INSERT INTO shared_cache (k, marker, body, updated_at) VALUES (?, ?, ?, ?)").run("bad:gz", "1", "gz:not-valid-gzip", 1_000_000);
+    expect(await hub.getCached("bad:gz")).toBeNull();
+  });
+
+  it("notifyUser, notifyInbox, alarm, and pokeMe survive a throwing socket and still deliver to healthy sockets", async () => {
+    vi.mocked(readDoc).mockResolvedValue({ v: { a: 1 } });
+    const { hub, connect } = makeHub();
+    const broken = await connect("u1", S1);
+    const healthy = await connect("u1", S1);
+    broken.send = () => {
+      throw new Error("socket closed");
+    };
+
+    await expect(hub.notifyUser(S1)).resolves.toBeUndefined();
+    expect(healthy.sent.at(-1)).toEqual({ t: "roles", v: 1 });
+
+    await expect(hub.notifyInbox(S1)).resolves.toBeUndefined();
+    expect(healthy.sent.at(-1)).toEqual({ t: "inbox", v: 1 });
+
+    await expect(hub.webSocketMessage(healthy as any, JSON.stringify({ t: "pokeMe" }))).resolves.toBeUndefined();
+    expect(healthy.sent.at(-1)).toEqual({ t: "me", v: 1 });
+
+    vi.mocked(readDoc).mockResolvedValue({ v: { a: 2 } });
+    await expect(hub.alarm()).resolves.toBeUndefined();
+    expect(healthy.sent.at(-1)).toEqual({ t: "head", v: { a: 2 } });
   });
 });
