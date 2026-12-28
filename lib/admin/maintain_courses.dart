@@ -97,11 +97,8 @@ class _DeptCoursesState extends State<DeptCourses> {
       builder: (context, data, reload) {
         final (offerings, crs, claims) = data;
         final courses = managedCourses(widget.dept, claims);
-        final q = _search.text.trim();
-        final phrases = queryPhrases(q);
         bool matches(Mastercourselist c) =>
-            q.isEmpty ||
-            phrases.any((ph) => textMatches(ph, '${c.id} ${c.title}'));
+            matchesCourseQuery(_search.text, code: c.id, title: c.title);
         final shown = [
           for (final c in courses)
             if (matches(c) &&

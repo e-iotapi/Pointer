@@ -1,13 +1,13 @@
 import 'package:cgpa_calculator/admin/maintain.dart';
 import 'package:cgpa_calculator/admin/widgets.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
+import 'package:cgpa_calculator/core/catalog/course_search.dart';
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/core/load/problem.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/claim_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:cgpa_calculator/core/search/hints.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
@@ -119,10 +119,8 @@ class _ClaimCoursePageState extends State<ClaimCoursePage> {
     final pills = me.owner || campuses.contains('all') || campuses.length > 1;
     final depts = _depts();
     final dept = depts.contains(_dept) ? _dept : depts.firstOrNull;
-    final phrases = queryPhrases(_search.text.trim());
     bool matches(Mastercourselist c) =>
-        phrases.isEmpty ||
-        phrases.any((ph) => textMatches(ph, '${c.id} ${c.title}'));
+        matchesCourseQuery(_search.text, code: c.id, title: c.title);
 
     Widget rows(
       List<Mastercourselist> list,

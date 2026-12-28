@@ -219,6 +219,27 @@ List<Grant> _byRole(List<Grant> all) => [
   return byRole != 0 ? byRole : a.name.compareTo(b.name);
 });
 
+/// The one department a president or secretary sees People in; null for
+/// owners, admins and anyone reaching more than one department.
+({String campus, String dept})? peopleScope(MyRoles r) {
+  if (r.owner || r.admin) return null;
+  final own = {for (final g in r.presidencies) (campus: g.campus, dept: g.scope)};
+  return own.length == 1 ? own.single : null;
+}
+
+/// Whether [g] belongs to [scope]'s department: its president, secretary,
+/// CRs and custom roles scoped there.
+bool inPeopleScope(Grant g, ({String campus, String dept}) scope) =>
+    g.campus == scope.campus &&
+    switch (g.role) {
+      GrantRole.dept => g.scope == scope.dept,
+      GrantRole.course => deptOf(g.scope) == scope.dept,
+      GrantRole.contributor => g.dept == scope.dept,
+      GrantRole.custom =>
+        myRoles.value.roleDefs[g.roleId ?? '']?.dept == scope.dept,
+      GrantRole.admin => false,
+    };
+
 /// Board `AdminPeople`: every grant, filtered by campus or expiring soon;
 /// tap one for that person's recent edits and the revoke button.
 class AdminPeople extends StatefulWidget {
@@ -231,7 +252,11 @@ class AdminPeople extends StatefulWidget {
 class _AdminPeopleState extends State<AdminPeople> {
   String _filter = 'All';
 
+  /// A president or secretary sees their own department only.
+  final _scope = peopleScope(myRoles.value);
+
   bool _shows(Grant g) => switch (_filter) {
+    _ when _scope != null && !inPeopleScope(g, _scope) => false,
     'All' => true,
     'Expiring' => expiresSoon(g),
     _ => campusName(g.campus) == _filter || g.campus == 'all',
@@ -251,7 +276,8 @@ class _AdminPeopleState extends State<AdminPeople> {
       final people =
           {
             for (final g in grants)
-              if (g.liveAt(now)) g.email,
+              if (g.liveAt(now) && (_scope == null || inPeopleScope(g, _scope)))
+                g.email,
           }.length;
       return PageFrame(
         header: AdminPeopleView(
