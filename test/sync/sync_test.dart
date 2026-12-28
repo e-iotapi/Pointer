@@ -212,12 +212,11 @@ void main() {
       await conflicted();
       expect(await Sync.restoreConflictBackup(), isTrue);
       expect(Hive.box('settingsBox').get('batch'), 26);
-      expect(Hive.box('syncMeta').get('backup'), isNull);
-      expect(Sync.hasConflictBackup.value, isFalse);
+      expect(Hive.box('syncMeta').get('backup'), contains('25')); // undo
+      expect(Sync.hasConflictBackup.value, isTrue);
       final d = (await db.doc('users/u1').get()).data()!;
       expect(d['rev'], 10);
       expect(d['data'], contains('26'));
-      expect(await Sync.restoreConflictBackup(), isFalse); // nothing left
     });
 
     test('dismiss drops the backup and keeps the server copy', () async {

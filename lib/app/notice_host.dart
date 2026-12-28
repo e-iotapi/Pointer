@@ -89,7 +89,24 @@ class _NoticeHostState extends State<NoticeHost> {
         duration: const Duration(seconds: 10),
         action: SnackBarAction(
           label: 'Restore mine',
-          onPressed: () => unawaited(Sync.restoreConflictBackup()),
+          onPressed: () => unawaited(_restore(ctx)),
+        ),
+      ),
+    );
+  }
+
+  // The flag stays up after a swap (true to true), so _onConflict does not
+  // fire again: this is the only bar the tap shows.
+  Future<void> _restore(BuildContext ctx) async {
+    final ok = await Sync.restoreConflictBackup();
+    if (!mounted || !ctx.mounted) return;
+    ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Restored your backup. Previous synced copy was kept as backup.'
+              : 'Could not restore your backup. Your current data is '
+                  'unchanged.',
         ),
       ),
     );
