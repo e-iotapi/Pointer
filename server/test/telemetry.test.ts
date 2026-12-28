@@ -261,6 +261,16 @@ describe("POST /t", () => {
     expect(init.body).not.toContain("1999");
   });
 
+  it("429 past 120 requests per caller per IST day, before storing anything; other callers are not limited", async () => {
+    for (let i = 0; i < 120; i++) expect((await post("/t", { events: [ev()] })).status).toBe(202);
+    const r = await post("/t", { events: [ev()] });
+    expect(r.status).toBe(429);
+    expect(await r.json()).toEqual({ error: "rate limited" });
+    expect(rows("SELECT COUNT(*) AS n FROM telemetry_events")[0].n).toBe(120);
+    as(GOA, "uid-2");
+    expect((await post("/t", { events: [ev()] })).status).toBe(202);
+  });
+
   it("a PostHog failure never changes the answer; no key, no forwarding", async () => {
     env.POSTHOG_HOST = "https://us.i.posthog.com";
     expect((await post("/t", { events: [ev()] })).status).toBe(202);
@@ -287,6 +297,8 @@ describe("/learn/tags", () => {
     expect((await tags([{ course_id: "CS F111", tag: "CORE" }], "mars")).status).toBe(400);
     expect((await tags([{ course_id: "CS F111", tag: "CORE" }], undefined, "bad!")).status).toBe(400);
     expect((await tags([{ course_id: "CS F111", tag: "CORE", prog: "1A" }])).status).toBe(400);
+    expect((await tags([{ course_id: "CS F111", tag: "CORE" }], undefined, "Z9")).status).toBe(400); // well formed, not a BITS programme
+    expect((await tags([{ course_id: "CS F111", tag: "CORE", prog: "A6" }])).status).toBe(400);
     expect((await tags([])).status).toBe(400);
     expect((await tags(Array.from({ length: 61 }, () => ({ course_id: "CS F111", tag: "CORE" })))).status).toBe(400);
     expect((await tags([{ course_id: "CS F111", tag: "ELECTIVE" }])).status).toBe(400);
@@ -329,9 +341,10 @@ describe("/learn/tags", () => {
     expect((await get("/learn/tags/goa?prog=a7")).status).toBe(400);
     expect((await get("/learn/tags/goa?prog=")).status).toBe(400);
     expect((await get("/learn/tags/goa?prog=123")).status).toBe(400);
+    expect((await get("/learn/tags/goa?prog=Z9")).status).toBe(400);
 
     // Same user votes HUEL for A7 and OPEL for B3 (via per-item + top-level prog)
-    await tags([{ course_id: "HSS F222", tag: "HUEL", prog: "a7" }, { course_id: "HSS F222", tag: "OPEL" }], undefined, "b3");
+    await tags([{ course_id: "HSS F222", tag: "HUEL", prog: "a7" }, { course_id: "MATH F111", tag: "OPEL" }], undefined, "b3");
     // Second voter votes CORE for A7
     as(student("goa", 1), "uid-2");
     await tags([{ course_id: "CS F211", tag: "CORE" }], undefined, "A7");
@@ -345,6 +358,12 @@ describe("/learn/tags", () => {
         .prepare("INSERT INTO telemetry_events (ts, day, anon_id, campus, prog, event, name) VALUES (?, '2026-12-27', ?, 'goa', 'A7', 'screen_view', 'home')")
         .run(T0, `anon-a7-${i}`);
     }
+    // 2 more anon_ids the day before: anon_id rotates daily, so these are user-days, not extra users
+    for (let i = 0; i < 2; i++) {
+      d1.raw
+        .prepare("INSERT INTO telemetry_events (ts, day, anon_id, campus, prog, event, name) VALUES (?, '2026-12-26', ?, 'goa', 'A7', 'screen_view', 'home')")
+        .run(T0 - 86_400_000, `anon-a7-prev-${i}`);
+    }
     d1.raw
       .prepare("INSERT INTO telemetry_events (ts, day, anon_id, campus, prog, event, name) VALUES (?, '2026-12-27', 'anon-b3-0', 'goa', 'B3', 'screen_view', 'home')")
       .run(T0);
@@ -353,7 +372,7 @@ describe("/learn/tags", () => {
     expect(a7).toEqual({
       campus: "goa",
       prog: "A7",
-      cohortSize: 3, // max(3 telemetry anon_ids, 2 recent voters)
+      cohortSize: 3, // max(peak daily anon_ids 3, not the 5 summed over days; 2 recent voters)
       updatedAt: T0,
       courses: {
         "CS F211": { CORE: 1, DEL: 0, HUEL: 0, OPEL: 0, total: 1, recent: { CORE: 1, DEL: 0, HUEL: 0, OPEL: 0, total: 1 } },
@@ -367,9 +386,33 @@ describe("/learn/tags", () => {
       cohortSize: 1,
       updatedAt: T0,
       courses: {
-        "HSS F222": { CORE: 0, DEL: 0, HUEL: 0, OPEL: 1, total: 1, recent: { CORE: 0, DEL: 0, HUEL: 0, OPEL: 1, total: 1 } },
+        "MATH F111": { CORE: 0, DEL: 0, HUEL: 0, OPEL: 1, total: 1, recent: { CORE: 0, DEL: 0, HUEL: 0, OPEL: 1, total: 1 } },
       },
     });
+  });
+
+  it("a re-vote under another prog overwrites the one row: one vote per person per course per campus", async () => {
+    await tags([{ course_id: "HSS F222", tag: "HUEL" }], undefined, "A7");
+    await tags([{ course_id: "HSS F222", tag: "OPEL" }], undefined, "B3");
+    await tags([{ course_id: "HSS F222", tag: "CORE" }, { course_id: "HSS F222", tag: "DEL", prog: "A1" }]);
+    expect(rows("SELECT voter_hash, prog, tag FROM learned_course_tags")).toEqual([
+      { voter_hash: await hmacHex("s3cret", "uid-1:goa:HSS F222"), prog: "A1", tag: "DEL" },
+    ]);
+    const all = await read(get("/learn/tags/goa"));
+    expect(all.courses["HSS F222"].total).toBe(1);
+    expect(all.cohortSize).toBe(1);
+  });
+
+  it("POST: 429 past 40 requests per caller per IST day; other callers and the next day are not limited", async () => {
+    for (let i = 0; i < 40; i++) expect((await tags([{ course_id: "CS F111", tag: "CORE" }])).status).toBe(200);
+    const r = await tags([{ course_id: "CS F111", tag: "CORE" }]);
+    expect(r.status).toBe(429);
+    expect(await r.json()).toEqual({ error: "rate limited" });
+    as(student("goa", 1), "uid-2");
+    expect((await tags([{ course_id: "CS F111", tag: "CORE" }])).status).toBe(200);
+    as(GOA);
+    vi.setSystemTime(T0 + 86_400_000);
+    expect((await tags([{ course_id: "CS F111", tag: "CORE" }])).status).toBe(200);
   });
 
   it("an owner may vote on any campus", async () => {

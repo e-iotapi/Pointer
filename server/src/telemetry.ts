@@ -26,7 +26,8 @@ const FORBIDDEN_PROP_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const PII_KEY = /email|uid|name|grade|mark|score|token|auth|secret|pass|phone|mobile|roll|cgpa|sgpa|gpa/i;
 const PII_VAL = /@|%40|＠/;
 const COURSE = /^[A-Z0-9][A-Z0-9 _-]{1,23}$/;
-const PROG = /^[A-Z][0-9A-Z]{1,3}$/;
+/** BITS programme codes, verbatim from `lib/core/models/programmes.dart`; anything else is refused. */
+export const ALLOWED_PROGS = new Set(["A1", "A2", "A3", "A4", "A5", "A7", "A8", "A9", "AA", "AB", "AC", "AD", "AJ", "B1", "B2", "B3", "B4", "B5", "B7"]);
 const META: Record<string, RegExp> = {
   batch: /^[0-9]{4}$/,
   prog: /^[A-Za-z0-9]{1,8}$/,
@@ -101,9 +102,31 @@ export function consensusTag(
 const ttlMemo = new Map<string, { body: string; at: number }>();
 let lastPruneAt = 0;
 
+// Per-caller daily write caps, counted in an isolate-local Map: this caps flooding through one isolate
+// without any extra D1 read or write. Keys are per verified uid and the Map is cleared each IST day or at MAX_RL_KEYS.
+// shortcut: per isolate, not global (a caller spread over N isolates gets N x the cap); move to the hub DO if abuse shows.
+const MAX_TELEMETRY_REQS_PER_DAY = 120;
+const MAX_TAG_REQS_PER_DAY = 40;
+const MAX_RL_KEYS = 50_000;
+const rlCounts = new Map<string, number>();
+let rlDay = "";
+
+function overLimit(key: string, day: string, max: number): boolean {
+  if (day !== rlDay || rlCounts.size >= MAX_RL_KEYS) {
+    rlCounts.clear();
+    rlDay = day;
+  }
+  const n = (rlCounts.get(key) ?? 0) + 1;
+  rlCounts.set(key, n);
+  return n > max;
+}
+const rateLimited = () => json({ error: "rate limited" }, 429);
+
 export function resetTelemetryCaches(): void {
   ttlMemo.clear();
   lastPruneAt = 0;
+  rlCounts.clear();
+  rlDay = "";
 }
 
 const json = (body: unknown, status = 200) =>
@@ -191,6 +214,10 @@ export async function handleTelemetryPost(req: Request, env: Env, ctx: Execution
   const g = await gate(req, env);
   if (g instanceof Response) return g;
   const { caller, db, secret } = g;
+  const now = Date.now();
+  const day = istDay(now);
+  const anonId = await hmacHex(secret, `${caller.uid}:${day}`);
+  if (overLimit(`t:${anonId}`, day, MAX_TELEMETRY_REQS_PER_DAY)) return rateLimited();
   const read = await readJson(req);
   if (read instanceof Response) return read;
   const body = read.body;
@@ -216,9 +243,6 @@ export async function handleTelemetryPost(req: Request, env: Env, ctx: Execution
   const meta = (k: string) => (typeof body[k] === "string" && META[k].test(body[k] as string) ? (body[k] as string) : null);
   const batch = meta("batch"), prog = meta("prog"), appChannel = meta("app_channel"), platform = meta("platform");
 
-  const now = Date.now();
-  const day = istDay(now);
-  const anonId = await hmacHex(secret, `${caller.uid}:${day}`);
   const ins = db.prepare(
     "INSERT INTO telemetry_events (ts, day, anon_id, campus, batch, prog, app_channel, platform, event, name, props) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
   );
@@ -293,7 +317,7 @@ function parsePostProg(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const p = raw.trim().toUpperCase();
   if (p === "") return "";
-  return PROG.test(p) ? p : null;
+  return ALLOWED_PROGS.has(p) ? p : null;
 }
 
 // POST /learn/tags
@@ -301,6 +325,9 @@ export async function handleLearnTagsPost(req: Request, env: Env): Promise<Respo
   const g = await gate(req, env);
   if (g instanceof Response) return g;
   const { caller, db, secret } = g;
+  const now = Date.now();
+  const day = istDay(now);
+  if (overLimit(await hmacHex(secret, `rl:tags:${caller.uid}:${day}`), day, MAX_TAG_REQS_PER_DAY)) return rateLimited();
   const read = await readJson(req);
   if (read instanceof Response) return read;
   const body = read.body;
@@ -323,12 +350,12 @@ export async function handleLearnTagsPost(req: Request, env: Env): Promise<Respo
     if (prog === null) return json({ error: "bad prog" }, 400);
     items.push({ courseId, tag: t.tag, prog });
   }
-  const now = Date.now();
+  // voter_hash is HMAC(uid:campus:course) as in 0001_init.sql: one vote per person per course, whatever prog says; voter_hash is the primary key.
   const up = db.prepare(
     "INSERT INTO learned_course_tags (voter_hash, campus, prog, course_id, tag, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(voter_hash) DO UPDATE SET tag = excluded.tag, prog = excluded.prog, updated_at = excluded.updated_at"
   );
   const stmts = await Promise.all(
-    items.map(async (i) => up.bind(await hmacHex(secret, `${caller.uid}:${campus}:${i.prog}:${i.courseId}`), campus, i.prog, i.courseId, i.tag, now))
+    items.map(async (i) => up.bind(await hmacHex(secret, `${caller.uid}:${campus}:${i.courseId}`), campus, i.prog, i.courseId, i.tag, now))
   );
   try {
     await db.batch(stmts);
@@ -382,7 +409,7 @@ export async function handleLearnTagsGet(req: Request, env: Env, campus: string)
   const db = await readGate(req, env, campus);
   if (db instanceof Response) return db;
   const rawProg = new URL(req.url).searchParams.get("prog");
-  if (rawProg !== null && !PROG.test(rawProg)) return json({ error: "bad prog" }, 400);
+  if (rawProg !== null && !ALLOWED_PROGS.has(rawProg)) return json({ error: "bad prog" }, 400);
   const prog = rawProg ?? "";
   return ttlCached(env, campus, `learn_tags:${campus}:${prog || "all"}`, LEARN_TAGS_TTL_MS, async () => {
     const now = Date.now();
@@ -398,9 +425,10 @@ export async function handleLearnTagsGet(req: Request, env: Env, campus: string)
         .all<{ course_id: string; tag: string; n: number; recent_n: number }>(),
       db
         .prepare(
-          `SELECT COUNT(DISTINCT anon_id) AS n FROM telemetry_events WHERE campus = ? AND day >= ?${filterProg ? " AND prog = ?" : ""}`
+          // anon_id rotates daily, so a multi-day COUNT(DISTINCT) counts user-days: take the busiest single day instead.
+          `SELECT COALESCE(MAX(c), 0) AS n FROM (SELECT day, COUNT(DISTINCT anon_id) AS c FROM telemetry_events WHERE day >= ? AND campus = ?${filterProg ? " AND prog = ?" : ""} GROUP BY day)`
         )
-        .bind(...(filterProg ? [campus, recentSinceDay, prog] : [campus, recentSinceDay]))
+        .bind(...(filterProg ? [recentSinceDay, campus, prog] : [recentSinceDay, campus]))
         .first<{ n: number }>(),
       db
         .prepare(
