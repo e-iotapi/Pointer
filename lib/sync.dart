@@ -1,15 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:cgpa_calculator/app/tier_map.g.dart' show tierOf;
 import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/load/quota_guard.dart';
-import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
-import 'package:cgpa_calculator/core/storage/course_link.dart';
 import 'package:cgpa_calculator/core/storage/migrations.dart';
+import 'package:cgpa_calculator/core/sync/sync_codec.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cgpa_calculator/course.dart';
@@ -64,11 +62,14 @@ class Sync {
 
   /// Opens the sync metadata box and every synced box.
   static Future<void> openBoxes() async {
-    _meta = await Hive.openBox('syncMeta');
-    await Hive.openBox('settingsBox');
-    await Hive.openBox<Course>('coursesBox');
-    await Hive.openBox<Course>('offshootBox');
-    await Hive.openBox('marksBox');
+    final boxes = await Future.wait<Box>([
+      Hive.openBox('syncMeta'),
+      Hive.openBox('settingsBox'),
+      Hive.openBox<Course>('coursesBox'),
+      Hive.openBox<Course>('offshootBox'),
+      Hive.openBox('marksBox'),
+    ]);
+    _meta = boxes[0];
   }
 
   /// Empties every synced box and the sync metadata, for sign-out.
@@ -162,27 +163,7 @@ class Sync {
   }
 
   /// The synced boxes as one JSON string, compared with the last pushed one.
-  static String snapshot() => jsonEncode({
-    // 2: catalogue courses stored by id (course_link.dart).
-    'format': 2,
-    for (final n in _boxes)
-      n: [
-        for (final k in _box(n).keys) [k, _enc(_box(n).get(k))],
-      ],
-  });
-
-  // Catalogue courses are stored by id; title and credits come from the
-  // catalogue (core/storage/course_link.dart, docs/topics/02_data_sync_and_hive.md).
-  static dynamic _enc(dynamic v) =>
-      v is Course
-          ? encodeCourse(v)
-          : v is Evaluative
-          ? v.toJson()
-          : v is CourseConfig
-          ? v.toJson()
-          : v;
-
-  static Course _course(Map m) => decodeCourse(m);
+  static String snapshot() => encodeSyncSnapshot(_boxes, _box);
 
   /// Checks the server copy and applies it when newer. A device that has
   /// synced asks only for a copy with a higher rev, so an unchanged server
@@ -435,42 +416,15 @@ class Sync {
 
   /// Parses a snapshot and checks it actually looks like one, so a stray file
   /// can't silently wipe every box. Returns {boxName: rowCount} for confirmation.
-  static Map<String, int> validate(String json) {
-    final decoded = jsonDecode(json);
-    if (decoded is! Map) {
-      throw const FormatException('File is not a JSON object');
-    }
-    final counts = <String, int>{
-      for (final n in _boxes)
-        if (decoded[n] is List) n: (decoded[n] as List).length,
-    };
-    if (counts.isEmpty) {
-      throw const FormatException(
-        'No settingsBox, coursesBox or offshootBox found in this file',
-      );
-    }
-    return counts;
-  }
+  static Map<String, int> validate(String json) =>
+      validateSyncSnapshot(json, _boxes);
 
   /// Also used by the "Import" dialogs. Boxes absent from [json] are left
   /// untouched rather than cleared.
   static Future<void> apply(String json) async {
-    validate(json);
-    final data = Map<String, dynamic>.from(jsonDecode(json));
     // Decode every box before clearing any: a bad row must throw while the
     // local data is still intact (BRK-004), not after a clear.
-    final decoded = <String, Map<dynamic, dynamic>>{
-      for (final n in _boxes)
-        if (data[n] is List)
-          n: {
-            for (final r in data[n] as List)
-              r[0]: n == 'settingsBox'
-                  ? r[1]
-                  : n == 'marksBox'
-                      ? marksFromJson(Map.from(r[1]))
-                      : _course(Map.from(r[1])),
-          },
-    };
+    final decoded = decodeSyncSnapshot(json, _boxes);
     for (final e in decoded.entries) {
       final box = _box(e.key);
       await box.clear();

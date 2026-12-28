@@ -11,6 +11,7 @@ import 'package:cgpa_calculator/core/roles/role_defs.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -159,7 +160,12 @@ void main() {
       viewAs.value = null;
     });
 
-    Future<void> open(WidgetTester t, MyRoles me, {NoticeStore? with_}) async {
+    Future<void> open(
+      WidgetTester t,
+      MyRoles me, {
+      NoticeStore? with_,
+      Telemetry? sink,
+    }) async {
       myRoles.value = me;
       final store =
           with_ ??
@@ -174,7 +180,7 @@ void main() {
       await t.pumpWidget(
         MaterialApp(
           theme: AppPalette.light.materialTheme,
-          home: AdminNoticesPage(store: store),
+          home: AdminNoticesPage(store: store, sink: sink),
         ),
       );
       await t.pumpAndSettle();
@@ -232,6 +238,25 @@ void main() {
         find.textContaining('Posted to Goa, Hyderabad, Pilani'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('leaving after a post never emits form_abandoned', (t) async {
+      final sink = _NameSink();
+      await open(t, _owner(), sink: sink);
+      await type(t, 'Timetable is out', 'Hello');
+      await post(t);
+      expect(sink.names, contains('notice_posted'));
+      await type(t, 'Timetable is out', 'Draft after posting');
+      await t.pumpWidget(const SizedBox()); // disposes the page
+      expect(sink.names, isNot(contains('form_abandoned')));
+    });
+
+    testWidgets('leaving without a post emits form_abandoned', (t) async {
+      final sink = _NameSink();
+      await open(t, _owner(), sink: sink);
+      await type(t, 'Timetable is out', 'Hello');
+      await t.pumpWidget(const SizedBox());
+      expect(sink.names, ['form_abandoned']);
     });
 
     testWidgets('an admin reaches every campus too', (t) async {
@@ -478,4 +503,13 @@ class _SlowStore extends NoticeStore {
     calls.add(campus);
     return (pending[campus] = Completer<List<NoticeItem>>()).future;
   }
+}
+
+/// Keeps the name of each telemetry event, without a feed or timers.
+class _NameSink extends Telemetry {
+  final names = <String>[];
+
+  @override
+  void record(String event, String name, {Map<String, Object?>? props}) =>
+      names.add(name);
 }
