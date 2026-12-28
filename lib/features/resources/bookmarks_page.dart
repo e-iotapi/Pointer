@@ -4,6 +4,7 @@ import 'package:cgpa_calculator/core/storage/bookmarks.dart';
 import 'package:cgpa_calculator/shared/sheets/link_row.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
+import 'package:cgpa_calculator/features/resources/resources_common.dart';
 import 'package:flutter/material.dart';
 
 /// Every link bookmarked on this device, newest first.
@@ -35,6 +36,7 @@ class BookmarksPage extends StatelessWidget {
                         Divider(height: 1, indent: 15, color: p.divider),
                       LinkRow(
                         r: r,
+                        onTap: () => openResource(r),
                         tag:
                             r.courseIds.isEmpty
                                 ? r.department

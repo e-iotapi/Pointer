@@ -318,7 +318,8 @@ mixin RoleStoreDefs on RoleStoreAudit {
       'termDays': termDays,
       'campus': campus,
       'dept': dept,
-      if (kept != null && kept.isNotEmpty) 'noticeDepts': kept,
+      // A non-owner's save keeps a stored empty list verbatim.
+      if (kept != null && (kept.isNotEmpty || !isOwner)) 'noticeDepts': kept,
     };
     final b = db.batch();
     final auditId = logInto(

@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/core/notices/notice.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
 import 'package:flutter/material.dart';
@@ -85,23 +86,51 @@ class NoticePopup extends StatelessWidget {
 }
 
 /// Shows [notice] as a barrier-dismissible dialog. Returns the tapped
-/// [NoticeButton], or `null` when dismissed (including barrier tap).
+/// [NoticeButton], or `null` when dismissed (including barrier tap). With
+/// [track] it counts `notice_shown` and `notice_action` (no ids or text).
 Future<NoticeButton?> showNoticePopup(
   BuildContext context, {
   required NoticeItem notice,
   NavigatorState? navigator,
-}) {
+  bool track = true,
+  Telemetry? sink,
+}) async {
   final nav = navigator ?? Navigator.of(context);
-  return nav.push<NoticeButton?>(
+  if (track) {
+    TelemetryFunnels.noticeShown(
+      kind: notice.kind.name,
+      prio: notice.prio.name,
+      hasButton: notice.buttons.any((b) => safeNoticeButton(b) != null),
+      sink: sink,
+    );
+  }
+  final shown = Stopwatch()..start();
+  var viaButton = false;
+  final tapped = await nav.push<NoticeButton?>(
     DialogRoute<NoticeButton?>(
       context: nav.overlay?.context ?? context,
       barrierDismissible: true,
       builder:
           (dialogContext) => NoticePopup.fromItem(
             notice,
-            onDismiss: () => Navigator.of(dialogContext).pop(null),
+            onDismiss: () {
+              viaButton = true;
+              Navigator.of(dialogContext).pop(null);
+            },
             onAction: (b) => Navigator.of(dialogContext).pop(b),
           ),
     ),
   );
+  if (track) {
+    TelemetryFunnels.noticeAction(
+      tapped != null
+          ? 'cta'
+          : viaButton
+          ? 'dismiss_btn'
+          : 'dismiss_outside',
+      shown.elapsed,
+      sink,
+    );
+  }
+  return tapped;
 }

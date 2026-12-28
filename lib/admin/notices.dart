@@ -103,6 +103,7 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
   int _days = 30;
   bool _tried = false;
   bool _busy = false;
+  bool _didPost = false;
   List<NoticeItem>? _items;
   String? _loadError;
 
@@ -120,11 +121,20 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
     _campus = _targets.firstOrNull ?? 'goa';
     _dept = noticeDepts(_reach, _campus).firstOrNull ?? 'all';
     _listCampus = _campus == _everyCampus ? _campuses.first : _campus;
-    _reload();
+    if (_targets.isNotEmpty) _reload();
   }
 
   @override
   void dispose() {
+    final hadInput = [
+      _title,
+      _body,
+      _label,
+      _link,
+    ].any((c) => c.text.trim().isNotEmpty);
+    if (hadInput || !_didPost) {
+      TelemetryFunnels.formAbandoned('notice', hadInput: hadInput);
+    }
     for (final c in [_title, _body, _label, _link]) {
       c.dispose();
     }
@@ -150,7 +160,9 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
             ],
       );
     } on Object catch (e) {
-      if (mounted) setState(() => _loadError = problem(e));
+      if (mounted && campus == _listCampus) {
+        setState(() => _loadError = problem(e));
+      }
     }
   }
 
@@ -192,7 +204,10 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
 
   String? get _linkError {
     final b = _typedButton;
-    if (b == null || b.label.isEmpty) return null;
+    // An over-long label is the label's error, not the link's.
+    if (b == null || b.label.isEmpty || b.label.length > noticeButtonLabelMax) {
+      return null;
+    }
     final link = _link.text.trim();
     if (link.isEmpty) return 'Add a link for the button';
     return safeNoticeButton(b) == null
@@ -220,7 +235,7 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
   void _preview() {
     setState(() => _tried = true);
     if (_title.text.trim().isEmpty) return;
-    showNoticePopup(context, notice: _draft());
+    showNoticePopup(context, notice: _draft(), track: false);
   }
 
   Future<void> _post() async {
@@ -265,6 +280,7 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
       }
     }
     if (done.isNotEmpty) {
+      _didPost = true;
       TelemetryFunnels.noticePosted(kind: _kind.name, campusCount: done.length);
     }
     if (!mounted) return;

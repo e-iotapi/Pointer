@@ -134,6 +134,7 @@ class _ResourceCoursePageState extends State<ResourceCoursePage> {
                       LinkRow(
                         r: r,
                         tag: r.isCourse ? null : 'IN DEPT',
+                        onTap: () => openResource(r),
                         onReport: () => reportLink(context, r),
                       ),
                     ],

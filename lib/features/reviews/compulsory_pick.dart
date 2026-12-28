@@ -27,6 +27,7 @@ import 'package:cgpa_calculator/features/reviews/views/rev_compulsory_view.g.dar
 import 'package:cgpa_calculator/features/reviews/views/rev_compulsory_view_model.g.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
 
 /// One elective being reviewed here: the answers so far, and the term and
@@ -164,6 +165,14 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
           marks: d.marksValue,
         );
         await rememberReview(d.course.id);
+        TelemetryFunnels.reviewSubmitted(
+          isEdit: false,
+          hasText: false,
+          hasProfessor: d.profId != null,
+          source: 'gate',
+          gateOn: true,
+          courseKind: courseKindOf(d.course.id),
+        );
         _ticked.remove(d.course.id);
         _drafts.remove(d.course.id);
       } catch (e) {
@@ -198,7 +207,7 @@ class _CompulsoryPickPageState extends State<CompulsoryPickPage> {
 
   Future<void> _openForm(_Draft d) async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ReviewFormPage(courseId: d.course.id)),
+      reviewFormRoute(ReviewFormPage(courseId: d.course.id), source: 'gate'),
     );
     if (saved != true || !mounted) return;
     setState(() {

@@ -15,7 +15,12 @@ import 'package:cgpa_calculator/features/reviews/compulsory_pick.dart';
 import 'package:cgpa_calculator/features/reviews/review_tick.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
+
+// shortcut: one `review_gate_shown` per new pending count per app open, not
+// per visit; give LockedReviews a State if visits need counting.
+int? _gateShownPending;
 
 /// Board `PfForcedLocked`: the mint banner with the progress bar (no count)
 /// and the way out, then the reviews that count so far. Drawn in place of
@@ -37,6 +42,11 @@ class LockedReviews extends StatelessWidget {
         if (remembered.contains(c.id)) c,
     ];
     final share = need == 0 ? 0.0 : (done / need).clamp(0.0, 1.0);
+    final pending = (need - done).clamp(0, need);
+    if (pending != _gateShownPending) {
+      _gateShownPending = pending;
+      TelemetryFunnels.reviewGateShown(pending);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -108,10 +118,17 @@ class LockedReviews extends StatelessWidget {
               PrimaryButton(
                 label: 'Review my electives',
                 onPressed: () async {
+                  TelemetryFunnels.reviewGateAction('started');
                   await openRoute(
                     context,
                     Routes.compulsoryReviews,
                     () => const CompulsoryPickPage(),
+                  );
+                  final campus = myCampus;
+                  TelemetryFunnels.reviewGateAction(
+                    campus != null && myGate(campus) != GateState.locked
+                        ? 'completed'
+                        : 'dismissed',
                   );
                   onBack();
                 },

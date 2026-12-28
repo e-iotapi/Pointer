@@ -1,7 +1,10 @@
 // Stage 2 PR 2B: Controls › Notices (AdminNoticesPage) and the postNotices
 // answers of MyRoles.may / reach, which mirror `mayNotify` in
 // firestore/rules/17_notices.rules.
+import 'dart:async';
+
 import 'package:cgpa_calculator/admin/notices.dart';
+import 'package:cgpa_calculator/core/notices/notice.dart';
 import 'package:cgpa_calculator/core/notices/notice_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
@@ -156,15 +159,17 @@ void main() {
       viewAs.value = null;
     });
 
-    Future<void> open(WidgetTester t, MyRoles me) async {
+    Future<void> open(WidgetTester t, MyRoles me, {NoticeStore? with_}) async {
       myRoles.value = me;
-      final store = NoticeStore(
-        db,
-        me: me.email,
-        myName: 'Me',
-        roles: RoleStore(db, me: me.email, myName: 'Me'),
-        headLoader: (_) async => null,
-      );
+      final store =
+          with_ ??
+          NoticeStore(
+            db,
+            me: me.email,
+            myName: 'Me',
+            roles: RoleStore(db, me: me.email, myName: 'Me'),
+            headLoader: (_) async => null,
+          );
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(
         MaterialApp(
@@ -410,5 +415,67 @@ void main() {
         expect(removes(), 4);
       });
     });
+
+    group('audit nits', () {
+      testWidgets('an over-long label is not also called a bad link', (
+        t,
+      ) async {
+        await open(t, _owner());
+        await type(t, 'Open timetable', 'x' * (noticeButtonLabelMax + 1));
+        await type(t, '/calendar or https://…', '/calendar');
+        expect(
+          find.text('At most $noticeButtonLabelMax characters'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('an https:// link'), findsNothing);
+      });
+
+      testWidgets('no reach: the list is never loaded', (t) async {
+        final store = _SlowStore(db, _cr().email);
+        await open(t, _cr(), with_: store);
+        expect(find.text('You may not post notices.'), findsOneWidget);
+        expect(store.calls, isEmpty);
+      });
+
+      testWidgets('a late failure for a campus left behind is not shown', (
+        t,
+      ) async {
+        final store = _SlowStore(db, _ownerMail);
+        myRoles.value = _owner();
+        await t.pumpWidget(
+          MaterialApp(
+            theme: AppPalette.light.materialTheme,
+            home: AdminNoticesPage(store: store),
+          ),
+        );
+        await t.pump();
+        final first = store.calls.single;
+        final other = first == 'goa' ? 'hyderabad' : 'goa';
+        await t.tap(find.text(other == 'goa' ? 'Goa' : 'Hyderabad'));
+        await t.pump();
+        expect(store.calls, [first, other]);
+        store.pending[other]!.complete(const []);
+        await t.pump();
+        store.pending[first]!.completeError(StateError('offline'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('Could not load notices'), findsNothing);
+        expect(find.text('No notices up on this campus.'), findsOneWidget);
+      });
+    });
   });
+}
+
+/// Records which campuses were read and lets the test settle each read.
+class _SlowStore extends NoticeStore {
+  _SlowStore(super.db, String me)
+    : super(me: me, myName: 'Me', headLoader: (_) async => null);
+
+  final calls = <String>[];
+  final pending = <String, Completer<List<NoticeItem>>>{};
+
+  @override
+  Future<List<NoticeItem>> broadcast(String campus) {
+    calls.add(campus);
+    return (pending[campus] = Completer<List<NoticeItem>>()).future;
+  }
 }

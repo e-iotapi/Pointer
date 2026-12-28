@@ -184,8 +184,10 @@ class NoticeStore {
     bool rethrowOnError = false,
   }) async {
     final dev = _deviceBox;
-    final live = dev?.get(inboxLiveKey(me)) as int?;
-    final seen = dev?.get(inboxCounterKey(me)) as int?;
+    final liveRaw = dev?.get(inboxLiveKey(me));
+    final seenRaw = dev?.get(inboxCounterKey(me));
+    final live = liveRaw is int ? liveRaw : null;
+    final seen = seenRaw is int ? seenRaw : null;
     if (!force && (live == null || live == 0 || seen == live)) {
       return _readInboxCache(me);
     }

@@ -14,6 +14,7 @@ import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/shared/widgets/notice.dart';
+import 'package:cgpa_calculator/core/usage/user_habits.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +149,36 @@ void main() {
       expect(find.text('Thu 24 Sep'), findsOneWidget);
       await tab(t, 'Month');
       expect(find.text('Sep 2026'), findsOneWidget);
+    });
+
+    group('7B', () {
+      late Box dev;
+      // Hive IO stalls under fake time, so the box is filled before the test.
+      setUp(() async {
+        dev = await Hive.openBox(deviceBoxName);
+        await dev.put(habitCalViewKey, {'view': 'week', 'filters': <String>[]});
+      });
+
+      // With deviceBox open a Hive write under fake time never completes
+      // (and hangs tearDown), so these tests change no view; frames only.
+      Future<void> frames(WidgetTester t) async {
+        for (var i = 0; i < 5; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      testWidgets('opens on the view last chosen on this device', (t) async {
+        await pump(t, settle: false);
+        await frames(t);
+        expect(find.text('21 – 27 Sep'), findsOneWidget);
+      });
+
+      testWidgets('an unknown saved view opens on Month', (t) async {
+        await t.runAsync(() => dev.put(habitCalViewKey, {'view': 'bogus'}));
+        await pump(t, settle: false);
+        await frames(t);
+        expect(find.text('Sep 2026'), findsOneWidget);
+      });
     });
 
     testWidgets('Month lists my courses\' exams; Events and Evals filter it; '

@@ -237,7 +237,7 @@ void main() {
     TelemetryFunnels.gradesheetImageSaved(t);
     TelemetryFunnels.noticePosted(kind: 'alert', campusCount: 3, sink: t);
     TelemetryFunnels.calendarViewed('Week', t);
-    TelemetryFunnels.courseOpened(t);
+    TelemetryFunnels.courseOpened(sink: t);
     TelemetryFunnels.betaChannelToggled(enabled: true, sink: t);
     final byName = {for (final e in t.events) e.name: e};
     expect(byName.keys, [
@@ -256,7 +256,15 @@ void main() {
     expect(byName['erp_import_completed']!.props, {'courses': 5});
     final review = byName['review_submitted']!;
     expect(review.event, 'funnel');
-    expect(review.props, {'edit': true, 'text': false, 'prof': true});
+    expect(review.props, {
+      'edit': true,
+      'text': false,
+      'prof': true,
+      'source': 'organic',
+      'gate_on': false,
+      'text_bucket': 'empty',
+      'course_kind': 'regular',
+    });
     for (final k in ['course_id', 'course', 'stars', 'recommend', 'grade']) {
       expect(review.props.containsKey(k), isFalse);
     }

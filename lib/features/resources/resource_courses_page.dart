@@ -21,6 +21,7 @@ import 'package:cgpa_calculator/features/resources/views/res_courses_view_model.
 import 'package:cgpa_calculator/shared/widgets/search_box.dart';
 import 'package:cgpa_calculator/shared/widgets/segmented.dart';
 import 'package:cgpa_calculator/shared/widgets/sliver_row_group.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
 
 /// Board `ResourceCourses`: any course by code or name (no degree barrier),
@@ -35,12 +36,14 @@ class ResourceCoursesPage extends StatefulWidget {
 class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
   final _search = TextEditingController();
   final _learner = QueryLearner();
+  final _searchT = SearchTelemetry('courses');
 
   /// 'now' (this semester), 'starred' or 'all'.
   var _show = 'now';
 
   @override
   void dispose() {
+    _searchT.done();
     _learner.dispose();
     _search.dispose();
     super.dispose();
@@ -97,6 +100,7 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
                 })
                   e.key,
             ]..sort());
+    _searchT.typed(q, courses.length);
     return PageFrame(
       header: header,
       bottom:
@@ -144,6 +148,7 @@ class _ResourceCoursesPageState extends State<ResourceCoursesPage> {
             row:
                 (context, i) => InkWell(
                   onTap: () {
+                    _searchT.tapped();
                     _learner.picked(courses[i]);
                     openRoute(
                       context,

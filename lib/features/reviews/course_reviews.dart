@@ -75,9 +75,9 @@ class _CourseReviewsPageState extends State<CourseReviewsPage> {
 
   Future<void> _write(Review? mine) async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder:
-            (_) => ReviewFormPage(courseId: widget.courseId, existing: mine),
+      reviewFormRoute(
+        ReviewFormPage(courseId: widget.courseId, existing: mine),
+        source: 'course_page',
       ),
     );
     if (saved == true) setState(() => _c.loads++);
