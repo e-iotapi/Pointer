@@ -387,6 +387,15 @@ void main() {
       expect(fresh.consensusTag(cohortSize: 100, isNewCourse: true), 'HUEL');
     });
 
+    test('an exact tie for the lead is no consensus', () {
+      // 500/500 on a new course clears the 0.43 bar (~0.47) but has no leader.
+      const tie = CourseTagVotes(del: 500, opel: 500, total: 1000);
+      expect(tie.consensusTag(cohortSize: 100, isNewCourse: true), isNull);
+      expect(tie.consensusTag(cohortSize: 100), isNull);
+      const lead = CourseTagVotes(del: 501, opel: 499, total: 1000);
+      expect(lead.consensusTag(cohortSize: 100, isNewCourse: true), 'DEL');
+    });
+
     test('the 180-day window wins when it alone has enough votes', () {
       // All time says DEL, the last 180 days say OPEL.
       final moved = CourseTagVotes(

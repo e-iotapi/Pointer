@@ -79,10 +79,13 @@ List<String> noticeDepts(List<Reach> reach, String campus) {
 /// campuses and departments the person reaches (`postNotices`), preview it,
 /// post it, and remove posted ones (`17_notices.rules`).
 class AdminNoticesPage extends StatefulWidget {
-  const AdminNoticesPage({super.key, this.store});
+  const AdminNoticesPage({super.key, this.store, this.sink});
 
   /// Overrides the store (tests); else one is built from `roleStore`.
   final NoticeStore? store;
+
+  /// Overrides the telemetry sink (tests); else the app's `telemetry`.
+  final Telemetry? sink;
 
   @override
   State<AdminNoticesPage> createState() => _AdminNoticesPageState();
@@ -132,8 +135,12 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
       _label,
       _link,
     ].any((c) => c.text.trim().isNotEmpty);
-    if (hadInput || !_didPost) {
-      TelemetryFunnels.formAbandoned('notice', hadInput: hadInput);
+    if (!_didPost) {
+      TelemetryFunnels.formAbandoned(
+        'notice',
+        hadInput: hadInput,
+        sink: widget.sink,
+      );
     }
     for (final c in [_title, _body, _label, _link]) {
       c.dispose();
@@ -281,7 +288,11 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
     }
     if (done.isNotEmpty) {
       _didPost = true;
-      TelemetryFunnels.noticePosted(kind: _kind.name, campusCount: done.length);
+      TelemetryFunnels.noticePosted(
+        kind: _kind.name,
+        campusCount: done.length,
+        sink: widget.sink,
+      );
     }
     if (!mounted) return;
     setState(() {

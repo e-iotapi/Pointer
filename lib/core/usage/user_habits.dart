@@ -129,16 +129,22 @@ class CourseTagVotes {
             ? this
             : null;
     if (w == null) return null;
-    final (tag, n) = w._leader;
+    final lead = w._leader;
+    if (lead == null) return null;
+    final (tag, n) = lead;
     return wilsonLower(n, w.total) >= (isNewCourse ? 0.43 : 0.55) ? tag : null;
   }
 
-  (String, int) get _leader => [
-    ('CORE', core),
-    ('DEL', del),
-    ('HUEL', huel),
-    ('OPEL', opel),
-  ].reduce((a, b) => b.$2 > a.$2 ? b : a);
+  /// The tag with the most votes; `null` on an exact tie for the lead.
+  (String, int)? get _leader {
+    final ranked = [
+      ('CORE', core),
+      ('DEL', del),
+      ('HUEL', huel),
+      ('OPEL', opel),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    return ranked[0].$2 == ranked[1].$2 ? null : ranked[0];
+  }
 
   Map<String, Object> toMap() => {
     'CORE': core,

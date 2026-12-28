@@ -20,6 +20,32 @@ void main() {
     expect(calls, 2);
   });
 
+  testWidgets('while loading, an AppBar Back leaves the page', (t) async {
+    final gate = Completer<void>();
+    final lib = DeferredLib(() => gate.future);
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(
+      MaterialApp(navigatorKey: nav, home: const Text('home')),
+    );
+    unawaited(
+      nav.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => lib.page(() => const Text('page')),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppBar), findsOneWidget);
+    await t.tap(find.byType(BackButton));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('home'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    gate.complete();
+  });
+
   test('a failed load is not cached; a good one is shared', () async {
     var calls = 0;
     final lib = DeferredLib(() async {
