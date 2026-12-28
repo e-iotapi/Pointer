@@ -37,7 +37,7 @@ import 'package:cgpa_calculator/features/semester/widgets/copy_profile_button.da
 import 'package:cgpa_calculator/features/semester/add_course_sheet.dart';
 import 'package:cgpa_calculator/features/semester/edit_course_sheet.dart';
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
-import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
+import 'package:cgpa_calculator/features/semester/home_helpers.dart';
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/widgets/app_nav.dart';
 import 'package:cgpa_calculator/core/prefs/prefs_store.dart';
@@ -78,14 +78,11 @@ class _MyHomePageState extends State<MyHomePage> {
   // half of selecteddiscipline, while cgpa.dart's inDiscipline checked both
   // halves unconditionally — so a "--" course was hidden from the list but
   // still counted in SGPA/CGPA whenever "--" was the first half).
-  List<Course> get items =>
-      Hive.box<Course>('coursesBox').values
-          .where(
-            (course) =>
-                course.sem == AppSettings.instance.sem &&
-                inDiscipline(course, AppSettings.instance.discipline),
-          )
-          .toList();
+  List<Course> get items => homeVisibleCourses(
+    Hive.box<Course>('coursesBox').values,
+    sem: AppSettings.instance.sem,
+    discipline: AppSettings.instance.discipline,
+  );
 
   bool _isrightswipe = true;
 
@@ -166,33 +163,11 @@ class _MyHomePageState extends State<MyHomePage> {
 
   List<int> get _navIds => homeNavIds(!offshootHiddenNow.value);
 
-  NavDestination _navDestination(int id) => switch (id) {
-    1 => NavDestination(
-      icon: Icons.home_outlined,
-      label: AppSettings.instance.profile1,
-      tourId: 'nav.1',
-    ),
-    2 => NavDestination(
-      icon: Icons.bar_chart_rounded,
-      label: AppSettings.instance.profile2,
-      tourId: 'nav.2',
-    ),
-    3 => const NavDestination(
-      icon: Icons.open_in_full_rounded,
-      label: 'Compare',
-      tourId: 'nav.3',
-    ),
-    4 => const NavDestination(
-      icon: Icons.workspace_premium_outlined,
-      label: 'Offshoot',
-      tourId: 'nav.4',
-    ),
-    _ => const NavDestination(
-      icon: Icons.more_horiz_rounded,
-      label: 'More',
-      tourId: 'nav.0',
-    ),
-  };
+  NavDestination _navDestination(int id) => homeNavDestination(
+    id,
+    profile1: AppSettings.instance.profile1,
+    profile2: AppSettings.instance.profile2,
+  );
 
   /// Saves what [c] changed. Build saves nothing (docs/topics/05_ui_and_routing.md).
   void _persist(HomeChange c) {
@@ -307,37 +282,22 @@ class _MyHomePageState extends State<MyHomePage> {
   /// Shows profile [profile] in Compare's [slot]. A profile with no grades
   /// yet can start as a copy of one that has some.
   Future<void> _changeCompared(int slot, int profile) async {
-    final (a, b) = AppSettings.instance.comparePair;
-    final other = slot == 0 ? b : a;
+    final next = updatedComparePair(
+      current: AppSettings.instance.comparePair,
+      slot: slot,
+      profile: profile,
+    );
     setState(() {
-      AppSettings.instance.comparePair =
-          profile == other
-              ? (b, a)
-              : slot == 0
-              ? (profile, b)
-              : (a, profile);
+      AppSettings.instance.comparePair = (next.a, next.b);
     });
     await AppSettings.instance.saveProfiles();
     if (!mounted || !profileIsEmpty(profile)) return;
-    final names = profileNames;
-    final from = await showDialog<int>(
-      context: context,
-      builder:
-          (c) => AppDialog(
-            title: 'Start ${names[profile - 1]} from…',
-            body:
-                'It has no grades yet. Copy another profile\'s grades, in every '
-                'semester, as a starting point?',
-            actions: [
-              DialogAction('Start empty', onTap: () => Navigator.pop(c)),
-              for (var id = 1; id <= profileCount; id++)
-                if (id != profile && !profileIsEmpty(id))
-                  DialogAction(
-                    names[id - 1],
-                    onTap: () => Navigator.pop(c, id),
-                  ),
-            ],
-          ),
+    final from = await showCopyProfileDialog(
+      context,
+      targetProfile: profile,
+      names: profileNames,
+      count: profileCount,
+      isEmpty: profileIsEmpty,
     );
     if (from == null) return;
     await copyProfile(from, profile);
@@ -518,16 +478,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Future<void> _exportSemester(List<Course> sitems) async {
-    final sitemsAsMaps =
-        sitems
-            .map(
-              (course) => {
-                'credits': course.credits,
-                'name': course.title,
-                'grade': (selectedprofile == 1) ? course.grade1 : course.grade2,
-              },
-            )
-            .toList();
+    final sitemsAsMaps = semesterExportRows(sitems, profile: selectedprofile);
     var imgpath = await saveDataAsImage(
       isOffshoot: false,
       sitemsAsMaps,
@@ -554,13 +505,7 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Future<void> _confirmClearSemester() async {
-    final clear = await confirmDialog(
-      context,
-      title: 'Clear grades?',
-      body: 'Every grade in this semester is cleared. The courses stay.',
-      action: 'Clear',
-      danger: true,
-    );
+    final clear = await confirmClearSemesterDialog(context);
     if (!clear) return;
     await clearSemesterGrades(AppSettings.instance.sem, selectedprofile);
     setState(() {
