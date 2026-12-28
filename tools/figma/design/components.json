@@ -1261,10 +1261,14 @@
   "DeptSheet": [
     {
       "file": "lib/admin/grant_form.dart",
-      "doc": "Every department, the chosen one ticked.\nThe shared department list ([deptBranches]) as a sheet: a row per\nbranch, so ELEC shows as its four branches. Pops the [Branch].",
+      "doc": "",
       "kit": false,
       "slots": [],
       "props": [
+        {
+          "name": "all",
+          "kind": "bool"
+        },
         {
           "name": "gen",
           "kind": "bool"
