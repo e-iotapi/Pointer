@@ -8,20 +8,20 @@
 | Stage | Label | Count |
 |---|---|---:|
 | `raw_idea` | Raw Idea | 10 |
-| `ideation` | Ideation | 4 |
+| `ideation` | Ideation | 3 |
 | `architecture` | Architecture | 7 |
-| `ready` | Ready | 3 |
-| `in_progress` | In Progress | 2 |
-| `beta` | Beta | 1 |
-| `shipped` | Shipped | 13 |
-| **Total** | | **40** |
+| `ready` | Ready | 1 |
+| `in_progress` | In Progress | 7 |
+| `beta` | Beta | 0 |
+| `shipped` | Shipped | 15 |
+| **Total** | | **43** |
 
 ## Master Table
 
 | ID | Feature | Category | Stage | Built | Needed | Open Decisions |
 |---|---|---|---|---:|---:|---:|
 | [`admin-backend-cli`](#admin-backend-cli) | Owner Admin Backend CLI Tool (and Agent Timetable Updates) | Backend | Raw Idea | 0 | 3 | 0 |
-| [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Raw Idea | 0 | 3 | 0 |
+| [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Raw Idea | 0 | 4 | 0 |
 | [`animated-pet-assistant`](#animated-pet-assistant) | Animated Pet Navigation Assistant (Cat Mascot) | UI | Raw Idea | 0 | 2 | 0 |
 | [`contributor-custom-avatars`](#contributor-custom-avatars) | Custom Avatars for Contributors | UI | Raw Idea | 0 | 2 | 0 |
 | [`first-year-degree-planning`](#first-year-degree-planning) | First-Year & Dual-Degree Planning | Feature | Raw Idea | 0 | 2 | 0 |
@@ -32,23 +32,25 @@
 | [`whatsapp-communities`](#whatsapp-communities) | Curated WhatsApp Communities for Courses & Campus | Feature | Raw Idea | 0 | 2 | 0 |
 | [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Backend | Ideation | 2 | 3 | 1 |
 | [`elective-planner`](#elective-planner) | Elective Planner | Feature | Ideation | 2 | 5 | 0 |
-| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | Ideation | 2 | 2 | 1 |
 | [`pre-deploy-db-integrity-tests`](#pre-deploy-db-integrity-tests) | Pre-Deploy Database Integrity Tests | Backend | Ideation | 0 | 2 | 0 |
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 3 | 5 | 2 |
 | [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 6 | 1 |
 | [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Architecture | 1 | 1 | 0 |
 | [`grade-curves`](#grade-curves) | De-Identified Grade Curves | Feature | Architecture | 2 | 3 | 0 |
+| [`in-app-notifications-bell`](#in-app-notifications-bell) | In-App Notifications Bell & Center | UI | Architecture | 0 | 2 | 0 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
-| [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | Architecture | 2 | 3 | 0 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
-| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | Ready | 3 | 4 | 0 |
-| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | Ready | 3 | 5 | 0 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | Ready | 3 | 8 | 0 |
+| [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | Ready | 0 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
-| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | In Progress | 3 | 2 | 0 |
-| [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Beta | 3 | 2 | 0 |
+| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 4 | 1 | 0 |
+| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 3 | 3 | 1 |
+| [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 3 | 3 | 0 |
+| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 5 | 1 | 0 |
+| [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 0 | 2 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 5 | 5 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 6 | 3 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
+| [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 3 | 2 | 0 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 7 | 4 | 1 |
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
@@ -57,6 +59,7 @@
 | [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Shipped | 1 | 1 | 0 |
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 3 | 4 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
+| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Shipped | 3 | 0 | 0 |
 | [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 8 | 10 | 4 |
 | [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 4 | 4 | 2 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 3 | 1 | 0 |
@@ -92,8 +95,9 @@
 - *(nothing yet)*
 
 **Needed**
-- Dashboard poll builder for authorized admins and presidents with optional or mandatory pop-ups
-- Design Spark-safe vote storage and aggregation (or offload to Cloudflare D1)
+- Poll builder for CR, President, Secretary, Admin and Owner roles (for example, a vote on changing an eval date), with optional or mandatory pop-ups
+- Store votes and tallies in Cloudflare D1 to keep them off the Spark Firestore quota
+- Results hidden from voters by default; the poster gets an explicit Reveal Results switch
 - Reuse the pop-up trigger from in-app-notices
 
 **Open Decisions**
@@ -266,23 +270,6 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="learned-category-mapping"></a>Learned DEL/OPEL Course Category Mapping (`learned-category-mapping`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Ideation (`ideation`)
-- **Covers:** `firestore/rules/16_user_data.rules`, `lib/core/storage/stats.dart`
-
-**Built**
-- Problem captured (first manual DEL/OPEL/HEL placement per degree) (debt: QA-23); the '10 counts / 70%' heuristic is not in the repo
-- Add-only categoryCounts/{degree|course|category} rules (firestore/rules/16_user_data.rules:80-95) and test/rules/category_counts.test.mjs, on all 3 branches
-
-**Needed**
-- Add client submission + daily cap/kill switch; owner aggregation
-- Suggestion UI in course assignment flow
-
-**Open Decisions**
-- Confirm whether degree key excludes campus (full discipline code only)
-
 #### <a id="pre-deploy-db-integrity-tests"></a>Pre-Deploy Database Integrity Tests (`pre-deploy-db-integrity-tests`)
 
 - **Category:** Backend (`backend`)
@@ -378,6 +365,22 @@
 **Open Decisions**
 - *(none)*
 
+#### <a id="in-app-notifications-bell"></a>In-App Notifications Bell & Center (`in-app-notifications-bell`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Architecture (`architecture`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- App bar bell with unread count from the DO inbox counter (0 Firestore reads when idle)
+- Notification center listing broadcast and inbox notices, built on in-app-notices
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="logging-worker"></a>Dedicated Error Logging Worker (pointer-logs) (`logging-worker`)
 
 - **Category:** Backend (`backend`)
@@ -398,24 +401,6 @@
 **Open Decisions**
 - Confirm whether initial launch sends errors/screen/build only (no student data) or full state for 30 days
 - Confirm whether Settings/privacy copy should mention error reporting
-
-#### <a id="modular-debt-and-legacy-split"></a>Modular Debt and Legacy File Split (`modular-debt-and-legacy-split`)
-
-- **Category:** Architecture (`architecture`)
-- **Stage:** Architecture (`architecture`)
-- **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/admin/approvals.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/admin/professors.dart`, `lib/features/semester/add_course_sheet.dart`, `lib/admin/dept_resources.dart`
-
-**Built**
-- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3 (Hive. calls) while 4 files import Hive (adds lib/course.dart via package:hive_ce)
-- Zero-debt ratchets: feature_to_admin, admin_to_feature, feature_to_feature, script_dart_importers, cycles, largest_scc, kit_duplicate_names all 0
-
-**Needed**
-- Move remaining legacy Hive calls behind lib/core stores (debt: hive-in-ui)
-- Decouple legacy home_page.dart and settings_page.dart
-- Split files over 900 lines: approvals.dart 1559, add_evaluative_page.dart 1030, professors.dart 1024, add_course_sheet.dart 951, dept_resources.dart 915 (debt: HEALTH-07)
-
-**Open Decisions**
-- *(none)*
 
 #### <a id="pickable-themes-and-schemes"></a>Pickable Styles and Colour Schemes (`pickable-themes-and-schemes`)
 
@@ -439,68 +424,17 @@
 
 ### Ready (`ready`)
 
-#### <a id="in-app-notices"></a>In-App Broadcast and Per-User Notices (`in-app-notices`)
+#### <a id="controls-pending-dashboard"></a>Controls At-a-Glance Pending Dashboard (`controls-pending-dashboard`)
 
-- **Category:** Feature (`feature`)
-- **Stage:** Ready (`ready`)
-- **Covers:** `firestore/rules/17_notices.rules`, `firestore.rules`, `test/rules/notices.test.mjs`
-
-**Built**
-- Rules on all 3 branches: notices/{campus} (audited, pathBumped marker) and inbox/{email}/items/{id} (decidedFor)
-- test/rules/notices.test.mjs (445 lines) and Paths.notices in lib/core/heads/paths.dart
-- Targeting documented as non-confidential campus-public feed (debt: NOTIF-01); push reserved as false (debt: NOTIF-02)
-
-**Needed**
-- Read notices/{campus} through Worker /shared/notices/<campus> (DO ctx.storage) and gate inbox reads on DO SQLite inbox counter (0 Firestore reads when idle)
-- Build client NoticeStore, startup pop-up using AppDialog + TagBadge, and ContributorStore approve/decline/revoke inbox notices with optional revoke reason
-- Build Controls > Notices posting UI, flip Capability.postNotices to CapabilityDoor.notices (27/27 mapped), add owner-only noticeDepts picker in Roles, and include 1-line onDeptHome fix
-- Optional one-time modal pop-up on app open for important announcements, eval updates, and new features (shown once per notice ID tracked in deviceBox, 0 extra Firestore reads)
-
-**Open Decisions**
-- *(none)*
-
-#### <a id="telemetry-and-learning"></a>Hybrid Telemetry (D1 + PostHog) and Learning Behaviors (`telemetry-and-learning`)
-
-- **Category:** Backend (`backend`)
+- **Category:** UI (`ui`)
 - **Stage:** Ready (`ready`)
 - **Covers:** *(none yet)*
 
 **Built**
-- Architecture locked (2A + 7A-7D): batched POST /t into Cloudflare D1 plus server-side PostHog Cloud forward (1M events/mo free, zero ad-blocker loss, zero Firebase load)
-- Existing local ScreenScore (lib/core/usage/screen_score.dart) and sampled Firestore AnalyticsStore already on pointer-dev
-- Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
+- *(nothing yet)*
 
 **Needed**
-- Add initial D1 migration (telemetry_daily, telemetry_events with 90d TTL, learned_course_tags, cold_start_defaults)
-- Add POST /t, POST /learn/tags, GET /learn/tags/<campus>, GET /learn/defaults/<campus>, and owner-only GET /analytics/summary in pointer-heads
-- Add Flutter batched Telemetry client (strictly pseudonymous, no email/UID/grades) and optional Cloudflare Web Analytics beacon on landing/index.html
-- Build UserHabits (7A adaptive prefetch, 7B personal UI habits, 7C learned DEL/OPEL/HUEL/CORE tags, 7D cold-start campus defaults)
-- Upgrade Owner Site Analytics to display D1 rollups alongside PeopleCounts
-
-**Open Decisions**
-- *(none)*
-
-#### <a id="worker-shared-lists"></a>Worker-Served Shared Lists and Schemes (`worker-shared-lists`)
-
-- **Category:** Backend (`backend`)
-- **Stage:** Ready (`ready`)
-- **Covers:** *(none yet)*
-- **Notes:** covers stays empty until Worker routes exist, to avoid overlapping heads-worker.
-
-**Built**
-- Architecture locked (3A): full Read Shield in CampusHub DO ctx.storage plus DO SQLite inbox counter, serving notices, resources, leaderboard, reviews index, and schemes
-- Token verification and Durable Object hub already exist in pointer-heads
-- Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
-
-**Needed**
-- Owner sets ANON_HMAC_SECRET and POSTHOG_API_KEY Worker secrets (--env="" and --env staging)
-- Add DO ctx.storage marker-keyed cache (fixes workers.dev caches.default no-op) and /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus>
-- Add DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks
-- Wire Flutter SharedFeed client with automatic Hive cache and Firestore fallback (no stampede on Worker error)
-- Check hub.ts CPU stays under 10 ms per request
-- Fold in cache-first offering reads (debt: QUOTA-14)
-- Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
-- Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
+- Controls summary of pending items (approvals and similar queues) a role can act on, each linking to its screen
 
 **Open Decisions**
 - *(none)*
@@ -532,41 +466,116 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="prod-beta-shell-overlay-bug"></a>Production Landing-Page Overlay from Missing /beta/shell (`prod-beta-shell-overlay-bug`)
+#### <a id="in-app-notices"></a>In-App Broadcast and Per-User Notices (`in-app-notices`)
 
-- **Category:** Bugs (`bugs`)
+- **Category:** Feature (`feature`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** `web/index.html`, `.github/workflows/deploy.yml`, `test/web/channel_loader.test.mjs`
+- **Covers:** `firestore/rules/17_notices.rules`, `firestore.rules`, `test/rules/notices.test.mjs`
 
 **Built**
-- Root cause: production /calculator/ showed an overlay because /beta/shell was missing and the fallback guard was loose
-- Fixed with a double-marker guard and /beta/shell publish (PR #217; pointer-dev only; bug still live on pointer-beta and master)
-- test/web/channel_loader.test.mjs wired into T0 t0-tools in tools/qa/run.sh (pointer-dev only)
+- Rules on all 3 branches: notices/{campus} (audited, pathBumped marker) and inbox/{email}/items/{id} (decidedFor)
+- Broadcast and inbox notices backend: Worker broadcast reader, DO inbox counter, NoticeStore and NoticeHost pop-up (PR #290)
+- Controls > Notices posting UI at /admin/notices, Capability.postNotices mapped to CapabilityDoor.notices, custom noticeDepts, and onDeptHome fix (PR #292)
+- Targeting documented as non-confidential campus-public feed (debt: NOTIF-01); push reserved as false (debt: NOTIF-02)
 
 **Needed**
-- Owner runs the immediate prod release to promote the fix to pointer-beta and master
-- Post-release live check of /calculator/?channel=beta and /beta/shell headers
+- Wave 1-4 hardening and staging QA before release to pointer-beta
 
 **Open Decisions**
 - *(none)*
 
-### Beta (`beta`)
-
-#### <a id="beta-channel-opt-in"></a>In-App Beta Channel Opt-In (`beta-channel-opt-in`)
+#### <a id="learned-category-mapping"></a>Learned DEL/OPEL Course Category Mapping (`learned-category-mapping`)
 
 - **Category:** Feature (`feature`)
-- **Stage:** Beta (`beta`)
-- **Covers:** `web/index.html`, `.github/workflows/deploy.yml`, `lib/features/settings/channel_switch.dart`, `lib/features/settings/settings_page.dart`, `lib/features/settings/settings_view.dart`, `lib/core/prefs/prefs_store.dart`, `lib/core/platform/browser_web.dart`, `test/web/channel_loader.test.mjs`
-- **Notes:** Beta and stable share production Firestore, origin, and IndexedDB; all data changes must stay additive.
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** `firestore/rules/16_user_data.rules`, `lib/core/storage/stats.dart`
 
 **Built**
-- Client loader in web/index.html, Settings > Early access toggle, prefs.betaOptIn storage, and betaOptIn rules (on master)
-- Double-marker fallback guard, /beta/shell publish, and beta redirects and headers in deploy.yml (PR #217; pointer-dev only)
-- test/web/channel_loader.test.mjs
+- Problem captured (first manual DEL/OPEL/HEL placement per degree) (debt: QA-23)
+- Add-only categoryCounts/{degree|course|category} rules (firestore/rules/16_user_data.rules) and test/rules/category_counts.test.mjs, on all 3 branches
+- 7C votes for all 4 tags (CORE, DEL, HUEL, OPEL): UserHabits queues them, POST /learn/tags stores one HMAC-deduped vote per person per campus and course in D1 (PRs #291/#293)
 
 **Needed**
-- Promote PR #217 guard and /beta/shell publish, then verify live /calculator/?channel=beta swap on real devices (debt: QA-25)
-- Add adapter compatibility test ensuring stable Hive adapters read beta-written boxes (debt: BETA-01)
+- Key 7C votes per degree, not just per campus
+- Consensus rule: dynamic sqrt(N) minimum votes plus a 95% Wilson lower bound, counting only votes from the last 180 days
+- Suggestion UI in course assignment flow
+
+**Open Decisions**
+- Confirm whether degree key excludes campus (full discipline code only)
+
+#### <a id="modular-debt-and-legacy-split"></a>Modular Debt and Legacy File Split (`modular-debt-and-legacy-split`)
+
+- **Category:** Architecture (`architecture`)
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/admin/approvals.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/admin/professors.dart`, `lib/features/semester/add_course_sheet.dart`, `lib/admin/dept_resources.dart`
+
+**Built**
+- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3 (Hive. calls) while 4 files import Hive (adds lib/course.dart via package:hive_ce)
+- Incremental modularization of the legacy monoliths settings_page.dart, home_page.dart, main.dart and sync.dart under way, with Hive binary contracts (adapters, type IDs, box names) frozen
+- Zero-debt ratchets: feature_to_admin, admin_to_feature, feature_to_feature, script_dart_importers, cycles, largest_scc, kit_duplicate_names all 0
+
+**Needed**
+- Move remaining legacy Hive calls behind lib/core stores (debt: hive-in-ui)
+- Finish splitting settings_page.dart, home_page.dart, main.dart and sync.dart without changing Hive binary contracts
+- Split files over 900 lines: approvals.dart 1591, add_evaluative_page.dart 1030, professors.dart 1024, add_course_sheet.dart 951, dept_resources.dart 915 (debt: HEALTH-07)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="telemetry-and-learning"></a>Hybrid Telemetry (D1 + PostHog) and Learning Behaviors (`telemetry-and-learning`)
+
+- **Category:** Backend (`backend`)
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** *(none yet)*
+
+**Built**
+- D1 migration 0001_init.sql (telemetry_daily, telemetry_events, learned_course_tags, cold_start_defaults) (PR #289)
+- POST /t, POST /learn/tags, GET /learn/{tags,defaults}/<campus> and owner-only GET /analytics/summary in pointer-heads (PRs #289/#291)
+- Zero-PII hybrid telemetry: batched Flutter Telemetry client into D1, server-side forward to PostHog US on production only (staging never sends) (PRs #289/#291/#293)
+- UserHabits 7A-7D (adaptive prefetch, UI habits, learned course tags, cold-start campus defaults), funnels, error counter and router tracking (PRs #291/#293)
+- Owner Site Analytics shows D1 rollups (WorkerAnalyticsSummary, 'Worker telemetry, last 30 days') alongside PeopleCounts (PR #291)
+
+**Needed**
+- Wave 1: enrich telemetry for causal-impact and emergent-usage analysis
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="unified-search"></a>Unified Course, Professor & Admin Search (`unified-search`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** *(none yet)*
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- One search box across courses, professors and, for admins, Controls screens
+- Search cached catalog data on the client (no extra Firestore reads)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="worker-shared-lists"></a>Worker-Served Shared Lists and Schemes (`worker-shared-lists`)
+
+- **Category:** Backend (`backend`)
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** *(none yet)*
+
+**Built**
+- Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)
+- pointer-heads deployed on staging (pointer-heads-staging) and production
+- Flutter SharedFeed client (lib/core/shared_feed/) with Hive cache and Firestore fallback, used by resources, leaderboard, reviews and maintain stores
+- DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks (PRs #289/#290)
+- Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
+
+**Needed**
+- Wave 1 hardening: gzip and chunk large payloads in DO SQLite, and add a &dept= filter to shared reads
+- Check hub.ts CPU stays under 10 ms per request
+- Fold in cache-first offering reads (debt: QUOTA-14)
+- Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
+- Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
 
 **Open Decisions**
 - *(none)*
@@ -626,6 +635,25 @@
 
 **Open Decisions**
 - Decide whether to enforce exact +1 head marker bumps for students (debt: QUOTA-11)
+
+#### <a id="beta-channel-opt-in"></a>In-App Beta Channel Opt-In (`beta-channel-opt-in`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Shipped (`shipped`)
+- **Covers:** `web/index.html`, `.github/workflows/deploy.yml`, `lib/features/settings/channel_switch.dart`, `lib/features/settings/settings_page.dart`, `lib/features/settings/settings_view.dart`, `lib/core/prefs/prefs_store.dart`, `lib/core/platform/browser_web.dart`, `test/web/channel_loader.test.mjs`
+- **Notes:** Beta and stable share production Firestore, origin, and IndexedDB; all data changes must stay additive.
+
+**Built**
+- Client loader in web/index.html, Settings > Early access toggle, prefs.betaOptIn storage, and betaOptIn rules (on master)
+- Double-marker fallback guard, /beta/shell publish, and beta redirects and headers in deploy.yml (PR #217), released to pointer-beta and master (PRs #284/#285)
+- test/web/channel_loader.test.mjs
+
+**Needed**
+- Verify the live /calculator/?channel=beta swap on real devices (debt: QA-25)
+- Add adapter compatibility test ensuring stable Hive adapters read beta-written boxes (debt: BETA-01)
+
+**Open Decisions**
+- *(none)*
 
 #### <a id="calendar-and-timetable"></a>Calendar, Timetable, and Past Semesters (`calendar-and-timetable`)
 
@@ -801,6 +829,23 @@
 
 **Open Decisions**
 - Decide whether starred courses, resource bookmarks, and calendar overrides sync across devices (debt: SYNC-04)
+
+#### <a id="prod-beta-shell-overlay-bug"></a>Production Landing-Page Overlay from Missing /beta/shell (`prod-beta-shell-overlay-bug`)
+
+- **Category:** Bugs (`bugs`)
+- **Stage:** Shipped (`shipped`)
+- **Covers:** `web/index.html`, `.github/workflows/deploy.yml`, `test/web/channel_loader.test.mjs`
+
+**Built**
+- Root cause: production /calculator/ showed an overlay because /beta/shell was missing and the fallback guard was loose
+- Fixed with a double-marker guard and /beta/shell publish (PR #217), released to pointer-beta and master (PRs #284/#285)
+- test/web/channel_loader.test.mjs wired into T0 t0-tools in tools/qa/run.sh
+
+**Needed**
+- *(none)*
+
+**Open Decisions**
+- *(none)*
 
 #### <a id="release-and-qa-platform"></a>Release Pipeline, QA Tiers, and Roadmap Tracker (`release-and-qa-platform`)
 
