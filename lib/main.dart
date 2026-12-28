@@ -29,6 +29,7 @@ import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/firebase_options.dart';
 import 'package:cgpa_calculator/firebase_options_staging.dart';
+import 'package:cgpa_calculator/app/app_boot.dart';
 import 'package:cgpa_calculator/app/tier_loader.dart';
 import 'package:cgpa_calculator/app/module_registry.dart';
 import 'package:cgpa_calculator/app/notice_host.dart';
@@ -51,6 +52,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
+import 'package:cgpa_calculator/features/auth/sign_in_helpers.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
 import 'package:cgpa_calculator/core/telemetry/error_telemetry.dart';
@@ -72,14 +74,12 @@ void main() async {
   // Each step before the first frame is timed (perf and test builds only):
   // `window.pointerPerf.timings()` shows which one holds the app back.
   await Perf.time('startup.firebaseInit', () => Firebase.initializeApp(
-    options: appEnv == AppEnv.staging
-        ? StagingFirebaseOptions.currentPlatform
-        // The emulators hold one project's data per id: the seed's, or a
-        // parallel E2E worker's own (tools/e2e/specs/helpers.mjs).
-        : appEnv == AppEnv.emulator
-        ? DefaultFirebaseOptions.currentPlatform
-            .copyWith(projectId: emulatorProject() ?? 'demo-pointer')
-        : DefaultFirebaseOptions.currentPlatform,
+    options: selectFirebaseOptions(
+      env: appEnv,
+      staging: StagingFirebaseOptions.currentPlatform,
+      prod: DefaultFirebaseOptions.currentPlatform,
+      emulatorProjectId: emulatorProject(),
+    ),
   ));
   configureEnv();
   await Perf.time('startup.hiveInit', Hive.initFlutter);
@@ -231,20 +231,21 @@ Future<void> startApp(User user) async {
         );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final campus = viewCampus();
-      if (campus != null) {
-        startLive(campus);
+      if (shouldOpenLiveImmediately(campus)) {
+        startLive(campus!);
       } else {
         unawaited(rolesDone.then((_) {}, onError: (Object _) {}).whenComplete(
-          () => startLive(viewCampus() ?? 'goa'),
+          () => startLive(liveHubCampusFor(viewCampus())),
         ));
       }
     });
     // A deep link on a first sign-in has no cached roles yet, and its guard
     // (/maintain, /admin) would send it Home: wait for them (BUG-51).
-    // Match the guarded routes, not "any path": prod serves the app at /calculator/.
     // /roles and /campus are gated too (BRK-010).
-    final guarded = RegExp(r'/(maintain|admin|roles|campus)(/|$)').hasMatch(Uri.base.path);
-    if (guarded && !myRoles.value.privileged) {
+    if (shouldWaitForRolesBeforeApp(
+      path: Uri.base.path,
+      privileged: myRoles.value.privileged,
+    )) {
       await rolesDone.catchError((Object _) {});
     } else {
       unawaited(rolesDone);
@@ -270,7 +271,7 @@ bool signsInByRedirect() =>
 
 /// Whether [device] signs in by redirect rather than a popup.
 @visibleForTesting
-bool redirectsOn(InstallDevice device) => device != InstallDevice.desktop;
+bool redirectsOn(InstallDevice device) => deviceSignsInByRedirect(device);
 
 bool _popupFailed = false;
 
@@ -281,21 +282,8 @@ Future<void> _redirect(AuthProvider provider) {
 }
 
 /// Why [user] was turned away; [allowed] is what mayUseApp said.
-String refusal(User user, bool? allowed) {
-  final rejected = user.email ?? 'that account';
-  if (allowed == false) {
-    final removed = removedCampusRefusal(user.email);
-    if (removed != null) return removed;
-  }
-  if (allowed == false && isBitsEmail(rejected)) {
-    return "Pointer is for BITS students. Faculty and staff accounts can't "
-        'use it.';
-  }
-  return allowed == null
-      ? 'Could not check $rejected. Check your connection and try again.'
-      : 'Sign in with your BITS email. $rejected is not a '
-          'BITS Pilani campus account.';
-}
+String refusal(User user, bool? allowed) =>
+    authRefusalMessage(user, allowed, isBits: isBitsEmail);
 
 /// The app shown to signed-out people: the sign-in screen, with an optional
 /// [message] such as why an address was refused.
@@ -403,15 +391,7 @@ class _SignInAppState extends State<SignInApp>
       signInFailed(stage, e);
       if (!mounted) return;
       setState(() => _busy = false);
-      _show(
-        e is String
-            ? e
-            : e is FirebaseAuthException && e.code == 'popup-closed-by-user'
-            ? 'The sign-in window closed before it finished. Tap Sign in '
-                'again: this time it opens Google in this tab.'
-            : 'Sign-in failed: '
-                '${e is FirebaseAuthException ? (e.message ?? e.code) : e}',
-      );
+      _show(formatSignInError(e));
     }
   }
 
