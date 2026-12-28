@@ -23,6 +23,7 @@ import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:cgpa_calculator/features/reviews/views/rev_professor_view.g.dart';
 import 'package:cgpa_calculator/features/reviews/views/rev_professor_view_model.g.dart';
 import 'package:cgpa_calculator/shared/sheets/campus_prompt.dart';
+import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:flutter/material.dart';
 
 typedef _Taught = ({String courseId, List<String> terms, ReviewStats stats});
@@ -52,6 +53,9 @@ class ProfessorReviewsPage extends StatelessWidget {
           ),
         ),
     ]..sort((a, b) => b.terms.first.compareTo(a.terms.first));
+    TelemetryFunnels.professorViewed(
+      kind: out.isEmpty ? null : courseKindOf(out.first.courseId),
+    );
     return (p, out);
   }
 

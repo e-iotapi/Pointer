@@ -25,10 +25,14 @@ void captureAnonymousErrors({Telemetry? sink}) {
 
   final previousFlutter = FlutterError.onError;
   FlutterError.onError = (details) {
-    out.error(
-      'flutter_error',
-      props: {'type': safeErrorType(details.exception)},
-    );
+    try {
+      out.error(
+        'flutter_error',
+        props: {'type': safeErrorType(details.exception)},
+      );
+    } on Object {
+      // Counting must never hide the error itself.
+    }
     if (previousFlutter != null) {
       previousFlutter(details);
     } else {
@@ -38,7 +42,11 @@ void captureAnonymousErrors({Telemetry? sink}) {
 
   final previousAsync = PlatformDispatcher.instance.onError;
   PlatformDispatcher.instance.onError = (error, stack) {
-    out.error('async_error', props: {'type': safeErrorType(error)});
+    try {
+      out.error('async_error', props: {'type': safeErrorType(error)});
+    } on Object {
+      // As above.
+    }
     return previousAsync?.call(error, stack) ?? false;
   };
 }

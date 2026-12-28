@@ -7,8 +7,12 @@
 /// - **7B (Personal UI Habits):** Persists preferred Calendar view/filters
 ///   (`habit.calView`) and a bounded LRU of opened courses (`habit.courses`).
 /// - **7C (Learned Course Tags):** Debounced `POST /learn/tags` submitting
-///   coarse `CORE|DEL|HUEL|OPEL` votes (max 60, HMAC-deduped server-side) and
-///   a 6 h cached `GET /learn/tags/<campus>` reader ready for Elective Planner.
+///   coarse `CORE|DEL|HUEL|OPEL` votes per single-degree programme (`prog`;
+///   max 60, HMAC-deduped server-side) and a 6 h cached
+///   `GET /learn/tags/<campus>[?prog=]` reader whose
+///   [CourseTagVotes.consensusTag] needs `sqrt(cohort)` votes and a 95%
+///   Wilson lower bound (180-day window first) before it overrides the
+///   static category.
 /// - **7D (Cold-Start Defaults):** On a fresh device (`!ScreenScore.seen`),
 ///   fetches `GET /learn/defaults/<campus>` once to seed initial prefetch
 ///   priority in `deviceBox` (`habit.defaults`).
@@ -16,8 +20,14 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:cgpa_calculator/core/grading/requirements.dart'
+    show departments;
 import 'package:cgpa_calculator/core/models/elective.dart';
+import 'package:cgpa_calculator/core/resources/resource_access.dart'
+    show programmesOf;
+import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
@@ -56,7 +66,33 @@ String? courseTagOfElective(Elective? e) => switch (e) {
   null => null,
 };
 
-/// Vote counts for one course returned by `GET /learn/tags/<campus>`.
+/// The single-degree programmes one vote of [tag] on [courseId] counts for,
+/// under [discipline] (`A7` -> A7; `B3A7` -> B3 and/or A7). On a dual degree a
+/// `CORE`/`DEL` vote on a course of one half's department goes to that half
+/// only; every other vote (`HUEL`, `OPEL`, any other department) goes to both.
+/// Empty when the discipline names no programme.
+List<String> tagVoteProgs(String courseId, String tag, String discipline) {
+  final progs = programmesOf(discipline);
+  if (progs.length < 2 || (tag != 'CORE' && tag != 'DEL')) return progs;
+  final dept = courseId.trim().toUpperCase().split(RegExp(r'\s+')).first;
+  final own = [
+    for (final p in progs)
+      if (departments[p]?.contains(dept) ?? false) p,
+  ];
+  return own.isEmpty ? progs : own;
+}
+
+/// 95% Wilson score lower bound of [hits] out of [n] (0 when [n] is 0).
+double wilsonLower(int hits, int n, {double z = 1.96}) {
+  if (n <= 0) return 0;
+  final p = hits / n, z2 = z * z;
+  final centre = p + z2 / (2 * n);
+  final spread = z * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n));
+  return (centre - spread) / (1 + z2 / n);
+}
+
+/// Vote counts for one course returned by `GET /learn/tags/<campus>`, with
+/// the last 180 days' counts in [recent] when the Worker sends them.
 class CourseTagVotes {
   const CourseTagVotes({
     this.core = 0,
@@ -64,6 +100,7 @@ class CourseTagVotes {
     this.huel = 0,
     this.opel = 0,
     this.total = 0,
+    this.recent,
   });
 
   final int core;
@@ -71,25 +108,45 @@ class CourseTagVotes {
   final int huel;
   final int opel;
   final int total;
+  final CourseTagVotes? recent;
 
-  /// Majority tag when votes exist, or `null` when empty / tied at 0.
-  String? get majority {
-    if (total <= 0) return null;
-    final pairs = [
-      ('CORE', core),
-      ('DEL', del),
-      ('HUEL', huel),
-      ('OPEL', opel),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
-    return pairs.first.$2 > 0 ? pairs.first.$1 : null;
+  /// The learned tag once enough of the cohort agrees, else `null` (the
+  /// caller keeps the static `categoryFor`). A known course needs `sqrt(N)`
+  /// votes (5 to 35) and a 95% Wilson lower bound of 0.55; a new course
+  /// `0.6 * sqrt(N)` votes (3 to 20) and 0.43. The 180-day window is used
+  /// when it alone has enough votes, else all time.
+  String? consensusTag({required int cohortSize, bool isNewCourse = false}) {
+    final root = math.sqrt(math.max(cohortSize, 0));
+    final minVotes =
+        isNewCourse
+            ? (0.6 * root).round().clamp(3, 20)
+            : root.round().clamp(5, 35);
+    final r = recent;
+    final w =
+        r != null && r.total >= minVotes
+            ? r
+            : total >= minVotes
+            ? this
+            : null;
+    if (w == null) return null;
+    final (tag, n) = w._leader;
+    return wilsonLower(n, w.total) >= (isNewCourse ? 0.43 : 0.55) ? tag : null;
   }
 
-  Map<String, int> toMap() => {
+  (String, int) get _leader => [
+    ('CORE', core),
+    ('DEL', del),
+    ('HUEL', huel),
+    ('OPEL', opel),
+  ].reduce((a, b) => b.$2 > a.$2 ? b : a);
+
+  Map<String, Object> toMap() => {
     'CORE': core,
     'DEL': del,
     'HUEL': huel,
     'OPEL': opel,
     'total': total,
+    if (recent case final r?) 'recent': r.toMap(),
   };
 
   static CourseTagVotes fromMap(Map m) => CourseTagVotes(
@@ -98,6 +155,7 @@ class CourseTagVotes {
     huel: (m['HUEL'] as num?)?.toInt() ?? 0,
     opel: (m['OPEL'] as num?)?.toInt() ?? 0,
     total: (m['total'] as num?)?.toInt() ?? 0,
+    recent: m['recent'] is Map ? fromMap(m['recent'] as Map) : null,
   );
 }
 
@@ -107,18 +165,27 @@ class LearnedTagsSnapshot {
     required this.campus,
     required this.updatedAt,
     required this.courses,
+    this.cohortSize = 0,
   });
 
   final String campus;
   final int updatedAt;
   final Map<String, CourseTagVotes> courses;
 
-  String? majorityTag(String courseId) =>
-      courses[courseId.trim().toUpperCase()]?.majority;
+  /// Students the counts are drawn from (`N` in [CourseTagVotes.consensusTag]).
+  final int cohortSize;
+
+  /// [CourseTagVotes.consensusTag] for [courseId] over this snapshot's cohort.
+  String? consensusTag(String courseId, {bool isNewCourse = false}) =>
+      courses[courseId.trim().toUpperCase()]?.consensusTag(
+        cohortSize: cohortSize,
+        isNewCourse: isNewCourse,
+      );
 
   Map<String, Object?> toMap() => {
     'campus': campus,
     'updatedAt': updatedAt,
+    'cohortSize': cohortSize,
     'courses': {for (final e in courses.entries) e.key: e.value.toMap()},
   };
 
@@ -138,6 +205,7 @@ class LearnedTagsSnapshot {
       campus: m['campus'] as String? ?? '',
       updatedAt: (m['updatedAt'] as num?)?.toInt() ?? 0,
       courses: courses,
+      cohortSize: (m['cohortSize'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -161,22 +229,27 @@ class UserHabits {
     SharedFeed? feed,
     ScreenScore? scores,
     int Function()? nowMs,
+    String Function()? discipline,
     this.tagDebounce = const Duration(seconds: 5),
   }) : _get = get ?? _deviceGet,
        _put = put ?? _devicePut,
        _feed = feed ?? sharedFeed,
        _scores = scores ?? ScreenScore.instance,
-       _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
+       _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
+       _discipline = discipline ?? (() => AppSettings.instance.discipline);
 
   final Object? Function(String) _get;
   final void Function(String, Object) _put;
   final SharedFeed _feed;
   final ScreenScore _scores;
   final int Function() _now;
+  final String Function() _discipline;
   final Duration tagDebounce;
 
   Timer? _tagTimer;
-  final _pendingTags = <String, String>{};
+
+  /// `course|prog` -> one queued vote (prog null when no programme is set).
+  final _pendingTags = <String, ({String course, String tag, String? prog})>{};
   String? _pendingCampus;
 
   static Object? _deviceGet(String k) =>
@@ -239,16 +312,25 @@ class UserHabits {
   // ---- 7C: Learned Course Tags ----
 
   /// Queues the user's `CORE|DEL|HUEL|OPEL` classifications for a debounced
-  /// background `POST /learn/tags` (HMAC-deduped server-side).
+  /// background `POST /learn/tags` (HMAC-deduped server-side), one vote per
+  /// single-degree programme from [tagVoteProgs].
   void scheduleTagSubmission(String campus, Map<String, String> tagsByCourse) {
     if (!_feed.enabled || campus.isEmpty || tagsByCourse.isEmpty) return;
+    final discipline = _discipline();
     for (final e in tagsByCourse.entries) {
       final courseId = e.key.trim().toUpperCase();
       final tag = e.value.trim().toUpperCase();
       if (!_courseIdRe.hasMatch(courseId) || !allowedCourseTags.contains(tag)) {
         continue;
       }
-      _pendingTags[courseId] = tag;
+      final progs = tagVoteProgs(courseId, tag, discipline);
+      for (final prog in progs.isEmpty ? const <String?>[null] : progs) {
+        _pendingTags['$courseId|$prog'] = (
+          course: courseId,
+          tag: tag,
+          prog: prog,
+        );
+      }
     }
     if (_pendingTags.isEmpty) return;
     _pendingCampus = campus;
@@ -274,8 +356,12 @@ class UserHabits {
     }
     final campus = _pendingCampus!;
     final items = <Map<String, String>>[
-      for (final e in _pendingTags.entries.take(maxLearnedTagBatch))
-        {'course_id': e.key, 'tag': e.value},
+      for (final v in _pendingTags.values.take(maxLearnedTagBatch))
+        {
+          'course_id': v.course,
+          'tag': v.tag,
+          if (v.prog case final p?) 'prog': p,
+        },
     ];
     _pendingTags.clear();
     final status = await _feed.postJson('/learn/tags', {
@@ -285,9 +371,12 @@ class UserHabits {
     return status == 200;
   }
 
+  static String _tagsKey(String campus, String? prog) =>
+      '$habitLearnedTagsPrefix$campus${prog == null ? '' : '.$prog'}';
+
   /// Reads the cached learned course tags snapshot synchronously, if present.
-  LearnedTagsSnapshot? peekLearnedTags(String campus) {
-    final raw = _get('$habitLearnedTagsPrefix$campus');
+  LearnedTagsSnapshot? peekLearnedTags(String campus, {String? prog}) {
+    final raw = _get(_tagsKey(campus, prog));
     if (raw is! String) return null;
     try {
       final m = jsonDecode(raw);
@@ -300,12 +389,14 @@ class UserHabits {
     return null;
   }
 
-  /// Fetches `GET /learn/tags/<campus>` with a 6 h cache in `deviceBox`.
+  /// Fetches `GET /learn/tags/<campus>` (one programme's votes with [prog])
+  /// with a 6 h cache in `deviceBox`.
   Future<LearnedTagsSnapshot?> learnedTags(
     String campus, {
     bool force = false,
+    String? prog,
   }) async {
-    final key = '$habitLearnedTagsPrefix$campus';
+    final key = _tagsKey(campus, prog);
     final now = _now();
     if (!force) {
       final raw = _get(key);
@@ -322,8 +413,9 @@ class UserHabits {
         }
       }
     }
-    final json = await _feed.getJson('/learn/tags/$campus');
-    if (json == null) return peekLearnedTags(campus);
+    final query = prog == null ? '' : '?prog=${Uri.encodeQueryComponent(prog)}';
+    final json = await _feed.getJson('/learn/tags/$campus$query');
+    if (json == null) return peekLearnedTags(campus, prog: prog);
     final snap = LearnedTagsSnapshot.fromMap(json);
     _put(key, jsonEncode({'at': now, 'data': snap.toMap()}));
     return snap;

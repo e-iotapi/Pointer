@@ -1,5 +1,4 @@
 import 'package:cgpa_calculator/core/models/programmes.dart';
-import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -17,7 +16,6 @@ class AppSettings {
     s.discipline = box.get('selecteddiscipline', defaultValue: s.discipline);
     s.batch = box.get('batch', defaultValue: 24);
     s.campus = Campus.named(box.get('campus') as String?);
-    loadPinnedCategories(box);
     // Saved names from the removed colour themes fall back to White or Black.
     s.theme = AppPalette.resolveName(
       box.get('selected_theme', defaultValue: s.theme),

@@ -105,6 +105,17 @@ void main() {
       expect((await doc(bare)).containsKey('noticeDepts'), isFalse);
     });
 
+    test('a non-owner update keeps a stored empty list verbatim', () async {
+      final id = await save(owner(), isOwner: true);
+      await db.collection('roles').doc(id).update({'noticeDepts': []});
+      await save(admin(), id: id, noticeDepts: ['CS'], isOwner: false);
+      expect((await doc(id))['noticeDepts'], isEmpty);
+      expect((await doc(id)).containsKey('noticeDepts'), isTrue);
+      // An owner's empty list still clears it.
+      await save(owner(), id: id, noticeDepts: const [], isOwner: true);
+      expect((await doc(id)).containsKey('noticeDepts'), isFalse);
+    });
+
     test('roleDefs and the device cache carry noticeDepts', () async {
       final id = await save(owner(), noticeDepts: ['CS'], isOwner: true);
       final defs = await owner().roleDefs();

@@ -146,7 +146,12 @@ class ResourceDegreePage extends StatelessWidget {
       children: [
         for (final (i, r) in links.indexed) ...[
           if (i > 0) Divider(height: 1, indent: 15, color: p.divider),
-          LinkRow(r: r, tag: tag(r), onReport: () => reportLink(context, r)),
+          LinkRow(
+            r: r,
+            tag: tag(r),
+            onTap: () => openResource(r),
+            onReport: () => reportLink(context, r),
+          ),
         ],
       ],
     );

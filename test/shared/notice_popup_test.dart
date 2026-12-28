@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/core/notices/notice.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/widgets/notice_popup.dart';
 import 'package:cgpa_calculator/shared/widgets/tag_badge.dart';
+import 'package:cgpa_calculator/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -149,5 +150,40 @@ void main() {
     expect(seen, ['n1', 'n2', 'n3']);
     expect(routes, ['/more/contribute']);
     expect(urls, ['https://example.com/docs']);
+  });
+
+  group('SYNC-01 conflict snack bar', () {
+    tearDown(() => Sync.hasConflictBackup.value = false);
+
+    Widget host() => MaterialApp(
+      theme: AppPalette.light.materialTheme,
+      builder: (_, child) => NoticeHost(enabled: false, child: child!),
+      home: const Scaffold(body: Text('Home')),
+    );
+
+    testWidgets('a conflict says so and offers Restore mine', (t) async {
+      await t.pumpWidget(host());
+      await t.pump();
+      expect(find.byType(SnackBar), findsNothing);
+      Sync.hasConflictBackup.value = true;
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 750));
+      expect(
+        find.text(
+          'Newer changes synced from another device. Your offline edits '
+          'were backed up.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(SnackBarAction, 'Restore mine'), findsOneWidget);
+    });
+
+    testWidgets('a backup left from before shows on the first frame', (t) async {
+      Sync.hasConflictBackup.value = true;
+      await t.pumpWidget(host());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 750));
+      expect(find.text('Restore mine'), findsOneWidget);
+    });
   });
 }

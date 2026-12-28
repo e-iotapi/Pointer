@@ -11,6 +11,8 @@
 /// - only sends coarse context (`batch` year, `prog` code, `app_channel`,
 ///   `platform`); drops silently when offline or when `POINTER_HEADS_URL` is
 ///   empty.
+/// - one `session_summary` action per page hide (`screens`, `actions`,
+///   `duration_bucket`, `returning`), counted in memory.
 library;
 
 import 'dart:async';
@@ -23,6 +25,7 @@ import 'package:cgpa_calculator/core/platform/browser.dart'
 import 'package:cgpa_calculator/core/platform/online.dart' as net;
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
+import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
@@ -133,21 +136,33 @@ class Telemetry {
     Map<String, String> Function()? meta,
     this.flushInterval = telemetryFlushEvery,
     void Function(void Function())? registerHidden,
+    int Function()? nowMs,
+    bool Function()? returning,
   }) : _feed = feed ?? sharedFeed,
        _online = online ?? (() => net.isOnline),
        _meta = meta ?? defaultTelemetryMeta,
-       _registerHidden = registerHidden ?? onPageHidden;
+       _registerHidden = registerHidden ?? onPageHidden,
+       _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
+       _returning = returning ?? (() => ScreenScore.instance.seen);
 
   final SharedFeed _feed;
   final bool Function() _online;
   final Map<String, String> Function() _meta;
   final Duration flushInterval;
   final void Function(void Function()) _registerHidden;
+  final int Function() _now;
+  final bool Function() _returning;
 
   final _buffer = Queue<TelemetryEvent>();
   Timer? _timer;
   bool _hiddenHooked = false;
   bool _flushing = false;
+
+  // The session the next `session_summary` describes.
+  int? _sessionStart;
+  bool? _wasReturning;
+  int _screens = 0;
+  int _actions = 0;
 
   /// Number of events currently buffered.
   int get bufferedCount => _buffer.length;
@@ -156,7 +171,10 @@ class Telemetry {
   void start() {
     if (!_hiddenHooked) {
       _hiddenHooked = true;
-      _registerHidden(() => unawaited(flush()));
+      _registerHidden(() {
+        summarizeSession();
+        unawaited(flush());
+      });
     }
     _timer ??= Timer.periodic(flushInterval, (_) => unawaited(flush()));
   }
@@ -180,7 +198,40 @@ class Telemetry {
     final cleanProps = scrubTelemetryProps(props);
     if (_buffer.length >= maxTelemetryBatch) _buffer.removeFirst();
     _buffer.addLast((event: event, name: cleanName, props: cleanProps));
+    _sessionStart ??= _now();
+    // Read before the first screen is scored, so a first visit is not returning.
+    _wasReturning ??= _returning();
+    if (event == 'screen_view') _screens++;
+    if (event == 'action') _actions++;
     start();
+  }
+
+  /// Records one `session_summary` for the screens and actions since the last
+  /// one (nothing when there were none). Runs on page hide.
+  void summarizeSession() {
+    final start = _sessionStart;
+    if (start == null || _screens + _actions == 0) return;
+    final mins = (_now() - start) / 60000;
+    record(
+      'action',
+      'session_summary',
+      props: {
+        'screens': _screens,
+        'actions': _actions,
+        'duration_bucket':
+            mins < 1
+                ? 'lt1m'
+                : mins < 5
+                ? '1_5m'
+                : mins < 15
+                ? '5_15m'
+                : '15m_plus',
+        'returning': _wasReturning ?? false,
+      },
+    );
+    _sessionStart = null;
+    _screens = 0;
+    _actions = 0;
   }
 
   void screenView(String screen, {Map<String, Object?>? props}) =>

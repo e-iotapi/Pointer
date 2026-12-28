@@ -70,7 +70,9 @@ class _MarksPageState extends State<MarksPage> {
     super.initState();
     _m.addListener(_changed);
     _m.init();
-    TelemetryFunnels.courseOpened();
+    TelemetryFunnels.courseOpened(
+      kind: courseKind(widget.course.id, widget.course.title),
+    );
     userHabits.recordCourseOpen(widget.course.id);
   }
 

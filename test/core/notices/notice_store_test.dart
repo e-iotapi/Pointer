@@ -251,6 +251,20 @@ void main() {
   });
 
   group('post and remove', () {
+    test('a non-int counter in the device box reads as none, not a crash',
+        () async {
+      final store = NoticeStore(
+        db,
+        me: me,
+        myName: 'Alice',
+        cache: cache,
+        device: device,
+      );
+      await device.put(inboxLiveKey(me), '3');
+      await device.put(inboxCounterKey(me), 2.0);
+      expect(await store.inbox(), isEmpty);
+    });
+
     test('post and remove write atomic batch with audit and head bump', () async {
       final roles = RoleStore(db, me: pres, myName: 'Pres');
       final store = NoticeStore.fromRoles(
