@@ -27,9 +27,7 @@ import 'package:cgpa_calculator/shared/sheets/install_guide.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
-import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
-import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
-import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/features/settings/settings_dialogs.dart';
 import 'package:flutter/material.dart';
 
 /// Settings. Discipline changes only set [erase]; the home screen applies
@@ -287,35 +285,8 @@ class _SettingsPageState extends State<SettingsPage> {
   );
 
   Future<void> _renameProfile(BuildContext context, int i) async {
-    final controller = TextEditingController(text: profileNames[i - 1]);
-    final name = await showDialog<String>(
-      context: context,
-      builder:
-          (c) => AppDialog(
-            title: 'Name profile $i',
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 9,
-              style: appFieldStyle(AppPalette.of(c)),
-              cursorColor: AppPalette.of(c).text,
-              decoration: appFieldDecoration(
-                AppPalette.of(c),
-                helper: 'Nine letters at most',
-              ),
-              onSubmitted: (t) => Navigator.pop(c, t),
-            ),
-            actions: [
-              DialogAction('Cancel', onTap: () => Navigator.pop(c)),
-              DialogAction(
-                'Save',
-                onTap: () => Navigator.pop(c, controller.text),
-                ink: true,
-              ),
-            ],
-          ),
-    );
-    controller.dispose();
+    final name = await showRenameProfileDialog(context,
+        index: i, currentName: profileNames[i - 1]);
     if (name == null) return;
     final blank = name.trim().isEmpty;
     setState(() {
@@ -373,46 +344,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _importFromOldSite(BuildContext context) async {
-    final controller = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder:
-          (c) => StatefulBuilder(
-            builder:
-                (c, setDialog) => AppDialog(
-                  title: 'Import from old site',
-                  content: TextField(
-                    controller: controller,
-                    maxLines: 8,
-                    onChanged: (_) => setDialog(() {}),
-                    style: appFieldStyle(AppPalette.of(c)),
-                    cursorColor: AppPalette.of(c).text,
-                    decoration: appFieldDecoration(
-                      AppPalette.of(c),
-                      hint: 'Paste the JSON copied from the old site',
-                    ),
-                  ),
-                  actions: [
-                    DialogAction(
-                      'Cancel',
-                      onTap: () => Navigator.pop(c, false),
-                    ),
-                    DialogAction(
-                      'Import',
-                      // Disabled while empty, not a silent no-op (BUG-44).
-                      onTap:
-                          controller.text.trim().isEmpty
-                              ? null
-                              : () => Navigator.pop(c, true),
-                      ink: true,
-                    ),
-                  ],
-                ),
-          ),
-    );
-    final text = controller.text;
-    controller.dispose();
-    if (ok != true) return;
+    final text = await showImportOldSiteDialog(context);
+    if (text == null) return;
     try {
       await Sync.apply(text);
       await Sync.push();
@@ -425,61 +358,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _submitReport(BuildContext context) async {
-    final controller = TextEditingController();
-    var type = 'Bug';
-    const types = ['Bug', 'Missing course', 'Suggestion'];
-    final send = await showDialog<bool>(
-      context: context,
-      builder:
-          (c) => StatefulBuilder(
-            builder:
-                (c, setDialog) => AppDialog(
-                  title: 'Report a problem',
-                  body: 'Sent with your email so a reply is possible.',
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final t in types)
-                            PillButton(
-                              label: t,
-                              selected: type == t,
-                              onPressed: () => setDialog(() => type = t),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        controller: controller,
-                        maxLines: 5,
-                        maxLength: 2000,
-                        style: appFieldStyle(AppPalette.of(c)),
-                        cursorColor: AppPalette.of(c).text,
-                        decoration: appFieldDecoration(
-                          AppPalette.of(c),
-                          hint: 'What went wrong, or which course is missing?',
-                        ),
-                      ),
-                    ],
-                  ),
-                  actions: [
-                    DialogAction('Cancel', onTap: () => Navigator.pop(c, false)),
-                    DialogAction(
-                      'Send',
-                      onTap: () => Navigator.pop(c, true),
-                      ink: true,
-                    ),
-                  ],
-                ),
-          ),
-    );
-    final message = controller.text.trim();
-    controller.dispose();
-    if (send != true || !context.mounted) return;
+    final report = await showReportProblemDialog(context);
+    if (report == null || !context.mounted) return;
+    final (:type, :message) = report;
     if (message.isEmpty) {
       _toast(context, 'Nothing to send — the message was empty.');
       return;
