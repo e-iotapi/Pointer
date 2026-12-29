@@ -22,7 +22,7 @@
 |---|---|---|---|---:|---:|---:|
 | [`admin-backend-cli`](#admin-backend-cli) | Owner Admin Backend CLI Tool (and Agent Timetable Updates) | Backend | Raw Idea | 0 | 3 | 0 |
 | [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Raw Idea | 0 | 4 | 0 |
-| [`animated-pet-assistant`](#animated-pet-assistant) | Animated Pet Navigation Assistant (Cat Mascot) | UI | Raw Idea | 0 | 2 | 0 |
+| [`animated-pet-assistant`](#animated-pet-assistant) | Mogu in Pointer (Pirate Cat Mini-Game) | UI | Raw Idea | 0 | 4 | 0 |
 | [`contributor-custom-avatars`](#contributor-custom-avatars) | Custom Avatars for Contributors | UI | Raw Idea | 0 | 2 | 0 |
 | [`first-year-degree-planning`](#first-year-degree-planning) | First-Year & Dual-Degree Planning | Feature | Raw Idea | 0 | 2 | 0 |
 | [`product-demo-video`](#product-demo-video) | Product Demo Video (Remotion) | UI | Raw Idea | 0 | 2 | 0 |
@@ -108,7 +108,7 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="animated-pet-assistant"></a>Animated Pet Navigation Assistant (Cat Mascot) (`animated-pet-assistant`)
+#### <a id="animated-pet-assistant"></a>Mogu in Pointer (Pirate Cat Mini-Game) (`animated-pet-assistant`)
 
 - **Category:** UI (`ui`)
 - **Stage:** Raw Idea (`raw_idea`)
@@ -118,8 +118,10 @@
 - *(nothing yet)*
 
 **Needed**
-- Toggleable (default on) lightweight animated cat mascot that helps users navigate
-- Deferred-load after first frame (debt: PERF-01) and never block taps on 320px screens (debt: TM-6)
+- Randomly occurring interactive mini-game (not an assistant) starring Mogu, a real-life blind cat wearing a pirate eyepatch
+- At random moments Mogu pops out and blocks clicks in the app until the user either initiates and wins a fight against his paws (while Mogu berates them) or pets Mogu (while Mogu praises them for being such a good servant)
+- Toggleable in Settings so users can turn Mogu off completely
+- Deferred-load after first frame (debt: PERF-01) and never interfere with taps when off or on 320px screens (debt: TM-6)
 
 **Open Decisions**
 - *(none)*

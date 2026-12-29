@@ -1022,14 +1022,16 @@ decisions = []
 
 [[features]]
 id = "animated-pet-assistant"
-title = "Animated Pet Navigation Assistant (Cat Mascot)"
+title = "Mogu in Pointer (Pirate Cat Mini-Game)"
 stage = "raw_idea"
 category = "ui"
 covers = []
 built = []
 needed = [
-  "Toggleable (default on) lightweight animated cat mascot that helps users navigate",
-  "Deferred-load after first frame (debt: PERF-01) and never block taps on 320px screens (debt: TM-6)",
+  "Randomly occurring interactive mini-game (not an assistant) starring Mogu, a real-life blind cat wearing a pirate eyepatch",
+  "At random moments Mogu pops out and blocks clicks in the app until the user either initiates and wins a fight against his paws (while Mogu berates them) or pets Mogu (while Mogu praises them for being such a good servant)",
+  "Toggleable in Settings so users can turn Mogu off completely",
+  "Deferred-load after first frame (debt: PERF-01) and never interfere with taps when off or on 320px screens (debt: TM-6)",
 ]
 decisions = []
 
