@@ -9,8 +9,8 @@ features_in_progress = []
 
 [[debts]]
 id = "hive-in-ui"
-what = "Legacy files still call Hive directly (main.dart, sync.dart, course.dart, home_page.dart); features and admin go through lib/core."
-where = "lib/main.dart, lib/sync.dart, lib/course.dart, lib/home_page.dart"
+what = "Legacy files still touch Hive directly (sync.dart calls it, course.dart carries the adapter); main.dart, home_page.dart, features and admin go through lib/core."
+where = "lib/sync.dart, lib/course.dart"
 target = "legacy files go through lib/core stores"
 [[debts]]
 id = "rules-not-in-graph"
@@ -97,11 +97,6 @@ id = "QUOTA-13"
 what = "A stranger forging pokes costs the victim extra role reads on top of the Worker's own bound."
 where = "server/src/hub.ts:129"
 target = "budget doc states the victim cost"
-[[debts]]
-id = "QUOTA-14"
-what = "A course's reviews page and the review form read the offering with no cache: 1 read per open even when the marker is unmoved."
-where = "lib/features/reviews/course_reviews_controller.dart:77"
-target = "a cache-first offering read (cachedOffering, lib/core/storage/offerings.dart:60, same freshness rule as refreshOffering) that never calls applyOfficial for a course the student only browses (refreshOffering writes official components into the synced marks and triggers Sync.push)"
 [[debts]]
 id = "QUOTA-15"
 what = "A campus with no v.resources marker yet reads resources.version on every open: _load has no maxAge fallback when the marker is null. (25 Dec: all 3 campuses now have the marker live.)"

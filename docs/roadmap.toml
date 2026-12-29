@@ -162,15 +162,14 @@ built = [
   "Contributor application, link submission/editing, and contributorLog routing behind POINTER_CONTRIB_LOG",
   "Live resource marker updates via heads Worker across all three campuses (markers live; debt: QUOTA-15 covers the no-marker case)",
   "Figma Section 3a Reviews/Resources and Section 3b Contribute/Leaderboard generated views (PR #223, PR #222; pointer-dev only)",
+  "Cache-first offering reads on the course reviews page and review form (readOfferingFor): 0 reads while the offerings marker holds",
 ]
 needed = [
-  "Cache-first offering reads on review pages, including review_form.dart:83, to remove redundant reads (debt: QUOTA-14)",
   "Add maxAge fallback when a campus has no resources marker yet (debt: QUOTA-15)",
   "Verify live resource update latency on production and close debt once confirmed (debt: QA-21)",
   "Move resource list, leaderboard, and review index serving to the Worker (see worker-shared-lists)",
 ]
 decisions = [
-  "Approve fixing QUOTA-14 alongside the Worker shared-lists work",
   "Confirm whether admins and custom resource roles should read link reports (resourceFlags; also affected by debt: ROLE-11)",
 ]
 
@@ -508,7 +507,6 @@ built = [
 needed = [
   "Wave 1 hardening: gzip and chunk large payloads in DO SQLite, and add a &dept= filter to shared reads",
   "Check hub.ts CPU stays under 10 ms per request",
-  "Fold in cache-first offering reads (debt: QUOTA-14)",
   "Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)",
   "Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars",
 ]

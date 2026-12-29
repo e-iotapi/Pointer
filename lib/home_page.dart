@@ -25,7 +25,6 @@ import 'package:cgpa_calculator/course.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:cgpa_calculator/features/settings/settings_page.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
@@ -79,7 +78,7 @@ class _MyHomePageState extends State<MyHomePage> {
   // halves unconditionally — so a "--" course was hidden from the list but
   // still counted in SGPA/CGPA whenever "--" was the first half).
   List<Course> get items => homeVisibleCourses(
-    Hive.box<Course>('coursesBox').values,
+    allCourses(),
     sem: AppSettings.instance.sem,
     discipline: AppSettings.instance.discipline,
   );
@@ -308,7 +307,7 @@ class _MyHomePageState extends State<MyHomePage> {
     final parts = greeting().split(', ');
     return SemesterView(
       data: SemesterData.from(
-        allCourses: Hive.box<Course>('coursesBox').values,
+        allCourses: allCourses(),
         visible: sitems,
         sem: AppSettings.instance.sem,
         semesters: semestersFor(AppSettings.instance.discipline),
@@ -343,7 +342,7 @@ class _MyHomePageState extends State<MyHomePage> {
       onAddCourse: () async {
         final c = await showAddCourseSheet(
           context,
-          held: Hive.box<Course>('coursesBox').values,
+          held: allCourses(),
           sem: AppSettings.instance.sem,
           discipline: AppSettings.instance.discipline,
           profile:

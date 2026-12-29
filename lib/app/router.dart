@@ -8,9 +8,8 @@ import 'package:cgpa_calculator/app/screen_observer.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/shared/sheets/rep_profile.dart';
-import 'package:cgpa_calculator/features/settings/settings_page.dart';
+import 'package:cgpa_calculator/features/settings/settings_actions.dart';
 import 'package:cgpa_calculator/home_page.dart';
-import 'package:cgpa_calculator/features/setup/owner_setup_page.dart';
 import 'package:cgpa_calculator/shared/widgets/not_found_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +96,7 @@ final List<RouteBase> appRoutes = [
                 roleStore == null || !myRoles.value.privileged
                     ? Routes.home
                     : null,
-        builder: (_, _) => const RepProfilePage(onSignOut: signOut),
+        builder: (_, _) => const RepProfilePage(onSignOut: runSignOut),
       ),
       ...modules.expand((m) => m.routes),
     ],

@@ -48,6 +48,26 @@ Future<Offering?> refreshOfferingFor(
   );
 }
 
+/// [courseId]'s offering on [campus] in [term] for a page that only shows
+/// it (reviews): cached, re-read only when the campus head's version moves.
+/// Never applied to marks. Null with no [offeringSource] (widget tests).
+Future<Offering?> readOfferingFor(
+  String courseId,
+  String campus,
+  String term,
+) async {
+  final source = offeringSource;
+  if (source == null) return null;
+  final head = await headFor(campus);
+  return readCachedOffering(
+    source,
+    courseId,
+    campus,
+    term,
+    version: head?.offering(courseId, term),
+  );
+}
+
 /// The term running on [now]: August–December is semester 1, January–May
 /// semester 2, June–July the summer term.
 String currentTerm(DateTime now) {

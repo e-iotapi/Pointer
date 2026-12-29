@@ -47,7 +47,7 @@
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 3 | 3 | 0 |
 | [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 5 | 1 | 0 |
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 0 | 2 | 0 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 5 | 5 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 5 | 4 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 6 | 3 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 3 | 2 | 0 |
@@ -61,7 +61,7 @@
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Shipped | 3 | 0 | 0 |
 | [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 8 | 10 | 4 |
-| [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 4 | 4 | 2 |
+| [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 5 | 3 | 1 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 3 | 1 | 0 |
 
 ## Feature Details
@@ -573,7 +573,6 @@
 **Needed**
 - Wave 1 hardening: gzip and chunk large payloads in DO SQLite, and add a &dept= filter to shared reads
 - Check hub.ts CPU stays under 10 ms per request
-- Fold in cache-first offering reads (debt: QUOTA-14)
 - Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
 - Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
 
@@ -892,15 +891,14 @@
 - Contributor application, link submission/editing, and contributorLog routing behind POINTER_CONTRIB_LOG
 - Live resource marker updates via heads Worker across all three campuses (markers live; debt: QUOTA-15 covers the no-marker case)
 - Figma Section 3a Reviews/Resources and Section 3b Contribute/Leaderboard generated views (PR #223, PR #222; pointer-dev only)
+- Cache-first offering reads on the course reviews page and review form (readOfferingFor): 0 reads while the offerings marker holds
 
 **Needed**
-- Cache-first offering reads on review pages, including review_form.dart:83, to remove redundant reads (debt: QUOTA-14)
 - Add maxAge fallback when a campus has no resources marker yet (debt: QUOTA-15)
 - Verify live resource update latency on production and close debt once confirmed (debt: QA-21)
 - Move resource list, leaderboard, and review index serving to the Worker (see worker-shared-lists)
 
 **Open Decisions**
-- Approve fixing QUOTA-14 alongside the Worker shared-lists work
 - Confirm whether admins and custom resource roles should read link reports (resourceFlags; also affected by debt: ROLE-11)
 
 #### <a id="stats-and-analytics"></a>Stats and Degree Progression (`stats-and-analytics`)

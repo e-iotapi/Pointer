@@ -103,7 +103,7 @@ Future<ReviewProfs> reviewProfessors(
   var offered = const <String>[];
   try {
     offered =
-        (await offeringSource?.get(courseId, campus, term))?.professors ??
+        (await readOfferingFor(courseId, campus, term))?.professors ??
         const <String>[];
   } catch (_) {
     // No offering read: the department alone.
