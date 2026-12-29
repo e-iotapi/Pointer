@@ -74,7 +74,7 @@ class CourseReviewsController {
       final g = groups[p.id];
       groups[p.id] = (p, g == null ? e.value : g.$2 + e.value);
     }
-    final off = await offeringSource?.get(
+    final off = await readOfferingFor(
       courseId,
       campus,
       currentTerm(DateTime.now()),

@@ -12,8 +12,7 @@ import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The router sends every location to owner setup while this is true.
-final ownerSetupDue = ValueNotifier<bool>(false);
+export 'package:cgpa_calculator/core/roles/session.dart' show ownerSetupDue;
 
 /// An owner whose sign-in is not a BITS address, with no campus stored yet.
 bool ownerSetupNeeded(MyRoles roles, String? email, String? storedCampus) =>

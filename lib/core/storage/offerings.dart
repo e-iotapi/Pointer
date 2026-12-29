@@ -63,10 +63,22 @@ Offering? cachedOffering(String courseId, String campus, String term) {
   return Offering.fromMap(v['data'] as Map);
 }
 
+/// Whether [cached] (an [offeringsBoxName] entry) is still current at [at]:
+/// [version] unchanged inside [offeringVersionRecheck], or — with no version —
+/// younger than [maxAge].
+bool _fresh(Object? cached, int at, int? version, Duration maxAge) {
+  if (cached is! Map) return false;
+  final age = at - (cached['at'] as int);
+  final same = version != null && cached['ver'] == version;
+  return same && age < offeringVersionRecheck.inMilliseconds ||
+      version == null && age < maxAge.inMilliseconds;
+}
+
 /// Reads the offering when [version] (from the campus head) moved since the
 /// cached copy, or — with no version — when the copy is older than [maxAge];
 /// caches it (a missing one too, so it is not asked for again at once) and
 /// applies it. Returns the offering in use. Offline, the cached one.
+/// A copy cached by [readCachedOffering] is applied here, without a read.
 /// Budget: 0 reads while the head's version is unchanged (re-checked weekly).
 Future<Offering?> refreshOffering(
   OfferingSource source,
@@ -81,18 +93,55 @@ Future<Offering?> refreshOffering(
   final key = _cacheKey(courseId, campus, term);
   final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
   final cached = box.get(key);
-  if (cached is Map) {
-    final age = at - (cached['at'] as int);
-    final same = version != null && cached['ver'] == version;
-    if (same && age < offeringVersionRecheck.inMilliseconds ||
-        version == null && age < maxAge.inMilliseconds) {
-      return cachedOffering(courseId, campus, term);
+  if (_fresh(cached, at, version, maxAge)) {
+    final off = cachedOffering(courseId, campus, term);
+    if ((cached as Map)['unapplied'] == true) {
+      if (off != null) await applyOfficial(courseId, off);
+      await box.put(key, {...cached}..remove('unapplied'));
     }
+    return off;
   }
   try {
     final off = await source.get(courseId, campus, term);
     await box.put(key, {'at': at, 'data': off?.toMap(), 'ver': version});
     if (off != null) await applyOfficial(courseId, off);
+    return off;
+  } on Object catch (e) {
+    debugPrint('[Pointer offering] $courseId: $e');
+    return cachedOffering(courseId, campus, term);
+  }
+}
+
+/// The offering for a page that only shows it (reviews): [refreshOffering]'s
+/// freshness and caching, a missing one cached too, but never applied to
+/// marks — the copy is flagged so the next [refreshOffering] applies it.
+/// Offline, the cached one. With [offeringsBoxName] not open (widget tests),
+/// a plain read: a screen never waits on opening a box.
+/// Budget: 0 reads while the head's version is unchanged (re-checked weekly).
+Future<Offering?> readCachedOffering(
+  OfferingSource source,
+  String courseId,
+  String campus,
+  String term, {
+  Duration maxAge = offeringMaxAge,
+  int? version,
+  DateTime? now,
+}) async {
+  final box = _cache;
+  if (box == null) return source.get(courseId, campus, term);
+  final key = _cacheKey(courseId, campus, term);
+  final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+  if (_fresh(box.get(key), at, version, maxAge)) {
+    return cachedOffering(courseId, campus, term);
+  }
+  try {
+    final off = await source.get(courseId, campus, term);
+    await box.put(key, {
+      'at': at,
+      'data': off?.toMap(),
+      'ver': version,
+      'unapplied': true,
+    });
     return off;
   } on Object catch (e) {
     debugPrint('[Pointer offering] $courseId: $e');

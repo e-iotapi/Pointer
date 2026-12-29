@@ -155,6 +155,10 @@ String? myUid;
 /// location to `welcome` while this is true.
 final profileDue = ValueNotifier<bool>(false);
 
+/// Owner setup (§10.21): the router sends every location to owner setup
+/// while this is true.
+final ownerSetupDue = ValueNotifier<bool>(false);
+
 /// "Email, WhatsApp" — what the person's contact details show students; for
 /// Settings › Contact details.
 final myContactSummary = ValueNotifier<String?>(null);

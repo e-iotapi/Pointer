@@ -26,7 +26,6 @@ import 'package:cgpa_calculator/features/roles/role_switch_page.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cgpa_calculator/auth_util.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
-import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/firebase_options.dart';
 import 'package:cgpa_calculator/firebase_options_staging.dart';
 import 'package:cgpa_calculator/app/app_boot.dart';
@@ -50,8 +49,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
-import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_helpers.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
@@ -82,9 +79,7 @@ void main() async {
     ),
   ));
   configureEnv();
-  await Perf.time('startup.hiveInit', Hive.initFlutter);
-  Hive.registerAdapter(CourseAdapter());
-  registerMarksAdapters();
+  await initHiveStorage(); // adapters before any box opens
   await Perf.time('startup.openBoxes', Sync.openBoxes);
   String? message;
   User? testUser;
@@ -158,7 +153,7 @@ Future<void> startApp(User user) async {
   await offeringsDone;
   await sharedCacheDone; // before anything reads a campus head
   offeringSource = FirestoreOfferingSource();
-  final bootCampus = Hive.box('settingsBox').get('campus') as String?;
+  final bootCampus = readBootCampus();
   unawaited(refreshCatalog(
     bootCampus == null ? FirestoreCatalogSource() : HeadCatalogSource(bootCampus),
     beforeUse: relinkStoredCourses,
@@ -182,7 +177,7 @@ Future<void> startApp(User user) async {
   ownerSetupDue.value = ownerSetupNeeded(
     myRoles.value,
     email,
-    Hive.box('settingsBox').get('campus') as String?,
+    readBootCampus(),
   );
   if (email != null) {
     // ignore: invalid_use_of_visible_for_testing_member

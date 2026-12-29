@@ -73,6 +73,7 @@ For a student address, `mayUseApp` costs 0 reads. For an owner it costs 1.
 | `Sync.init` pull | 1, at most once per 24 h; a whole-doc read weekly |
 | `headFor` (campus head) | 1 per 6 h (up to 4 a day), via the Worker when it is up |
 | `refreshCurrentOfferings` | 1 per in-progress course per day |
+| `readOfferingFor` (course reviews, review form) | 0 while the campus head's `offerings` version holds; 1 per course when it moves or after `offeringVersionRecheck` |
 | `refreshMyRolesIfDue` (`loadMine`) | at least 2: `owners/{me}` get plus the `grants` query (1 per grant doc); plus the `roles` collection (1 + custom roles) for owners and role holders. Weekly. Also on a live `roles` frame, coalesced to one per 10 s |
 | Prefetch (2 s after first frame) | timetable, resources per dept, public contact, leaderboard; levels 2-4 once per session; level 4 (admin) only for roles held. Each job goes through `cacheFirst` |
 
@@ -123,7 +124,7 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 | Cold start on a new device | 10-12 / 0 = sync pull 1, owner 1, grants 1, catalog 1, offerings C (4-6), `resources.version` 1, public contact 1 |
 | Warm reopen, nothing changed | 1 / 0 (`resources.version`, a seed artifact, see below) |
 | Reviews home / a course / a professor | 1 (gated: 2, `mine` only) / 5 / 2 (gated: course and professor 0, the screen is locked) |
-| Same course, marker unmoved | 1 (expected 0: `course_reviews_controller.dart:77` and `review_form.dart:83` read the offering with no cache) (debt: QUOTA-14) |
+| Same course, marker unmoved | 0 for the offering: `course_reviews_controller.dart` and `review_form.dart` read it through `readOfferingFor` (cached in `offeringsBox`, re-read when the head's `offerings` version moves or after `offeringVersionRecheck`; a missing offering cached too) |
 | Representatives / Resources home / Resources course | 1-2 / 1 / 1 |
 | Marks course page | 1 |
 | Contributor pages | not counted (raw reads, see below), not 0 |
