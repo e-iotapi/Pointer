@@ -23,59 +23,17 @@ import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';
 import 'package:cgpa_calculator/shared/widgets/bottom_action.dart';
-import 'package:cgpa_calculator/shared/widgets/card_row.dart';
 import 'package:cgpa_calculator/shared/widgets/pill_button.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cgpa_calculator/admin/views/admin_grant_view.g.dart';
 import 'package:cgpa_calculator/admin/views/admin_grant_view_model.g.dart';
+import 'package:cgpa_calculator/admin/grant_form_dept_sheet.dart';
+import 'package:cgpa_calculator/admin/grant_form_helpers.dart';
 
-/// The bottom action's words: "Grant" until an address resolves, then the
-/// grant it will make, e.g. "Grant — president, ELEC Goa" (N18).
-String grantLabel(
-  GrantRole? role,
-  String? scope,
-  String? campus, {
-  bool secretary = false,
-  String? roleName,
-}) {
-  if (role == null || campus == null) return 'Grant';
-  final where = campus == 'all' ? '' : ' ${campusName(campus)}';
-  final dept = secretary ? 'secretary' : 'president';
-  return switch (role) {
-    GrantRole.admin => 'Grant — admin',
-    GrantRole.dept when scope == genDept => 'Grant — electives$where',
-    GrantRole.dept =>
-      scope == null ? 'Grant — $dept' : 'Grant — $dept, $scope$where',
-    GrantRole.course =>
-      scope == null
-          ? 'Grant — course manager'
-          : 'Grant — course manager, $scope$where',
-    GrantRole.contributor => 'Grant — contributor',
-    GrantRole.custom => 'Grant — ${roleName ?? 'custom role'}',
-  };
-}
-
-/// The tier pills. A secretary is a department grant with every president
-/// right but handing over; appointed by owners, admins and presidents.
-enum _Tier {
-  admin('Admin'),
-  president('President'),
-  secretary('Secretary'),
-  course('CR'),
-  electives('Electives');
-
-  const _Tier(this.label);
-  final String label;
-
-  GrantRole get role => switch (this) {
-    admin => GrantRole.admin,
-    president || secretary => GrantRole.dept,
-    course => GrantRole.course,
-    electives => GrantRole.dept,
-  };
-}
+export 'package:cgpa_calculator/admin/grant_form_dept_sheet.dart';
+export 'package:cgpa_calculator/admin/grant_form_helpers.dart' show grantLabel;
 
 /// What the form opens with, e.g. from Roster › Volunteers: Appoint as CR.
 typedef GrantPrefill = ({GrantRole? role, String? email, String? scope});
@@ -135,16 +93,16 @@ class _AdminGrantState extends State<AdminGrant> {
 
   /// The roles this person may appoint: the built-ins by [MyRoles.mayAppoint]
   /// (M1), a secretary by a president's own say.
-  List<_Tier> get _tiers => [
-    if (_roles.mayAppoint(_defs['admin']!)) _Tier.admin,
+  List<GrantTier> get _tiers => [
+    if (_roles.mayAppoint(_defs['admin']!)) GrantTier.admin,
     if (_roles.mayAppoint(_defs['president']!)) ...[
-      _Tier.president,
-      _Tier.electives,
+      GrantTier.president,
+      GrantTier.electives,
     ],
     if (_roles.mayAppoint(_defs['president']!) ||
         _roles.presidencies.isNotEmpty)
-      _Tier.secretary,
-    if (_roles.mayAppoint(_defs['cr']!)) _Tier.course,
+      GrantTier.secretary,
+    if (_roles.mayAppoint(_defs['cr']!)) GrantTier.course,
   ];
 
   /// Custom roles, after the built-ins, that this person may give.
@@ -153,31 +111,15 @@ class _AdminGrantState extends State<AdminGrant> {
       if (!d.builtin && _roles.mayAppoint(d, email: _address)) d,
   ];
 
-  /// The short scope on a role pill: its department, else its campus.
-  static String _pillScope(RoleDef d) =>
-      d.dept != null && d.dept != 'all'
-          ? d.dept!
-          : campusName(d.campus ?? 'all');
-
-  /// "Electrical & Electronics, Goa": a custom role's scope, in words.
-  static String _scopeText(RoleDef d) {
-    final dept = d.dept == null || d.dept == 'all' ? null : d.dept;
-    final campus = d.campus ?? 'all';
-    return [
-      dept == null ? 'Every department' : departmentName(dept),
-      campusName(campus),
-    ].join(', ');
-  }
-
-  _Tier? get _tier => switch (_role) {
-    GrantRole.admin => _Tier.admin,
+  GrantTier? get _tier => switch (_role) {
+    GrantRole.admin => GrantTier.admin,
     GrantRole.dept =>
       _electives
-          ? _Tier.electives
+          ? GrantTier.electives
           : _secretary
-          ? _Tier.secretary
-          : _Tier.president,
-    GrantRole.course => _Tier.course,
+          ? GrantTier.secretary
+          : GrantTier.president,
+    GrantRole.course => GrantTier.course,
     // Contributors are approved from requests, never granted by form.
     GrantRole.contributor || GrantRole.custom || null => null,
   };
@@ -246,29 +188,12 @@ class _AdminGrantState extends State<AdminGrant> {
   String? get _refusal => _addressRefusal ?? _courseRefusal;
 
   /// Why this address cannot hold the role; shown under the address.
-  String? get _addressRefusal {
-    final a = _address;
-    if (a.isEmpty || _role == null) return null;
-    if (_role == GrantRole.admin) {
-      return isBitsAddress(a) ? null : 'Admins hold a BITS address.';
-    }
-    if (!isStudentAddress(a)) {
-      return 'Refused: this is not a student address. Presidents and CRs '
-          'are students.';
-    }
-    if (_role == GrantRole.custom && a == roleStore?.me) {
-      return 'You cannot give yourself a custom role.';
-    }
-    final d = _customDef;
-    if (_role == GrantRole.custom &&
-        d != null &&
-        d.campus != 'all' &&
-        d.campus != campusOfAddress(a)) {
-      return '${d.name} is for ${campusName(d.campus ?? 'all')}; this address '
-          'is on ${campusName(campusOfAddress(a) ?? '')}.';
-    }
-    return null;
-  }
+  String? get _addressRefusal => grantAddressRefusal(
+    _address,
+    _role,
+    me: roleStore?.me,
+    custom: _customDef,
+  );
 
   /// Why this course cannot be granted; shown under the course field, where
   /// it was typed, not off screen under the address.
@@ -279,7 +204,7 @@ class _AdminGrantState extends State<AdminGrant> {
     if (_role == GrantRole.course &&
         code.isNotEmpty &&
         catalogLoaded &&
-        !catalog.master.any((m) => _bare(m.id).startsWith(_bare(code))) &&
+        !catalog.master.any((m) => bareCode(m.id).startsWith(bareCode(code))) &&
         _nameHits.isEmpty) {
       return '$code is not in the catalogue.';
     }
@@ -331,24 +256,14 @@ class _AdminGrantState extends State<AdminGrant> {
 
   /// Catalogue courses matching what is typed, until one is exact.
   List<CourseHit> get _suggestions {
-    final q = _bare(_course.text);
+    final q = bareCode(_course.text);
     if (q.length < 2 || _exactCourse) return const [];
     return _nameHits;
   }
 
-  /// A code typed shows bare ids; a name typed shows "CODE · Title".
-  String _pillLabel(CourseHit h) {
-    if (_bare(h.id).startsWith(_bare(_course.text))) return h.id;
-    final t = h.title.length > 24 ? '${h.title.substring(0, 23)}…' : h.title;
-    return '${h.id} · $t';
-  }
-
   /// Whether the typed code is a catalogue course, spacing aside.
   bool get _exactCourse =>
-      catalog.master.any((m) => _bare(m.id) == _bare(_course.text));
-
-  static String _bare(String code) =>
-      code.trim().toUpperCase().replaceAll(' ', '');
+      catalog.master.any((m) => bareCode(m.id) == bareCode(_course.text));
 
   /// A secretary ends with the appointing president's own term.
   DateTime? get _secretaryEnds {
@@ -578,8 +493,8 @@ class _AdminGrantState extends State<AdminGrant> {
                 // "President" keeps the pills short (N18, G2).
                 label:
                     (t) => switch (t) {
-                      _Tier t => t.label,
-                      RoleDef d => '${d.name} · ${_pillScope(d)}',
+                      GrantTier t => t.label,
+                      RoleDef d => '${d.name} · ${rolePillScope(d)}',
                       _ => '',
                     },
                 onSelected:
@@ -588,11 +503,11 @@ class _AdminGrantState extends State<AdminGrant> {
                         _role = GrantRole.custom;
                         _customDef = t;
                         _secretary = _electives = false;
-                      } else if (t is _Tier) {
+                      } else if (t is GrantTier) {
                         _role = t.role;
                         _customDef = null;
-                        _secretary = t == _Tier.secretary;
-                        _electives = t == _Tier.electives;
+                        _secretary = t == GrantTier.secretary;
+                        _electives = t == GrantTier.electives;
                       }
                     }),
               ),
@@ -611,7 +526,7 @@ class _AdminGrantState extends State<AdminGrant> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SectionLabel('Scope · set by the role'),
-                ScopeChip(_scopeText(_customDef!), icon: Icons.lock_outline),
+                ScopeChip(roleScopeText(_customDef!), icon: Icons.lock_outline),
                 const Note(
                   'Change it in Roles; it applies to everyone holding the '
                   'role.',
@@ -689,7 +604,7 @@ class _AdminGrantState extends State<AdminGrant> {
                         children: [
                           for (final h in _suggestions)
                             PillButton(
-                              label: _pillLabel(h),
+                              label: coursePillLabel(h, _course.text),
                               onPressed:
                                   () => setState(() => _course.text = h.id),
                             ),
@@ -786,123 +701,6 @@ class _AdminGrantState extends State<AdminGrant> {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Every department, the chosen one ticked.
-/// The shared department list ([deptBranches]) as a sheet: a row per
-/// branch, so ELEC shows as its four branches. Pops the [Branch].
-/// The [DeptSheet] row that stands for every listed department.
-const Branch allBranch = (dept: 'all', programme: null);
-
-class DeptSheet extends StatelessWidget {
-  const DeptSheet({
-    super.key,
-    required this.campus,
-    this.selected,
-    this.only,
-    this.gen = false,
-    this.all = false,
-  });
-
-  /// Whether to start the list with "All departments" ([allBranch]).
-  final bool all;
-
-  /// Whether to start the list with Electives (GEN, B2) when [only] is null.
-  final bool gen;
-
-  /// Whose departments to list ([campusBranches]); null lists them all.
-  final String? campus;
-  final Branch? selected;
-
-  /// Of those, the departments to offer; every one when null.
-  final List<String>? only;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.7,
-      maxChildSize: 0.92,
-      builder:
-          (context, scroll) => ListView(
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.outline,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 11),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  'Department',
-                  style: TypeScale.title.copyWith(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: Space.sm),
-              FutureBuilder<List<Branch>>(
-                future: campusBranches(campus),
-                initialData: campusBranchesNow(campus),
-                builder: (context, snap) {
-                  // Board DeptSheetAppoint: Electives first.
-                  final rows = [
-                    if (all) allBranch,
-                    if (only?.contains(genDept) ?? gen)
-                      (dept: genDept, programme: null),
-                    for (final b in snap.data ?? const <Branch>[])
-                      if (b.dept != genDept &&
-                          (only == null || only!.contains(b.dept)))
-                        b,
-                  ];
-                  if (!snap.hasData) return const SizedBox(height: 120);
-                  if (rows.isEmpty) {
-                    return const Note('No departments on this campus yet.');
-                  }
-                  return AppCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final (i, b) in rows.indexed) ...[
-                          if (i > 0) const CardDivider(),
-                          CardRow(
-                            title:
-                                b == allBranch
-                                    ? 'All departments'
-                                    : branchName(b),
-                            subtitle:
-                                b == allBranch
-                                    ? 'Every department listed below'
-                                    : b.dept == genDept
-                                    ? 'GEN · makes an Elective Contributor'
-                                    : branchCodes(b),
-                            titleLines: 2,
-                            trailing:
-                                b == selected
-                                    ? Icon(Icons.check_rounded, color: p.text)
-                                    : const SizedBox.shrink(),
-                            onTap: () => Navigator.of(context).pop(b),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
     );
   }
 }

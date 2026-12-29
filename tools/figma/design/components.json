@@ -1260,7 +1260,7 @@
   ],
   "DeptSheet": [
     {
-      "file": "lib/admin/grant_form.dart",
+      "file": "lib/admin/grant_form_dept_sheet.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -2476,7 +2476,7 @@
   ],
   "PulsingTab": [
     {
-      "file": "lib/admin/dept_resources.dart",
+      "file": "lib/admin/dept_resources_tabs.dart",
       "doc": "A tab label that turns amber and pulses while anything is reported\n(§16.3 fix 17). Only a ring layer and the dot animate, by transform and\nopacity; the pill itself never rebuilds per tick (docs/topics/05_ui_and_routing.md).",
       "kit": false,
       "slots": [],
@@ -4971,7 +4971,7 @@
   ],
   "_RolledUp": [
     {
-      "file": "lib/admin/dept_resources.dart",
+      "file": "lib/admin/dept_resources_tabs.dart",
       "doc": "A link a CR's course rolled up into the department list: a mint wash.",
       "kit": false,
       "slots": [
@@ -4988,7 +4988,7 @@
   ],
   "_RollupCard": [
     {
-      "file": "lib/admin/dept_resources.dart",
+      "file": "lib/admin/dept_resources_tabs.dart",
       "doc": "The ink card that says how course links roll up.",
       "kit": false,
       "slots": [],
@@ -5225,7 +5225,7 @@
   ],
   "_Tabs": [
     {
-      "file": "lib/admin/dept_resources.dart",
+      "file": "lib/admin/dept_resources_tabs.dart",
       "doc": "Department Resources' tabs: equal pills that ease between states. The\nlast one is Reported; while anything is reported it is amber with a\npulsing dot, and amber-filled when selected.",
       "kit": false,
       "slots": [],
