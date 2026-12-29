@@ -431,7 +431,7 @@
   ],
   "ApplicationsPage": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "Controls › Contributors › Applications: who applied, in the chosen scope.",
       "kit": false,
       "slots": [],
@@ -974,7 +974,7 @@
   ],
   "ContribLinksPage": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "Controls › Contributors › Links: the links waiting, with course and type\nfilters and a search.",
       "kit": false,
       "slots": [],
@@ -984,7 +984,7 @@
   ],
   "ContribListPage": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "Controls › Contributors › Contributors: who holds the role, with Revoke.",
       "kit": false,
       "slots": [],
@@ -994,7 +994,7 @@
   ],
   "ContribLogPage": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "Controls › Contributors › Activity log: the contributor log, like the\naudit log but by username.",
       "kit": false,
       "slots": [],
@@ -2394,7 +2394,7 @@
   ],
   "ProfessorMerge": [
     {
-      "file": "lib/admin/professors.dart",
+      "file": "lib/admin/professors_merge.dart",
       "doc": "Board `ProfessorMerge`: pick the one to keep; the other becomes an alias\npointing at it (§16.3 fix 7). No unmerge.",
       "kit": false,
       "slots": [],
@@ -3552,7 +3552,7 @@
   ],
   "TakenBy": [
     {
-      "file": "lib/admin/professors.dart",
+      "file": "lib/admin/professors_merge.dart",
       "doc": "`CrHome`'s \"Taken by, this term\": picked from the department's list,\nnever typed (§13.3). Up to two professors.",
       "kit": false,
       "slots": [],
@@ -3802,7 +3802,7 @@
   ],
   "_AppsBody": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -3841,7 +3841,7 @@
   ],
   "_BatchCard": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -3891,7 +3891,7 @@
       "texts": []
     },
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "A board card (radius 20, 12 / 14 padding) holding its content.",
       "kit": false,
       "slots": [
@@ -4094,7 +4094,7 @@
   ],
   "_ContributorRow": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -4279,7 +4279,7 @@
   ],
   "_Duo": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "Two equal 42-tall pills: the refusal outlined, the approval in ink.",
       "kit": false,
       "slots": [],
@@ -4365,7 +4365,7 @@
       "texts": []
     },
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "The name, a muted line under it, and an optional tag at the right.",
       "kit": false,
       "slots": [],
@@ -4503,7 +4503,7 @@
   ],
   "_LinksBody": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -4515,7 +4515,7 @@
   ],
   "_ListBody": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -4527,7 +4527,7 @@
   ],
   "_LogBody": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_pages.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -4883,7 +4883,7 @@
   ],
   "_RequestCard": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -4937,7 +4937,7 @@
   ],
   "_RevokeDialog": [
     {
-      "file": "lib/admin/approvals.dart",
+      "file": "lib/admin/approvals_cards.dart",
       "doc": "",
       "kit": false,
       "slots": [],
