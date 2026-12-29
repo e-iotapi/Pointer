@@ -568,7 +568,7 @@ context = "Key files: server/src/telemetry.ts, server/migrations/, lib/core/tele
 [[features]]
 id = "grade-curves"
 title = "De-Identified Grade Curves"
-stage = "architecture"
+stage = "raw_idea"
 category = "feature"
 covers = [
   "server/migrations/**",
@@ -578,7 +578,7 @@ built = [
   "Owner rule locked: automatic de-identified contribution with no opt-out UI; students only see the option to view grade curves",
 ]
 needed = [
-  "Queued after Elective Planner: write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown",
+  "Early idea priority (behind the Coming Up Next wave): write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown",
   "Add the grade curves D1 migration, POST /curves/submit, and cached GET /curves/<campus>/<course>",
   "Add view-only Grade Curves UI in Course Marks, Course Reviews, and Elective Planner",
 ]
@@ -587,7 +587,7 @@ specs = [
   "docs/specs/architecture_3stage.md",
   "docs/specs/architecture_readthrough.md",
 ]
-context = "Slot 0002 is taken by course tags (PR #294); grade curves takes the next number in server/migrations/. Owner applies migrations before any Worker deploy. Next: spec after Elective Planner, including the k-anonymity minimum."
+context = "Deprioritized to Early Ideas Being Explored behind the Coming Up Next wave (2026-12-30). Slot 0002 is taken by course tags (PR #294); grade curves takes the next number in server/migrations/. Locked architecture preserved above."
 
 [[features]]
 id = "external-pr-213-wasm-startup"
@@ -824,10 +824,10 @@ built = [
   "7C votes for all 4 tags (CORE, DEL, HUEL, OPEL): UserHabits queues them, POST /learn/tags stores one HMAC-deduped vote per person per campus and course in D1 (PRs #291/#293)",
   "Votes keyed per degree (prog) with D1 migration 0002_course_tags_per_degree.sql (PR #294)",
   "Consensus rule in CourseTagVotes.consensusTag: sqrt(cohort) minimum votes plus a 95% Wilson lower bound over the last 180 days (PR #303)",
+  "D1 migration 0002_course_tags_per_degree.sql and both Workers (pointer-heads-staging, pointer-heads prod) deployed live on 2026-12-30",
 ]
 needed = [
-  "Suggestion UI in the course assignment flow",
-  "Owner applies D1 0002 and deploys the PR #294 Worker so per-degree votes reach production",
+  "Suggestion UI in the course assignment flow (deprioritized to Early Ideas Being Explored behind the Coming Up Next wave)",
 ]
 decisions = [
   "Confirm whether degree key excludes campus (full discipline code only)",
@@ -836,7 +836,7 @@ specs = [
   "docs/specs/architecture_3stage.md",
   "docs/specs/architecture_readthrough.md",
 ]
-context = "Key files: lib/core/usage/user_habits.dart (consensusTag, wilsonLower), server/src/telemetry.ts (/learn/tags), server/migrations/0002_course_tags_per_degree.sql. pointer-dev only. Owner gate: D1 0002 before the Worker deploy. Next: suggestion UI in the course assignment flow."
+context = "Key files: lib/core/usage/user_habits.dart (consensusTag, wilsonLower), server/src/telemetry.ts (/learn/tags), server/migrations/0002_course_tags_per_degree.sql. Backend is live on D1 0002 + Workers (2026-12-30); client is on pointer-dev only. Suggestion UI deprioritized to Early Ideas Being Explored behind the Coming Up Next wave."
 [[features]]
 id = "automated-backups"
 title = "Automated Snapshot Backups and Restore Drill"
@@ -910,7 +910,7 @@ context = "Top product priority after Stage 1. Inputs already exist: freeSlots a
 [[features]]
 id = "system-theme-detection"
 title = "System Dark/Light Mode Detection"
-stage = "raw_idea"
+stage = "ideation"
 category = "ui"
 covers = []
 built = []
@@ -919,11 +919,12 @@ needed = [
   "Make System the default for new users, with an additive-safe fallback so older apps reading the setting keep working",
 ]
 decisions = []
+context = "Promoted to the Coming Up Next wave (2026-12-30)."
 
 [[features]]
 id = "resource-reordering"
 title = "Privileged Resource Reordering for Everyone"
-stage = "raw_idea"
+stage = "ideation"
 category = "feature"
 covers = []
 built = []
@@ -932,11 +933,12 @@ needed = [
   "Store the order on the existing resource doc (0 extra Firestore reads)",
 ]
 decisions = []
+context = "Promoted to the Coming Up Next wave (2026-12-30)."
 
 [[features]]
 id = "sop-course-reviews"
 title = "SOP & Study Project Reviews in Reviews Tab"
-stage = "raw_idea"
+stage = "ideation"
 category = "feature"
 covers = []
 built = [
@@ -946,11 +948,12 @@ needed = [
   "Add a dedicated SOP/Projects discovery entry or tab on the Reviews home screen so students can find professor-specific SOP reviews",
 ]
 decisions = []
+context = "Promoted to the Coming Up Next wave (2026-12-30)."
 
 [[features]]
 id = "whatsapp-communities"
 title = "Curated WhatsApp Communities for Courses & Campus"
-stage = "raw_idea"
+stage = "ideation"
 category = "feature"
 covers = []
 built = []
@@ -959,6 +962,7 @@ needed = [
   "Use the existing CR/President moderation and approval flow to prevent spam and dead links",
 ]
 decisions = []
+context = "Promoted to the Coming Up Next wave (2026-12-30)."
 
 [[features]]
 id = "admin-backend-cli"
@@ -990,7 +994,7 @@ decisions = []
 [[features]]
 id = "admin-polls-popups"
 title = "Admin Campus & Department Polls (Optional/Mandatory Pop-Ups)"
-stage = "raw_idea"
+stage = "ideation"
 category = "feature"
 covers = [
   "lib/shared/widgets/notice_popup.dart",
@@ -1006,7 +1010,7 @@ decisions = []
 specs = [
   "docs/specs/architecture_3stage.md",
 ]
-context = "Reuses the NoticePopup pop-up (lib/shared/widgets/notice_popup.dart); votes would live in D1 (a new migration after 0002). Next: owner decides scope before any spec."
+context = "Promoted to the Coming Up Next wave (2026-12-30). Reuses the NoticePopup pop-up (lib/shared/widgets/notice_popup.dart); votes would live in D1 (a new migration after 0002)."
 [[features]]
 id = "contributor-custom-avatars"
 title = "Custom Avatars for Contributors"
@@ -1022,16 +1026,19 @@ decisions = []
 
 [[features]]
 id = "animated-pet-assistant"
-title = "Animated Pet Navigation Assistant (Cat Mascot)"
-stage = "raw_idea"
+title = "Mogu in Pointer (Pirate Cat Mini-Game)"
+stage = "ideation"
 category = "ui"
 covers = []
 built = []
 needed = [
-  "Toggleable (default on) lightweight animated cat mascot that helps users navigate",
-  "Deferred-load after first frame (debt: PERF-01) and never block taps on 320px screens (debt: TM-6)",
+  "Randomly occurring interactive mini-game (not an assistant) starring Mogu, a real-life blind cat wearing a pirate eyepatch",
+  "At random moments Mogu pops out and blocks clicks in the app until the user either initiates and wins a fight against his paws (while Mogu berates them) or pets Mogu (while Mogu praises them for being such a good servant)",
+  "Toggleable in Settings so users can turn Mogu off completely",
+  "Deferred-load after first frame (debt: PERF-01) and never interfere with taps when off or on 320px screens (debt: TM-6)",
 ]
 decisions = []
+context = "Promoted to the Coming Up Next wave (2026-12-30)."
 
 [[features]]
 id = "product-demo-video"

@@ -7,9 +7,9 @@
 
 | Stage | Label | Count |
 |---|---|---:|
-| `raw_idea` | Raw Idea | 10 |
-| `ideation` | Ideation | 3 |
-| `architecture` | Architecture | 6 |
+| `raw_idea` | Raw Idea | 5 |
+| `ideation` | Ideation | 9 |
+| `architecture` | Architecture | 5 |
 | `ready` | Ready | 2 |
 | `in_progress` | In Progress | 9 |
 | `beta` | Beta | 0 |
@@ -21,21 +21,21 @@
 | ID | Feature | Category | Stage | Built | Needed | Open Decisions |
 |---|---|---|---|---:|---:|---:|
 | [`admin-backend-cli`](#admin-backend-cli) | Owner Admin Backend CLI Tool (and Agent Timetable Updates) | Backend | Raw Idea | 0 | 3 | 0 |
-| [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Raw Idea | 0 | 4 | 0 |
-| [`animated-pet-assistant`](#animated-pet-assistant) | Animated Pet Navigation Assistant (Cat Mascot) | UI | Raw Idea | 0 | 2 | 0 |
 | [`contributor-custom-avatars`](#contributor-custom-avatars) | Custom Avatars for Contributors | UI | Raw Idea | 0 | 2 | 0 |
 | [`first-year-degree-planning`](#first-year-degree-planning) | First-Year & Dual-Degree Planning | Feature | Raw Idea | 0 | 2 | 0 |
+| [`grade-curves`](#grade-curves) | De-Identified Grade Curves | Feature | Raw Idea | 2 | 3 | 0 |
 | [`product-demo-video`](#product-demo-video) | Product Demo Video (Remotion) | UI | Raw Idea | 0 | 2 | 0 |
-| [`resource-reordering`](#resource-reordering) | Privileged Resource Reordering for Everyone | Feature | Raw Idea | 0 | 2 | 0 |
-| [`sop-course-reviews`](#sop-course-reviews) | SOP & Study Project Reviews in Reviews Tab | Feature | Raw Idea | 1 | 1 | 0 |
-| [`system-theme-detection`](#system-theme-detection) | System Dark/Light Mode Detection | UI | Raw Idea | 0 | 2 | 0 |
-| [`whatsapp-communities`](#whatsapp-communities) | Curated WhatsApp Communities for Courses & Campus | Feature | Raw Idea | 0 | 2 | 0 |
+| [`admin-polls-popups`](#admin-polls-popups) | Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) | Feature | Ideation | 0 | 4 | 0 |
+| [`animated-pet-assistant`](#animated-pet-assistant) | Mogu in Pointer (Pirate Cat Mini-Game) | UI | Ideation | 0 | 4 | 0 |
 | [`automated-backups`](#automated-backups) | Automated Snapshot Backups and Restore Drill | Backend | Ideation | 2 | 3 | 1 |
 | [`elective-planner`](#elective-planner) | Elective Planner | Feature | Ideation | 2 | 5 | 0 |
 | [`pre-deploy-db-integrity-tests`](#pre-deploy-db-integrity-tests) | Pre-Deploy Database Integrity Tests | Backend | Ideation | 0 | 2 | 0 |
+| [`resource-reordering`](#resource-reordering) | Privileged Resource Reordering for Everyone | Feature | Ideation | 0 | 2 | 0 |
+| [`sop-course-reviews`](#sop-course-reviews) | SOP & Study Project Reviews in Reviews Tab | Feature | Ideation | 1 | 1 | 0 |
+| [`system-theme-detection`](#system-theme-detection) | System Dark/Light Mode Detection | UI | Ideation | 0 | 2 | 0 |
+| [`whatsapp-communities`](#whatsapp-communities) | Curated WhatsApp Communities for Courses & Campus | Feature | Ideation | 0 | 2 | 0 |
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 3 | 5 | 2 |
 | [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 6 | 1 |
-| [`grade-curves`](#grade-curves) | De-Identified Grade Curves | Feature | Architecture | 2 | 3 | 0 |
 | [`in-app-notifications-bell`](#in-app-notifications-bell) | In-App Notifications Bell & Center | UI | Architecture | 0 | 2 | 0 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
@@ -44,7 +44,7 @@
 | [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | In Progress | 1 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
-| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 5 | 2 | 1 |
+| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 6 | 1 | 1 |
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 5 | 3 | 0 |
 | [`self-evolving-testing-layer`](#self-evolving-testing-layer) | Self-Evolving Testing Layer & Staging Sentinel | Architecture | In Progress | 3 | 5 | 1 |
 | [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 8 | 2 | 0 |
@@ -88,42 +88,6 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="admin-polls-popups"></a>Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) (`admin-polls-popups`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** `lib/shared/widgets/notice_popup.dart`
-- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`
-- **Context:** Reuses the NoticePopup pop-up (lib/shared/widgets/notice_popup.dart); votes would live in D1 (a new migration after 0002). Next: owner decides scope before any spec.
-
-**Built**
-- *(nothing yet)*
-
-**Needed**
-- Poll builder for CR, President, Secretary, Admin and Owner roles (for example, a vote on changing an eval date), with optional or mandatory pop-ups
-- Store votes and tallies in Cloudflare D1 to keep them off the Spark Firestore quota
-- Results hidden from voters by default; the poster gets an explicit Reveal Results switch
-- Reuse the pop-up trigger from in-app-notices
-
-**Open Decisions**
-- *(none)*
-
-#### <a id="animated-pet-assistant"></a>Animated Pet Navigation Assistant (Cat Mascot) (`animated-pet-assistant`)
-
-- **Category:** UI (`ui`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
-
-**Built**
-- *(nothing yet)*
-
-**Needed**
-- Toggleable (default on) lightweight animated cat mascot that helps users navigate
-- Deferred-load after first frame (debt: PERF-01) and never block taps on 320px screens (debt: TM-6)
-
-**Open Decisions**
-- *(none)*
-
 #### <a id="contributor-custom-avatars"></a>Custom Avatars for Contributors (`contributor-custom-avatars`)
 
 - **Category:** UI (`ui`)
@@ -156,6 +120,26 @@
 **Open Decisions**
 - *(none)*
 
+#### <a id="grade-curves"></a>De-Identified Grade Curves (`grade-curves`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Raw Idea (`raw_idea`)
+- **Covers:** `server/migrations/**`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
+- **Context:** Deprioritized to Early Ideas Being Explored behind the Coming Up Next wave (2026-12-30). Slot 0002 is taken by course tags (PR #294); grade curves takes the next number in server/migrations/. Locked architecture preserved above.
+
+**Built**
+- Architecture locked: a new D1 migration (next free slot after 0002) using HMAC(ANON_HMAC_SECRET, uid:campus:course_id:sem) as primary key (zero email/UID stored)
+- Owner rule locked: automatic de-identified contribution with no opt-out UI; students only see the option to view grade curves
+
+**Needed**
+- Early idea priority (behind the Coming Up Next wave): write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown
+- Add the grade curves D1 migration, POST /curves/submit, and cached GET /curves/<campus>/<course>
+- Add view-only Grade Curves UI in Course Marks, Course Reviews, and Elective Planner
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="product-demo-video"></a>Product Demo Video (Remotion) (`product-demo-video`)
 
 - **Category:** UI (`ui`)
@@ -172,70 +156,46 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="resource-reordering"></a>Privileged Resource Reordering for Everyone (`resource-reordering`)
+### Ideation (`ideation`)
+
+#### <a id="admin-polls-popups"></a>Admin Campus & Department Polls (Optional/Mandatory Pop-Ups) (`admin-polls-popups`)
 
 - **Category:** Feature (`feature`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
+- **Stage:** Ideation (`ideation`)
+- **Covers:** `lib/shared/widgets/notice_popup.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`
+- **Context:** Promoted to the Coming Up Next wave (2026-12-30). Reuses the NoticePopup pop-up (lib/shared/widgets/notice_popup.dart); votes would live in D1 (a new migration after 0002).
 
 **Built**
 - *(nothing yet)*
 
 **Needed**
-- Let privileged role holders reorder course and department resources globally for everyone
-- Store the order on the existing resource doc (0 extra Firestore reads)
+- Poll builder for CR, President, Secretary, Admin and Owner roles (for example, a vote on changing an eval date), with optional or mandatory pop-ups
+- Store votes and tallies in Cloudflare D1 to keep them off the Spark Firestore quota
+- Results hidden from voters by default; the poster gets an explicit Reveal Results switch
+- Reuse the pop-up trigger from in-app-notices
 
 **Open Decisions**
 - *(none)*
 
-#### <a id="sop-course-reviews"></a>SOP & Study Project Reviews in Reviews Tab (`sop-course-reviews`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
-
-**Built**
-- searchCampusProfessors in lib/features/reviews/review_form.dart already supports campus-wide professor search usable for SOPs and projects
-
-**Needed**
-- Add a dedicated SOP/Projects discovery entry or tab on the Reviews home screen so students can find professor-specific SOP reviews
-
-**Open Decisions**
-- *(none)*
-
-#### <a id="system-theme-detection"></a>System Dark/Light Mode Detection (`system-theme-detection`)
+#### <a id="animated-pet-assistant"></a>Mogu in Pointer (Pirate Cat Mini-Game) (`animated-pet-assistant`)
 
 - **Category:** UI (`ui`)
-- **Stage:** Raw Idea (`raw_idea`)
+- **Stage:** Ideation (`ideation`)
 - **Covers:** *(none yet)*
+- **Context:** Promoted to the Coming Up Next wave (2026-12-30).
 
 **Built**
 - *(nothing yet)*
 
 **Needed**
-- Add a 'System' option in AppSettings / lib/shared/theme/theme_state.dart that follows platformBrightness
-- Make System the default for new users, with an additive-safe fallback so older apps reading the setting keep working
+- Randomly occurring interactive mini-game (not an assistant) starring Mogu, a real-life blind cat wearing a pirate eyepatch
+- At random moments Mogu pops out and blocks clicks in the app until the user either initiates and wins a fight against his paws (while Mogu berates them) or pets Mogu (while Mogu praises them for being such a good servant)
+- Toggleable in Settings so users can turn Mogu off completely
+- Deferred-load after first frame (debt: PERF-01) and never interfere with taps when off or on 320px screens (debt: TM-6)
 
 **Open Decisions**
 - *(none)*
-
-#### <a id="whatsapp-communities"></a>Curated WhatsApp Communities for Courses & Campus (`whatsapp-communities`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
-
-**Built**
-- *(nothing yet)*
-
-**Needed**
-- Curated WhatsApp invite links for courses and campus groups
-- Use the existing CR/President moderation and approval flow to prevent spam and dead links
-
-**Open Decisions**
-- *(none)*
-
-### Ideation (`ideation`)
 
 #### <a id="automated-backups"></a>Automated Snapshot Backups and Restore Drill (`automated-backups`)
 
@@ -297,6 +257,73 @@
 **Open Decisions**
 - *(none)*
 
+#### <a id="resource-reordering"></a>Privileged Resource Reordering for Everyone (`resource-reordering`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Ideation (`ideation`)
+- **Covers:** *(none yet)*
+- **Context:** Promoted to the Coming Up Next wave (2026-12-30).
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Let privileged role holders reorder course and department resources globally for everyone
+- Store the order on the existing resource doc (0 extra Firestore reads)
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="sop-course-reviews"></a>SOP & Study Project Reviews in Reviews Tab (`sop-course-reviews`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Ideation (`ideation`)
+- **Covers:** *(none yet)*
+- **Context:** Promoted to the Coming Up Next wave (2026-12-30).
+
+**Built**
+- searchCampusProfessors in lib/features/reviews/review_form.dart already supports campus-wide professor search usable for SOPs and projects
+
+**Needed**
+- Add a dedicated SOP/Projects discovery entry or tab on the Reviews home screen so students can find professor-specific SOP reviews
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="system-theme-detection"></a>System Dark/Light Mode Detection (`system-theme-detection`)
+
+- **Category:** UI (`ui`)
+- **Stage:** Ideation (`ideation`)
+- **Covers:** *(none yet)*
+- **Context:** Promoted to the Coming Up Next wave (2026-12-30).
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Add a 'System' option in AppSettings / lib/shared/theme/theme_state.dart that follows platformBrightness
+- Make System the default for new users, with an additive-safe fallback so older apps reading the setting keep working
+
+**Open Decisions**
+- *(none)*
+
+#### <a id="whatsapp-communities"></a>Curated WhatsApp Communities for Courses & Campus (`whatsapp-communities`)
+
+- **Category:** Feature (`feature`)
+- **Stage:** Ideation (`ideation`)
+- **Covers:** *(none yet)*
+- **Context:** Promoted to the Coming Up Next wave (2026-12-30).
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Curated WhatsApp invite links for courses and campus groups
+- Use the existing CR/President moderation and approval flow to prevent spam and dead links
+
+**Open Decisions**
+- *(none)*
+
 ### Architecture (`architecture`)
 
 #### <a id="app-check-turnstile"></a>Firebase App Check via Cloudflare Turnstile (`app-check-turnstile`)
@@ -346,26 +373,6 @@
 
 **Open Decisions**
 - Edit and approve the 30 nudge copy lines before enabling nudges
-
-#### <a id="grade-curves"></a>De-Identified Grade Curves (`grade-curves`)
-
-- **Category:** Feature (`feature`)
-- **Stage:** Architecture (`architecture`)
-- **Covers:** `server/migrations/**`
-- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
-- **Context:** Slot 0002 is taken by course tags (PR #294); grade curves takes the next number in server/migrations/. Owner applies migrations before any Worker deploy. Next: spec after Elective Planner, including the k-anonymity minimum.
-
-**Built**
-- Architecture locked: a new D1 migration (next free slot after 0002) using HMAC(ANON_HMAC_SECRET, uid:campus:course_id:sem) as primary key (zero email/UID stored)
-- Owner rule locked: automatic de-identified contribution with no opt-out UI; students only see the option to view grade curves
-
-**Needed**
-- Queued after Elective Planner: write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown
-- Add the grade curves D1 migration, POST /curves/submit, and cached GET /curves/<campus>/<course>
-- Add view-only Grade Curves UI in Course Marks, Course Reviews, and Elective Planner
-
-**Open Decisions**
-- *(none)*
 
 #### <a id="in-app-notifications-bell"></a>In-App Notifications Bell & Center (`in-app-notifications-bell`)
 
@@ -545,7 +552,7 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `firestore/rules/16_user_data.rules`, `lib/core/storage/stats.dart`, `lib/core/usage/user_habits.dart`, `server/migrations/0002_course_tags_per_degree.sql`
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
-- **Context:** Key files: lib/core/usage/user_habits.dart (consensusTag, wilsonLower), server/src/telemetry.ts (/learn/tags), server/migrations/0002_course_tags_per_degree.sql. pointer-dev only. Owner gate: D1 0002 before the Worker deploy. Next: suggestion UI in the course assignment flow.
+- **Context:** Key files: lib/core/usage/user_habits.dart (consensusTag, wilsonLower), server/src/telemetry.ts (/learn/tags), server/migrations/0002_course_tags_per_degree.sql. Backend is live on D1 0002 + Workers (2026-12-30); client is on pointer-dev only. Suggestion UI deprioritized to Early Ideas Being Explored behind the Coming Up Next wave.
 
 **Built**
 - Problem captured (first manual DEL/OPEL/HEL placement per degree) (debt: QA-23)
@@ -553,10 +560,10 @@
 - 7C votes for all 4 tags (CORE, DEL, HUEL, OPEL): UserHabits queues them, POST /learn/tags stores one HMAC-deduped vote per person per campus and course in D1 (PRs #291/#293)
 - Votes keyed per degree (prog) with D1 migration 0002_course_tags_per_degree.sql (PR #294)
 - Consensus rule in CourseTagVotes.consensusTag: sqrt(cohort) minimum votes plus a 95% Wilson lower bound over the last 180 days (PR #303)
+- D1 migration 0002_course_tags_per_degree.sql and both Workers (pointer-heads-staging, pointer-heads prod) deployed live on 2026-12-30
 
 **Needed**
-- Suggestion UI in the course assignment flow
-- Owner applies D1 0002 and deploys the PR #294 Worker so per-degree votes reach production
+- Suggestion UI in the course assignment flow (deprioritized to Early Ideas Being Explored behind the Coming Up Next wave)
 
 **Open Decisions**
 - Confirm whether degree key excludes campus (full discipline code only)
