@@ -20,6 +20,7 @@ const store = (init = {}) => {
 };
 
 const SHELL = '<!DOCTYPE html><html><head><!-- channel-loader --></head><body><script src="/beta/flutter_bootstrap.js"></script></body></html>';
+const EXPECTED_WRITE = SHELL + '<template data-ptr-discard>';
 
 function run({ path = '/calculator/home', search = '', hash = '', opt = null, tries = null,
   shell = { status: 200, responseText: SHELL }, win = {} } = {}) {
@@ -53,7 +54,7 @@ test('no saved choice: stable, nothing fetched', () => {
 test('opted in: the beta shell is written over the page', () => {
   const r = run({ opt: '1' });
   assert.deepEqual(r.fetched, ['/beta/shell']);
-  assert.deepEqual(r.written, [SHELL]);
+  assert.deepEqual(r.written, [EXPECTED_WRITE]);
   assert.equal(r.window.__pointerChannel, 'beta');
   assert.equal(r.session.getItem('pointer.betaTries'), '1');
 });
@@ -64,7 +65,7 @@ test('opted out, or a bare 0, stays stable', () => {
 
 test('?channel=beta is a one-off: beta with no saved choice, query stripped, other params kept', () => {
   const r = run({ search: '?a=1&channel=beta&b=2', hash: '#x' });
-  assert.deepEqual(r.written, [SHELL]);
+  assert.deepEqual(r.written, [EXPECTED_WRITE]);
   assert.deepEqual(r.urls, ['/calculator/home?a=1&b=2#x']);
   assert.equal(r.window.__pointerOverride, true);
 });
@@ -93,7 +94,7 @@ test('a 200 landing page (Pages fallback for a missing shell) is rejected: stabl
 });
 
 test('two beta loads without a first frame stop trying this tab session', () => {
-  assert.deepEqual(run({ opt: '1', tries: '1' }).written, [SHELL]);
+  assert.deepEqual(run({ opt: '1', tries: '1' }).written, [EXPECTED_WRITE]);
   assert.deepEqual(run({ opt: '1', tries: '2' }).written, []);
 });
 
@@ -141,4 +142,14 @@ test('no document.write guards around the font preloads (the beta rewrite is doc
   const head = html.split('<base ')[1].split('</head>')[0];
   assert.ok(!/document\.write\('(<!--|-->)'\)/.test(head));
   assert.match(html, /href="assets\/fonts\/Montserrat-Bold\.ttf"/);
+});
+
+test('loader avoids parser no-op document.open() and web/index.html has no closing </template>', () => {
+  const exec = code.replace(/\/\/[^\n]*/g, '');
+  assert.ok(!/<\/template>/i.test(html));
+  assert.ok(!/\bdocument\.open\s*\(/.test(exec));
+});
+
+test('first-frame splash fade hides all #ptr-loading elements', () => {
+  assert.match(html, /querySelectorAll\(['"]#ptr-loading['"]\)/);
 });
