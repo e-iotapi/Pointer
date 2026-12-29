@@ -10,11 +10,11 @@
 | `raw_idea` | Raw Idea | 10 |
 | `ideation` | Ideation | 3 |
 | `architecture` | Architecture | 6 |
-| `ready` | Ready | 0 |
-| `in_progress` | In Progress | 8 |
+| `ready` | Ready | 1 |
+| `in_progress` | In Progress | 9 |
 | `beta` | Beta | 0 |
 | `shipped` | Shipped | 16 |
-| **Total** | | **43** |
+| **Total** | | **45** |
 
 ## Master Table
 
@@ -39,14 +39,16 @@
 | [`in-app-notifications-bell`](#in-app-notifications-bell) | In-App Notifications Bell & Center | UI | Architecture | 0 | 2 | 0 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
+| [`journey-discovered-bugs`](#journey-discovered-bugs) | Bugs Discovered by Interactive Journey Tests | Bugs | Ready | 0 | 4 | 1 |
 | [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | In Progress | 1 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 5 | 2 | 1 |
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 5 | 3 | 0 |
-| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 7 | 3 | 0 |
+| [`self-evolving-testing-layer`](#self-evolving-testing-layer) | Self-Evolving Testing Layer & Staging Sentinel | Architecture | In Progress | 3 | 5 | 1 |
+| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 8 | 2 | 0 |
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 2 | 2 | 0 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 6 | 4 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 7 | 4 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 7 | 2 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 4 | 1 | 0 |
@@ -427,6 +429,28 @@
 **Open Decisions**
 - Select the final 5 accent schemes from the 18 candidate palettes
 
+### Ready (`ready`)
+
+#### <a id="journey-discovered-bugs"></a>Bugs Discovered by Interactive Journey Tests (`journey-discovered-bugs`)
+
+- **Category:** Bugs (`bugs`)
+- **Stage:** Ready (`ready`)
+- **Covers:** `lib/features/setup/setup_module.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/core/grading/official_scheme.dart`
+- **Specs & Artifacts:** `docs/topics/03_roles_and_rules.md`, `docs/topics/05_ui_and_routing.md`
+- **Context:** 4 pre-existing app bugs discovered during Wave-2 interactive journey testing (left untouched on the testing-layer branch; safe to fix in parallel). Top 2 (/setup/owner guard and false marks fork dialog) are good pre-release fixes before pointer-beta promotion.
+
+**Built**
+- *(nothing yet)*
+
+**Needed**
+- Pre-release fix: add a route guard on /setup/owner (lib/features/setup/setup_module.dart) so non-owners cannot open it and lock campus/batch
+- Pre-release fix: stop the false 'Make Mid Semester yours?' confirmation dialog when editing only marks on an official 1-part component with a named part (add_evaluative_page.dart / official_scheme.dart)
+- President department-home gate counts the campus-wide audit/roster row, allowing access to other departments' /maintain/<campus>/<dept> pages on the same campus (sub-pages lack their own guard)
+- Pre-existing ui_check baseline a11y/layout gaps: buttons announcing without action, and Week/Day calendar header overlapping hour labels
+
+**Open Decisions**
+- Owner call on president cross-department /maintain/<campus>/<dept> scope: lock presidents strictly to their own department or keep cross-department visibility
+
 ### In Progress (`in_progress`)
 
 #### <a id="controls-pending-dashboard"></a>Controls At-a-Glance Pending Dashboard (`controls-pending-dashboard`)
@@ -540,13 +564,36 @@
 **Open Decisions**
 - *(none)*
 
+#### <a id="self-evolving-testing-layer"></a>Self-Evolving Testing Layer & Staging Sentinel (`self-evolving-testing-layer`)
+
+- **Category:** Architecture (`architecture`)
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** `dart_test.yaml`, `contracts/flows.toml`, `test/journeys/**`, `tools/flows/**`, `tools/qa/smart*`
+- **Specs & Artifacts:** `docs/topics/07_testing_and_tooling.md`, `docs/specs/architecture_readthrough.md`
+- **Context:** Built on isolated branch agent/testing-layer-20261230 (branched off fb24a3bb; needs rebase onto 086a0e8a+ for Wave-2 split files). Waves 1-3 done and audited; Wave 4 + Universal Agent Guards are next. Release promotion from pointer-dev to pointer-beta waits on this landing.
+
+**Built**
+- Wave 1 (branch agent/testing-layer-20261230, audited): dart_test.yaml with 6 tags, @Tags on 53 heavy tests, flows.toml registry covering all 79 routes plus feature/admin dirs, and flow checker (check.mjs) with 19 unit tests
+- Wave 2 (audited): interactive journey harness (recording_firestore.dart, harness.dart with real GoRouter + temp Hive + reload + pixel-free ui_checks, fuzz.dart ddmin shrinker), 7 interactive journeys, 3 stateful fuzzers (fuzz_cgpa, fuzz_calendar, fuzz_roles); 22/22 pass in 33s with 5 real Firestore batch writes recorded
+- Wave 3 (audited): rules replay runner (replay_rules.mjs; 5/5 real Firestore rules replays in 29s), smart diff-scoped QA runner (smart.mjs), verify.py --smart/--red proof gate (51/51 Node tests), plus Watchdog fixes in recording_firestore.dart (mergeFields, writesTo) and harness.dart double-fail guard
+
+**Needed**
+- Wave 4 (in progress on separate session, scheduled auto-resume): Playwright Auto-Crawler, 6 Golden Journeys, Staging Sentinel (10-rule Break Oracle, perf telemetry, GitHub issue dedup), CI workflow and tools/qa/run.sh wiring
+- Universal Agent Guards: .agents hooks.json, Antigravity guard hook (agy_guard.py) sharing claude_guard.py plus flows.toml pre-registration gate, and .githooks/pre-push flow-check backstop
+- Rebase agent/testing-layer-20261230 onto pointer-dev (086a0e8a+) to reconcile Wave-2 split files in flows.toml, ratchet.toml (dart_tests=1833, dart_groups=175, non_core_hive_files=1), and docs/topics/07_testing_and_tooling.md
+- Owner config follow-up: add .agents to pointer.toml [repo].dev_only and [github].locked_paths
+- Gate pointer-dev -> pointer-beta promotion on this testing layer completing and passing
+
+**Open Decisions**
+- PR #314 (tools/qa/run.sh failure-line extraction) is held unmerged with auto-merge OFF pending Wave 4's tools/qa/run.sh updates; decide whether to close as superseded once Wave 4 lands
+
 #### <a id="telemetry-and-learning"></a>Hybrid Telemetry (D1 + PostHog) and Learning Behaviors (`telemetry-and-learning`)
 
 - **Category:** Backend (`backend`)
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `server/src/telemetry.ts`, `server/migrations/**`, `lib/core/telemetry/**`, `lib/core/usage/**`, `lib/core/prefetch/learned.dart`, `lib/core/analytics/worker_analytics.dart`
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** Key files: server/src/telemetry.ts, server/migrations/, lib/core/telemetry/telemetry.dart, lib/core/usage/user_habits.dart. Client is on pointer-dev only. Owner gate: wrangler d1 migrations apply for 0002 (staging, then prod) before the Worker deploy. Next: owner applies 0002 and deploys #294, then release.yml to beta.
+- **Context:** Key files: server/src/telemetry.ts, server/migrations/, lib/core/telemetry/telemetry.dart, lib/core/usage/user_habits.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client is on pointer-dev only. Next: finish self-evolving-testing-layer, then promote pointer-dev -> pointer-beta via release.yml.
 
 **Built**
 - D1 migration 0001_init.sql (telemetry_daily, telemetry_events, learned_course_tags, cold_start_defaults) (PR #289)
@@ -556,10 +603,10 @@
 - Owner Site Analytics shows D1 rollups (WorkerAnalyticsSummary, 'Worker telemetry, last 30 days') alongside PeopleCounts (PR #291)
 - H1 (PR #294): D1 migration 0002_course_tags_per_degree.sql, per-degree 7C tags with prog limited to the 19 ALLOWED_PROGS codes, one vote per HMAC(uid:campus:course), peak-daily cohortSize, 180-day window, and 429 daily caps
 - H2 (PR #303): causal telemetry enrichment, per-degree 7C consensus on the client, and 7B calendar view restored on open (readCalView)
+- D1 migration 0002_course_tags_per_degree.sql applied to pointer-data-staging and pointer-data, and both Workers (pointer-heads-staging, pointer-heads prod) deployed live on 2026-12-30
 
 **Needed**
-- Owner applies D1 migration 0002 to pointer-data-staging, then pointer-data, before deploying the PR #294 Worker
-- Release the client from pointer-dev to pointer-beta and master through release.yml
+- Promote client from pointer-dev to pointer-beta and master through release.yml (waiting on self-evolving-testing-layer before releasing)
 - Release web builds minify class names, so error counts mostly read 'Object': add explicit error codes where needed
 
 **Open Decisions**
@@ -590,7 +637,7 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `server/src/shared_cache.ts`, `server/src/hub.ts`, `lib/core/shared_feed/**`
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** Key files: server/src/shared_cache.ts, server/src/hub.ts, lib/core/shared_feed/shared_feed.dart. Client code is on pointer-dev only (pointer-beta and master are at the PR #284/#285 release plus the #307/#308 loader hotfix). Owner gate: Worker deploys are the owner's; #294 needs D1 0002 applied first (see telemetry-and-learning). Next: deploy #294 to staging, then run the QUOTA-12 load test.
+- **Context:** Key files: server/src/shared_cache.ts, server/src/hub.ts, lib/core/shared_feed/shared_feed.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client code is on pointer-dev only (pointer-beta and master are at the PR #284/#285 release plus the #307/#308 loader hotfix). Next: finish self-evolving-testing-layer, then promote pointer-dev -> pointer-beta and run the QUOTA-12 load test.
 
 **Built**
 - Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)
@@ -599,9 +646,10 @@
 - DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks (PRs #289/#290)
 - Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
 - H1 hardening (PR #294): bodies over 64 KB gzipped, overflow over 512 KB stored in shared_cache_chunks rows (under the 2 MB DO SQLite row limit); GET /shared/schemes accepts &dept= for one department
+- PR #294 Worker deployed live on staging (pointer-heads-staging, 7815467c) and production (pointer-heads, d538366b) on 2026-12-30 after D1 0002 applied; zero impact on live master/beta clients until frontend promotes
 
 **Needed**
-- Owner deploys the PR #294 Worker to staging, then production
+- Promote client from pointer-dev to pointer-beta and master via release.yml (waiting on self-evolving-testing-layer before releasing)
 - Check hub.ts CPU stays under 10 ms per request
 - Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
 - Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
