@@ -39,9 +39,10 @@
         S.setItem(T, String(tries + 1));
         w.__pointerChannel = 'beta';
         w.__pointerShell = 'beta';
-        document.open();
-        document.write(h);
-        document.close();
+        // document.open() inside an inline parser script is a spec no-op, so
+        // document.write(h) splices /beta/shell into /calculator/index.html.
+        // Trailing <template> traps stable's tail in an inert DocumentFragment.
+        document.write(h + '<template data-ptr-discard>');
       } catch (e) {}
     })();
   </script>
@@ -612,9 +613,10 @@
   // Fade, don't snap: the handoff to the app should not visibly jump.
   // The engine dispatches this on window; it never reaches document.
   window.addEventListener('flutter-first-frame', function () {
-    var el = document.getElementById('ptr-loading');
-    el.classList.add('ptr-done');
-    setTimeout(function () { el.setAttribute('aria-hidden', 'true'); el.style.visibility = 'hidden'; }, 320);
+    document.querySelectorAll('#ptr-loading').forEach(function (el) {
+      el.classList.add('ptr-done');
+      setTimeout(function () { el.setAttribute('aria-hidden', 'true'); el.style.visibility = 'hidden'; }, 320);
+    });
   });
 </script>
 <script src="flutter_bootstrap.js" async></script>
