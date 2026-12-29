@@ -510,7 +510,7 @@
 - **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/admin/approvals.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/admin/professors.dart`, `lib/features/semester/add_course_sheet.dart`, `lib/admin/dept_resources.dart`
 
 **Built**
-- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 3 (Hive. calls) while 4 files import Hive (adds lib/course.dart via package:hive_ce)
+- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 1 (lib/sync.dart Hive. calls; lib/course.dart imports package:hive_ce for its adapter)
 - Incremental modularization of the legacy monoliths settings_page.dart, home_page.dart, main.dart and sync.dart under way, with Hive binary contracts (adapters, type IDs, box names) frozen
 - Zero-debt ratchets: feature_to_admin, admin_to_feature, feature_to_feature, script_dart_importers, cycles, largest_scc, kit_duplicate_names all 0
 
