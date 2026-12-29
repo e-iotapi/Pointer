@@ -10,11 +10,11 @@
 | `raw_idea` | Raw Idea | 10 |
 | `ideation` | Ideation | 3 |
 | `architecture` | Architecture | 6 |
-| `ready` | Ready | 1 |
+| `ready` | Ready | 2 |
 | `in_progress` | In Progress | 9 |
 | `beta` | Beta | 0 |
 | `shipped` | Shipped | 16 |
-| **Total** | | **45** |
+| **Total** | | **46** |
 
 ## Master Table
 
@@ -40,6 +40,7 @@
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`journey-discovered-bugs`](#journey-discovered-bugs) | Bugs Discovered by Interactive Journey Tests | Bugs | Ready | 0 | 4 | 1 |
+| [`sync-conflict-restore-preview`](#sync-conflict-restore-preview) | Show Diff Preview Before Restoring Sync Conflict Backup | Bugs | Ready | 1 | 3 | 0 |
 | [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | In Progress | 1 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
@@ -450,6 +451,25 @@
 
 **Open Decisions**
 - Owner call on president cross-department /maintain/<campus>/<dept> scope: lock presidents strictly to their own department or keep cross-department visibility
+
+#### <a id="sync-conflict-restore-preview"></a>Show Diff Preview Before Restoring Sync Conflict Backup (`sync-conflict-restore-preview`)
+
+- **Category:** Bugs (`bugs`)
+- **Stage:** Ready (`ready`)
+- **Covers:** `lib/app/notice_host.dart`, `lib/core/sync/sync_codec.dart`, `lib/sync.dart`
+- **Specs & Artifacts:** `docs/topics/02_data_sync_and_hive.md`, `docs/topics/05_ui_and_routing.md`
+- **Context:** Owner-reported bug (2026-12-30): NoticeHost._onConflict (lib/app/notice_host.dart) calls Sync.restoreConflictBackup() immediately when 'Restore mine' is tapped without showing what will change. Queued for the fresh bug-fixes/UI session.
+
+**Built**
+- PR #305 added the SYNC-01 conflict SnackBar in NoticeHost ('Restore mine') and reversible Sync.restoreConflictBackup() swap
+
+**Needed**
+- Compute a human-readable diff between the current synced snapshot and syncMeta['backup'] using decodeSyncSnapshot (added/removed/modified courses, grades, marks/evaluatives, and settings)
+- Replace immediate restore on tapping 'Restore mine' in lib/app/notice_host.dart with a confirmation AppDialog listing exactly what will change before calling Sync.restoreConflictBackup()
+- Add unit tests for the snapshot diff helper and widget test for the preview dialog
+
+**Open Decisions**
+- *(none)*
 
 ### In Progress (`in_progress`)
 
@@ -917,7 +937,7 @@
 - Mobile install reminder built and live
 
 **Needed**
-- Restore UI or removal for syncMeta backup written on server-wins conflicts (debt: SYNC-01)
+- Conflict restore SnackBar landed (PR #305); diff preview dialog tracked in sync-conflict-restore-preview (debt: SYNC-01)
 - Decide whether starred courses, bookmarks, and calendar overrides should sync (debt: SYNC-04)
 - Add unit tests for pullLive/Sync.init race handling (debt: SYNC-10)
 - Reduce cold load time toward the byte floor on throttled mobile links (debt: PERF-01)

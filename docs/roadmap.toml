@@ -252,7 +252,7 @@ built = [
   "Mobile install reminder built and live",
 ]
 needed = [
-  "Restore UI or removal for syncMeta backup written on server-wins conflicts (debt: SYNC-01)",
+  "Conflict restore SnackBar landed (PR #305); diff preview dialog tracked in sync-conflict-restore-preview (debt: SYNC-01)",
   "Decide whether starred courses, bookmarks, and calendar overrides should sync (debt: SYNC-04)",
   "Add unit tests for pullLive/Sync.init race handling (debt: SYNC-10)",
   "Reduce cold load time toward the byte floor on throttled mobile links (debt: PERF-01)",
@@ -1170,3 +1170,28 @@ specs = [
   "docs/topics/05_ui_and_routing.md",
 ]
 context = "4 pre-existing app bugs discovered during Wave-2 interactive journey testing (left untouched on the testing-layer branch; safe to fix in parallel). Top 2 (/setup/owner guard and false marks fork dialog) are good pre-release fixes before pointer-beta promotion."
+
+[[features]]
+id = "sync-conflict-restore-preview"
+title = "Show Diff Preview Before Restoring Sync Conflict Backup"
+stage = "ready"
+category = "bugs"
+covers = [
+  "lib/app/notice_host.dart",
+  "lib/core/sync/sync_codec.dart",
+  "lib/sync.dart",
+]
+built = [
+  "PR #305 added the SYNC-01 conflict SnackBar in NoticeHost ('Restore mine') and reversible Sync.restoreConflictBackup() swap",
+]
+needed = [
+  "Compute a human-readable diff between the current synced snapshot and syncMeta['backup'] using decodeSyncSnapshot (added/removed/modified courses, grades, marks/evaluatives, and settings)",
+  "Replace immediate restore on tapping 'Restore mine' in lib/app/notice_host.dart with a confirmation AppDialog listing exactly what will change before calling Sync.restoreConflictBackup()",
+  "Add unit tests for the snapshot diff helper and widget test for the preview dialog",
+]
+decisions = []
+specs = [
+  "docs/topics/02_data_sync_and_hive.md",
+  "docs/topics/05_ui_and_routing.md",
+]
+context = "Owner-reported bug (2026-12-30): NoticeHost._onConflict (lib/app/notice_host.dart) calls Sync.restoreConflictBackup() immediately when 'Restore mine' is tapped without showing what will change. Queued for the fresh bug-fixes/UI session."
