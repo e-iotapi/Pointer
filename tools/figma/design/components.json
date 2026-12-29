@@ -4241,7 +4241,7 @@
   ],
   "_DateChip": [
     {
-      "file": "lib/features/marks/add_evaluative_page.dart",
+      "file": "lib/features/marks/add_evaluative_state.dart",
       "doc": "A compact date field: \"8 Sep\", or \"Date\"; set, a × clears it.",
       "kit": false,
       "slots": [],
@@ -4394,7 +4394,7 @@
   ],
   "_HitRow": [
     {
-      "file": "lib/features/semester/add_course_sheet.dart",
+      "file": "lib/features/semester/add_course_state.dart",
       "doc": "",
       "kit": false,
       "slots": [],
@@ -5123,7 +5123,7 @@
   ],
   "_SheetCircle": [
     {
-      "file": "lib/features/semester/add_course_sheet.dart",
+      "file": "lib/features/semester/add_course_state.dart",
       "doc": "A 34 px circle with a 44 px hit area, for the sheet's Close and Back.",
       "kit": false,
       "slots": [],
@@ -5180,7 +5180,7 @@
   ],
   "_StepBox": [
     {
-      "file": "lib/features/semester/add_course_sheet.dart",
+      "file": "lib/features/semester/add_course_state.dart",
       "doc": "The credits stepper's − and + : 42 px white boxes.",
       "kit": false,
       "slots": [],
