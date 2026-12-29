@@ -36,7 +36,9 @@ export function matchOpenPrs(feature, openPrsWithFiles = []) {
   );
 }
 
-export function renderIssueBody(feature, matchingPrs = []) {
+const RECENT_PR_LIMIT = 5;
+
+export function renderIssueBody(feature, matchingPrs = [], { repo = '', recentPrs = [] } = {}) {
   const lines = [
     markerFor(feature.id),
     '> Generated from `docs/roadmap.toml` by `tools/roadmap/sync_project.mjs`. Do not edit the marker above.',
@@ -48,6 +50,15 @@ export function renderIssueBody(feature, matchingPrs = []) {
   ];
   if (feature.figma) lines.push(`- **Figma:** ${feature.figma}`);
   if (feature.notes) lines.push(`- **Notes:** ${feature.notes}`);
+
+  lines.push('', '### Specs & Artifacts');
+  if (feature.specs?.length) {
+    for (const p of feature.specs) lines.push(repo ? `- [${p}](https://github.com/${repo}/blob/pointer-dev/${p})` : `- \`${p}\``);
+  } else {
+    lines.push('- *(none)*');
+  }
+
+  lines.push('', '### Context (Owner & Agents)', feature.context ? feature.context : '*(none)*');
 
   lines.push('', '### Built');
   if (feature.built.length) {
@@ -77,6 +88,14 @@ export function renderIssueBody(feature, matchingPrs = []) {
     }
   } else {
     lines.push('- *(no open PRs touching covered paths)*');
+  }
+
+  lines.push('', '### Recent Merged PRs');
+  const recent = matchOpenPrs(feature, recentPrs).slice(0, RECENT_PR_LIMIT);
+  if (recent.length) {
+    for (const pr of recent) lines.push(`- [#${pr.number} ${pr.title}](${pr.html_url || pr.url})`);
+  } else {
+    lines.push('- *(no recent merged PRs touching covered paths)*');
   }
 
   return `${lines.join('\n')}\n`;
@@ -124,7 +143,7 @@ export function planFormIssues(issues = []) {
     });
 }
 
-export function planSync({ features, existingIssues = [], openPrsWithFiles = [] }) {
+export function planSync({ features, existingIssues = [], openPrsWithFiles = [], recentMergedPrsWithFiles = [], repo = '' }) {
   const byId = new Map();
   for (const issue of existingIssues) {
     const id = extractRoadmapId(issue.body);
@@ -136,7 +155,7 @@ export function planSync({ features, existingIssues = [], openPrsWithFiles = [] 
     const matchingPrs = matchOpenPrs(feature, openPrsWithFiles);
     const title = issueTitleFor(feature);
     const status = STAGE_LABELS[feature.stage];
-    const body = renderIssueBody(feature, matchingPrs);
+    const body = renderIssueBody(feature, matchingPrs, { repo, recentPrs: recentMergedPrsWithFiles });
     const labels = [ROADMAP_LABEL, categoryLabelFor(feature)];
     const have = new Set((existing?.labels || []).map((l) => (typeof l === 'string' ? l : l.name)));
     const desiredState = desiredIssueState(feature.stage);
@@ -238,6 +257,38 @@ async function fetchOpenPrsWithFiles(token, repo) {
     });
   }
   return results;
+}
+
+// One GraphQL call: the last 30 PRs merged into pointer-dev with their files, newest first.
+// Errors (rate limits included) give [] so the sync itself never fails on this.
+export async function fetchRecentMergedPrs(token, repo, gql = ghGraphql) {
+  const [owner, name] = String(repo).split('/');
+  try {
+    const data = await gql(
+      token,
+      `query($owner: String!, $name: String!) {
+        repository(owner: $owner, name: $name) {
+          pullRequests(states: MERGED, baseRefName: "pointer-dev", last: 30) {
+            nodes { number title url mergedAt files(first: 50) { nodes { path } } }
+          }
+        }
+      }`,
+      { owner, name },
+    );
+    return (data?.repository?.pullRequests?.nodes || [])
+      .filter(Boolean)
+      .map((pr) => ({
+        number: pr.number,
+        title: pr.title,
+        url: pr.url,
+        mergedAt: pr.mergedAt || '',
+        files: (pr.files?.nodes || []).map((f) => f.path),
+      }))
+      .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
+  } catch (err) {
+    console.warn(`warning: recent merged PRs not fetched (${String(err.message).slice(0, 120)}); continuing without them`);
+    return [];
+  }
 }
 
 const PROJECT_FIELDS = `
@@ -411,7 +462,8 @@ async function main() {
     await ensureLabel(token, repo, name);
   }
   const openPrsWithFiles = await fetchOpenPrsWithFiles(token, repo);
-  const plan = planSync({ features: roadmap.features, existingIssues, openPrsWithFiles });
+  const recentMergedPrsWithFiles = await fetchRecentMergedPrs(token, repo);
+  const plan = planSync({ features: roadmap.features, existingIssues, openPrsWithFiles, recentMergedPrsWithFiles, repo });
 
   const project = await resolveProjectV2(token, owner, projectNumber);
   const existingItems = await fetchProjectItems(token, project.id);

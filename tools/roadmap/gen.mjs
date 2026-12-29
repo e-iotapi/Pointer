@@ -71,6 +71,8 @@ export function renderRoadmap(roadmap) {
       }
       if (f.figma) lines.push(`- **Figma:** ${f.figma}`);
       if (f.notes) lines.push(`- **Notes:** ${f.notes}`);
+      if (f.specs?.length) lines.push(`- **Specs & Artifacts:** ${f.specs.map((p) => `\`${p}\``).join(', ')}`);
+      if (f.context) lines.push(`- **Context:** ${f.context}`);
       lines.push('');
 
       lines.push('**Built**');

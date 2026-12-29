@@ -64,6 +64,13 @@ export function checkCoChange({
   return { ok: problems.length === 0, problems };
 }
 
+// Every feature.specs path must exist, so a board card never links a missing or renamed file.
+export function missingSpecs(features = [], exists = existsSync) {
+  return features.flatMap((f) =>
+    (f.specs || []).filter((p) => !exists(p)).map((p) => `feature '${f.id}' lists spec ${p}, which does not exist`),
+  );
+}
+
 function listBaseFeatureDirs(ref) {
   try {
     const out = sh('git', ['ls-tree', '--name-only', `${ref}:lib/features`]);
@@ -100,6 +107,7 @@ function main() {
   } else if (readFileSync(docPath, 'utf8') !== expectedDoc) {
     errors.push(`${docPath} is stale; run: node tools/roadmap/gen.mjs`);
   }
+  errors.push(...missingSpecs(roadmap.features));
 
   let changedFiles = [];
   let messages = '';

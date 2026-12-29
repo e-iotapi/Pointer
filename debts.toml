@@ -167,11 +167,6 @@ id = "HEALTH-02"
 what = "About 42 files, such as progression_view.dart and evaluative_card.dart, have no direct test import."
 where = "lib/features/stats/widgets/progression_view.dart"
 target = "tests for them"
-[[debts]]
-id = "HEALTH-07"
-what = "5 files exceed 900 lines: approvals 1559, add_evaluative_page 1030, professors 1024, add_course_sheet 951, dept_resources 915. role_store, maintain and config_pages are split (W6)."
-where = "lib/admin/approvals.dart"
-target = "files under 900 lines"
 # Owner-reported bugs and features, 2026-11-16 to 2026-12-10. Same IDs as the owner's private QA tracker.
 [[debts]]
 id = "QA-11"
@@ -198,11 +193,6 @@ id = "QA-24"
 what = "Owners and admins approve and revoke on every campus: the All filter, Reject all with an Other reason, and cross-campus admin rules are built on master. Left: confirm the rules are deployed in prod."
 where = "firestore.rules"
 target = "owner and admin approvals on every campus; Reject all"
-[[debts]]
-id = "QA-25"
-what = "Original loader (web/index.html) and Settings > Early access are on master. PR #217's double-marker guard and /beta/shell publish are on pointer-dev, awaiting prod promotion and a live trial."
-where = ".github/workflows/deploy.yml"
-target = "beta served at /calculator/?channel=beta and for opted-in accounts; trial passes"
 [[debts]]
 id = "BETA-01"
 what = "Beta and stable read the same Hive boxes (one origin); a beta change to a stored model that stable cannot read breaks the way back. No check."
