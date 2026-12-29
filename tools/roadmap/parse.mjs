@@ -34,15 +34,25 @@ export const CATEGORY_LABELS = {
 
 const REQUIRED_STRING_FIELDS = ['id', 'title'];
 const REQUIRED_ARRAY_FIELDS = ['covers', 'built', 'needed', 'decisions'];
-const OPTIONAL_STRING_FIELDS = ['figma', 'notes'];
+const OPTIONAL_STRING_FIELDS = ['figma', 'notes', 'context'];
 const ALLOWED_KEYS = new Set([
   ...REQUIRED_STRING_FIELDS,
   'stage',
   'category',
   ...REQUIRED_ARRAY_FIELDS,
   ...OPTIONAL_STRING_FIELDS,
+  'specs',
 ]);
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// A spec path must be repo-relative and tracked: no absolute or file:// paths, no '..', nothing under bugs/.
+export function specPathProblem(p) {
+  if (typeof p !== 'string' || p.trim().length === 0) return 'must be a non-empty string';
+  if (p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p) || /^[a-z]+:\/\//i.test(p)) return 'must be repo-relative (no absolute path or URL)';
+  if (p.split(/[\\/]/).includes('..')) return "must not contain '..'";
+  if (/^(?:\.\/)?bugs\//.test(p)) return 'must not point into bugs/';
+  return null;
+}
 
 function lineOf(src, pos) {
   let line = 1;
@@ -342,6 +352,16 @@ export function validateRoadmap(data) {
     for (const key of OPTIONAL_STRING_FIELDS) {
       if (Object.hasOwn(f, key) && typeof f[key] !== 'string') {
         errors.push(`${label}: optional '${key}' must be a string`);
+      }
+    }
+    if (Object.hasOwn(f, 'specs')) {
+      if (!Array.isArray(f.specs)) {
+        errors.push(`${label}: optional 'specs' must be an array of strings`);
+      } else {
+        f.specs.forEach((item, j) => {
+          const why = specPathProblem(item);
+          if (why) errors.push(`${label}: 'specs[${j}]' ${why}`);
+        });
       }
     }
   });

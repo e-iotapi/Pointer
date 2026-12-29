@@ -9,11 +9,11 @@
 |---|---|---:|
 | `raw_idea` | Raw Idea | 10 |
 | `ideation` | Ideation | 3 |
-| `architecture` | Architecture | 7 |
-| `ready` | Ready | 1 |
-| `in_progress` | In Progress | 7 |
+| `architecture` | Architecture | 6 |
+| `ready` | Ready | 0 |
+| `in_progress` | In Progress | 8 |
 | `beta` | Beta | 0 |
-| `shipped` | Shipped | 15 |
+| `shipped` | Shipped | 16 |
 | **Total** | | **43** |
 
 ## Master Table
@@ -35,32 +35,32 @@
 | [`pre-deploy-db-integrity-tests`](#pre-deploy-db-integrity-tests) | Pre-Deploy Database Integrity Tests | Backend | Ideation | 0 | 2 | 0 |
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 3 | 5 | 2 |
 | [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 6 | 1 |
-| [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Architecture | 1 | 1 | 0 |
 | [`grade-curves`](#grade-curves) | De-Identified Grade Curves | Feature | Architecture | 2 | 3 | 0 |
 | [`in-app-notifications-bell`](#in-app-notifications-bell) | In-App Notifications Bell & Center | UI | Architecture | 0 | 2 | 0 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
-| [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | Ready | 0 | 1 | 0 |
+| [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | In Progress | 1 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
-| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 4 | 1 | 0 |
-| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 3 | 3 | 1 |
-| [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 3 | 3 | 0 |
-| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 5 | 1 | 0 |
-| [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 0 | 2 | 0 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 5 | 4 | 0 |
-| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 6 | 3 | 0 |
+| [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
+| [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 5 | 2 | 1 |
+| [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 5 | 3 | 0 |
+| [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 7 | 3 | 0 |
+| [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 2 | 2 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 6 | 4 | 0 |
+| [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 7 | 2 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
-| [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 3 | 2 | 0 |
+| [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 4 | 1 | 0 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 7 | 4 | 1 |
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
 | [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
+| [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Shipped | 2 | 0 | 0 |
 | [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 6 | 8 | 2 |
 | [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Shipped | 1 | 1 | 0 |
-| [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 3 | 4 | 0 |
+| [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 4 | 3 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
-| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Shipped | 3 | 0 | 0 |
-| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 8 | 10 | 4 |
+| [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Shipped | 4 | 0 | 0 |
+| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 9 | 10 | 4 |
 | [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 5 | 3 | 1 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 3 | 1 | 0 |
 
@@ -89,7 +89,9 @@
 
 - **Category:** Feature (`feature`)
 - **Stage:** Raw Idea (`raw_idea`)
-- **Covers:** *(none yet)*
+- **Covers:** `lib/shared/widgets/notice_popup.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`
+- **Context:** Reuses the NoticePopup pop-up (lib/shared/widgets/notice_popup.dart); votes would live in D1 (a new migration after 0002). Next: owner decides scope before any spec.
 
 **Built**
 - *(nothing yet)*
@@ -237,6 +239,8 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Ideation (`ideation`)
 - **Covers:** *(none yet)*
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** No production backup exists yet. Stage 3A safety net. Owner gate: the export runs locally with the owner's credentials. Next: first export within the Spark read budget plus a restore drill.
 
 **Built**
 - No prod backup exists yet (owner-confirmed); the export script is local and untracked, not committed
@@ -254,7 +258,9 @@
 
 - **Category:** Feature (`feature`)
 - **Stage:** Ideation (`ideation`)
-- **Covers:** *(none yet)*
+- **Covers:** `lib/core/calendar/query.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
+- **Context:** Top product priority after Stage 1. Inputs already exist: freeSlots and clashes in lib/core/calendar/query.dart, the Worker timetable, the cached reviewIndex, and per-degree 7C tags from GET /learn/tags/<campus>. Next: write the spec and screen drawings, then build.
 
 **Built**
 - freeSlots and clashes helpers exist in lib/core/calendar/query.dart (0 callers in lib/ yet)
@@ -275,6 +281,8 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Ideation (`ideation`)
 - **Covers:** *(none yet)*
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/topics/06_release_and_deploy.md`
+- **Context:** Stage 3A safety net; pairs with automated-backups. Next: define the integrity checks and hook them into the release gates.
 
 **Built**
 - *(nothing yet)*
@@ -293,6 +301,8 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** *(none yet)*
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/topics/01_topology_and_env.md`
+- **Context:** Parked by the owner (2026-12-17). Stage 3A safety net. Next: unpark once the backend Worker skeleton is live, then staging soak and a production log-only phase.
 
 **Built**
 - Custom-provider Turnstile design to stay free (spec estimates: 8,000 weekly users, about 1,150 mints/day; avoids reCAPTCHA billing)
@@ -315,6 +325,8 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** *(none yet)*
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Nothing built yet; depends on logging-worker and in-app-notices. Owner gate: FCM service account secret, VAPID key and nudge copy. Next: Worker skeleton after logging-worker.
 
 **Built**
 - Complete architecture for standalone pointer-backend Worker using one SQLite Durable Object per campus and FCM HTTP v1
@@ -332,34 +344,21 @@
 **Open Decisions**
 - Edit and approve the 30 nudge copy lines before enabling nudges
 
-#### <a id="external-pr-213-wasm-startup"></a>Wasm Build & Parallel Startup (External PR #213) (`external-pr-213-wasm-startup`)
-
-- **Category:** Architecture (`architecture`)
-- **Stage:** Architecture (`architecture`)
-- **Covers:** *(none yet)*
-
-**Built**
-- External contributor PR #213 (perf/startup-wasm-ux): parallel Hive box opens in lib/sync.dart, AppBar on DeferredPage, --wasm prod build, and Cache-Control: no-cache headers
-
-**Needed**
-- Owner audit before merge (not merged or verified by the owner yet)
-
-**Open Decisions**
-- *(none)*
-
 #### <a id="grade-curves"></a>De-Identified Grade Curves (`grade-curves`)
 
 - **Category:** Feature (`feature`)
 - **Stage:** Architecture (`architecture`)
-- **Covers:** *(none yet)*
+- **Covers:** `server/migrations/**`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
+- **Context:** Slot 0002 is taken by course tags (PR #294); grade curves takes the next number in server/migrations/. Owner applies migrations before any Worker deploy. Next: spec after Elective Planner, including the k-anonymity minimum.
 
 **Built**
-- Architecture locked: Cloudflare D1 migration 0002_grade_curves.sql using HMAC(ANON_HMAC_SECRET, uid:campus:course_id:sem) primary key (zero email/UID stored)
+- Architecture locked: a new D1 migration (next free slot after 0002) using HMAC(ANON_HMAC_SECRET, uid:campus:course_id:sem) as primary key (zero email/UID stored)
 - Owner rule locked: automatic de-identified contribution with no opt-out UI; students only see the option to view grade curves
 
 **Needed**
 - Queued after Elective Planner: write detailed spec covering k-anonymity minimum sample size, per course-sem and combined views, and professor breakdown
-- Add D1 migration 0002_grade_curves.sql, POST /curves/submit, and cached GET /curves/<campus>/<course>
+- Add the grade curves D1 migration, POST /curves/submit, and cached GET /curves/<campus>/<course>
 - Add view-only Grade Curves UI in Course Marks, Course Reviews, and Elective Planner
 
 **Open Decisions**
@@ -369,7 +368,9 @@
 
 - **Category:** UI (`ui`)
 - **Stage:** Architecture (`architecture`)
-- **Covers:** *(none yet)*
+- **Covers:** `lib/core/notices/notice_feed.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
+- **Context:** Builds on in-app-notices: unread state comes from NoticeFeed (lib/core/notices/notice_feed.dart) and the DO inbox counter. Next: drawing of the bell and notification center for the owner.
 
 **Built**
 - *(nothing yet)*
@@ -386,6 +387,8 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** `functions/api/signin-log.js`, `lib/core/diag/**`
+- **Specs & Artifacts:** `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Key files: functions/api/signin-log.js, lib/core/diag/. Nothing built yet. Owner gate: D1 database and LOG_READ_KEY. Next: answer the two open decisions, then build the Worker skeleton.
 
 **Built**
 - Complete architecture for standalone Cloudflare Worker + D1 database (0 Firestore reads/writes, free tier)
@@ -407,6 +410,8 @@
 - **Category:** UI (`ui`)
 - **Stage:** Architecture (`architecture`)
 - **Covers:** `lib/shared/theme/**`, `lib/shared/widgets/**`, `test/shared/skin_test.dart`, `test/ui/gallery_test.dart`
+- **Specs & Artifacts:** `docs/topics/05_ui_and_routing.md`
+- **Context:** Key files: lib/shared/theme/, lib/shared/widgets/. Token foundations on pointer-dev. Next: owner picks 5 accent schemes, then wire AppScheme through AppPalette.withScheme.
 
 **Built**
 - AppScheme (mint) and AppStyle (standard) token foundations in lib/shared/theme/
@@ -422,24 +427,24 @@
 **Open Decisions**
 - Select the final 5 accent schemes from the 18 candidate palettes
 
-### Ready (`ready`)
+### In Progress (`in_progress`)
 
 #### <a id="controls-pending-dashboard"></a>Controls At-a-Glance Pending Dashboard (`controls-pending-dashboard`)
 
 - **Category:** UI (`ui`)
-- **Stage:** Ready (`ready`)
-- **Covers:** *(none yet)*
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** `lib/core/admin/**`
+- **Specs & Artifacts:** `docs/topics/05_ui_and_routing.md`, `docs/topics/03_roles_and_rules.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Key files: lib/core/admin/pending_counts.dart, test/core/admin/pending_counts_test.dart. pointer-dev only. Next: build the Controls at-a-glance card on lib/shared/widgets; share a drawing with the owner before coding.
 
 **Built**
-- *(nothing yet)*
+- PendingCountsService (lib/core/admin/pending_counts.dart, PR #296): per-campus pending counts from existing cached stores, no UI and no reads of its own
 
 **Needed**
-- Controls summary of pending items (approvals and similar queues) a role can act on, each linking to its screen
+- Controls summary card that shows the counts a role can act on, each linking to its screen (deferred admin bundle)
 
 **Open Decisions**
 - *(none)*
-
-### In Progress (`in_progress`)
 
 #### <a id="figma-design-codegen"></a>Figma Design System and Screen Codegen (`figma-design-codegen`)
 
@@ -447,6 +452,8 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `tools/figma/**`, `lib/shared/**`, `lib/features/*/views/**`, `agent_toolchains/ui_check/baseline/**`
 - **Figma:** Pages 00-05 (Guide, Tokens, Kit Catalog, 84-variant 03b Screen Sets, Preview Studio, 05 placeholder page)
+- **Specs & Artifacts:** `docs/topics/05_ui_and_routing.md`, `docs/topics/07_testing_and_tooling.md`
+- **Context:** Key files: tools/figma/, lib/shared/widgets/*.style.g.dart, lib/features/*/views/. All codegen is on pointer-dev only. Next: after the release, generate app_nav, app_text_field and timetable_view; keep tools/figma/design/components.json regenerated when kit widgets change.
 
 **Built**
 - All of this is pointer-dev only (0 generated views, tokens.g.dart, *.style.g.dart, or tools/figma/** on pointer-beta/master)
@@ -470,16 +477,20 @@
 
 - **Category:** Feature (`feature`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** `firestore/rules/17_notices.rules`, `firestore.rules`, `test/rules/notices.test.mjs`
+- **Covers:** `firestore/rules/17_notices.rules`, `firestore.rules`, `test/rules/notices.test.mjs`, `lib/core/notices/**`, `lib/app/notice_host.dart`, `lib/admin/notices.dart`, `lib/shared/widgets/notice_popup.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/03_roles_and_rules.md`
+- **Context:** Key files: lib/core/notices/notice_store.dart, lib/app/notice_host.dart, lib/admin/notices.dart, firestore/rules/17_notices.rules. Rules are on all 3 branches; the client is on pointer-dev only. Next: staging QA, then release.yml to pointer-beta.
 
 **Built**
 - Rules on all 3 branches: notices/{campus} (audited, pathBumped marker) and inbox/{email}/items/{id} (decidedFor)
 - Broadcast and inbox notices backend: Worker broadcast reader, DO inbox counter, NoticeStore and NoticeHost pop-up (PR #290)
 - Controls > Notices posting UI at /admin/notices, Capability.postNotices mapped to CapabilityDoor.notices, custom noticeDepts, and onDeptHome fix (PR #292)
 - Targeting documented as non-confidential campus-public feed (debt: NOTIF-01); push reserved as false (debt: NOTIF-02)
+- H2 fixes in NoticeStore and Controls > Notices (PR #303); NoticeHost also shows the SYNC-01 conflict SnackBar with Restore mine (PRs #303/#305)
 
 **Needed**
-- Wave 1-4 hardening and staging QA before release to pointer-beta
+- Staging QA of broadcast, inbox and the Controls > Notices composer
+- Release from pointer-dev to pointer-beta and master through release.yml
 
 **Open Decisions**
 - *(none)*
@@ -488,17 +499,20 @@
 
 - **Category:** Feature (`feature`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** `firestore/rules/16_user_data.rules`, `lib/core/storage/stats.dart`
+- **Covers:** `firestore/rules/16_user_data.rules`, `lib/core/storage/stats.dart`, `lib/core/usage/user_habits.dart`, `server/migrations/0002_course_tags_per_degree.sql`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`
+- **Context:** Key files: lib/core/usage/user_habits.dart (consensusTag, wilsonLower), server/src/telemetry.ts (/learn/tags), server/migrations/0002_course_tags_per_degree.sql. pointer-dev only. Owner gate: D1 0002 before the Worker deploy. Next: suggestion UI in the course assignment flow.
 
 **Built**
 - Problem captured (first manual DEL/OPEL/HEL placement per degree) (debt: QA-23)
 - Add-only categoryCounts/{degree|course|category} rules (firestore/rules/16_user_data.rules) and test/rules/category_counts.test.mjs, on all 3 branches
 - 7C votes for all 4 tags (CORE, DEL, HUEL, OPEL): UserHabits queues them, POST /learn/tags stores one HMAC-deduped vote per person per campus and course in D1 (PRs #291/#293)
+- Votes keyed per degree (prog) with D1 migration 0002_course_tags_per_degree.sql (PR #294)
+- Consensus rule in CourseTagVotes.consensusTag: sqrt(cohort) minimum votes plus a 95% Wilson lower bound over the last 180 days (PR #303)
 
 **Needed**
-- Key 7C votes per degree, not just per campus
-- Consensus rule: dynamic sqrt(N) minimum votes plus a 95% Wilson lower bound, counting only votes from the last 180 days
-- Suggestion UI in course assignment flow
+- Suggestion UI in the course assignment flow
+- Owner applies D1 0002 and deploys the PR #294 Worker so per-degree votes reach production
 
 **Open Decisions**
 - Confirm whether degree key excludes campus (full discipline code only)
@@ -507,17 +521,21 @@
 
 - **Category:** Architecture (`architecture`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/features/settings/settings_page.dart`, `lib/admin/approvals.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/admin/professors.dart`, `lib/features/semester/add_course_sheet.dart`, `lib/admin/dept_resources.dart`
+- **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/app/app_boot.dart`, `lib/core/sync/**`, `lib/core/storage/startup.dart`, `lib/features/settings/settings_*.dart`, `lib/features/semester/home_helpers.dart`, `lib/features/auth/sign_in_helpers.dart`, `lib/admin/approvals*.dart`, `lib/admin/professors*.dart`, `lib/admin/dept_resources*.dart`, `lib/admin/grant_form*.dart`, `lib/features/marks/add_evaluative_*.dart`, `lib/features/semester/add_course_*.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_readthrough.md`, `docs/topics/05_ui_and_routing.md`, `docs/topics/02_data_sync_and_hive.md`
+- **Context:** Key files: lib/sync.dart, lib/main.dart, lib/home_page.dart, lib/features/settings/settings_page.dart (legacy, never dart format them). Wave 1 and 2 are on pointer-dev only. Next: move lib/sync.dart Hive calls behind lib/core (non_core_hive_files 1 -> 0) and release Waves 1-2 through release.yml.
 
 **Built**
-- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet is 1 (lib/sync.dart Hive. calls; lib/course.dart imports package:hive_ce for its adapter)
-- Incremental modularization of the legacy monoliths settings_page.dart, home_page.dart, main.dart and sync.dart under way, with Hive binary contracts (adapters, type IDs, box names) frozen
+- Features and admin reach Hive only through lib/core; non_core_hive_files ratchet dropped 3 -> 1 (PR #312: only lib/sync.dart calls Hive directly; lib/course.dart keeps its adapter)
+- Wave 1 (PRs #297, #301, #302, #304): Settings, Home and main.dart helpers extracted with characterization tests, sync codec extracted, parallel Sync.openBoxes(), DeferredPage loading AppBar; Hive binary contracts (adapters, type IDs, box names) unchanged
+- Wave 2 (PRs #309, #310, #311): approvals, professors, dept_resources, grant_form, add_evaluative_page and add_course_sheet split into part files; no hand-written lib/ Dart file is over 900 lines (largest: resource_store.dart 844)
+- PR #312: QUOTA-14 closed (cache-first offering reads) and router.dart no longer imports settings_page.dart or owner_setup_page.dart
 - Zero-debt ratchets: feature_to_admin, admin_to_feature, feature_to_feature, script_dart_importers, cycles, largest_scc, kit_duplicate_names all 0
 
 **Needed**
-- Move remaining legacy Hive calls behind lib/core stores (debt: hive-in-ui)
-- Finish splitting settings_page.dart, home_page.dart, main.dart and sync.dart without changing Hive binary contracts
-- Split files over 900 lines: approvals.dart 1591, add_evaluative_page.dart 1030, professors.dart 1024, add_course_sheet.dart 951, dept_resources.dart 915 (debt: HEALTH-07)
+- Move lib/sync.dart's remaining Hive calls behind lib/core stores (debt: hive-in-ui)
+- Keep splitting settings_page.dart, home_page.dart, main.dart and sync.dart without changing Hive binary contracts or reformatting legacy files
+- Keep every hand-written lib/ Dart file under 900 lines
 
 **Open Decisions**
 - *(none)*
@@ -526,7 +544,9 @@
 
 - **Category:** Backend (`backend`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** *(none yet)*
+- **Covers:** `server/src/telemetry.ts`, `server/migrations/**`, `lib/core/telemetry/**`, `lib/core/usage/**`, `lib/core/prefetch/learned.dart`, `lib/core/analytics/worker_analytics.dart`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Key files: server/src/telemetry.ts, server/migrations/, lib/core/telemetry/telemetry.dart, lib/core/usage/user_habits.dart. Client is on pointer-dev only. Owner gate: wrangler d1 migrations apply for 0002 (staging, then prod) before the Worker deploy. Next: owner applies 0002 and deploys #294, then release.yml to beta.
 
 **Built**
 - D1 migration 0001_init.sql (telemetry_daily, telemetry_events, learned_course_tags, cold_start_defaults) (PR #289)
@@ -534,9 +554,13 @@
 - Zero-PII hybrid telemetry: batched Flutter Telemetry client into D1, server-side forward to PostHog US on production only (staging never sends) (PRs #289/#291/#293)
 - UserHabits 7A-7D (adaptive prefetch, UI habits, learned course tags, cold-start campus defaults), funnels, error counter and router tracking (PRs #291/#293)
 - Owner Site Analytics shows D1 rollups (WorkerAnalyticsSummary, 'Worker telemetry, last 30 days') alongside PeopleCounts (PR #291)
+- H1 (PR #294): D1 migration 0002_course_tags_per_degree.sql, per-degree 7C tags with prog limited to the 19 ALLOWED_PROGS codes, one vote per HMAC(uid:campus:course), peak-daily cohortSize, 180-day window, and 429 daily caps
+- H2 (PR #303): causal telemetry enrichment, per-degree 7C consensus on the client, and 7B calendar view restored on open (readCalView)
 
 **Needed**
-- Wave 1: enrich telemetry for causal-impact and emergent-usage analysis
+- Owner applies D1 migration 0002 to pointer-data-staging, then pointer-data, before deploying the PR #294 Worker
+- Release the client from pointer-dev to pointer-beta and master through release.yml
+- Release web builds minify class names, so error counts mostly read 'Object': add explicit error codes where needed
 
 **Open Decisions**
 - *(none)*
@@ -545,13 +569,16 @@
 
 - **Category:** Feature (`feature`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** *(none yet)*
+- **Covers:** `lib/core/catalog/course_search.dart`, `lib/core/search/**`
+- **Specs & Artifacts:** `docs/topics/05_ui_and_routing.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Key files: lib/core/catalog/course_search.dart, lib/core/search/hints.dart. pointer-dev only. Next: add professor results from the cached catalog, then a Controls screen index for admins.
 
 **Built**
-- *(nothing yet)*
+- H3 (PR #296): one course search in lib/core/catalog/course_search.dart used by Add course, Claim course, grant forms, Open as, Maintain and timetable edit
+- Department-scoped People and Volunteers lists with an All option (PR #296)
 
 **Needed**
-- One search box across courses, professors and, for admins, Controls screens
+- Professor results and, for admins, Controls screens in the same search box
 - Search cached catalog data on the client (no extra Firestore reads)
 
 **Open Decisions**
@@ -561,7 +588,9 @@
 
 - **Category:** Backend (`backend`)
 - **Stage:** In Progress (`in_progress`)
-- **Covers:** *(none yet)*
+- **Covers:** `server/src/shared_cache.ts`, `server/src/hub.ts`, `lib/core/shared_feed/**`
+- **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Key files: server/src/shared_cache.ts, server/src/hub.ts, lib/core/shared_feed/shared_feed.dart. Client code is on pointer-dev only (pointer-beta and master are at the PR #284/#285 release plus the #307/#308 loader hotfix). Owner gate: Worker deploys are the owner's; #294 needs D1 0002 applied first (see telemetry-and-learning). Next: deploy #294 to staging, then run the QUOTA-12 load test.
 
 **Built**
 - Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)
@@ -569,9 +598,10 @@
 - Flutter SharedFeed client (lib/core/shared_feed/) with Hive cache and Firestore fallback, used by resources, leaderboard, reviews and maintain stores
 - DO SQLite inbox counter and rate-limited pokeInbox frame for zero-read per-user notice checks (PRs #289/#290)
 - Cloudflare D1 databases provisioned in APAC (pointer-data prod and pointer-data-staging staging)
+- H1 hardening (PR #294): bodies over 64 KB gzipped, overflow over 512 KB stored in shared_cache_chunks rows (under the 2 MB DO SQLite row limit); GET /shared/schemes accepts &dept= for one department
 
 **Needed**
-- Wave 1 hardening: gzip and chunk large payloads in DO SQLite, and add a &dept= filter to shared reads
+- Owner deploys the PR #294 Worker to staging, then production
 - Check hub.ts CPU stays under 10 ms per request
 - Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
 - Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
@@ -595,11 +625,11 @@
 - Figma Section 4 admin generated header views (PR #221; pointer-dev only)
 - Unified capability-driven Controls hub and Course tools > Claim a course screen (Figma 148:2; pointer-dev only)
 - Capability door map, Open as lens in every Controls sub-screen, and custom-role scope fixes in Course tools and Timetable (pointer-dev only)
+- approvals, professors, dept_resources and grant_form split into part files, all under 900 lines (PRs #309/#310; pointer-dev only)
 
 **Needed**
 - Add explicit redirect guards on /maintain sub-routes (debt: UI-09)
 - Review Applications 'Name (username)' display and confirm approveContributors rules are deployed in prod (debt: QA-11, QA-24)
-- Split remaining 900+ line admin files for maintainability (debt: HEALTH-07)
 
 **Open Decisions**
 - *(none)*
@@ -646,9 +676,9 @@
 - Client loader in web/index.html, Settings > Early access toggle, prefs.betaOptIn storage, and betaOptIn rules (on master)
 - Double-marker fallback guard, /beta/shell publish, and beta redirects and headers in deploy.yml (PR #217), released to pointer-beta and master (PRs #284/#285)
 - test/web/channel_loader.test.mjs
+- Loader hotfix (PR #306): a trailing <template data-ptr-discard> traps the rest of the stable page, so the beta shell no longer sticks on loading; released to pointer-beta and master as immediate releases (PRs #307/#308)
 
 **Needed**
-- Verify the live /calculator/?channel=beta swap on real devices (debt: QA-25)
 - Add adapter compatibility test ensuring stable Hive adapters read beta-written boxes (debt: BETA-01)
 
 **Open Decisions**
@@ -740,6 +770,25 @@
 **Open Decisions**
 - *(none)*
 
+#### <a id="external-pr-213-wasm-startup"></a>Wasm Build & Parallel Startup (External PR #213) (`external-pr-213-wasm-startup`)
+
+- **Category:** Architecture (`architecture`)
+- **Stage:** Shipped (`shipped`)
+- **Covers:** `lib/app/deferred.dart`
+- **Notes:** The full --wasm production build is deferred; open a new card if it is picked up.
+- **Specs & Artifacts:** `docs/specs/architecture_readthrough.md`
+- **Context:** Key files: lib/app/deferred.dart, lib/sync.dart (openBoxes). Landed on pointer-dev via PR #304.
+
+**Built**
+- External contributor PR #213 (perf/startup-wasm-ux) closed with credit
+- Its safe Dart wins landed in PR #304: parallel Sync.openBoxes() and a loading AppBar on DeferredPage
+
+**Needed**
+- *(none)*
+
+**Open Decisions**
+- *(none)*
+
 #### <a id="heads-worker"></a>Read-Only Heads, Timetable, and Live Hub Worker (`heads-worker`)
 
 - **Category:** Backend (`backend`)
@@ -794,11 +843,11 @@
 - Per-course evaluative entry, weighting, official scheme sync, and averages display
 - 290 official Goa marks schemes live in production (owner-confirmed)
 - Figma Section 2 generated Marks views (PR #219; pointer-dev only)
+- add_evaluative_page.dart split into _state and _helpers parts, all under 900 lines (PR #311; pointer-dev only)
 
 **Needed**
 - Publish official marks schemes for Hyderabad and Pilani; both have users but no campus roles or maintainers yet (slow adoption)
 - Finish remaining kit_hard_* style cleanup (debt: UI-07)
-- Split add_evaluative_page.dart (1030 lines) (debt: HEALTH-07)
 - Add tests for untested evaluative_card.dart (debt: HEALTH-02)
 
 **Open Decisions**
@@ -839,6 +888,7 @@
 - Root cause: production /calculator/ showed an overlay because /beta/shell was missing and the fallback guard was loose
 - Fixed with a double-marker guard and /beta/shell publish (PR #217), released to pointer-beta and master (PRs #284/#285)
 - test/web/channel_loader.test.mjs wired into T0 t0-tools in tools/qa/run.sh
+- Follow-up stuck-loading fix (PR #306) live on pointer-dev, pointer-beta and master (PRs #307/#308); regression guards in test/web/channel_loader.test.mjs
 
 **Needed**
 - *(none)*
@@ -861,6 +911,7 @@
 - T2 app backtest allowlists for signin_log and lib/sync.dart, plus CI failure watcher rule in AGENTS.md (PR #226)
 - Roadmap Issue Form plus sync that closes shipped issues, reopens moved-back ones, and auto-adds form submissions (this PR, #228)
 - T0 t0-tools runs test/web/channel_loader.test.mjs, codegen.mjs --check, and codegen_tokens.mjs --check (pointer-dev only)
+- Board cards carry tracked specs (checked to exist by tools/roadmap/check.mjs), owner and agent context, and the last 5 merged PRs touching their covers
 
 **Needed**
 - Configure ROADMAP_PROJECT_TOKEN secret and ROADMAP_PROJECT_NUMBER variable to activate live Projects v2 sync

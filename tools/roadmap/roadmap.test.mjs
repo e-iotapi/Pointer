@@ -4,12 +4,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { checkCoChange, findNewFeatureDirs, hasUnaffectedTrailer } from './check.mjs';
+import { checkCoChange, findNewFeatureDirs, hasUnaffectedTrailer, missingSpecs } from './check.mjs';
 import { renderRoadmap } from './gen.mjs';
 import { CATEGORIES, CATEGORY_LABELS, STAGE_LABELS, VALID_STAGES, parseRoadmapToml, validateRoadmap } from './parse.mjs';
 import {
   desiredIssueState,
   extractRoadmapId,
+  fetchRecentMergedPrs,
   issueTitleFor,
   markerFor,
   parseFormIssue,
@@ -92,6 +93,23 @@ describe('roadmap parser and validator', () => {
     assert.equal(res.errors.filter((e) => e.includes('invalid category')).length, 2);
   });
 
+  it('accepts repo-relative specs and a context string, rejects unsafe spec paths', () => {
+    const base = { id: 'x', title: 'X', stage: 'ready', category: 'ui', covers: [], built: [], needed: [], decisions: [] };
+    const ok = validateRoadmap({ features: [{ ...base, specs: ['docs/specs/a.md', 'docs/topics/07_testing_and_tooling.md'], context: 'Next: ship it' }] });
+    assert.equal(ok.ok, true, ok.errors.join('; '));
+    assert.equal(validateRoadmap({ features: [{ ...base, specs: [] }] }).ok, true);
+    for (const bad of ['/abs/spec.md', 'file:///tmp/spec.md', '../outside.md', 'docs/../../x.md', 'bugs/spec.md', '', 7]) {
+      const res = validateRoadmap({ features: [{ ...base, specs: [bad] }] });
+      assert.equal(res.ok, false, String(bad));
+      assert.match(res.errors[0], /'specs\[0\]'/);
+    }
+    assert.equal(validateRoadmap({ features: [{ ...base, specs: 'docs/a.md' }] }).ok, false);
+    assert.equal(validateRoadmap({ features: [{ ...base, context: 3 }] }).ok, false);
+    const parsed = parseRoadmapToml(`[[features]]\nid = "x"\ntitle = "X"\nstage = "ready"\ncategory = "ui"\ncovers = []\nbuilt = []\nneeded = []\ndecisions = []\nspecs = ["docs/specs/a.md"]\ncontext = "Owner gate: D1 0002"\n`);
+    assert.deepEqual(parsed.features[0].specs, ['docs/specs/a.md']);
+    assert.equal(validateRoadmap(parsed).ok, true);
+  });
+
   it('exposes the 7 lifecycle stages and labels', () => {
     assert.deepEqual(VALID_STAGES, [
       'raw_idea',
@@ -126,6 +144,10 @@ describe('roadmap gen.mjs', () => {
       assert.match(rendered1, /\| ID \| Feature \| Category \| Stage \|/);
       assert.match(rendered1, /\| Alpha Core \| Feature \| Shipped \|/);
       assert.match(rendered1, /\*\*Category:\*\* UI \(`ui`\)/);
+      assert.doesNotMatch(rendered1, /Specs & Artifacts|\*\*Context:\*\*/);
+      const withSpecs = renderRoadmap({ features: [{ ...parsed.features[1], specs: ['docs/specs/a.md', 'docs/b.md'], context: 'Next: D1 0002 first' }] });
+      assert.match(withSpecs, /- \*\*Specs & Artifacts:\*\* `docs\/specs\/a.md`, `docs\/b.md`/);
+      assert.match(withSpecs, /- \*\*Context:\*\* Next: D1 0002 first/);
 
       execFileSync(process.execPath, ['tools/roadmap/gen.mjs', '--roadmap', tomlPath, '--out', mdPath]);
       execFileSync(process.execPath, ['tools/roadmap/gen.mjs', '--check', '--roadmap', tomlPath, '--out', mdPath]);
@@ -192,6 +214,32 @@ describe('roadmap check.mjs co-change gate', () => {
     );
   });
 
+  it('reports feature specs that do not exist on disk', () => {
+    const feats = [{ id: 'a', specs: ['docs/specs/gone.md', 'tools/roadmap/check.mjs'] }, { id: 'b' }];
+    assert.deepEqual(missingSpecs(feats), ["feature 'a' lists spec docs/specs/gone.md, which does not exist"]);
+    assert.deepEqual(missingSpecs([{ id: 'a', specs: ['tools/roadmap/check.mjs'] }]), []);
+  });
+
+  it('check.mjs exits non-zero when a spec file is missing', () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), 'pointer-roadmap-'));
+    try {
+      const tomlPath = path.join(tmp, 'roadmap.toml');
+      const mdPath = path.join(tmp, 'ROADMAP.md');
+      const toml = `${SAMPLE_TOML}specs = ["docs/specs/does_not_exist.md"]\n`;
+      writeFileSync(tomlPath, toml, 'utf8');
+      writeFileSync(mdPath, renderRoadmap(parseRoadmapToml(toml)), 'utf8');
+      let stderr = '';
+      try {
+        execFileSync(process.execPath, ['tools/roadmap/check.mjs', '--staged', '--roadmap', tomlPath, '--doc', mdPath], { stdio: 'pipe' });
+      } catch (err) {
+        stderr = String(err.stderr);
+      }
+      assert.match(stderr, /lists spec docs\/specs\/does_not_exist.md, which does not exist/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('flags newly added lib/features/<name>/ directories not in roadmap', () => {
     const dirs = findNewFeatureDirs(['lib/features/appearance/appearance_module.dart'], new Set(['marks']), features);
     assert.deepEqual(dirs, ['lib/features/appearance/']);
@@ -241,6 +289,50 @@ describe('roadmap sync_project.mjs', () => {
       existingIssues: [{ number: 101, node_id: 'N', state: 'closed', title: issueTitleFor(features[0]), body: renderIssueBody(features[0], []), labels: [{ name: 'roadmap' }, { name: 'cat:feature' }] }],
     });
     assert.equal(done[0].action, 'noop');
+  });
+
+  it('renders specs as blob links, context, and up to 5 recent merged PRs', () => {
+    const [f] = parseRoadmapToml(SAMPLE_TOML).features;
+    const feature = { ...f, specs: ['docs/specs/architecture_3stage.md'], context: 'Owner applies D1 0002 before wrangler deploy.' };
+    const recentPrs = Array.from({ length: 7 }, (_, i) => ({ number: 300 + i, title: `PR ${i}`, url: `https://example.com/pr/${300 + i}`, files: ['lib/features/alpha/x.dart'] }));
+    recentPrs.push({ number: 999, title: 'Elsewhere', url: 'u', files: ['server/src/x.ts'] });
+    const body = renderIssueBody(feature, [], { repo: 'o/r', recentPrs });
+    assert.match(body, /### Specs & Artifacts\n- \[docs\/specs\/architecture_3stage.md\]\(https:\/\/github.com\/o\/r\/blob\/pointer-dev\/docs\/specs\/architecture_3stage.md\)/);
+    assert.match(body, /### Context \(Owner & Agents\)\nOwner applies D1 0002/);
+    const recent = body.split('### Recent Merged PRs\n')[1].trim().split('\n');
+    assert.equal(recent.length, 5);
+    assert.match(recent[0], /^- \[#300 PR 0\]\(https:\/\/example.com\/pr\/300\)$/);
+    assert.doesNotMatch(body, /#999/);
+    const plain = renderIssueBody(feature, []);
+    assert.match(plain, /### Specs & Artifacts\n- `docs\/specs\/architecture_3stage.md`/);
+    assert.match(plain, /no recent merged PRs/);
+    assert.match(renderIssueBody(f, []), /### Context \(Owner & Agents\)\n\*\(none\)\*/);
+    const planned = planSync({ features: [feature], repo: 'o/r', recentMergedPrsWithFiles: recentPrs })[0];
+    assert.equal(planned.body, body);
+  });
+
+  it('fetchRecentMergedPrs maps one GraphQL query, newest first, and returns [] on error', async () => {
+    const queries = [];
+    const gql = async (_t, q, vars) => {
+      queries.push([q, vars]);
+      return { repository: { pullRequests: { nodes: [
+        { number: 1, title: 'old', url: 'u1', mergedAt: '2026-12-01T00:00:00Z', files: { nodes: [{ path: 'a' }] } },
+        { number: 2, title: 'new', url: 'u2', mergedAt: '2026-12-20T00:00:00Z', files: { nodes: [{ path: 'b' }] } },
+      ] } } };
+    };
+    const prs = await fetchRecentMergedPrs('t', 'o/r', gql);
+    assert.equal(queries.length, 1);
+    assert.deepEqual(queries[0][1], { owner: 'o', name: 'r' });
+    assert.match(queries[0][0], /pullRequests\(states: MERGED, baseRefName: "pointer-dev", last: 30\)/);
+    assert.deepEqual(prs.map((p) => p.number), [2, 1]);
+    assert.deepEqual(prs[0].files, ['b']);
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      assert.deepEqual(await fetchRecentMergedPrs('t', 'o/r', async () => { throw new Error('rate limited'); }), []);
+    } finally {
+      console.warn = warn;
+    }
   });
 
   it('maps shipped to closed and plans an update when open/closed state mismatches', () => {

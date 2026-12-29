@@ -142,6 +142,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/export_course_reviews.py` | one-off scrape of the old reviews site | nothing |
 
 Every `docs/roadmap.toml` feature needs one `category`: `ui`, `architecture`, `backend`, `bugs`, `deployment` or `feature` (synced as `cat:<category>` labels and the Project `Category` field when present).
+Optional `specs` (repo-relative paths; absolute, `file://`, `..` and `bugs/` are rejected) and `context` (owner and agent notes: key files, channel, owner gates, next step) render in `docs/ROADMAP.md` and in each issue's `### Specs & Artifacts` (blob links on `pointer-dev`) and `### Context (Owner & Agents)`. `check.mjs` fails when a `specs` path does not exist. `sync_project.mjs` also lists up to 5 `### Recent Merged PRs` into `pointer-dev` touching the feature's `covers` (one GraphQL query over the last 30; on error it warns and syncs without them).
 
 - `lib/core/env/test_accounts.g.dart` must equal `node tools/test_env/gen_accounts.mjs` output. T0's fixture check covers the fixtures; regenerate the accounts file yourself after you edit `test_env/accounts.json`.
 - Untracked owner tools (not in a clone): the owner's backend tools and prod-export scripts under `tools/`, and `graphify-out`.
