@@ -1,6 +1,6 @@
 # Pointer Architecture Read-Through
 
-> **Baseline:** `origin/pointer-dev` at `#312` (3-lane work `#283`–`#294`, hardening `#303`/`#305`, modularization `#297`–`#312`; Worker & D1 live on staging + prod). Design record: [architecture_3stage.md](architecture_3stage.md).  
+> **Baseline:** `origin/pointer-dev` at `979323b8` (3-lane work `#283`–`#294`, hardening `#303`/`#305`, modularization `#297`–`#312`, board sync and QA output `#313`–`#315`, testing layer and Staging Sentinel `#321`; the `#294` Worker and D1 `0002` are live on staging + prod since 2026-12-30). Open, not merged: pre-beta PRs `#322`–`#324` and Infra Phase 1 PRs `#326`–`#328`. Design record: [architecture_3stage.md](architecture_3stage.md).  
 > **Audience:** You (the owner) — plain-English explanation first, verified code references underneath.  
 > **Scale:** 1,028 users today · engineered for **~5,000 DAU at \$0/month**.
 

@@ -39,14 +39,14 @@
 | [`in-app-notifications-bell`](#in-app-notifications-bell) | In-App Notifications Bell & Center | UI | Architecture | 0 | 2 | 0 |
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
-| [`journey-discovered-bugs`](#journey-discovered-bugs) | Bugs Discovered by Interactive Journey Tests | Bugs | Ready | 0 | 4 | 1 |
+| [`journey-discovered-bugs`](#journey-discovered-bugs) | Bugs Discovered by Interactive Journey Tests | Bugs | Ready | 0 | 6 | 1 |
 | [`sync-conflict-restore-preview`](#sync-conflict-restore-preview) | Show Diff Preview Before Restoring Sync Conflict Backup | Bugs | Ready | 1 | 3 | 0 |
 | [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | In Progress | 1 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 6 | 1 | 1 |
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 5 | 3 | 0 |
-| [`self-evolving-testing-layer`](#self-evolving-testing-layer) | Self-Evolving Testing Layer & Staging Sentinel | Architecture | In Progress | 3 | 5 | 1 |
+| [`self-evolving-testing-layer`](#self-evolving-testing-layer) | Self-Evolving Testing Layer & Staging Sentinel | Architecture | In Progress | 6 | 4 | 0 |
 | [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 8 | 2 | 0 |
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 2 | 2 | 0 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 7 | 4 | 0 |
@@ -58,12 +58,12 @@
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
 | [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
 | [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Shipped | 2 | 0 | 0 |
-| [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 6 | 8 | 2 |
+| [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 7 | 7 | 2 |
 | [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Shipped | 1 | 1 | 0 |
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 4 | 3 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Shipped | 4 | 0 | 0 |
-| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 9 | 10 | 4 |
+| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 10 | 9 | 4 |
 | [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 5 | 3 | 1 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 3 | 1 | 0 |
 
@@ -203,7 +203,7 @@
 - **Stage:** Ideation (`ideation`)
 - **Covers:** *(none yet)*
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** No production backup exists yet. Stage 3A safety net. Owner gate: the export runs locally with the owner's credentials. Next: first export within the Spark read budget plus a restore drill.
+- **Context:** No production backup exists yet. Open PR #328 (not merged) adds tools to verify a backup, diff it and restore it into the emulator only, plus a rollback runbook. Stage 3A safety net. Owner gate: the export runs locally with the owner's credentials. Next: first export within the Spark read budget plus a restore drill.
 
 **Built**
 - No prod backup exists yet (owner-confirmed); the export script is local and untracked, not committed
@@ -398,11 +398,11 @@
 - **Stage:** Architecture (`architecture`)
 - **Covers:** `functions/api/signin-log.js`, `lib/core/diag/**`
 - **Specs & Artifacts:** `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** Key files: functions/api/signin-log.js, lib/core/diag/. Nothing built yet. Owner gate: D1 database and LOG_READ_KEY. Next: answer the two open decisions, then build the Worker skeleton.
+- **Context:** Key files: functions/api/signin-log.js, lib/core/diag/. Nothing built yet; open PR #326 (not merged) does the sign_in_log.dart import swap. Owner gate: D1 database and LOG_READ_KEY. Next: answer the two open decisions, then build the Worker skeleton.
 
 **Built**
 - Complete architecture for standalone Cloudflare Worker + D1 database (0 Firestore reads/writes, free tier)
-- Plans to replace the public unauthenticated signin-log.js endpoint (debt: TOPO-06); Firestore signInLog writes already removed on pointer-dev (PR #211)
+- Plans to replace the public unauthenticated signin-log.js endpoint (debt: TOPO-06); Firestore signInLog writes already removed (PR #211; released 2026-12-27)
 
 **Needed**
 - Create logserver Worker, D1 schema, secret-key /logs CLI endpoints, and daily retention cron
@@ -421,7 +421,7 @@
 - **Stage:** Architecture (`architecture`)
 - **Covers:** `lib/shared/theme/**`, `lib/shared/widgets/**`, `test/shared/skin_test.dart`, `test/ui/gallery_test.dart`
 - **Specs & Artifacts:** `docs/topics/05_ui_and_routing.md`
-- **Context:** Key files: lib/shared/theme/, lib/shared/widgets/. Token foundations on pointer-dev. Next: owner picks 5 accent schemes, then wire AppScheme through AppPalette.withScheme.
+- **Context:** Key files: lib/shared/theme/, lib/shared/widgets/. Token foundations are on all 3 branches. Next: owner picks 5 accent schemes, then wire AppScheme through AppPalette.withScheme.
 
 **Built**
 - AppScheme (mint) and AppStyle (standard) token foundations in lib/shared/theme/
@@ -445,16 +445,18 @@
 - **Stage:** Ready (`ready`)
 - **Covers:** `lib/features/setup/setup_module.dart`, `lib/features/marks/add_evaluative_page.dart`, `lib/core/grading/official_scheme.dart`
 - **Specs & Artifacts:** `docs/topics/03_roles_and_rules.md`, `docs/topics/05_ui_and_routing.md`
-- **Context:** 4 pre-existing app bugs discovered during Wave-2 interactive journey testing (left untouched on the testing-layer branch; safe to fix in parallel). Top 2 (/setup/owner guard and false marks fork dialog) are good pre-release fixes before pointer-beta promotion.
+- **Context:** The 3 pre-release bugs (/setup/owner guard, false marks fork dialog, president/admin department-home and sub-route guards) and the Sentinel fixes are built in open PR #323 (6bbdbb52), which waits on CI and on #324 merging first. Nothing here is on pointer-dev yet. PR #323 keeps presidents to their own department, which settles the open decision if the owner merges it.
 
 **Built**
 - *(nothing yet)*
 
 **Needed**
-- Pre-release fix: add a route guard on /setup/owner (lib/features/setup/setup_module.dart) so non-owners cannot open it and lock campus/batch
-- Pre-release fix: stop the false 'Make Mid Semester yours?' confirmation dialog when editing only marks on an official 1-part component with a named part (add_evaluative_page.dart / official_scheme.dart)
-- President department-home gate counts the campus-wide audit/roster row, allowing access to other departments' /maintain/<campus>/<dept> pages on the same campus (sub-pages lack their own guard)
-- Pre-existing ui_check baseline a11y/layout gaps: buttons announcing without action, and Week/Day calendar header overlapping hour labels
+- In open PR #323: add a route guard on /setup/owner (lib/features/setup/setup_module.dart) so non-owners cannot open it and lock campus/batch
+- In open PR #323: stop the false 'Make Mid Semester yours?' confirmation dialog when editing only marks on an official 1-part component with a named part (add_evaluative_page.dart / official_scheme.dart)
+- In open PR #323: the president department-home gate counts the campus-wide audit/roster row, allowing access to other departments' /maintain/<campus>/<dept> pages on the same campus (sub-pages lack their own guard)
+- In open PR #323: Sentinel findings (one-by-one Firestore loads on admin screens, stale Volunteers count, dropped first character in resource search, segmented button semantics)
+- Not in PR #323: ui_check baseline a11y/layout gaps: buttons announcing without action, and Week/Day calendar header overlapping hour labels
+- Not in PR #323: grade display and retake gaps, tracked in cgpa-and-semester-tracker (debt: UI-10, UI-11, UI-12, UI-13)
 
 **Open Decisions**
 - Owner call on president cross-department /maintain/<campus>/<dept> scope: lock presidents strictly to their own department or keep cross-department visibility
@@ -504,16 +506,16 @@
 - **Covers:** `tools/figma/**`, `lib/shared/**`, `lib/features/*/views/**`, `agent_toolchains/ui_check/baseline/**`
 - **Figma:** Pages 00-05 (Guide, Tokens, Kit Catalog, 84-variant 03b Screen Sets, Preview Studio, 05 placeholder page)
 - **Specs & Artifacts:** `docs/topics/05_ui_and_routing.md`, `docs/topics/07_testing_and_tooling.md`
-- **Context:** Key files: tools/figma/, lib/shared/widgets/*.style.g.dart, lib/features/*/views/. All codegen is on pointer-dev only. Next: after the release, generate app_nav, app_text_field and timetable_view; keep tools/figma/design/components.json regenerated when kit widgets change.
+- **Context:** Key files: tools/figma/, lib/shared/widgets/*.style.g.dart, lib/features/*/views/. Generated output is on all 3 branches (2026-12-27 release); tools/figma/ stays on pointer-dev. Next: generate app_nav, app_text_field and timetable_view; keep tools/figma/design/components.json regenerated when kit widgets change.
 
 **Built**
-- All of this is pointer-dev only (0 generated views, tokens.g.dart, *.style.g.dart, or tools/figma/** on pointer-beta/master)
+- Generated output (screen views, tokens.g.dart, *.style.g.dart) released to pointer-beta and master on 2026-12-27; the generators in tools/figma/** stay on pointer-dev
 - Generated theme tokens tokens.g.dart (PR #200), UX/Preview Studio (PR #198), and codegen core (PR #204)
 - Shared widget *.style.g.dart files with 0 pixel diff; 41 kit look specs (PR #201: 13, PR #207: 24, PR #215: 4)
 - Screen design schema, pull script, codegen.mjs --check, and round-trip diff tool
 - codegen.mjs --check and codegen_tokens.mjs --check run in T0 t0-tools (pointer-dev only; codegen_kit_styles.mjs --check runs via kit_styles_codegen_test.dart)
 - 42 generated screens (84 files): pilots and sections 1, 2, 3a, 3b, 4 (PR #209, #210, #212, #214, #216, #219, #221, #222, #223)
-- All 42 screen JSONs link to real Figma Component Set frames on page 03b - Screen Sources (Generated); the 37 header/title screens are drawn across 7 Sections below Controls (pointer-dev only until promoted)
+- All 42 screen JSONs link to real Figma Component Set frames on page 03b - Screen Sources (Generated); the 37 header/title screens are drawn across 7 Sections below Controls
 - WCAG AA contrast for light.faint, light.outline, dark.outline: PR #225 modified 1,236 of 1,966 ui_check baselines and added theme_contrast_test.dart and a11y_layout_test.dart
 - components.json regenerated for the Open as picker tools flag (pointer-dev only)
 
@@ -530,7 +532,7 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `firestore/rules/17_notices.rules`, `firestore.rules`, `test/rules/notices.test.mjs`, `lib/core/notices/**`, `lib/app/notice_host.dart`, `lib/admin/notices.dart`, `lib/shared/widgets/notice_popup.dart`
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/03_roles_and_rules.md`
-- **Context:** Key files: lib/core/notices/notice_store.dart, lib/app/notice_host.dart, lib/admin/notices.dart, firestore/rules/17_notices.rules. Rules are on all 3 branches; the client is on pointer-dev only. Next: staging QA, then release.yml to pointer-beta.
+- **Context:** Key files: lib/core/notices/notice_store.dart, lib/app/notice_host.dart, lib/admin/notices.dart, firestore/rules/17_notices.rules. Rules are on all 3 branches; the client is on pointer-dev only. self-evolving-testing-layer merged (#321). Next: merge bug-fix PRs #322-#324, pass staging QA, then promote pointer-dev -> pointer-beta via release.yml.
 
 **Built**
 - Rules on all 3 branches: notices/{campus} (audited, pathBumped marker) and inbox/{email}/items/{id} (decidedFor)
@@ -541,7 +543,7 @@
 
 **Needed**
 - Staging QA of broadcast, inbox and the Controls > Notices composer
-- Release from pointer-dev to pointer-beta and master through release.yml
+- Release from pointer-dev to pointer-beta and master through release.yml (self-evolving-testing-layer merged (#321); waiting on bug-fix PRs #322-#324 to merge and pass staging QA)
 
 **Open Decisions**
 - *(none)*
@@ -574,7 +576,7 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `lib/main.dart`, `lib/sync.dart`, `lib/course.dart`, `lib/home_page.dart`, `lib/app/app_boot.dart`, `lib/core/sync/**`, `lib/core/storage/startup.dart`, `lib/features/settings/settings_*.dart`, `lib/features/semester/home_helpers.dart`, `lib/features/auth/sign_in_helpers.dart`, `lib/admin/approvals*.dart`, `lib/admin/professors*.dart`, `lib/admin/dept_resources*.dart`, `lib/admin/grant_form*.dart`, `lib/features/marks/add_evaluative_*.dart`, `lib/features/semester/add_course_*.dart`
 - **Specs & Artifacts:** `docs/specs/architecture_readthrough.md`, `docs/topics/05_ui_and_routing.md`, `docs/topics/02_data_sync_and_hive.md`
-- **Context:** Key files: lib/sync.dart, lib/main.dart, lib/home_page.dart, lib/features/settings/settings_page.dart (legacy, never dart format them). Wave 1 and 2 are on pointer-dev only. Next: move lib/sync.dart Hive calls behind lib/core (non_core_hive_files 1 -> 0) and release Waves 1-2 through release.yml.
+- **Context:** Key files: lib/sync.dart, lib/main.dart, lib/home_page.dart, lib/features/settings/settings_page.dart (legacy, never dart format them). Wave 1 and 2 are on pointer-dev only. Open PR #326 (not merged) moves lib/sync.dart Hive calls behind lib/core (non_core_hive_files 1 -> 0). Next: merge it and release Waves 1-2 through release.yml.
 
 **Built**
 - Features and admin reach Hive only through lib/core; non_core_hive_files ratchet dropped 3 -> 1 (PR #312: only lib/sync.dart calls Hive directly; lib/course.dart keeps its adapter)
@@ -597,22 +599,24 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `dart_test.yaml`, `contracts/flows.toml`, `test/journeys/**`, `tools/flows/**`, `tools/qa/smart*`
 - **Specs & Artifacts:** `docs/topics/07_testing_and_tooling.md`, `docs/specs/architecture_readthrough.md`
-- **Context:** Built on isolated branch agent/testing-layer-20261230 (branched off fb24a3bb; needs rebase onto 086a0e8a+ for Wave-2 split files). Waves 1-3 done and audited; Wave 4 + Universal Agent Guards are next. Release promotion from pointer-dev to pointer-beta waits on this landing.
+- **Context:** Waves 1-4 and the Universal Agent Guards are merged on pointer-dev (PR #321, 0263c0be), with run.sh failure lines in PR #314 (979323b8). On 979323b8 staging-smoke is red (24 findings: 1 P0, 7 P1, 16 P2) and qa tiers 2-4 pass except t2-app; PRs #323 and #324 (open) address these. Promotion to pointer-beta waits on both going green.
 
 **Built**
-- Wave 1 (branch agent/testing-layer-20261230, audited): dart_test.yaml with 6 tags, @Tags on 53 heavy tests, flows.toml registry covering all 79 routes plus feature/admin dirs, and flow checker (check.mjs) with 19 unit tests
-- Wave 2 (audited): interactive journey harness (recording_firestore.dart, harness.dart with real GoRouter + temp Hive + reload + pixel-free ui_checks, fuzz.dart ddmin shrinker), 7 interactive journeys, 3 stateful fuzzers (fuzz_cgpa, fuzz_calendar, fuzz_roles); 22/22 pass in 33s with 5 real Firestore batch writes recorded
-- Wave 3 (audited): rules replay runner (replay_rules.mjs; 5/5 real Firestore rules replays in 29s), smart diff-scoped QA runner (smart.mjs), verify.py --smart/--red proof gate (51/51 Node tests), plus Watchdog fixes in recording_firestore.dart (mergeFields, writesTo) and harness.dart double-fail guard
+- Wave 1 (PR #321): dart_test.yaml with 6 tags, @Tags on 51 heavy tests, flows.toml registry covering all 79 routes plus feature/admin dirs, and flow checker (check.mjs) with 19 unit tests
+- Wave 2 (PR #321): interactive journey harness (recording_firestore.dart, harness.dart with real GoRouter + temp Hive + reload + pixel-free ui_checks, fuzz.dart ddmin shrinker), 7 interactive journeys, 3 stateful fuzzers (fuzz_cgpa, fuzz_calendar, fuzz_roles); 22/22 pass in 33s with 5 real Firestore batch writes recorded
+- Wave 3 (PR #321): rules replay runner (replay_rules.mjs; 5/5 real Firestore rules replays in 29s), smart diff-scoped QA runner (smart.mjs), verify.py --smart/--red proof gate (51/51 Node tests), plus Watchdog fixes in recording_firestore.dart (mergeFields, writesTo) and harness.dart double-fail guard
+- Wave 4 (PR #321): Playwright route crawler, 6 golden journeys, Staging Sentinel (Break Oracle, performance history, deduplicated GitHub issues), staging-sentinel.yml (6-hour schedule, which starts only once a release puts the file on master), the staging-smoke job after each staging deploy, and wiring in check.yml and tools/qa/run.sh
+- Universal Agent Guards (PR #321): .agents/hooks.json, agy_guard.py sharing claude_guard.py, the flows.toml pre-registration gate, and the flow check in .githooks/pre-push
+- tools/qa/run.sh prints the matched failure lines of each failed step (PR #314)
 
 **Needed**
-- Wave 4 (in progress on separate session, scheduled auto-resume): Playwright Auto-Crawler, 6 Golden Journeys, Staging Sentinel (10-rule Break Oracle, perf telemetry, GitHub issue dedup), CI workflow and tools/qa/run.sh wiring
-- Universal Agent Guards: .agents hooks.json, Antigravity guard hook (agy_guard.py) sharing claude_guard.py plus flows.toml pre-registration gate, and .githooks/pre-push flow-check backstop
-- Rebase agent/testing-layer-20261230 onto pointer-dev (086a0e8a+) to reconcile Wave-2 split files in flows.toml, ratchet.toml (dart_tests=1833, dart_groups=175, non_core_hive_files=1), and docs/topics/07_testing_and_tooling.md
-- Owner config follow-up: add .agents to pointer.toml [repo].dev_only and [github].locked_paths
-- Gate pointer-dev -> pointer-beta promotion on this testing layer completing and passing
+- Merge PR #322: .agents in pointer.toml dev_only and locked_paths, so it stays off beta and master
+- Merge PR #324: Sentinel false positives, the stale president e2e assertion and the t2-app allowlist
+- Merge PR #325: parallel CI jobs, parallel crawler and parallel read-only Sentinel runs
+- After the merges, get staging-smoke and the qa tiers green on pointer-dev before promoting to pointer-beta
 
 **Open Decisions**
-- PR #314 (tools/qa/run.sh failure-line extraction) is held unmerged with auto-merge OFF pending Wave 4's tools/qa/run.sh updates; decide whether to close as superseded once Wave 4 lands
+- *(none)*
 
 #### <a id="telemetry-and-learning"></a>Hybrid Telemetry (D1 + PostHog) and Learning Behaviors (`telemetry-and-learning`)
 
@@ -620,7 +624,7 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `server/src/telemetry.ts`, `server/migrations/**`, `lib/core/telemetry/**`, `lib/core/usage/**`, `lib/core/prefetch/learned.dart`, `lib/core/analytics/worker_analytics.dart`
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** Key files: server/src/telemetry.ts, server/migrations/, lib/core/telemetry/telemetry.dart, lib/core/usage/user_habits.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client is on pointer-dev only. Next: finish self-evolving-testing-layer, then promote pointer-dev -> pointer-beta via release.yml.
+- **Context:** Key files: server/src/telemetry.ts, server/migrations/, lib/core/telemetry/telemetry.dart, lib/core/usage/user_habits.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client is on pointer-dev only. self-evolving-testing-layer merged (#321). Next: merge bug-fix PRs #322-#324, pass staging QA, then promote pointer-dev -> pointer-beta via release.yml.
 
 **Built**
 - D1 migration 0001_init.sql (telemetry_daily, telemetry_events, learned_course_tags, cold_start_defaults) (PR #289)
@@ -633,7 +637,7 @@
 - D1 migration 0002_course_tags_per_degree.sql applied to pointer-data-staging and pointer-data, and both Workers (pointer-heads-staging, pointer-heads prod) deployed live on 2026-12-30
 
 **Needed**
-- Promote client from pointer-dev to pointer-beta and master through release.yml (waiting on self-evolving-testing-layer before releasing)
+- Promote client from pointer-dev to pointer-beta and master through release.yml (self-evolving-testing-layer merged (#321); waiting on bug-fix PRs #322-#324 to merge and pass staging QA)
 - Release web builds minify class names, so error counts mostly read 'Object': add explicit error codes where needed
 
 **Open Decisions**
@@ -664,7 +668,7 @@
 - **Stage:** In Progress (`in_progress`)
 - **Covers:** `server/src/shared_cache.ts`, `server/src/hub.ts`, `lib/core/shared_feed/**`
 - **Specs & Artifacts:** `docs/specs/architecture_3stage.md`, `docs/specs/architecture_readthrough.md`, `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** Key files: server/src/shared_cache.ts, server/src/hub.ts, lib/core/shared_feed/shared_feed.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client code is on pointer-dev only (pointer-beta and master are at the PR #284/#285 release plus the #307/#308 loader hotfix). Next: finish self-evolving-testing-layer, then promote pointer-dev -> pointer-beta and run the QUOTA-12 load test.
+- **Context:** Key files: server/src/shared_cache.ts, server/src/hub.ts, lib/core/shared_feed/shared_feed.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client code is on pointer-dev only (pointer-beta and master are at the PR #284/#285 release plus the #307/#308 loader hotfix). self-evolving-testing-layer merged (#321). Next: merge bug-fix PRs #322-#324, pass staging QA, promote pointer-dev -> pointer-beta via release.yml, and run the QUOTA-12 load test.
 
 **Built**
 - Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)
@@ -676,7 +680,7 @@
 - PR #294 Worker deployed live on staging (pointer-heads-staging, 7815467c) and production (pointer-heads, d538366b) on 2026-12-30 after D1 0002 applied; zero impact on live master/beta clients until frontend promotes
 
 **Needed**
-- Promote client from pointer-dev to pointer-beta and master via release.yml (waiting on self-evolving-testing-layer before releasing)
+- Promote client from pointer-dev to pointer-beta and master via release.yml (self-evolving-testing-layer merged (#321); waiting on bug-fix PRs #322-#324 to merge and pass staging QA)
 - Check hub.ts CPU stays under 10 ms per request
 - Run staging load test with hundreds of clients and 50 approvals to validate quota ceiling (debt: QUOTA-12)
 - Custom free domain note: when ready, add domain to Cloudflare Pages, Worker route, ALLOWED_ORIGINS, Firebase Auth authorized domains, and PROD_POINTER_* vars
@@ -691,15 +695,16 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/admin/**`, `lib/app/admin_module.dart`
-- **Figma:** Page 03 - Screen / Admin (Section 4 generated header views; pointer-dev only)
+- **Figma:** Page 03 - Screen / Admin (Section 4 generated header views; released 2026-12-27)
+- **Context:** Open PR #323 (not merged) adds a capability guard to each /maintain sub-route (debt: UI-09) and loads the slow admin screens in parallel.
 
 **Built**
 - Deferred-loaded /admin, /maintain/:campus/:dept, and /maintain/:campus/course/:courseId suites
 - Contributor approvals, course tools, professor merge, timetable upload/edit, review gate, and role management
 - Campus/Dept All filters, Approve all/Reject all with Other reason, username-only activity log, and cross-campus approveContributors rules (on master)
-- Figma Section 4 admin generated header views (PR #221; pointer-dev only)
-- Unified capability-driven Controls hub and Course tools > Claim a course screen (Figma 148:2; pointer-dev only)
-- Capability door map, Open as lens in every Controls sub-screen, and custom-role scope fixes in Course tools and Timetable (pointer-dev only)
+- Figma Section 4 admin generated header views (PR #221; released 2026-12-27)
+- Unified capability-driven Controls hub and Course tools > Claim a course screen (Figma 148:2; released 2026-12-27)
+- Capability door map, Open as lens in every Controls sub-screen, and custom-role scope fixes in Course tools and Timetable (released 2026-12-27)
 - approvals, professors, dept_resources and grant_form split into part files, all under 900 lines (PRs #309/#310; pointer-dev only)
 
 **Needed**
@@ -714,17 +719,18 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/auth/**`, `lib/features/roles/**`, `lib/features/setup/**`, `lib/features/tour/**`, `lib/auth_util.dart`, `lib/core/roles/**`, `lib/core/diag/sign_in_log.dart`, `functions/api/signin-log.js`, `contracts/**`, `firestore.rules`, `firestore/rules/**`, `tools/rules/**`, `test/rules/**`, `test/core/capabilities_test.dart`
-- **Figma:** Page 03 - Screen / Sign-in & Setup (Section 1 generated views; pointer-dev only)
+- **Figma:** Page 03 - Screen / Sign-in & Setup (Section 1 generated views; released 2026-12-27)
+- **Context:** Open PR #326 swaps cloud_firestore for firebase_core in lib/core/diag/sign_in_log.dart; open PR #323 guards /setup/owner. Neither is merged, so their items stay open.
 
 **Built**
 - BITS Pilani domain allowlist enforced across Dart auth and firestore.rules mayUse()
 - Built-in role hierarchy (owner, admin, president, secretary, CR)
-- Controls access from capabilities alone (reachesControls over controlsCaps; no president route whitelist; pointer-dev only)
+- Controls access from capabilities alone (reachesControls over controlsCaps; no president route whitelist; released 2026-12-27)
 - Owner setup, role switcher, privileged welcome flow, and onboarding tour
 - contracts/capabilities.json, tools/rules/build.mjs modular rules parts, test/rules/parity.test.mjs, and test/core/capabilities_test.dart (pointer-dev only)
-- Figma Section 1 generated views (PR #216; pointer-dev only)
-- SEC-05: unauthenticated signInLog creates refused and client Firestore signInLog write removed (PR #211; pointer-dev only)
-- Capability to UI door map in capabilities.dart, effectiveRoles for the Open as lens, and custom-role reach() matching may() across campuses (pointer-dev only)
+- Figma Section 1 generated views (PR #216; released 2026-12-27)
+- SEC-05: unauthenticated signInLog creates refused and client Firestore signInLog write removed (PR #211; released 2026-12-27)
+- Capability to UI door map in capabilities.dart, effectiveRoles for the Open as lens, and custom-role reach() matching may() across campuses (released 2026-12-27)
 
 **Needed**
 - SEC-05: swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException), promote to prod, owner deploys rules
@@ -732,7 +738,7 @@
 - Tighten bare isBits() checks to mayUse() where intended (debt: ROLE-11)
 - Auth or rate-limit the public Pages Function signin-log endpoint (debt: TOPO-06)
 - Account for forged poke victim reads (debt: QUOTA-13)
-- Fix the e2e sign-in flake (debt: E2E-1)
+- Close the e2e sign-in flake: fixed in code, and t3-live passed on 979323b8 on 2026-12-30 (debt: E2E-1)
 - Owner security follow-ups: Firebase web key referrer restrictions and 2 open GitHub alerts
 - Add per-user save rate limiting on users/{uid} after verifying live sync timing
 - Keep custom roles disabled in production until stable app tolerates custom|email grants
@@ -746,6 +752,7 @@
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `web/index.html`, `.github/workflows/deploy.yml`, `lib/features/settings/channel_switch.dart`, `lib/features/settings/settings_page.dart`, `lib/features/settings/settings_view.dart`, `lib/core/prefs/prefs_store.dart`, `lib/core/platform/browser_web.dart`, `test/web/channel_loader.test.mjs`
 - **Notes:** Beta and stable share production Firestore, origin, and IndexedDB; all data changes must stay additive.
+- **Context:** Open PR #328 (not merged) adds a test that the Hive adapters read minimal v1 payloads and round-trip (debt: BETA-01).
 
 **Built**
 - Client loader in web/index.html, Settings > Early access toggle, prefs.betaOptIn storage, and betaOptIn rules (on master)
@@ -764,16 +771,16 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/calendar/**`, `lib/core/timetable/**`, `lib/core/timetable/auto_fill.dart`, `lib/core/calendar/**`, `lib/shared/calendar/**`, `lib/admin/timetable_*.dart`, `lib/core/grading/exam_facts.dart`, `tools/timetable/**`
-- **Figma:** Page 03 - Screen / Calendar (cal_month generated view; pointer-dev only)
+- **Figma:** Page 03 - Screen / Calendar (cal_month generated view; released 2026-12-27)
 
 **Built**
 - Unified Month and Week views with timetable blocks, evaluative dates, and personal overrides
 - Semester timetable auto-filled from enrolled courses (lib/core/timetable/auto_fill.dart, on master)
 - Page logic already lives in calendar_page_controller.dart
-- examsOff filter hides auto-dated Midsem/Compre parts in Month and Week views (debt: A6-01) (PR #208; pointer-dev only)
-- Browser timetable PDF extractor (tools/timetable/**, web/tt) used by the admin Timetable page (pointer-dev only)
+- examsOff filter hides auto-dated Midsem/Compre parts in Month and Week views (debt: A6-01) (PR #208; released 2026-12-27)
+- Browser timetable PDF extractor (tools/timetable/**, web/tt) used by the admin Timetable page (page and web/tt released 2026-12-27; tools/ stays on pointer-dev)
 - Goa timetable live in production; Worker serves timetable and calendar feeds
-- Admin Timetable opens on the campus publishTimetable reaches; campus pills only for an owner or the Owner lens (pointer-dev only)
+- Admin Timetable opens on the campus publishTimetable reaches; campus pills only for an owner or the Owner lens (released 2026-12-27)
 
 **Needed**
 - Test and publish timetables for Hyderabad and Pilani; both have users but no campus roles yet
@@ -789,13 +796,13 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/semester/**`, `lib/features/offshoot/**`, `lib/core/grading/**`, `lib/core/storage/courses.dart`, `lib/core/storage/stats.dart`, `lib/core/storage/offshoot.dart`, `lib/core/storage/minor.dart`, `lib/home_page.dart`, `lib/course.dart`
-- **Figma:** Page 03 - Screen / Semester (sem_actual, sem_offshoot generated views; pointer-dev only)
+- **Figma:** Page 03 - Screen / Semester (sem_actual, sem_offshoot generated views; released 2026-12-27)
 
 **Built**
 - Local-first Hive storage synced via single users/{uid} document across Home, Expected, Compare, and Offshoot profiles
 - Shared tally grading engine; enforcement lint pending (debt: UI-03)
-- minor_progress and forecast routed through tally (pointer-dev only)
-- Figma-generated semester views for actual and offshoot tabs (pointer-dev only)
+- minor_progress and forecast routed through tally (released 2026-12-27)
+- Figma-generated semester views for actual and offshoot tabs (released 2026-12-27)
 
 **Needed**
 - Enforce GPA/credit sums through tally with a lint or test (debt: UI-03)
@@ -812,6 +819,7 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/app/router.dart`, `lib/app/routes.dart`, `lib/app/module.dart`, `lib/main.dart`, `landing/_redirects`, `test/app/routes_test.dart`
+- **Context:** Open PR #323 (not merged) adds the /maintain sub-route guards (debt: UI-09).
 
 **Built**
 - Path-based GoRoutes across student, more, maintain, and admin modules (0 GoRoute entries use name:)
@@ -822,7 +830,7 @@
 
 **Needed**
 - Live pass: every screen survives direct URL open, reload, bookmark, and sign-in redirect (debt: QA-15)
-- Tighten URL and heading assertions in e2e page helper (debt: TOOL-16)
+- Pass expectedHeading from the e2e specs; the page helper asserts the URL since PR #321 (debt: TOOL-16)
 - Explicit redirect guards on /maintain sub-routes (debt: UI-09)
 
 **Open Decisions**
@@ -833,11 +841,11 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/import/**`, `lib/core/grading/eval_import.dart`
-- **Figma:** Page 03 - Screen / Import (s_import generated view; pointer-dev only)
+- **Figma:** Page 03 - Screen / Import (s_import generated view; released 2026-12-27)
 
 **Built**
 - Web-only (kIsWeb) ERP performance PDF parser writing through storedCourses() core storage
-- Figma generated import view (PR #216; pointer-dev only)
+- Figma generated import view (PR #216; released 2026-12-27)
 
 **Needed**
 - *(none)*
@@ -869,6 +877,7 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `server/**`, `lib/core/live/**`
+- **Context:** Open PR #327 (not merged) covers: head and tt404 caching in DO SQLite, GET /version, no /heads refresh while the WebSocket is live, reconnect only while the page is visible, and the QUOTA-05/10/13 reconciliation. After CI and the owner merge it still needs a manual Worker deploy.
 
 **Built**
 - Cloudflare Worker pointer-heads serving version markers, timetable, calendar, and WebSocket live pushes
@@ -876,10 +885,10 @@
 - Dubai campus removed (bb2555d7), owner-confirmed live in prod
 - Vitest suite covering token verification, hub routing, timetable responses, firestore.test.ts, and google.test.ts
 - pokeUser cross-campus fan-out and head hash for #contact
-- calm: true flag (pointer-dev only)
+- calm: true flag (released 2026-12-27)
+- Worker logs and traces on in wrangler.toml for production and staging
 
 **Needed**
-- Enable Worker observability/logging in wrangler.toml for production and staging error visibility
 - Persist version document and 'not published' responses in hub storage so workers.dev avoids repeated Firestore reads (edge cache is a no-op on workers.dev)
 - Reset module-level WeakMap memo state correctly across Durable Object hibernation
 - Add a /version route for rollback checks (debt: REL-02)
@@ -912,12 +921,12 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/marks/**`, `lib/core/grading/marks.dart`, `lib/core/grading/official_scheme.dart`, `lib/core/grading/eval_import.dart`, `lib/core/grading/average_sources.dart`, `lib/core/storage/marks.dart`
-- **Figma:** Page 03 - Screen / Marks (Section 2 generated views; pointer-dev only)
+- **Figma:** Page 03 - Screen / Marks (Section 2 generated views; released 2026-12-27)
 
 **Built**
 - Per-course evaluative entry, weighting, official scheme sync, and averages display
 - 290 official Goa marks schemes live in production (owner-confirmed)
-- Figma Section 2 generated Marks views (PR #219; pointer-dev only)
+- Figma Section 2 generated Marks views (PR #219; released 2026-12-27)
 - add_evaluative_page.dart split into _state and _helpers parts, all under 900 lines (PR #311; pointer-dev only)
 
 **Needed**
@@ -933,14 +942,15 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/more/**`, `lib/features/settings/**`, `lib/core/prefs/**`, `lib/core/settings/**`, `lib/core/cache/**`, `lib/core/storage/**`, `lib/core/prefetch/**`, `lib/core/load/**`, `lib/core/usage/**`, `lib/core/platform/install_hint.dart`, `lib/shared/sheets/install_reminder.dart`, `lib/sync.dart`, `tools/sw/**`, `.github/scripts/sw_gen.mjs`, `web/index.html`
-- **Figma:** Page 03 - Screen / More & Controls (s_more generated view; pointer-dev only)
+- **Figma:** Page 03 - Screen / More & Controls (s_more generated view; released 2026-12-27)
+- **Context:** Open PR #326 (not merged): lib/sync.dart Hive calls move into lib/core (non_core_hive_files 1 -> 0) and pullLive/Sync.init race tests cover SYNC-10.
 
 **Built**
 - More hub, leaderboard, representatives, and Settings
-- Sign-out confirm (mayLeave) for unpushed offline edits (debt: SYNC-02) (PR #206; pointer-dev only)
-- Quota-exhausted cooldown (quota_guard) and calmMode flag plumbing (A5/A6; pointer-dev only)
-- Offline service worker manifest generation via .github/scripts/sw_gen.mjs and learned prefetching; tools/sw/gen.test.mjs (pointer-dev only)
-- Figma s_more generated view (PR #210; pointer-dev only)
+- Sign-out confirm (mayLeave) for unpushed offline edits (debt: SYNC-02) (PR #206; released 2026-12-27)
+- Quota-exhausted cooldown (quota_guard) and calmMode flag plumbing (A5/A6; released 2026-12-27)
+- Offline service worker manifest generation via .github/scripts/sw_gen.mjs and learned prefetching (released 2026-12-27); tools/sw/gen.test.mjs (pointer-dev only)
+- Figma s_more generated view (PR #210; released 2026-12-27)
 - Mobile install reminder built and live
 
 **Needed**
@@ -976,26 +986,27 @@
 - **Category:** Deployment (`deployment`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `.github/**`, `.github/ISSUE_TEMPLATE/**`, `pointer.toml`, `debts.toml`, `ratchet.toml`, `docs/annotations.toml`, `docs/roadmap.toml`, `tools/qa/**`, `tools/fresh/**`, `tools/state/**`, `tools/roadmap/**`, `tools/backtest/**`, `tools/e2e/**`, `agent_toolchains/**`
+- **Context:** Open, not merged: PR #322 locks .agents and keeps it off beta and master, PR #325 splits the check and qa workflows into parallel jobs, PR #328 adds a rollback runbook (debt: REL-08).
 
 **Built**
 - Tiered QA runner (T0-T4), freshness/ratchet checks, rules/app backtests, and break suite
 - Channel promotion workflow (pointer-dev -> pointer-beta -> master)
-- Immediate Prod Release mode in release.yml updating both pointer-beta and master (PR #218; pointer-dev only)
+- Immediate Prod Release mode in release.yml updating both pointer-beta and master (PR #218; released 2026-12-27)
 - Mechanical roadmap tracker with 6 categories, generated docs/ROADMAP.md, co-change gate, and GitHub Projects v2 sync (PR #224, PR #227; pointer-dev only)
 - T2 rules backtest allowlist tools/backtest/rules/allowlist.json (PR #220)
 - T2 app backtest allowlists for signin_log and lib/sync.dart, plus CI failure watcher rule in AGENTS.md (PR #226)
 - Roadmap Issue Form plus sync that closes shipped issues, reopens moved-back ones, and auto-adds form submissions (this PR, #228)
 - T0 t0-tools runs test/web/channel_loader.test.mjs, codegen.mjs --check, and codegen_tokens.mjs --check (pointer-dev only)
 - Board cards carry tracked specs (checked to exist by tools/roadmap/check.mjs), owner and agent context, and the last 5 merged PRs touching their covers
+- Live Projects v2 sync: ROADMAP_PROJECT_TOKEN and ROADMAP_PROJECT_NUMBER are set, and roadmap-sync.yml updates Project #1 and the [Roadmap] issues (run 52704812141 synced 46 features on 2026-12-30)
 
 **Needed**
-- Configure ROADMAP_PROJECT_TOKEN secret and ROADMAP_PROJECT_NUMBER variable to activate live Projects v2 sync
 - Wire unexecuted tool unit tests into T0/CI (debt: TOOL-08)
 - Broaden the prod-build test-sign-in grep beyond one string (debt: TOPO-01)
 - Close tooling debts TOOL-12, TOOL-16, and SETUP-14
 - Add firestore rules to the graphify graph (debt: rules-not-in-graph)
 - Decide release hotfix policy and branch ruleset interaction with commit.py (debt: REL-13, REL-16)
-- Audit DEV_ONLY parity cleanup and old release.yml copy on master (debt: REL-03, REL-11, REL-15)
+- Audit DEV_ONLY parity cleanup and the release.yml copy on master, which goes stale between releases (debt: REL-03, REL-11, REL-15)
 - Add rollback runbook automation and rules-deploy gate (debt: REL-02, REL-08)
 - Pre-deploy data-integrity checks (see pre-deploy-db-integrity-tests)
 - Upgrade test toolchain to Node 24 when ready for Firebase 13 tools
@@ -1016,13 +1027,13 @@
 - Course reviews, professor listings, review gate, and campus resource directory with bookmarks
 - Contributor application, link submission/editing, and contributorLog routing behind POINTER_CONTRIB_LOG
 - Live resource marker updates via heads Worker across all three campuses (markers live; debt: QUOTA-15 covers the no-marker case)
-- Figma Section 3a Reviews/Resources and Section 3b Contribute/Leaderboard generated views (PR #223, PR #222; pointer-dev only)
+- Figma Section 3a Reviews/Resources and Section 3b Contribute/Leaderboard generated views (PR #223, PR #222; released 2026-12-27)
 - Cache-first offering reads on the course reviews page and review form (readOfferingFor): 0 reads while the offerings marker holds
 
 **Needed**
 - Add maxAge fallback when a campus has no resources marker yet (debt: QUOTA-15)
 - Verify live resource update latency on production and close debt once confirmed (debt: QA-21)
-- Move resource list, leaderboard, and review index serving to the Worker (see worker-shared-lists)
+- Promote Worker-served shared lists (built on pointer-dev, see worker-shared-lists) to beta and master
 
 **Open Decisions**
 - Confirm whether admins and custom resource roles should read link reports (resourceFlags; also affected by debt: ROLE-11)
@@ -1032,12 +1043,12 @@
 - **Category:** Feature (`feature`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `lib/features/stats/**`, `lib/core/storage/stats.dart`, `lib/core/grading/requirements.dart`
-- **Figma:** Page 03 - Screen / Stats (s_stats generated view; pointer-dev only)
+- **Figma:** Page 03 - Screen / Stats (s_stats generated view; released 2026-12-27)
 
 **Built**
 - SGPA/CGPA progression charts and degree requirement breakdown
-- Minor progress via tally (pointer-dev only)
-- Figma-generated stats view and view model (PR #209; pointer-dev only)
+- Minor progress via tally (released 2026-12-27)
+- Figma-generated stats view and view model (PR #209; released 2026-12-27)
 
 **Needed**
 - Direct widget/unit tests for uncovered progression_view and chart widgets (debt: HEALTH-02)
