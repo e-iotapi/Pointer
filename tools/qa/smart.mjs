@@ -160,12 +160,31 @@ const git = (...a) => {
   return lines(r.stdout);
 };
 
-/// Changed files: the working tree (diff vs HEAD, staged, untracked), plus base...HEAD unless local.
-export function changedFiles({ base = null } = {}) {
-  const local = [...git('diff', '--name-only', 'HEAD'), ...git('diff', '--name-only', '--cached'),
-    ...git('ls-files', '--others', '--exclude-standard')];
+/// Changed files: base...HEAD when [base] is set, plus the working tree when [includeLocal] is true.
+export function changedFiles({ base = null, includeLocal = true } = {}) {
+  const local = includeLocal
+    ? [...git('diff', '--name-only', 'HEAD'), ...git('diff', '--name-only', '--cached'),
+      ...git('ls-files', '--others', '--exclude-standard')]
+    : [];
   const committed = base ? git('diff', '--name-only', `${git('merge-base', base, 'HEAD')[0]}..HEAD`) : [];
   return uniq([...committed, ...local]).filter((f) => !IGNORED.test(f)).sort();
+}
+
+/// Partition unformatted files into newly broken (`bad`) vs already unformatted at [ref] (`skipped`).
+export function filterPreexistingUnformatted(files, { ref = 'HEAD', runCmd = spawnSync } = {}) {
+  const bad = [], skipped = [];
+  for (const file of files) {
+    const show = runCmd('git', ['show', `${ref}:${file}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (show.status !== 0) {
+      bad.push(file);
+      continue;
+    }
+    const fmt = runCmd('dart', ['format', '--output=none', '--set-exit-if-changed', '--stdin-name', file],
+      { cwd: ROOT, input: show.stdout, encoding: 'utf8' });
+    if (fmt.status !== 0) skipped.push(file);
+    else bad.push(file);
+  }
+  return { bad, skipped };
 }
 
 const portOpen = (port) => new Promise((ok) => {
@@ -202,7 +221,7 @@ export function stepsFor(plan, { base = null, browser = false, rulesWarm = false
   return s;
 }
 
-function run(steps) {
+function run(steps, { formatBaseRef = 'HEAD' } = {}) {
   const failed = [];
   for (const [name, argv, env] of steps) {
     if (name === 'crawler' && !existsSync(join(ROOT, 'tools/e2e/crawler.config.mjs'))) {
@@ -212,6 +231,24 @@ function run(steps) {
     // Journeys append to the recording: start it fresh so the replay sees only this run.
     if (env?.RECORD_WRITES) rmSync(join(ROOT, 'build/qa/recorded_writes.jsonl'), { force: true });
     console.log(`smart: ${name}: ${argv.join(' ')}`);
+    if (name === 'format') {
+      const r = spawnSync(argv[0], argv.slice(1), { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ...env } });
+      if (r.stdout) process.stdout.write(r.stdout);
+      if (r.stderr) process.stderr.write(r.stderr);
+      if (r.status !== 0) {
+        const changed = [...(r.stdout ?? '').matchAll(/^Changed (.+)$/gm)].map((m) => m[1]);
+        if (changed.length > 0) {
+          const { bad, skipped } = filterPreexistingUnformatted(changed, { ref: formatBaseRef });
+          if (skipped.length) {
+            console.log(`smart: format skipped ${skipped.length} file(s) already unformatted at ${formatBaseRef}: ${skipped.join(', ')}`);
+          }
+          if (bad.length > 0) failed.push(name);
+        } else {
+          failed.push(name);
+        }
+      }
+      continue;
+    }
     const r = spawnSync(argv[0], argv.slice(1), { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
     if (r.status !== 0) failed.push(name);
   }
@@ -221,14 +258,16 @@ function run(steps) {
 
 async function main(argv) {
   const at = argv.indexOf('--base');
-  const base = argv.includes('--local') ? null : at >= 0 ? argv[at + 1] : 'origin/pointer-dev';
+  const explicitBase = at >= 0;
+  const base = argv.includes('--local') ? null : explicitBase ? argv[at + 1] : 'origin/pointer-dev';
+  const includeLocal = !explicitBase;
   const browser = argv.includes('--browser');
   const reg = loadToml(join(ROOT, REGISTRY));
   const journeysDir = join(ROOT, 'test/journeys');
   const journeyFiles = existsSync(journeysDir)
     ? readdirSync(journeysDir).map((n) => `test/journeys/${n}`).filter((f) => JOURNEY_RE.test(f)) : undefined;
   const plan = planChecks({
-    changedFiles: changedFiles({ base }),
+    changedFiles: changedFiles({ base, includeLocal }),
     flows: reg.flows ?? [],
     importEdges: buildImportEdges(),
     forceBrowser: browser,
@@ -242,7 +281,8 @@ async function main(argv) {
     return 0;
   }
   console.log(renderPlan(plan));
-  return run(stepsFor(plan, { base, browser, rulesWarm: await portOpen(8085) }));
+  const formatBaseRef = base ? git('merge-base', base, 'HEAD')[0] : 'HEAD';
+  return run(stepsFor(plan, { base, browser, rulesWarm: await portOpen(8085) }), { formatBaseRef });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

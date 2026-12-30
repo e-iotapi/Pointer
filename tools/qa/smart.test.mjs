@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { planChecks, affectedTests, dartImports, stepsFor, renderPlan, HEAVY_TAGS, ROOT } from './smart.mjs';
+import { planChecks, affectedTests, dartImports, stepsFor, renderPlan, changedFiles, filterPreexistingUnformatted, HEAVY_TAGS, ROOT } from './smart.mjs';
 import { loadToml } from '../flows/check.mjs';
 
 // The real registry, so a test breaks when a flow's covers stop matching what it claims.
@@ -167,4 +167,30 @@ test('CLI --local --json prints a parseable plan and exits 0 without running any
   const p = JSON.parse(r.stdout);
   for (const k of ['dartFormatCheck', 'dartTests', 'dartFull', 'dartExcludeTags', 'journeyTests', 'replayRules', 'rulesTests', 'workerTests', 'flowCheck', 'crawlerRoutes', 'skipReasons'])
     assert.ok(k in p, k);
+});
+
+test('changedFiles with includeLocal: false and CLI --base HEAD ignore working tree', () => {
+  assert.deepEqual(changedFiles({ base: 'HEAD', includeLocal: false }), []);
+  const r = spawnSync(process.execPath, ['tools/qa/smart.mjs', '--base', 'HEAD', '--json'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const p = JSON.parse(r.stdout);
+  assert.deepEqual(p.changedFiles, []);
+});
+
+test('filterPreexistingUnformatted separates new, pre-existing unformatted, and regressed files', () => {
+  const stub = (cmd, args) => {
+    if (cmd === 'git' && args[0] === 'show') {
+      const file = args[1].split(':')[1];
+      if (file === 'new.dart') return { status: 128, stdout: '' };
+      return { status: 0, stdout: `// ${file}\n` };
+    }
+    if (cmd === 'dart' && args[0] === 'format') {
+      const file = args[args.indexOf('--stdin-name') + 1];
+      if (file === 'old_unformatted.dart') return { status: 1, stdout: '' };
+      if (file === 'was_formatted.dart') return { status: 0, stdout: '' };
+    }
+    throw new Error(`unexpected call: ${cmd} ${args.join(' ')}`);
+  };
+  const res = filterPreexistingUnformatted(['new.dart', 'old_unformatted.dart', 'was_formatted.dart'], { ref: 'base123', runCmd: stub });
+  assert.deepEqual(res, { bad: ['new.dart', 'was_formatted.dart'], skipped: ['old_unformatted.dart'] });
 });
