@@ -1,6 +1,9 @@
 // With FIGMA_OUT set, draws the Calendar month view's states no other test
 // exports: timetable error, "we added your courses" note, an empty Events
 // filter and offline. Stems: cal_month__<state>_<mode>_<width>.
+@Tags(['figma_export'])
+library;
+
 import 'package:cgpa_calculator/core/platform/online_stub.dart' as net;
 import 'package:cgpa_calculator/core/timetable/calendar_store.dart';
 import 'package:cgpa_calculator/core/timetable/timetable.dart';

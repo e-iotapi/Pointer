@@ -1,4 +1,7 @@
 // SHOTS_DIR=/some/dir flutter test test/semester/add_course_screenshots_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 

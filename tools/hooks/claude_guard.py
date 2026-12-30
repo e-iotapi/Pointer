@@ -19,7 +19,9 @@ LAND_MSG = 'git push to pointer-dev: land work through a PR (agent_toolchains/co
 PROD_PROJECTS = {'default', 'prod', 'production', 'cgpa-calculator-fb90c'}
 SENSITIVE = ['sensitive_data_NO_COMMIT', 'sensitive_data_NO_COMMIT/*', '*/sensitive_data_NO_COMMIT', '*/sensitive_data_NO_COMMIT/*',
              'test/fixtures/transcript.csv', 'test/fixtures/performance_sheet.json', '*service-account*.json', '*firebase-adminsdk*.json']
-NO_EDIT = ['.githooks/*', '.claude/settings.json', 'tools/hooks/*', 'pointer.toml']  # not ratchet.toml, debts.toml, docs/annotations.toml: agents edit those
+NO_EDIT = ['.githooks/*', '.claude/settings.json', '.agents/hooks.json', 'tools/hooks/*', 'pointer.toml']  # not ratchet.toml, debts.toml, docs/annotations.toml: agents edit those
+FLOW_GATE_PREFIXES = ('lib/features/', 'lib/admin/')
+FLOW_PREREG_PATHS = ('contracts/flows.toml', 'test/journeys/')
 WRAPPERS = {'sudo', 'env', 'command', 'nohup', 'time', 'exec', 'nice', 'builtin'}
 WRITERS = {'tee', 'mv', 'cp', 'rm', 'truncate', 'chmod', 'install', 'ln', 'touch'}
 # Wrapper flags that take a separate value (`sudo -u x`, `nice -n 5`, `env -u X`).
@@ -37,9 +39,50 @@ def legacy_files():
                 'lib/mastercourselist.dart', 'lib/sync.dart', 'lib/features/settings/settings_page.dart']
 
 
-def current_branch():
-    r = subprocess.run(['git', 'symbolic-ref', '--short', '-q', 'HEAD'], cwd=ROOT, capture_output=True, text=True)
+def current_branch(cwd=None):
+    r = subprocess.run(['git', 'symbolic-ref', '--short', '-q', 'HEAD'], cwd=cwd or ROOT, capture_output=True, text=True)
     return r.stdout.strip()
+
+
+def repo_changed_files(cwd=None):
+    """Files changed on this branch vs origin/pointer-dev plus staged/unstaged/untracked."""
+    base = cwd or ROOT
+    out = set()
+    for args in (['diff', '--name-only', 'origin/pointer-dev...HEAD'],
+                 ['diff', '--name-only', 'HEAD'],
+                 ['diff', '--cached', '--name-only'],
+                 ['ls-files', '--others', '--exclude-standard']):
+        r = subprocess.run(['git', *args], cwd=base, capture_output=True, text=True)
+        if r.returncode == 0:
+            out.update(line.strip() for line in r.stdout.splitlines() if line.strip())
+    return out
+
+
+def _repo_rel(path, cwd=None):
+    base = os.path.realpath(cwd or ROOT)
+    p = os.path.normpath(path)
+    if os.path.isabs(p):
+        rp = os.path.realpath(p)
+        if rp.startswith(base + os.sep):
+            return os.path.relpath(rp, base).replace(os.sep, '/')
+        if p.startswith(ROOT + os.sep):
+            return os.path.relpath(p, ROOT).replace(os.sep, '/')
+        return p.replace(os.sep, '/')
+    return p.lstrip('./').replace(os.sep, '/')
+
+
+def check_flow_prereg(path, cwd=None, changed_files=None):
+    rel = _repo_rel(path, cwd)
+    if not rel.startswith(FLOW_GATE_PREFIXES):
+        return None
+    if os.environ.get('POINTER_FLOW_UNAFFECTED') == '1':
+        return None
+    changed = changed_files() if callable(changed_files) else (changed_files if changed_files is not None else repo_changed_files(cwd))
+    if any(f == FLOW_PREREG_PATHS[0] or f.startswith(FLOW_PREREG_PATHS[1]) for f in changed):
+        return None
+    return (f'Flow pre-registration required before editing {rel}: register or update the user flow in '
+            'contracts/flows.toml and write a failing test in test/journeys/ first (or set '
+            'POINTER_FLOW_UNAFFECTED=1 for a pure refactor and add a Flow-Unaffected: commit trailer).')
 
 
 def norm(p):
@@ -298,7 +341,7 @@ def check_segment(seg, branch, depth=0):
             cmd == 'git' and 'checkout' in args):
         targets += toks
     if any(matches(t, NO_EDIT) for t in targets):
-        return 'That file is guarded (.githooks, .claude/settings.json, tools/hooks, pointer.toml): the owner edits it.'
+        return 'That file is guarded (.githooks, .claude/settings.json, .agents/hooks.json, tools/hooks, pointer.toml): the owner edits it.'
     return None
 
 
@@ -315,7 +358,9 @@ def check_command(cmd, branch, depth=0):
     return None
 
 
-def check(tool, inp, branch=current_branch):
+def check(tool, inp, branch=current_branch, cwd=None, changed_files=None):
+    if branch is current_branch and cwd:
+        branch = lambda: current_branch(cwd)  # noqa: E731
     if tool == 'Bash':
         return check_command(inp.get('command', ''), branch)
     path = inp.get('file_path') or inp.get('notebook_path') or ''
@@ -323,8 +368,10 @@ def check(tool, inp, branch=current_branch):
         return None
     if matches(path, SENSITIVE):
         return 'That path holds secrets or service-account keys; do not read or edit it.'
-    if tool in ('Edit', 'Write', 'MultiEdit', 'NotebookEdit') and matches(path, NO_EDIT):
-        return 'That file is guarded (.githooks, .claude/settings.json, tools/hooks, pointer.toml): the owner edits it.'
+    if tool in ('Edit', 'Write', 'MultiEdit', 'NotebookEdit'):
+        if matches(path, NO_EDIT):
+            return 'That file is guarded (.githooks, .claude/settings.json, .agents/hooks.json, tools/hooks, pointer.toml): the owner edits it.'
+        return check_flow_prereg(path, cwd=cwd, changed_files=changed_files)
     return None
 
 

@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'package:cgpa_calculator/core/perf/frame_stats.dart';
 import 'package:flutter_test/flutter_test.dart';
 

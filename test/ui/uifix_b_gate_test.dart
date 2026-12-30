@@ -2,6 +2,9 @@
 // unlocked dialog and the staff switch, drawn like their boards.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_gate_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/admin/gate_switch.dart';
 import 'package:cgpa_calculator/core/reviews/gate_store.dart';

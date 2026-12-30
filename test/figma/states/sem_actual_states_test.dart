@@ -1,6 +1,9 @@
 // With FIGMA_OUT set, draws the Actual semester tab's states that
 // semester_screenshots_test does not: empty, short viewport, pulled to clear.
 // Stems: sem_actual__<state>_<mode>_<width>. Without FIGMA_OUT it draws at 390 and writes nothing.
+@Tags(['figma_export'])
+library;
+
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/course.dart';

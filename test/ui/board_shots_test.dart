@@ -3,6 +3,9 @@
 // the UI Directions boards:
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/board_shots_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/features/settings/channel_switch.dart';
 import 'package:cgpa_calculator/features/settings/settings_view.dart';
 import 'package:cgpa_calculator/shared/widgets/app_text_field.dart';

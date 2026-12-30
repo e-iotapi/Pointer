@@ -2,6 +2,9 @@
 // first-open prompt.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_apply_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/features/contribute/apply_page.dart';
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';
 import 'package:cgpa_calculator/shared/sheets/contribute_prompt.dart';

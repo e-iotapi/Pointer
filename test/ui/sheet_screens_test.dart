@@ -2,6 +2,9 @@
 // the fake data in test/helpers/fake_data.dart, then rendered like a screen.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/sheet_screens_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/resources/resource.dart';

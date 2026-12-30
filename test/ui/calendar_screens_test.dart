@@ -2,6 +2,9 @@
 // the board comparison:
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/calendar_screens_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'dart:async';
 
 import 'package:cgpa_calculator/core/models/marks.dart';

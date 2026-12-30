@@ -94,13 +94,14 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 <!-- gen:workflows -->
 | Workflow | Trigger | Does |
 |---|---|---|
-| `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | `tools/qa/run.sh --tier 0,1`, then a prod build with the `pointer-test-only` grep |
+| `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | `tools/flows/check.mjs`; push and `workflow_call`: `tools/qa/run.sh --tier 0,1`; PR: analyzer and T0 tool gates plus the `tools/qa/smart.mjs` impact plan (crawler on touched routes); then a prod build with the `pointer-test-only` grep |
 | `qa.yml` | push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call` | `tools/qa/run.sh --tier <tiers>` (default 2) |
 | `roadmap-sync.yml` | push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; `issues` (`opened`, `edited`, `closed`, `reopened`, `labeled`); manual | syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs`: closes `shipped` issues, reopens ones moved out of `shipped`, adds open `roadmap` Issue Form submissions (`.github/ISSUE_TEMPLATE/roadmap_item.yml`, not dev-only so `master` shows it) with Status, Category and `cat:` label (no-op exit 0 when token or project number is unset) |
 | `e2e.yml` | manual only | seed, `seed.test.mjs`, the whole Playwright suite including perf and quota |
 | `release.yml` | manual | promote a branch (above) |
 | `deploy.yml` | push to `master` or `pointer-beta`; manual | build both channels, deploy to Cloudflare Pages |
-| `deploy-staging.yml` | `workflow_call` from `check.yml` after a passing push to `pointer-dev`; manual (input `reseed`) | rules and indexes, build, Firebase Hosting `staging` |
+| `deploy-staging.yml` | `workflow_call` from `check.yml` after a passing push to `pointer-dev`; manual (input `reseed`) | rules and indexes, build, Firebase Hosting `staging`, then `staging-smoke`: a read-only `tools/e2e/sentinel.mjs` run as three personas |
+| `staging-sentinel.yml` | every 6 hours (schedule); manual | `tools/e2e/sentinel.mjs` on staging (explore by default), perf vs rolling median, `sentinel_issues.mjs` issue sync, reseed after explore |
 | `deploy-staging-wasm.yml` | push to branch `staging-wasm` | preview channel `wasm` of staging, 7 days |
 | `deploy-staging-profile.yml` | push to branch `staging-profile` | preview channel `profile` of staging, 7 days |
 <!-- /gen:workflows -->

@@ -2,6 +2,9 @@
 // the Contribute card (applied, approved), opened from a route (back button)
 // and without a campus. Stems: s_more__<state>_<mode>_<width>.
 // The applied test runs first and clears the cached request afterwards.
+@Tags(['figma_export'])
+library;
+
 import 'dart:async';
 
 import 'package:cgpa_calculator/core/contrib/contribute_state.dart';

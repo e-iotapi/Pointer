@@ -5,6 +5,9 @@
 // text. Fails on any layout error.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/student_screens_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart';

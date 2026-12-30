@@ -3,6 +3,9 @@
 // Light and dark at 390 and 320, and 320 at 150% text.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/load_on_open_loading_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_data.dart';

@@ -2,6 +2,9 @@
 // connection (nothing saved): the kit's No connection card.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/load_on_open_offline_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/core/platform/online_stub.dart' as net;
 import 'package:flutter_test/flutter_test.dart';
 

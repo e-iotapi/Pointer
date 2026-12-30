@@ -1,3 +1,6 @@
+@Tags(['ui_render'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

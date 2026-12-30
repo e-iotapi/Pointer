@@ -1,5 +1,8 @@
 // docs/topics/05_ui_and_routing.md: no `Opacity` widget over a subtree. Animated fades use
 // FadeTransition; static ones use colour alpha.
+@Tags(['perf'])
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

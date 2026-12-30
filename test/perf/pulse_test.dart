@@ -1,5 +1,8 @@
 // docs/topics/05_ui_and_routing.md: the Reported pulse moves layers, not widgets, and stops when
 // its page is covered.
+@Tags(['perf'])
+library;
+
 import 'package:cgpa_calculator/admin/dept_resources.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:flutter/material.dart';

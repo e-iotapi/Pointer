@@ -3,6 +3,9 @@
 // Run the other tests under test/figma/states and the screen tests first.
 // Without it, each such stem must be named in a test under test/ (the state
 // tests or the screen tests), so a state cannot be listed and forgotten.
+@Tags(['figma_export'])
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

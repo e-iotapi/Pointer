@@ -1,6 +1,9 @@
 // Add links and Edit link, filled in like their boards.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_add_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/features/contribute/add_page.dart';
 import 'package:cgpa_calculator/features/contribute/edit_page.dart';
 import 'package:flutter/material.dart';

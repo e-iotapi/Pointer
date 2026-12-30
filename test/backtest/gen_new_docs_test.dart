@@ -2,6 +2,9 @@
 // roles/builtin, the config/grantTerms mirror, grants with roleId, gate
 // without dept, negative search votes) with the new app's own store code.
 // run.mjs hands the result to the base build's harness (mixed fleet).
+@Tags(['backtest'])
+library;
+
 import 'package:cgpa_calculator/core/reviews/gate_store.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';

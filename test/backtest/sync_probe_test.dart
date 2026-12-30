@@ -1,5 +1,8 @@
 // Runs in both trees: pushes a student's data and emits the users/{uid}
 // document, so run.mjs can check old and new write identical bytes.
+@Tags(['backtest'])
+library;
+
 import 'package:cgpa_calculator/sync.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';

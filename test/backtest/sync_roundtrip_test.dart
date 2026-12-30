@@ -1,5 +1,8 @@
 // old -> new -> old: the document the base build wrote (old_sync.json, from
 // the harness) is applied by the new code and pushed back unchanged.
+@Tags(['backtest'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

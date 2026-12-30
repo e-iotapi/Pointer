@@ -2,6 +2,9 @@
 // database without the data uifix_b_screens_test.dart seeds.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_empty_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/features/contribute/contribute_page.dart';
 import 'package:cgpa_calculator/features/contribute/leaderboard_page.dart';
 import 'package:flutter/material.dart';

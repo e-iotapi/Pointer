@@ -1,6 +1,9 @@
 // A user upgrading from the stable app: Hive boxes and caches written by the
 // base build's own code (old_storage.json) read by the new code, plus the
 // new-only storage damage (cached definitions, a lapsed custom grant).
+@Tags(['backtest'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

@@ -57,7 +57,7 @@ export async function settled(page) {
 
 /// The contributor nudge ("Become a Contributor…") covers the page once per
 /// open; dismiss it if it shows, never fail if it does not.
-async function dismissNudge(page, ms = 1500) {
+export async function dismissNudge(page, ms = 1500) {
   const later = page.getByRole('button', { name: 'Not now' });
   await later.first().waitFor({ timeout: ms }).then(() => later.first().click()).catch(() => {});
 }
@@ -79,7 +79,9 @@ export async function signIn(page, key) {
   await dismissNudge(page);
 }
 
-const ERROR_STRINGS = ['That did not work', 'Not allowed', 'No connection'];
+export const ERROR_STRINGS = ['That did not work', 'Not allowed', 'No connection'];
+/// NotFoundPage (lib/shared/widgets/not_found_page.dart) and the generic 404 wording.
+export const NOT_FOUND_STRINGS = ["This page doesn't exist", 'Page not found'];
 
 /// Fails if any of home_page.dart's problem() strings are visible anywhere
 /// on the page.
@@ -100,16 +102,63 @@ export async function goto(page, route) {
   await dismissNudge(page);
 }
 
-/// Visits [route] and checks it rendered something real, with no error text.
-export async function visitAndCheck(page, route) {
-  await goto(page, route);
-  await page.waitForTimeout(500); // Flutter's post-navigate frame settles
-  await dismissNudge(page, 1000); // the nudge can come after the page's own data
+/// A full page reload. Emulator builds forget the session on every load, so when the router has
+/// dropped ?as= from the address it is put back (still one full document load).
+export async function hardReload(page) {
+  const url = page.url();
+  if (page.pointerAs && !/[?&]as=/.test(url)) await page.goto(`${url}${url.includes('?') ? '&' : '?'}as=${page.pointerAs}`);
+  else await page.reload();
+  await settled(page);
+  await page.waitForTimeout(500);
+  await dismissNudge(page, 1000);
+}
+
+/// The page shows real content: some text, not the sign-in screen when signed in, not NotFoundPage,
+/// no problem() strings, and [expectedHeading] when given.
+async function assertContent(page, route, expectedHeading) {
   const body = await page.locator('body').innerText();
   expect(body.trim().length, `"${route}" rendered no visible text`).toBeGreaterThan(0);
   // The sign-in screen has text and no errors too: a lost session must not pass.
   if (page.pointerAs) expect(body, `"${route}" shows the sign-in screen`).not.toContain('Continue with Google');
+  for (const s of NOT_FOUND_STRINGS) expect(body, `"${route}" shows the not-found page`).not.toContain(s);
   await assertNoErrors(page);
+  if (expectedHeading) {
+    const h = typeof expectedHeading === 'string' ? page.getByText(expectedHeading, { exact: false }) : page.getByText(expectedHeading);
+    await expect(h.first(), `"${route}" heading`).toBeVisible({ timeout: 10_000 });
+  }
+}
+
+/// The final URL is where [route] should land: [expectedUrl] (RegExp or path), else [route]'s own
+/// path after the app's known rewrites (contracts/flows.toml redirects). Query (?as=) is ignored.
+async function assertUrl(page, route, expectedUrl) {
+  const { expectedPath, pathOf } = await import('../contract.mjs');
+  const want = expectedUrl ?? expectedPath(pathOf(route));
+  const got = pathOf(page.url());
+  if (want instanceof RegExp) expect(page.url(), `"${route}" ended on ${page.url()}`).toMatch(want);
+  else expect(got, `"${route}" ended on ${page.url()} (a redirect away?)`).toBe(want);
+}
+
+/// Visits [route] and checks it rendered something real, with no error text (closes TOOL-16):
+/// the URL must stay on the route (unless [allowRedirect]), [expectedHeading] must show, and with
+/// [reload] the page must survive a hard reload. [diag] (attachDiagnostics, or the fixture's
+/// page.pointerDiag) must record no console errors, page errors or failed first-party requests.
+export async function visitAndCheck(page, route, opts = {}) {
+  const { expectedUrl, expectedHeading, reload = false, allowRedirect = false } = opts;
+  const diag = opts.diag ?? page.pointerDiag ?? null;
+  await goto(page, route);
+  await page.waitForTimeout(500); // Flutter's post-navigate frame settles
+  await dismissNudge(page, 1000); // the nudge can come after the page's own data
+  if (!allowRedirect) await assertUrl(page, route, expectedUrl);
+  await assertContent(page, route, expectedHeading);
+  if (reload) {
+    await hardReload(page);
+    if (!allowRedirect) await assertUrl(page, route, expectedUrl);
+    await assertContent(page, `${route} (after reload)`, expectedHeading);
+  }
+  if (diag) {
+    const { expectClean } = await import('./diagnostics.mjs');
+    expectClean(diag, { where: route });
+  }
 }
 
 export function loadExpected(dataset) {
@@ -272,3 +321,15 @@ export async function openAs(browser, key, route, ready, beforeLoad) {
 /** Increments a number field on a document (as the stores' version docs do). */
 export const increment = (path, field) =>
   commit([{ transform: { document: doc(path), fieldTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }] } }]);
+
+/// Turns the seeded Goa review gate on or off in this worker's emulator project (owner bearer bypasses
+/// the rules), as student_full.spec.mjs does for its review tests.
+export async function setReviewGate(page, on) {
+  const project = workerProject(test.info().parallelIndex) ?? 'demo-pointer';
+  const host = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8085';
+  const res = await page.request.patch(
+    `http://${host}/v1/projects/${project}/databases/(default)/documents/reviewGate/goa?updateMask.fieldPaths=on`,
+    { headers: { Authorization: 'Bearer owner' }, data: { fields: { on: { booleanValue: on } } } },
+  );
+  expect(res.ok(), `reviewGate/goa on=${on}: HTTP ${res.status()}`).toBe(true);
+}

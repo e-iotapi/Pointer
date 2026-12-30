@@ -1,0 +1,137 @@
+name: staging-sentinel
+# Continuous staging sentinel (tools/e2e/sentinel.mjs): every 6 hours, a seeded coverage-guided explorer
+# drives https://pointer-staging.web.app as the test personas, judges every step with the Break Oracle,
+# measures performance against the rolling median, files deduplicated GitHub issues (sentinel_issues.mjs)
+# and, after an explore run (which writes), reseeds staging. Shares deploy-staging's concurrency group,
+# so it never runs during a deploy.
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: explore (real writes, staging reseeded after) or readonly
+        type: choice
+        options: [explore, readonly]
+        default: explore
+      steps:
+        description: Free-walk steps (phase C), shared by the personas
+        default: '40'
+      seed:
+        description: PRNG seed (empty = UTC epoch seconds)
+        default: ''
+      personas:
+        description: Personas, comma-separated (test_env/accounts.json keys)
+        default: student_full,student_dual,cr,president,admin,owner
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sentinel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODE: ${{ inputs.mode || 'explore' }}
+      STEPS: ${{ inputs.steps || '40' }}
+      SEED: ${{ inputs.seed }}
+      PERSONAS: ${{ inputs.personas || 'student_full,student_dual,cr,president,admin,owner' }}
+    steps:
+      - name: Secrets present?
+        id: secrets
+        env:
+          SA: ${{ secrets.STAGING_DEPLOY_SA }}
+          PW: ${{ secrets.STAGING_PASSWORD }}
+        run: |
+          [ -n "$PW" ] && echo "pw=true" >> "$GITHUB_OUTPUT" || echo "::warning::STAGING_PASSWORD is not set; route lookups that need Firestore are skipped."
+          [ -n "$SA" ] && [ -n "$PW" ] && echo "reseed=true" >> "$GITHUB_OUTPUT" || echo "::warning::STAGING_DEPLOY_SA or STAGING_PASSWORD is not set; staging cannot be reseeded after an explore run."
+
+      # Staging runs pointer-dev: test that code, whatever branch the schedule fires from.
+      - uses: actions/checkout@v7
+        with:
+          ref: pointer-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tools/e2e/package-lock.json') }}
+      # Visit counts and the last 20 perf summaries carry from run to run (a new key each run, restored by prefix).
+      - uses: actions/cache@v4
+        with:
+          path: build/qa/sentinel/history.json
+          key: sentinel-history-${{ github.run_id }}
+          restore-keys: sentinel-history-
+      - name: Playwright Chromium
+        working-directory: tools/e2e
+        run: npm ci --no-fund --no-audit && npx playwright install --with-deps chromium
+
+      - name: Sentinel
+        id: run
+        continue-on-error: true
+        env:
+          STAGING_PASSWORD: ${{ secrets.STAGING_PASSWORD }}
+        run: |
+          export STAGING_SHA="$(git rev-parse HEAD)"
+          node tools/e2e/sentinel.mjs --target staging --mode "$MODE" --steps "$STEPS" ${SEED:+--seed "$SEED"} \
+            --personas "$PERSONAS" --out build/qa/sentinel
+
+      - name: Summary
+        if: always()
+        run: |
+          [ -f build/qa/sentinel/findings.json ] || { echo "No sentinel report." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          { echo "### Sentinel findings ($MODE)"; echo; echo '```'; node tools/e2e/sentinel_queue.mjs --local build/qa/sentinel/findings.json; echo '```'; echo; cat build/qa/sentinel/perf_summary.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sentinel
+          path: |
+            build/qa/sentinel/findings.json
+            build/qa/sentinel/perf.json
+            build/qa/sentinel/perf_summary.md
+            build/qa/sentinel/history.start.json
+            build/qa/sentinel/shots/
+            build/qa/sentinel/traces/
+          if-no-files-found: ignore
+
+      - name: Sync GitHub issues
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/e2e/sentinel_issues.mjs --in build/qa/sentinel/findings.json
+
+      # An explore run writes to staging (theme, volunteer offers, walk clicks): put the seed back.
+      - uses: subosito/flutter-action@v2
+        if: always() && env.MODE == 'explore' && steps.secrets.outputs.reseed == 'true'
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - name: Reseed staging
+        if: always() && env.MODE == 'explore' && steps.secrets.outputs.reseed == 'true'
+        env:
+          SA: ${{ secrets.STAGING_DEPLOY_SA }}
+          STAGING_PASSWORD: ${{ secrets.STAGING_PASSWORD }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/staging-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/staging-sa.json"
+          (cd tools/test_env && npm ci --no-fund --no-audit)
+          flutter pub get
+          [ -f tools/test_env/out/student_full.json ] || POINTER_SEED=1 flutter test --timeout 60s tools/test_env/build_snapshots_test.dart
+          node tools/test_env/seed.mjs --project staging
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/staging-sa.json"
+
+      - name: Fail on P0/P1 findings
+        if: steps.run.outcome == 'failure'
+        run: |
+          echo "::error::The sentinel found P0/P1 problems on staging (or stopped early); see the summary, the issues and the sentinel artifact."
+          exit 1
