@@ -76,12 +76,18 @@ for s in ${STEPS[@]+"${STEPS[@]}"}; do IFS='|' read -r n l c <<< "$s"; run_step 
 ( for s in ${CHAIN[@]+"${CHAIN[@]}"}; do IFS='|' read -r n l c <<< "$s"; run_step "$n" "$l" "$c"; done ) &
 wait
 
-fail=0
+fail=0 failed=""
 printf '\n%-14s %-6s %8s %7s  %s\n' STEP RESULT RUN_S QUEUED LOG
 for s in ${STEPS[@]+"${STEPS[@]}"} ${CHAIN[@]+"${CHAIN[@]}"}; do
   n="${s%%|*}"; read -r rc secs q < "$OUT/$n.rc" 2>/dev/null || { rc=?; secs=-; q=-; }
   r=pass; [ "$rc" = 0 ] || { r=FAIL; fail=1; }
   printf '%-14s %-6s %8s %7s  %s\n' "$n" "$r" "$secs" "$q" "$OUT/$n.log"
+  [ "$r" = pass ] || failed+=" $n"
+done
+# CI tails each log afterwards; a failure early in a long log (t0-dart) would scroll out of it.
+for n in $failed; do
+  printf '\n%s failure lines:\n' "$n"
+  grep -nE '\[E\]|FAILED|Some tests failed|AssertionError|Error:' "$OUT/$n.log" 2>/dev/null | tail -n 40 || true
 done
 printf 'tiers %s: %s in %ss\n' "$TIERS" "$([ $fail = 0 ] && echo PASS || echo FAIL)" $(( $(date +%s) - T0 ))
 exit $fail
