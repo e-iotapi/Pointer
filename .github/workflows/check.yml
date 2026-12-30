@@ -3,6 +3,10 @@ name: check
 # pointer-dev only (master and pointer-beta carry no tests): they run on every
 # push to pointer-dev and on pull requests into it, and release.yml calls them
 # before pointer-dev is released to pointer-beta. T2 is qa.yml.
+# Jobs run in parallel: plan (impact plan, no Flutter), fast (analyzer, tool gates, secrets, audit,
+# docs co-change, ratchet and roadmap gates), tests (Dart, journeys, write replay, Worker), rules (T1, no Flutter),
+# crawler (PRs with touched routes), prod-build. Job `check` is the one result release.yml, staging
+# and branch protection read.
 on:
   push:
     branches: [pointer-dev]
@@ -16,7 +20,45 @@ on:
         required: true
 
 jobs:
-  check:
+  # The PR's impact plan (tools/qa/smart.mjs: Dart imports and contracts/flows.toml, no packages needed)
+  # decides which of tests, rules and crawler run. Pushes and release.yml run tests and rules in full.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      crawl: ${{ steps.plan.outputs.crawl }}
+      has_tests: ${{ steps.plan.outputs.has_tests }}
+      has_rules: ${{ steps.plan.outputs.has_rules }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0 # smart.mjs diffs against the base branch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Impact plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          { echo '### Flow coverage'; echo; node tools/flows/check.mjs --matrix; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" != pull_request ]; then
+            { echo crawl=; echo has_tests=true; echo has_rules=true; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p build/qa
+          node tools/qa/smart.mjs --base "origin/$BASE_REF" --json > build/qa/smart_plan.json
+          node -e '
+            const p = require("./build/qa/smart_plan.json");
+            const tests = p.dartFull || p.dartTests.length > 0 || p.journeyTests.length > 0 || p.replayRules || p.workerTests || p.dartFormatCheck.length > 0;
+            console.log(`crawl=${p.crawlerRoutes.join(",")}\nhas_tests=${Boolean(tests)}\nhas_rules=${Boolean(p.rulesTests)}`);
+          ' | tee -a "$GITHUB_OUTPUT"
+          { echo '### Impact plan'; echo; echo '```'; node tools/qa/smart.mjs --base "origin/$BASE_REF"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Every event: the analyzer vs the ratchet.toml baseline, every T0 tool gate, secrets, npm audit,
+  # and the docs, ratchet, tier-map and roadmap gates.
+  fast:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,10 +72,6 @@ jobs:
           # move it with them (a newer stable deprecates package:flutter/material.dart).
           flutter-version: 3.47.5
           cache: true
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -43,15 +81,6 @@ jobs:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ runner.os }}-tools15
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('tools/e2e/package-lock.json') }}
-      - run: npm install -g firebase-tools@15
 
       - run: flutter pub get
       - run: npm ci
@@ -65,7 +94,7 @@ jobs:
         run: node tools/rules/build.mjs --check
 
       # Flow registry (contracts/flows.toml): schema, route and feature coverage, anti-fake-test lint,
-      # and on PRs the co-change gate. The coverage matrix goes to the run summary.
+      # and on PRs the co-change gate. The coverage matrix goes to the run summary (job plan).
       - name: Flow registry check
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -75,58 +104,9 @@ jobs:
           else
             node tools/flows/check.mjs
           fi
-          { echo '### Flow coverage'; echo; node tools/flows/check.mjs --matrix; } >> "$GITHUB_STEP_SUMMARY"
 
-      # Push to pointer-dev and release.yml (workflow_call): the full T0 + T1, always.
-      - name: T0 + T1 (analyzer vs ratchet.toml baseline, Dart, Worker, tools, rules)
-        if: github.event_name != 'pull_request'
-        run: tools/qa/run.sh --tier 0,1
-
-      # Pull requests: impact-scoped (tools/qa/smart.mjs). The analyzer and every T0 tool gate still run
-      # on each PR; Dart tests and journeys are the ones the change reaches (the full suite when a
-      # full-suite file changed), rules and Worker tests only when their code changed, the write replay
-      # when a write-replaying flow or the rules changed, and the crawler on the routes of touched screens.
-      - name: Impact plan (PR)
-        if: github.event_name == 'pull_request'
-        id: plan
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          mkdir -p build/qa
-          node tools/qa/smart.mjs --base "origin/$BASE_REF" --json > build/qa/smart_plan.json
-          echo "crawl=$(node -e "console.log(require('./build/qa/smart_plan.json').crawlerRoutes.join(','))")" >> "$GITHUB_OUTPUT"
-          { echo '### Impact plan'; echo; echo '```'; node tools/qa/smart.mjs --base "origin/$BASE_REF"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: T0 analyzer + tool gates (PR)
-        if: github.event_name == 'pull_request'
+      - name: T0 analyzer + tool gates
         run: QA_STEPS=t0-analyze,t0-tools tools/qa/run.sh --tier 0
-
-      - name: Affected Dart tests, journeys, write replay, rules and Worker tests (PR)
-        if: github.event_name == 'pull_request' && steps.plan.outputs.crawl == ''
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: node tools/qa/smart.mjs --base "origin/$BASE_REF" --run
-
-      - name: Browser deps for the crawler (PR)
-        if: github.event_name == 'pull_request' && steps.plan.outputs.crawl != ''
-        run: |
-          (cd tools/e2e && npm ci && npx playwright install --with-deps chromium)
-          POINTER_SEED=1 flutter test --timeout 60s tools/test_env/build_snapshots_test.dart
-          flutter build web --profile --dart-define=POINTER_ENV=emulator --dart-define=POINTER_EMULATOR_HOST=127.0.0.1
-
-      - name: Affected checks + crawler on the touched routes (PR)
-        if: github.event_name == 'pull_request' && steps.plan.outputs.crawl != ''
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          firebase emulators:exec --only auth,firestore --project demo-pointer \
-            "node tools/test_env/seed.mjs && node tools/qa/smart.mjs --base origin/$BASE_REF --run --browser"
-
-      - name: Crawler failures, classified (PR)
-        if: failure() && github.event_name == 'pull_request' && steps.plan.outputs.crawl != ''
-        run: |
-          [ -f tools/e2e/out/crawler-report.json ] || exit 0
-          node tools/e2e/classify.mjs --in tools/e2e/out/crawler-report.json --markdown >> "$GITHUB_STEP_SUMMARY"
 
       - name: logs
         if: failure()
@@ -211,6 +191,181 @@ jobs:
           node tools/state/state.mjs
           cat STATE.md >> "$GITHUB_STEP_SUMMARY"
 
+  # Push and release.yml: the full Dart suite and Worker tests. PRs: what the change reaches
+  # (tools/qa/smart.mjs): affected Dart tests and journeys (the full suite when a full-suite file
+  # changed), format, the write replay, Worker tests when server/ changed. Rules tests are job rules.
+  tests:
+    needs: plan
+    if: needs.plan.outputs.has_tests == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0 # smart.mjs diffs against the base branch
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # The SDK the suites, analyzer baseline and ui_check renders are kept on;
+          # move it with them (a newer stable deprecates package:flutter/material.dart).
+          flutter-version: 3.47.5
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # npm downloads, the emulator JARs and Playwright's Chromium survive between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-tools15
+      - run: npm install -g firebase-tools@15
+
+      - run: flutter pub get
+      - run: npm ci
+        working-directory: server
+      - run: npm ci
+        working-directory: tools/test_env
+      - run: npm ci
+        working-directory: test/rules
+      # (test/rules: tools/flows/replay_rules.mjs loads its @firebase/rules-unit-testing.)
+
+      - name: T0 Dart + Worker tests
+        if: github.event_name != 'pull_request'
+        run: QA_STEPS=t0-dart,t0-worker tools/qa/run.sh --tier 0
+      - name: logs
+        if: failure() && github.event_name != 'pull_request'
+        run: tail -n 60 build/qa/run/*.log
+
+      - name: Affected Dart tests, journeys, write replay and Worker tests (PR)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node tools/qa/smart.mjs --base "origin/$BASE_REF" --run --skip-rules
+
+  # T1: the firestore.rules suite on the emulator (no Flutter). PRs: only when the rules, their
+  # parts, the build or the rules tests changed. The rules build check is in job fast.
+  rules:
+    needs: plan
+    if: needs.plan.outputs.has_rules == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # npm downloads, the emulator JARs and Playwright's Chromium survive between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-tools15
+      - run: npm install -g firebase-tools@15
+      - run: npm ci
+        working-directory: test/rules
+      - name: T1 rules
+        run: tools/qa/run.sh --tier 1
+      - name: logs
+        if: failure()
+        run: tail -n 60 build/qa/run/*.log
+
+  # PRs: the crawler (tools/e2e/crawler.spec.mjs) on the routes of the touched screens, against a
+  # profile build on seeded emulators.
+  crawler:
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.crawl != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # The SDK the suites, analyzer baseline and ui_check renders are kept on;
+          # move it with them (a newer stable deprecates package:flutter/material.dart).
+          flutter-version: 3.47.5
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # npm downloads, the emulator JARs and Playwright's Chromium survive between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-tools15
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tools/e2e/package-lock.json') }}
+      - run: npm install -g firebase-tools@15
+
+      - run: flutter pub get
+      - run: npm ci
+        working-directory: tools/test_env
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: tools/e2e
+      - name: Seed snapshots and a profile build
+        run: |
+          POINTER_SEED=1 flutter test --timeout 60s tools/test_env/build_snapshots_test.dart
+          flutter build web --profile --dart-define=POINTER_ENV=emulator --dart-define=POINTER_EMULATOR_HOST=127.0.0.1
+      - name: Crawler on the touched routes
+        env:
+          CRAWL_ROUTES: ${{ needs.plan.outputs.crawl }}
+        run: |
+          firebase emulators:exec --only auth,firestore --project demo-pointer \
+            "node tools/test_env/seed.mjs && npx --prefix tools/e2e playwright test -c tools/e2e/crawler.config.mjs"
+      - name: Crawler failures, classified
+        if: failure()
+        run: |
+          [ -f tools/e2e/out/crawler-report.json ] || exit 0
+          node tools/e2e/classify.mjs --in tools/e2e/out/crawler-report.json --markdown >> "$GITHUB_STEP_SUMMARY"
+
+  # T1: the production build carries no test-only sign-in.
+  prod-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # The SDK the suites, analyzer baseline and ui_check renders are kept on;
+          # move it with them (a newer stable deprecates package:flutter/material.dart).
+          flutter-version: 3.47.5
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: flutter pub get
       - name: production build + prod guard (T1)
         run: |
           flutter build web --release --base-href /calculator/
@@ -220,10 +375,36 @@ jobs:
             exit 1
           fi
 
+  # The one result release.yml, the staging deploy and branch protection read. plan, fast and
+  # prod-build always run and must pass; tests, rules and crawler must pass or be skipped by the plan.
+  check:
+    needs: [plan, fast, tests, rules, crawler, prod-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          FAST: ${{ needs.fast.result }}
+          PROD_BUILD: ${{ needs.prod-build.result }}
+          TESTS: ${{ needs.tests.result }}
+          RULES: ${{ needs.rules.result }}
+          CRAWLER: ${{ needs.crawler.result }}
+        run: |
+          fail=0
+          for j in PLAN FAST PROD_BUILD; do
+            r="${!j}"; echo "$j: $r"; [ "$r" = success ] || fail=1
+          done
+          for j in TESTS RULES CRAWLER; do
+            r="${!j}"; echo "$j: $r"; case "$r" in success|skipped) ;; *) fail=1 ;; esac
+          done
+          exit $fail
+
   # Staging deploys only from a pointer-dev push whose check passed (deploy-staging.yml).
+  # needs.check.result, not the implicit success(): that also counts jobs check needs, and crawler is
+  # always skipped on a push.
   staging:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/pointer-dev'
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/pointer-dev' }}
     uses: ./.github/workflows/deploy-staging.yml
     secrets: inherit
     permissions:
