@@ -1,5 +1,8 @@
 // Runs unchanged in the new tree and in the extracted base tree. Emits the
 // may() matrix and every corruption outcome; run.mjs diffs the two sides.
+@Tags(['backtest'])
+library;
+
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/roles/capabilities.dart';

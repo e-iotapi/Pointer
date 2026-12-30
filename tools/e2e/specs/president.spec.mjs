@@ -21,13 +21,23 @@ test.describe('president', () => {
     });
   }
 
+  // seed.mjs seedVolunteers: "Seed Volunteer" holds an open offer on EEE F332 (ELEC, Goa), the
+  // president's scope; student_full's own EEE F311 offer is listed too. Flutter merges the offers into
+  // one group label, so the Dismiss of Seed Volunteer's offer is picked by its order among the offers.
   test('dismissing the seeded open volunteer offer works', async ({ page }) => {
-    await goto(page, '/admin/roster');
-    const dismiss = page.getByRole('button', { name: 'Dismiss', exact: false }).first();
-    if (await dismiss.isVisible({ timeout: 10_000 }).catch(() => false)) {
-      await dismiss.click();
-      await assertNoErrors(page);
-    }
+    await goto(page, '/admin/roster/volunteers');
+    const offers = page.getByRole('group', { name: 'Seed Volunteer' }).last();
+    await expect(offers).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Volunteers · 2', exact: true })).toBeVisible();
+    const label = await offers.evaluate((el) => el.getAttribute('aria-label') ?? el.innerText);
+    const index = label.slice(0, label.indexOf('Seed Volunteer')).split('Offered ').length - 1;
+    const dismiss = offers.getByRole('button', { name: 'Dismiss', exact: true });
+    await expect(dismiss).toHaveCount(2);
+    await dismiss.nth(index).click();
+    await expect(page.getByRole('group', { name: 'Seed Volunteer' })).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Dismiss', exact: true })).toHaveCount(1);
+    await expect(page.getByRole('group', { name: 'Test Student' }).last(), "student_full's offer stays").toBeVisible();
+    await assertNoErrors(page);
   });
 
   test('/admin/people redirects home (owner/admin only)', async ({ page }) => {

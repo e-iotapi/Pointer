@@ -1,0 +1,255 @@
+# Flow registry: every route in test/app/route_contract.txt and every feature folder belongs to a flow.
+# Checked by tools/flows/check.mjs (schema, route and folder coverage, co-change, anti-fake-test lint).
+# personas / denied_personas are keys of test_env/accounts.json. A denied persona must be redirected
+# away from every route of its flow (router.dart, admin_module.dart, the module redirects).
+
+# Routes in route_contract.txt that only redirect.
+[[redirects]]
+from = "/"
+to = "/home"
+reason = "movedPath: the bare root opens the last selected tab (/home, /expected, /compare or /offshoot)"
+
+[[redirects]]
+from = "/admin/terms"
+to = "/admin/roles"
+reason = "Grant terms moved into Roles; admin_module.dart keeps the path for saved links"
+
+# Old addresses movedPath() rewrites; not in route_contract.txt (no GoRoute of their own).
+[[redirect_aliases]]
+from = "/more/semesters"
+to = "/calendar"
+reason = "Past semesters pages are gone; the Calendar shows the previous semester"
+
+[[redirect_aliases]]
+from = "/more/semesters/view"
+to = "/calendar"
+reason = "Any /more/semesters/* path goes to the Calendar"
+
+[[redirect_aliases]]
+from = "/resources"
+to = "/more/resources"
+reason = "More pages moved under /more (owner, 2026-10-06); degree/ and course/ segments dropped"
+
+[[redirect_aliases]]
+from = "/reviews"
+to = "/more/reviews"
+reason = "More pages moved under /more (owner, 2026-10-06)"
+
+[[redirect_aliases]]
+from = "/representatives"
+to = "/more/representatives"
+reason = "More pages moved under /more (owner, 2026-10-06)"
+
+[[redirect_aliases]]
+from = "/contribute"
+to = "/more/contribute"
+reason = "More pages moved under /more (owner, 2026-10-06)"
+
+[[redirect_aliases]]
+from = "/leaderboard"
+to = "/more/leaderboard"
+reason = "More pages moved under /more (owner, 2026-10-06)"
+
+[[flows]]
+id = "home-cgpa"
+title = "Home tabs: semesters, CGPA, expected, compare, offshoot, stats, ERP import"
+covers = ["lib/features/semester/**", "lib/features/stats/**", "lib/features/offshoot/**", "lib/features/import/**", "lib/home_page.dart", "lib/course.dart", "lib/mastercourselist.dart", "lib/core/grading/**"]
+routes = ["/home", "/expected", "/compare", "/offshoot", "/stats", "/import"]
+journey = "test/journeys/home_cgpa_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["student_full", "student_dual", "student_hyd", "student_new"]
+
+[[flows]]
+id = "marks"
+title = "Course marks: components, averages, exam dates"
+covers = ["lib/features/marks/**"]
+routes = ["/course/:id"]
+journey = "test/journeys/marks_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["student_full", "student_dual"]
+
+[[flows]]
+id = "calendar"
+title = "Calendar and timetable"
+covers = ["lib/features/calendar/**"]
+routes = ["/calendar"]
+journey = "test/journeys/calendar_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["student_full", "student_hyd", "student_new"]
+
+[[flows]]
+id = "reviews"
+title = "Course and professor reviews, compulsory reviews gate"
+covers = ["lib/features/reviews/**"]
+routes = ["/more/reviews", "/more/reviews/:courseId", "/more/reviews/compulsory", "/more/reviews/professor/:id"]
+journey = "test/journeys/reviews_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["student_full", "gateStudent", "gateExempt"]
+
+[[flows]]
+id = "resources"
+title = "Resources: degrees, courses, bookmarks"
+covers = ["lib/features/resources/**"]
+routes = ["/more/resources", "/more/resources/:id", "/more/resources/bookmarked", "/more/resources/courses"]
+journey = "test/journeys/resources_contribute_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["student_full", "student_hyd"]
+
+[[flows]]
+id = "contribute"
+title = "Contribute links, apply, edit, leaderboard"
+covers = ["lib/features/contribute/**"]
+routes = ["/more/contribute", "/more/contribute/add", "/more/contribute/apply", "/more/contribute/edit/:id", "/more/leaderboard"]
+journey = "test/journeys/resources_contribute_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["contributor", "applicant", "student_full"]
+
+[[flows]]
+id = "more-hub"
+title = "More hub and representatives"
+covers = ["lib/features/more/**"]
+routes = ["/more", "/more/representatives"]
+journey = "test/journeys/resources_contribute_journey_test.dart"
+browser = "auto"
+replays_writes = false
+personas = ["student_full", "president"]
+
+[[flows]]
+id = "settings"
+title = "Settings, sign-in and the tour"
+covers = ["lib/features/settings/**", "lib/features/auth/**", "lib/features/tour/**"]
+routes = ["/settings"]
+journey = "test/journeys/setup_settings_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["student_full", "student_new"]
+
+[[flows]]
+id = "owner-setup"
+title = "Owner setup (campus and batch for a non-BITS owner)"
+covers = ["lib/features/setup/**"]
+routes = ["/setup/owner"]
+journey = "test/journeys/setup_settings_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["owner"]
+
+[[flows]]
+id = "campus-preview"
+title = "Owner campus preview"
+covers = ["lib/features/setup/**"]
+routes = ["/campus"]
+journey = "test/journeys/setup_settings_journey_test.dart"
+browser = "auto"
+replays_writes = false
+personas = ["owner"]
+denied_personas = ["admin", "president", "cr", "student_full"]
+
+[[flows]]
+id = "welcome"
+title = "Role holder profile (RepProfile) after an appointment"
+covers = ["lib/shared/sheets/rep_profile.dart", "lib/app/router.dart"]
+routes = ["/welcome"]
+journey = "test/journeys/setup_settings_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["president", "cr"]
+denied_personas = ["student_full"]
+
+[[flows]]
+id = "roles-hub"
+title = "Switch role (any role holder)"
+covers = ["lib/features/roles/**", "lib/app/role_paths.dart"]
+routes = ["/roles"]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = false
+personas = ["owner", "admin", "president", "cr"]
+denied_personas = ["student_full"]
+
+[[flows]]
+id = "admin-controls"
+title = "Controls for owners and admins: people, roles, roster, contributors, course tools, reviews, timetable"
+covers = ["lib/admin/**", "lib/app/admin_module.dart"]
+routes = [
+  "/admin", "/admin/approvals", "/admin/audit", "/admin/contact", "/admin/grant", "/admin/people",
+  "/admin/roles", "/admin/roles/:id", "/admin/roster", "/admin/roster/volunteers", "/admin/professors/merge",
+  "/admin/contributors", "/admin/contributors/applications", "/admin/contributors/links",
+  "/admin/contributors/list", "/admin/contributors/log",
+  "/admin/course-tools", "/admin/course-tools/claim", "/admin/course-tools/course",
+  "/admin/course-tools/department", "/admin/course-tools/merge", "/admin/course-tools/upload",
+  "/admin/reviews", "/admin/reviews/department", "/admin/reviews/gate",
+  "/admin/timetable", "/admin/timetable/edit", "/admin/timetable/upload", "/admin/timetable/view",
+]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["owner", "admin"]
+denied_personas = ["student_full"]
+
+[[flows]]
+id = "admin-notices"
+title = "Post notices (owner, admin, president)"
+covers = ["lib/admin/notices.dart", "lib/app/notice_host.dart"]
+routes = ["/admin/notices"]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["owner", "admin", "president"]
+denied_personas = ["cr", "student_full"]
+
+[[flows]]
+id = "admin-owner-only"
+title = "Owner-only controls: owners, publishing, analytics"
+covers = ["lib/admin/config_owners.dart", "lib/admin/publish_page.dart"]
+routes = ["/admin/owners", "/admin/publish", "/admin/analytics"]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["owner"]
+denied_personas = ["admin", "president", "cr", "student_full"]
+
+[[flows]]
+id = "admin-open-as"
+title = "Open Pointer as a department, course or role (owner only)"
+covers = ["lib/admin/open_as.dart", "lib/admin/views/**"]
+routes = ["/admin/open-as", "/admin/open-as/course", "/admin/open-as/department", "/admin/open-as/role"]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = false
+personas = ["owner"]
+denied_personas = ["admin", "president", "cr", "student_full"]
+
+[[flows]]
+id = "maintain-dept"
+title = "Department screens for presidents (scope in the path)"
+covers = ["lib/admin/maintain*.dart", "lib/admin/dept_*.dart", "lib/admin/succession.dart", "lib/admin/professors.dart", "lib/admin/bulk_resources.dart", "lib/admin/approvals.dart"]
+routes = [
+  "/maintain/:campus/:dept", "/maintain/:campus/:dept/approvals", "/maintain/:campus/:dept/courses",
+  "/maintain/:campus/:dept/professors", "/maintain/:campus/:dept/professors/add",
+  "/maintain/:campus/:dept/professors/merge", "/maintain/:campus/:dept/resources",
+  "/maintain/:campus/:dept/resources/bulk", "/maintain/:campus/:dept/reviews",
+  "/maintain/:campus/:dept/succession", "/maintain/:campus/:dept/succession/confirm",
+]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["owner", "admin", "president"]
+denied_personas = ["cr", "student_full"]
+
+[[flows]]
+id = "maintain-course"
+title = "Course screen for CRs (scope in the path)"
+covers = ["lib/admin/maintain_cr_home.dart", "lib/admin/maintain_courses.dart"]
+routes = ["/maintain/:campus/course/:courseId"]
+journey = "test/journeys/admin_controls_journey_test.dart"
+browser = "auto"
+replays_writes = true
+personas = ["owner", "admin", "cr"]
+denied_personas = ["student_full"]

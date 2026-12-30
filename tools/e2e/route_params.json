@@ -1,0 +1,18 @@
+{
+  "_comment": "Seeded values for the :params of test/app/route_contract.txt (tools/test_env/seed.mjs, build_snapshots_test.dart). A value is a string, a per-persona map with a '*' fallback, or a Firestore lookup for ids the seed generates. tools/e2e/contract.mjs reads it; an unmapped param fails the crawler and the sentinel.",
+  "defaults": {
+    ":campus": "goa",
+    ":dept": "ELEC",
+    ":courseId": "EEE F311",
+    ":id": "EEE F311"
+  },
+  "routes": {
+    "/course/:id": { ":id": { "student_dual": "BITS F412", "*": "EEE F311" } },
+    "/admin/roles/:id": { ":id": "president" },
+    "/more/resources/:id": { ":id": "A3" },
+    "/more/reviews/:courseId": { ":courseId": "EEE F311" },
+    "/more/contribute/edit/:id": { ":id": { "query": { "collection": "resources", "field": "title", "value": "Lecture notes drive" } } },
+    "/more/reviews/professor/:id": { ":id": { "query": { "collection": "professors", "field": "name", "value": "Dr. R. Menon" } } },
+    "/maintain/:campus/course/:courseId": { ":courseId": "EEE F211" }
+  }
+}

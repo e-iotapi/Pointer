@@ -1,5 +1,8 @@
 // docs/topics/05_ui_and_routing.md: Home's build writes nothing to storage. Each setter is called
 // from the handler that changes its value (see home_persist.dart).
+@Tags(['perf'])
+library;
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

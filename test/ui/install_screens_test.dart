@@ -1,6 +1,9 @@
 // The install popup over Home in its four phone states and on an iPad.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/install_screens_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 

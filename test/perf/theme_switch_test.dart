@@ -1,3 +1,6 @@
+@Tags(['perf'])
+library;
+
 import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/circle_reveal.dart';

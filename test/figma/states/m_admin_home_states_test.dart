@@ -1,6 +1,9 @@
 // With FIGMA_OUT set, draws the admin home states no other test exports: a CR,
 // an owner opened as a president (the lens), and the roster still loading.
 // Stems: m_admin_home__<state>_<mode>_<width>.
+@Tags(['figma_export'])
+library;
+
 import 'package:cgpa_calculator/admin/admin.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';

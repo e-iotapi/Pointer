@@ -2,6 +2,9 @@
 // dark (docs/topics/05_ui_and_routing.md, ui_check gallery).
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/gallery_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/shared/theme/scheme.dart';
 import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';

@@ -1,6 +1,9 @@
 // Real-data hook (run.mjs --export): every grant, staff and directory document
 // of a production export parsed, and every holder's loadMine answered. Runs in
 // both builds; export_check.mjs diffs the two. Without an export it is a no-op.
+@Tags(['backtest'])
+library;
+
 import 'dart:io';
 
 import 'package:cgpa_calculator/core/roles/contacts.dart';

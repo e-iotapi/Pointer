@@ -34,8 +34,9 @@ H="$ROOT/tools/qa/heavy.sh"
 LIVE_DEFS="--dart-define=POINTER_ENV=emulator --dart-define=POINTER_EMULATOR_HOST=127.0.0.1 --dart-define=POINTER_HEADS_URL=http://127.0.0.1:8793 --dart-define=POINTER_LIVE_URL=ws://127.0.0.1:8793"
 
 # step <name> <lane: emu|compute|self> <command>   ("self": the command queues its own parts)
+# QA_STEPS=<name,...> keeps only those steps of the chosen tiers (check.yml PRs: t0-analyze,t0-tools).
 STEPS=()
-step() { STEPS+=("$1|$2|$3"); }
+step() { [ -z "${QA_STEPS:-}" ] || case ",$QA_STEPS," in *",$1,"*) ;; *) return 0 ;; esac; STEPS+=("$1|$2|$3"); }
 has() { case ",$TIERS," in *",$1,"*) return 0 ;; esac; return 1; }
 
 if has 0; then
@@ -44,7 +45,7 @@ if has 0; then
   step t0-worker  compute 'cd server && npm test'
   # Renders differ between machines (agent_toolchains/README.md), so CI leaves ui_check out.
   [ -n "${CI:-}" ] || step t0-ui compute 'python3 agent_toolchains/ui_check/ui_check.py run'
-  step t0-tools   compute 'node tools/qa/fixtures.mjs check && node tools/qa/allowlists.mjs && node --test tools/test_env/markers.test.mjs tools/qa/*.test.mjs tools/fresh/*.test.mjs tools/state/*.test.mjs test/web/channel_loader.test.mjs && node tools/figma/codegen.mjs --check && node tools/figma/codegen_tokens.mjs --check && python3 -m unittest discover -s tools/state -p "*_test.py" && python3 tools/state/config.py check && node tools/fresh/check.mjs && node tools/fresh/gen.mjs --check && node tools/fresh/ratchet.mjs && python3 -m unittest discover -s tools/hooks -p "*_test.py" && python3 agent_toolchains/code/commit_test.py && bash tools/qa/run_usage.test.sh && (cd tools/prod_mirror && npm test)'
+  step t0-tools   compute 'node tools/qa/fixtures.mjs check && node tools/qa/allowlists.mjs && node tools/flows/check.mjs && node --test tools/flows/*.test.mjs tools/qa/smart.test.mjs tools/e2e/classify.test.mjs tools/e2e/sentinel_oracle.test.mjs tools/e2e/sentinel_issues.test.mjs && node --test tools/test_env/markers.test.mjs tools/qa/*.test.mjs tools/fresh/*.test.mjs tools/state/*.test.mjs test/web/channel_loader.test.mjs && node tools/figma/codegen.mjs --check && node tools/figma/codegen_tokens.mjs --check && python3 -m unittest discover -s tools/state -p "*_test.py" && python3 tools/state/config.py check && node tools/fresh/check.mjs && node tools/fresh/gen.mjs --check && node tools/fresh/ratchet.mjs && python3 -m unittest discover -s tools/hooks -p "*_test.py" && python3 agent_toolchains/code/commit_test.py && bash tools/qa/run_usage.test.sh && (cd tools/prod_mirror && npm test)'
 fi
 has 1 && step t1-rules emu 'cd test/rules && npm test'
 if has 2; then

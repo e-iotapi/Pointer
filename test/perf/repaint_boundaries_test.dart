@@ -1,4 +1,7 @@
 // docs/topics/05_ui_and_routing.md: things that move on their own sit in their own layer.
+@Tags(['perf'])
+library;
+
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/features/semester/widgets/grade_menu.dart';
 import 'package:cgpa_calculator/features/semester/widgets/semester_pills.dart';

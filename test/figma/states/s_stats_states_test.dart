@@ -2,6 +2,9 @@
 // tab with no discipline or with unassigned courses, the Minor tab (with and
 // without grades) and the planned-semesters block. Stems: s_stats__<state>_<mode>_<width>.
 // Data goes into Hive before the screen is pumped (UI writes stall under fake time).
+@Tags(['figma_export'])
+library;
+
 import 'package:cgpa_calculator/core/models/minors.dart';
 import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/storage/minor.dart';

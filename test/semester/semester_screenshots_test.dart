@@ -1,4 +1,7 @@
 // SHOTS_DIR=/some/dir flutter test test/semester/semester_screenshots_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'dart:io';
 
 import 'package:cgpa_calculator/shared/theme/palette.dart';

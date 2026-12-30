@@ -1,5 +1,8 @@
 // Controls > Timetable > Edit the live semester: search, the section sheet, the draft bar,
 // publish (an in-memory double), leaving with edits, and the ui_check cards. Memory only: no Hive.
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/admin/admin.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';

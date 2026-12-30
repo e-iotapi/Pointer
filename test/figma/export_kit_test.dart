@@ -3,6 +3,9 @@
 // Without it the same widgets are pumped and checked for errors; nothing is written.
 //
 //   FIGMA_OUT=build/figma_out flutter test test/figma/export_kit_test.dart
+@Tags(['figma_export'])
+library;
+
 import 'package:cgpa_calculator/shared/layout/responsive.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';

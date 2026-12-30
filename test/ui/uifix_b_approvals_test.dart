@@ -2,6 +2,9 @@
 // sheet, the revoke dialog.
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/uifix_b_approvals_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/admin/approvals.dart';
 import 'package:cgpa_calculator/core/contrib/contributor_store.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';

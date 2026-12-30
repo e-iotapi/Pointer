@@ -1,5 +1,8 @@
 // Controls > Timetable > Upload: the three steps with a fake PDF pick, a fake reader and an
 // in-memory publish; the unreadable-row gate; and the screens as ui_check cards.
+@Tags(['ui_render'])
+library;
+
 import 'dart:convert';
 
 import 'package:cgpa_calculator/admin/timetable_upload.dart';

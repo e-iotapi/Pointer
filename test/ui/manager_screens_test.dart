@@ -4,6 +4,9 @@
 // to lay beside the boards (docs/topics/07_testing_and_tooling.md):
 //
 //   SHOTS_DIR=/some/dir flutter test test/ui/manager_screens_test.dart
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/admin/admin.dart';
 import 'package:cgpa_calculator/admin/scheme_editor.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';

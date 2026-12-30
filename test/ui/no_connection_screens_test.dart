@@ -1,5 +1,8 @@
 // A server-only screen offline with nothing saved: the old error notice
 // (before) and the kit's No connection (after), light and dark.
+@Tags(['ui_render'])
+library;
+
 import 'package:cgpa_calculator/core/load/loaded.dart';
 import 'package:cgpa_calculator/shared/widgets/page_header.dart';
 import 'package:flutter/material.dart';

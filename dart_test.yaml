@@ -1,0 +1,8 @@
+# Test tags (flutter test --tags / --exclude-tags). Nothing is excluded by default.
+tags:
+  journey: {}
+  fuzz: {}
+  ui_render: {}
+  figma_export: {}
+  perf: {}
+  backtest: {}

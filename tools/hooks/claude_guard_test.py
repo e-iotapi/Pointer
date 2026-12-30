@@ -79,11 +79,27 @@ class Guard(unittest.TestCase):
     def test_file_tools(self):
         for tool, path in [('Read', 'sensitive_data_NO_COMMIT/x.csv'), ('Read', '/a/b/svc-service-account.json'),
                            ('Edit', 'x/firebase-adminsdk-abc.json'), ('Edit', 'pointer.toml'), ('Write', './.githooks/pre-commit'),
-                           ('Edit', '.claude/settings.json'), ('Write', 'tools/hooks/claude_guard.py')]:
+                           ('Edit', '.claude/settings.json'), ('Edit', '.agents/hooks.json'), ('Write', 'tools/hooks/claude_guard.py')]:
             self.assertIsNotNone(g.check(tool, {'file_path': path}), (tool, path))
         for tool, path in [('Read', 'pointer.toml'), ('Edit', 'lib/core/a.dart'), ('Write', 'docs/topics/x.md'), ('Read', '.githooks/pre-commit'),
-                           ('Edit', 'ratchet.toml'), ('Edit', 'debts.toml'), ('Write', 'docs/annotations.toml')]:
+                           ('Read', '.agents/hooks.json'), ('Edit', 'ratchet.toml'), ('Edit', 'debts.toml'), ('Write', 'docs/annotations.toml')]:
             self.assertIsNone(g.check(tool, {'file_path': path}), (tool, path))
+
+    def test_flow_preregistration_gate(self):
+        old = os.environ.pop('POINTER_FLOW_UNAFFECTED', None)
+        try:
+            self.assertIsNotNone(g.check('Edit', {'file_path': 'lib/features/calendar/calendar_page.dart'}, changed_files=set()))
+            self.assertIsNotNone(g.check('Write', {'file_path': 'lib/admin/notices.dart'}, changed_files={'lib/core/a.dart'}))
+            self.assertIsNone(g.check('Edit', {'file_path': 'lib/features/calendar/calendar_page.dart'}, changed_files={'contracts/flows.toml'}))
+            self.assertIsNone(g.check('Edit', {'file_path': 'lib/admin/notices.dart'}, changed_files={'test/journeys/admin_controls_journey_test.dart'}))
+            self.assertIsNone(g.check('Edit', {'file_path': 'lib/core/a.dart'}, changed_files=set()))
+            os.environ['POINTER_FLOW_UNAFFECTED'] = '1'
+            self.assertIsNone(g.check('Edit', {'file_path': 'lib/features/calendar/calendar_page.dart'}, changed_files=set()))
+        finally:
+            if old is None:
+                os.environ.pop('POINTER_FLOW_UNAFFECTED', None)
+            else:
+                os.environ['POINTER_FLOW_UNAFFECTED'] = old
 
     def test_cli_exit_code(self):
         import json, subprocess

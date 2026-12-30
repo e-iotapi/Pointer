@@ -28,6 +28,8 @@ concurrency:
 jobs:
   staging:
     runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.secrets.outputs.ok }}
     env:
       SHA: ${{ github.sha }}
     steps:
@@ -146,3 +148,43 @@ jobs:
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/staging-sa.json"
+
+  # Read-only sentinel smoke on what was just deployed (tools/e2e/sentinel.mjs): routes, reloads,
+  # auth-guard probes and a short walk as three personas. P0/P1 findings fail the job.
+  staging-smoke:
+    needs: staging
+    if: needs.staging.outputs.deployed == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tools/e2e/package-lock.json') }}
+      - name: Playwright Chromium
+        working-directory: tools/e2e
+        run: npm ci --no-fund --no-audit && npx playwright install --with-deps chromium
+      - name: Sentinel smoke (read-only)
+        env:
+          STAGING_PASSWORD: ${{ secrets.STAGING_PASSWORD }}
+          STAGING_SHA: ${{ env.SHA }}
+        run: node tools/e2e/sentinel.mjs --target staging --mode readonly --steps 12 --personas student_full,admin,owner --out build/qa/sentinel-smoke
+      - name: Summary
+        if: always()
+        run: |
+          [ -f build/qa/sentinel-smoke/findings.json ] || { echo "No sentinel report." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          { echo '### Staging smoke findings'; echo; echo '```'; node tools/e2e/sentinel_queue.mjs --local build/qa/sentinel-smoke/findings.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat build/qa/sentinel-smoke/perf_summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sentinel-smoke
+          path: build/qa/sentinel-smoke
+          if-no-files-found: ignore
