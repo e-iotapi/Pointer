@@ -9,8 +9,8 @@ features_in_progress = []
 
 [[debts]]
 id = "hive-in-ui"
-what = "Legacy files still touch Hive directly (sync.dart calls it, course.dart carries the adapter); main.dart, home_page.dart, features and admin go through lib/core."
-where = "lib/sync.dart, lib/course.dart"
+what = "course.dart carries the Hive adapter outside lib/core; every Hive call goes through lib/core (sync.dart through lib/core/sync/sync_storage.dart)."
+where = "lib/course.dart"
 target = "legacy files go through lib/core stores"
 [[debts]]
 id = "rules-not-in-graph"
@@ -64,8 +64,8 @@ where = "tools/e2e/specs/helpers.mjs:146"
 target = "helper asserts URL and heading"
 [[debts]]
 id = "SYNC-10"
-what = "pullLive/Sync.init race handling is documented in comments only; no unit test covers pullLive."
-where = "lib/sync.dart:223"
+what = "pullLive/Sync.init race handling had no unit test. Covered by test/sync/sync_race_test.dart; the entry stays until docs/roadmap.toml drops its tag."
+where = "lib/sync.dart"
 target = "a unit test covers the race"
 [[debts]]
 id = "ROLE-11"
