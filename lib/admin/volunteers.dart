@@ -95,8 +95,12 @@ int? peekOpenOffers(String campus) {
 /// course. Copy a message for the course's WhatsApp group, appoint, or
 /// dismiss.
 class VolunteersTab extends StatefulWidget {
-  const VolunteersTab({super.key, required this.campus});
+  const VolunteersTab({super.key, required this.campus, this.onChanged});
   final String campus;
+
+  /// Called after an offer is dismissed or a CR is appointed so the parent
+  /// tab's open-offer count refreshes immediately.
+  final VoidCallback? onChanged;
 
   @override
   State<VolunteersTab> createState() => _VolunteersTabState();
@@ -144,6 +148,7 @@ class _VolunteersTabState extends State<VolunteersTab> {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(done)));
       setState(() => _loads++);
+      widget.onChanged?.call();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -302,7 +307,10 @@ class _VolunteersTabState extends State<VolunteersTab> {
                                                 ),
                                           ),
                                         );
-                                        if (mounted) setState(() => _loads++);
+                                        if (mounted) {
+                                          setState(() => _loads++);
+                                          widget.onChanged?.call();
+                                        }
                                       },
                                     ),
                                     PillButton(

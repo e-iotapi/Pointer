@@ -41,7 +41,7 @@ void main() {
       expect([f.marks.text, f.average.text, f.date], ['', '', null]);
     });
 
-    test('toPart needs a positive out-of; single drops the name', () {
+    test('toPart needs a positive out-of; single preserves the part name', () {
       final f =
           EvalPartFields()
             ..name.text = '  Mid  '
@@ -56,7 +56,7 @@ void main() {
       expect(several.marks, 12);
       expect(several.outOf, 30);
       expect(several.average, isNull);
-      expect(f.toPart(true)!.name, '');
+      expect(f.toPart(true)!.name, 'Mid');
       f.marks.text = 'x';
       expect(f.toPart(false)!.marks, isNull);
     });

@@ -35,7 +35,7 @@ class RosterPage extends StatefulWidget {
   });
 
   /// Roster's second tab (§16.3 fix 16); null until volunteers exist.
-  final Widget Function(String campus)? volunteersTab;
+  final Widget Function(String campus, VoidCallback onChanged)? volunteersTab;
 
   /// Opens straight to the volunteers tab (`roster/volunteers`, T3.4).
   final bool initialVolunteers;
@@ -154,7 +154,7 @@ class _RosterPageState extends State<RosterPage> {
               const SizedBox(height: Space.sm),
             ],
             if (_volunteers)
-              widget.volunteersTab!(tabCampus)
+              widget.volunteersTab!(tabCampus, reload)
             else ...[
               ChoicePills<String>(
                 values: [

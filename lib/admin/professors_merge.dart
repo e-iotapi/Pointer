@@ -132,13 +132,21 @@ class _ProfessorMergeState extends State<ProfessorMerge> {
           for (final x in await _store.department(_campus, dept))
             if (!x.removed) x,
         ];
-        final counts = <String, (int, int)>{};
-        for (final x in profs) {
-          final t = await _store.taught(x, _campus);
-          counts[x.id] = (t.length, t.values.fold(0, (a, l) => a + l.length));
-        }
-        final dups = await duplicateSource.possible(_campus, dept, profs);
-        return (profs, counts, dups);
+        final (countEntries, dups) = await (
+          Future.wait([
+            for (final x in profs)
+              _store
+                  .taught(x, _campus)
+                  .then(
+                    (t) => MapEntry(x.id, (
+                      t.length,
+                      t.values.fold(0, (a, l) => a + l.length),
+                    )),
+                  ),
+          ]),
+          duplicateSource.possible(_campus, dept, profs),
+        ).wait;
+        return (profs, Map<String, (int, int)>.fromEntries(countEntries), dups);
       },
       peek: () {
         final saved = _store.peekDepartment(_campus, dept);

@@ -74,14 +74,18 @@ final adminModule = FeatureModule(
             'roster/volunteers',
             () => admin.RosterPage(
               initialVolunteers: true,
-              volunteersTab: (c) => admin.VolunteersTab(campus: c),
+              volunteersTab:
+                  (c, onChanged) =>
+                      admin.VolunteersTab(campus: c, onChanged: onChanged),
             ),
             Capability.readAuditAndRoster,
           ),
           _admin(
             'roster',
             () => admin.RosterPage(
-              volunteersTab: (c) => admin.VolunteersTab(campus: c),
+              volunteersTab:
+                  (c, onChanged) =>
+                      admin.VolunteersTab(campus: c, onChanged: onChanged),
             ),
             Capability.readAuditAndRoster,
           ),
@@ -207,7 +211,7 @@ final adminModule = FeatureModule(
                 builder:
                     (_, s) => _deferred(
                       () => admin.TimetableViewPage(
-                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                        campus: _timetableCampus(s),
                         sem: s.uri.queryParameters['sem'] ?? '',
                         live: s.uri.queryParameters['live'] == '1',
                       ),
@@ -219,7 +223,7 @@ final adminModule = FeatureModule(
                 builder:
                     (_, s) => _deferred(
                       () => admin.TimetableEdit(
-                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                        campus: _timetableCampus(s),
                         sem: s.uri.queryParameters['sem'] ?? '',
                       ),
                     ),
@@ -230,7 +234,7 @@ final adminModule = FeatureModule(
                 builder:
                     (_, s) => _deferred(
                       () => admin.TimetableUpload(
-                        campus: s.uri.queryParameters['campus'] ?? 'goa',
+                        campus: _timetableCampus(s),
                       ),
                     ),
               ),
@@ -270,6 +274,11 @@ final adminModule = FeatureModule(
         routes: [
           GoRoute(
             path: 'approvals',
+            redirect:
+                (_, s) =>
+                    _mayDeptSub(s, const [Capability.approveContributors])
+                        ? null
+                        : Routes.home,
             builder:
                 (_, s) => _deferred(
                   () => admin.ApplicationsPage(
@@ -280,6 +289,14 @@ final adminModule = FeatureModule(
           ),
           GoRoute(
             path: 'professors',
+            redirect:
+                (_, s) =>
+                    _mayDeptSub(s, const [
+                          Capability.professors,
+                          Capability.mergeProfessors,
+                        ])
+                        ? null
+                        : Routes.home,
             builder:
                 (_, s) => _deferred(
                   () => admin.DeptProfessors(
@@ -290,6 +307,11 @@ final adminModule = FeatureModule(
             routes: [
               GoRoute(
                 path: 'merge',
+                redirect:
+                    (_, s) =>
+                        _mayDeptSub(s, const [Capability.mergeProfessors])
+                            ? null
+                            : Routes.home,
                 builder:
                     (_, s) => _deferred(
                       () => admin.ProfessorMerge(
@@ -300,6 +322,11 @@ final adminModule = FeatureModule(
               ),
               GoRoute(
                 path: 'add',
+                redirect:
+                    (_, s) =>
+                        _mayDeptSub(s, const [Capability.professors])
+                            ? null
+                            : Routes.home,
                 builder:
                     (_, s) => _deferred(
                       () => admin.ProfessorAdd(
@@ -313,6 +340,7 @@ final adminModule = FeatureModule(
           ),
           GoRoute(
             path: 'succession',
+            redirect: (_, s) => _maySuccession(s) ? null : Routes.home,
             builder:
                 (_, s) => _deferred(
                   () => admin.Succession(
@@ -323,6 +351,7 @@ final adminModule = FeatureModule(
             routes: [
               GoRoute(
                 path: 'confirm',
+                redirect: (_, s) => _maySuccession(s) ? null : Routes.home,
                 builder:
                     (_, s) => _deferred(
                       () => admin.SuccessionConfirm(
@@ -337,6 +366,11 @@ final adminModule = FeatureModule(
           ),
           GoRoute(
             path: 'reviews',
+            redirect:
+                (_, s) =>
+                    _mayDeptSub(s, const [Capability.moderateReviews])
+                        ? null
+                        : Routes.home,
             builder:
                 (_, s) => _deferred(
                   () => admin.DeptReviews(
@@ -347,6 +381,11 @@ final adminModule = FeatureModule(
           ),
           GoRoute(
             path: 'resources',
+            redirect:
+                (_, s) =>
+                    _mayDeptSub(s, const [Capability.departmentResources])
+                        ? null
+                        : Routes.home,
             builder:
                 (_, s) => _deferred(
                   () => admin.DeptResources(
@@ -357,6 +396,11 @@ final adminModule = FeatureModule(
             routes: [
               GoRoute(
                 path: 'bulk',
+                redirect:
+                    (_, s) =>
+                        _mayDeptSub(s, const [Capability.departmentResources])
+                            ? null
+                            : Routes.home,
                 builder:
                     (_, s) => _deferred(
                       () => admin.BulkResourcesPage(
@@ -369,6 +413,15 @@ final adminModule = FeatureModule(
           ),
           GoRoute(
             path: 'courses',
+            redirect:
+                (_, s) =>
+                    _mayDeptSub(s, const [
+                          Capability.courseStructures,
+                          Capability.bulkUpload,
+                          Capability.degreeRequirements,
+                        ])
+                        ? null
+                        : Routes.home,
             builder:
                 (_, s) => _deferred(
                   () => admin.DeptCourses(
@@ -384,13 +437,79 @@ final adminModule = FeatureModule(
 
 /// The department screen (presidents, custom holders) and the course screen
 /// (CRs, custom holders) open to anyone who may do one of their rows on that
-/// campus and scope.
+/// campus and scope. Campus-wide `readAuditAndRoster` and cross-campus
+/// `approveContributors` must not widen a president into another department or
+/// an admin into another campus (Decision 11).
 bool _mayMaintain(GoRouterState s, {bool course = false}) {
   final campus = s.pathParameters['campus'];
   final scope = s.pathParameters[course ? 'courseId' : 'dept'];
-  return (course ? courseToolsCourseCaps : deptHomeCaps).any(
-    (c) => myRoles.value.may(c, campus: campus, scope: scope),
-  );
+  final r = myRoles.value;
+  if (course) {
+    return courseToolsCourseCaps.any(
+      (c) => r.may(c, campus: campus, scope: scope),
+    );
+  }
+  if (r.owner) return true;
+  if (deptHomeCaps
+      .where(
+        (c) =>
+            c != Capability.readAuditAndRoster &&
+            c != Capability.approveContributors,
+      )
+      .any((c) => r.may(c, campus: campus, scope: scope))) {
+    return true;
+  }
+  if (r.presidencies.any((g) => g.campus == campus && g.scope == scope) &&
+      r.may(Capability.approveContributors, campus: campus, scope: scope)) {
+    return true;
+  }
+  final custom = r.custom;
+  if (custom != null &&
+      custom.liveAt(DateTime.now()) &&
+      isStudentAddress(r.email) &&
+      campus == campusOfAddress(r.email)) {
+    final def = r.roleDefs[custom.roleId ?? ''];
+    if (def != null &&
+        (def.campus == 'all' || def.campus == campus) &&
+        (def.dept == 'all' || def.dept == scope) &&
+        def.caps.any(
+          (c) => deptHomeCaps.contains(c) && !customExcluded.contains(c),
+        )) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Guards each sub-route under `/maintain/:campus/:dept` with its own rows.
+/// Cross-campus `approveContributors` stays on Controls › Contributors.
+bool _mayDeptSub(GoRouterState s, Iterable<Capability> caps) {
+  final campus = s.pathParameters['campus'];
+  final dept = s.pathParameters['dept'];
+  final r = myRoles.value;
+  if (r.owner) return true;
+  return caps.any((c) {
+    if (c == Capability.approveContributors &&
+        campus != campusOfAddress(r.email)) {
+      return false;
+    }
+    return r.may(c, campus: campus, scope: dept);
+  });
+}
+
+/// Only a non-secretary president of `(campus, dept)`, an own-campus admin, or
+/// an owner — and never the Electives (`GEN`) pseudo-department — opens
+/// handover/succession.
+bool _maySuccession(GoRouterState s) {
+  final campus = s.pathParameters['campus'];
+  final dept = s.pathParameters['dept'];
+  if (dept == genDept) return false;
+  final r = myRoles.value;
+  return r.owner ||
+      (r.admin && campus == campusOfAddress(r.email)) ||
+      r.presidencies.any(
+        (g) => g.campus == campus && g.scope == dept && !g.secretary,
+      );
 }
 
 /// Controls opens for anyone who reaches a row behind one of its tiles.
@@ -417,9 +536,21 @@ GoRoute _admin(
   builder: (_, _) => _deferred(page),
 );
 
+/// The campus query param, defaulting synchronously (without touching the
+/// deferred admin library) to the caller's reached timetable campus.
+String _timetableCampus(GoRouterState s) =>
+    s.uri.queryParameters['campus'] ??
+    myRoles.value
+        .reach(Capability.publishTimetable)
+        .where((r) => r.campus != 'all')
+        .firstOrNull
+        ?.campus ??
+    viewCampus() ??
+    'goa';
+
 /// The timetable edit and upload links: a stale campus, or no right to publish there, goes Home.
 String? _mayPublishCampus(BuildContext _, GoRouterState s) {
-  final c = s.uri.queryParameters['campus'] ?? 'goa';
+  final c = _timetableCampus(s);
   return campusNames.containsKey(c) &&
           myRoles.value.may(Capability.publishTimetable, campus: c)
       ? null

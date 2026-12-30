@@ -42,16 +42,19 @@ class _DeptReviewsState extends State<DeptReviews> {
 
   ReviewStore get _store => reviewStore!;
 
-  Future<_Lists> _load() async => (
-    all: await _store.moderation(widget.campus, widget.dept),
-    reported: await _store.moderation(
-      widget.campus,
-      widget.dept,
-      hidden: false,
-      reportedOnly: true,
-    ),
-    hidden: await _store.moderation(widget.campus, widget.dept, hidden: true),
-  );
+  Future<_Lists> _load() async {
+    final (all, reported, hidden) = await (
+      _store.moderation(widget.campus, widget.dept),
+      _store.moderation(
+        widget.campus,
+        widget.dept,
+        hidden: false,
+        reportedOnly: true,
+      ),
+      _store.moderation(widget.campus, widget.dept, hidden: true),
+    ).wait;
+    return (all: all, reported: reported, hidden: hidden);
+  }
 
   Future<void> _act(Future<void> Function() f, String done) async {
     try {

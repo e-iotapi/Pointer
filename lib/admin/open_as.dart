@@ -498,20 +498,29 @@ class _ViewAsCoursePageState extends State<ViewAsCoursePage> {
 
   Future<List<_Offered>> _load() async {
     final store = roleStore!;
-    final got = await MaintainStore(store).campusOfferings(_campus, _term);
-    final grants = await store.roster(campus: _campus);
+    final (got, grants) = await (
+      MaintainStore(store).campusOfferings(_campus, _term),
+      store.roster(campus: _campus),
+    ).wait;
     final profs = ProfessorStore(store.db);
-    final names = <String, String>{};
+    final uniquePids = {
+      for (final o in got)
+        if (o.courseId.isNotEmpty) ...o.professors,
+    };
+    final resolved = await Future.wait([
+      for (final pid in uniquePids)
+        profs.get(pid).then((p) => MapEntry(pid, p?.name ?? '')),
+    ]);
+    final names = Map<String, String>.fromEntries(resolved);
     final now = DateTime.now();
     final out = <_Offered>[];
     for (final o in got) {
       final id = o.courseId;
       if (id.isEmpty) continue;
-      final ps = <String>[];
-      for (final pid in o.professors) {
-        final n = names[pid] ??= (await profs.get(pid))?.name ?? '';
-        if (n.isNotEmpty) ps.add(n);
-      }
+      final ps = [
+        for (final pid in o.professors)
+          if ((names[pid] ?? '').isNotEmpty) names[pid]!,
+      ];
       out.add((
         id: id,
         professors: ps,

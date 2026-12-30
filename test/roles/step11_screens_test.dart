@@ -1743,7 +1743,7 @@ void main() {
       'f20240101@goa.bits-pilani.ac.in',
       'f20240102@goa.bits-pilani.ac.in',
     ]) {
-      await db.collection('volunteers').doc('goa_EEE F212_$e').set({
+      await db.collection('volunteers').doc(volunteerId('goa', 'EEE F212', e)).set({
         'name': e.substring(0, 9),
         'email': e,
         'campus': 'goa',
@@ -1754,13 +1754,22 @@ void main() {
       });
     }
     await t.pumpWidget(
-      app(RosterPage(volunteersTab: (c) => VolunteersTab(campus: c))),
+      app(
+        RosterPage(
+          volunteersTab: (c, onChanged) =>
+              VolunteersTab(campus: c, onChanged: onChanged),
+        ),
+      ),
     );
     await t.pumpAndSettle();
     expect(find.text('Volunteers · 2'), findsOneWidget);
     await t.tap(find.text('Volunteers · 2'));
     await t.pumpAndSettle();
     expect(find.text('Appoint as CR'), findsNWidgets(2));
+    await t.tap(find.text('Dismiss').first);
+    await t.pumpAndSettle();
+    expect(find.text('Volunteers · 1'), findsOneWidget);
+    expect(find.text('Appoint as CR'), findsOneWidget);
   });
 
   testWidgets('merge names the survivor', (t) async {

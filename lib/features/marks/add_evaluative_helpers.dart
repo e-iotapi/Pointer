@@ -34,7 +34,7 @@ class EvalPartFields {
     final o = double.tryParse(outOf.text);
     if (o == null || o <= 0) return null;
     return EvalPart(
-      name: single ? '' : name.text.trim(),
+      name: name.text.trim(),
       marks: double.tryParse(marks.text),
       outOf: o,
       date: date,

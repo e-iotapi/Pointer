@@ -96,26 +96,30 @@ typedef _Data =
     });
 
 Future<_Data> _loadDept(String campus, String dept) async {
-  final profs = await _store.department(campus, dept);
-  final offerings = await MaintainStore(
-    roleStore!,
-  ).offerings(deptCourses(dept).map((c) => c.id), campus, maintainedTerm);
+  final (profs, offerings) = await (
+    _store.department(campus, dept),
+    MaintainStore(
+      roleStore!,
+    ).offerings(deptCourses(dept).map((c) => c.id), campus, maintainedTerm),
+  ).wait;
   final teaching = <String, List<String>>{};
   for (final o in offerings.values) {
     for (final id in o.professors) {
       (teaching[id] ??= []).add(o.courseId);
     }
   }
-  final last = <String, String>{};
-  for (final x in profs) {
-    if (teaching.containsKey(x.id)) continue;
-    try {
-      final terms = [
-        for (final l in (await _store.taught(x, campus)).values) ...l,
-      ]..sort();
-      if (terms.isNotEmpty) last[x.id] = terms.last;
-    } catch (_) {}
-  }
+  final entries = await Future.wait([
+    for (final x in profs)
+      if (!teaching.containsKey(x.id))
+        _store.taught(x, campus).then((m) {
+          final terms = [for (final l in m.values) ...l]..sort();
+          return terms.isNotEmpty ? MapEntry(x.id, terms.last) : null;
+        }, onError: (Object _) => null),
+  ]);
+  final last = {
+    for (final e in entries)
+      if (e != null) e.key: e.value,
+  };
   return (profs: profs, teaching: teaching, last: last);
 }
 
