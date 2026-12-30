@@ -157,6 +157,8 @@ Why the order matters:
 
 ### Rollback
 
+Step by step, with the emulator restore drill: `docs/runbooks/rollback.md`. In short:
+
 - **Site:** a Cloudflare Pages rollback is overwritten by the next push or manual `deploy.yml` run, because it rebuilds both channels from branch heads. To undo a bad release, revert on the target branch or release again from an older source (debt: REL-08).
 - **Rules:** Firebase console, Rules, history; or `git show <old master>:firestore.rules > /tmp/r.rules` and deploy that. The new collections are unreadable under old rules.
 - **Worker:** clear the two `PROD_POINTER_*` variables and redeploy the site. The app then reads heads from Firestore.
