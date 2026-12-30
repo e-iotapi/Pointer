@@ -23,6 +23,10 @@ void reloadPage() => impl.reloadPage();
 /// closing the tab): the last moment to flush pending writes.
 void onPageHidden(void Function() run) => impl.onPageHidden(run);
 
+/// Completes once the page is visible: at once if it is now, else when the
+/// person comes back to it.
+Future<void> whenPageVisible() => impl.whenPageVisible();
+
 /// Runs [run] with every pointer-down's page position, seen by the page
 /// before Flutter: with the semantics tree on, a tap on a button reaches
 /// Flutter as a tap action with no position.

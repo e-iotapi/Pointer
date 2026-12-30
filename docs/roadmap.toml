@@ -211,7 +211,6 @@ needed = [
   "Harden remaining rule gaps: SEC-07, SEC-08, SEC-09, SEC-10, SEC-12, and QUOTA-11 marker jumps",
   "Tighten bare isBits() checks to mayUse() where intended (debt: ROLE-11)",
   "Auth or rate-limit the public Pages Function signin-log endpoint (debt: TOPO-06)",
-  "Account for forged poke victim reads (debt: QUOTA-13)",
   "Close the e2e sign-in flake: fixed in code, and t3-live passed on 979323b8 on 2026-12-30 (debt: E2E-1)",
   "Owner security follow-ups: Firebase web key referrer restrictions and 2 open GitHub alerts",
   "Add per-user save rate limiting on users/{uid} after verifying live sync timing",
@@ -308,21 +307,22 @@ built = [
   "pokeUser cross-campus fan-out and head hash for #contact",
   "calm: true flag (released 2026-12-27)",
   "Worker logs and traces on in wrangler.toml for production and staging",
+  "Head doc (60 s) and 'not published' answers (5 min) kept in hub SQLite, so a cold isolate or restarted hub reuses them (pointer-dev only; Worker not deployed yet)",
+  "GET /version for rollback checks (pointer-dev only; Worker not deployed yet)",
+  "No background /heads request while the live socket is on the campus; reconnects wait for a visible page (pointer-dev only)",
+  "One read/write target (pointer.toml [budget]) and a Worker read ceiling that counts anonymous routes and poke costs",
 ]
 needed = [
-  "Persist version document and 'not published' responses in hub storage so workers.dev avoids repeated Firestore reads (edge cache is a no-op on workers.dev)",
+  "Owner deploys the Worker with WORKER_VERSION set (staging, then production)",
   "Reset module-level WeakMap memo state correctly across Durable Object hibernation",
-  "Add a /version route for rollback checks (debt: REL-02)",
-  "Reduce /heads requests per open by skipping redundant fetches when WebSocket delivers fresh state",
-  "Account for anonymous endpoint reads and forged poke victim reads in the quota budget (debt: QUOTA-05, QUOTA-13)",
-  "Reconcile conflicting DAU/read targets into one authoritative number (debt: QUOTA-10)",
+  "Share the built timetable and calendar between isolates: on workers.dev each isolate still rebuilds them every 5 min",
   "Measured quota thresholds and load test: see worker-shared-lists (debt: QUOTA-12)",
 ]
 decisions = [
   "Confirm keeping infrastructure strictly on free tiers without purchasing a custom domain",
   "Verify OWNER_EMAILS and read-only Datastore Viewer IAM role in production",
 ]
-context = "Open PR #327 (not merged) covers: head and tt404 caching in DO SQLite, GET /version, no /heads refresh while the WebSocket is live, reconnect only while the page is visible, and the QUOTA-05/10/13 reconciliation. After CI and the owner merge it still needs a manual Worker deploy."
+context = "Covers head and tt404 caching in DO SQLite, GET /version, no /heads refresh while the WebSocket is live, reconnect only while the page is visible, and the QUOTA-05/10/13 reconciliation. Needs a manual Worker deploy after merge."
 
 [[features]]
 id = "release-and-qa-platform"

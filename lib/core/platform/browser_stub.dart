@@ -58,6 +58,8 @@ void Function() watchPdfDrop(
 
 void onPageHidden(void Function() run) {}
 
+Future<void> whenPageVisible() async {}
+
 void openUrl(String url) {}
 
 void forgetSavedSignIn() {}

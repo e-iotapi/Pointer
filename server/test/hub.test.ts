@@ -583,6 +583,54 @@ describe("CampusHub", () => {
     });
   });
 
+  describe("the saved head (shared_cache head:<campus>)", () => {
+    /** The same storage under a new object: hibernation or a restart, so memory is gone. */
+    const restarted = async (ctx: any) => {
+      const ws = new FakeWs(["u9"]);
+      await new CampusHub(ctx, {} as any).sendHello(ws as any, "u9", "goa");
+      return ws;
+    };
+
+    it("answers a restarted hub's hello under 60 s from the read, then expires", async () => {
+      vi.mocked(readDoc).mockResolvedValue({ catalog: 3, v: { p: 1 } });
+      const { connect, ctx, sharedMap } = makeHub();
+      await connect("u1");
+      expect(sharedMap().get("head:goa")).toEqual({ marker: "ttl", body: '{"catalog":3,"v":{"p":1}}', updated_at: 1_000_000 });
+      vi.setSystemTime(1_000_000 + 59_999);
+      expect((await restarted(ctx)).sent[0].head).toEqual({ p: 1 });
+      expect(readDoc).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(1_000_000 + 60_000);
+      vi.mocked(readDoc).mockResolvedValue({ v: { p: 2 } });
+      expect((await restarted(ctx)).sent[0].head).toEqual({ p: 2 });
+      expect(readDoc).toHaveBeenCalledTimes(2);
+    });
+
+    it("never answers an alarm, which replaces it", async () => {
+      vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
+      const { hub, connect, sharedMap } = makeHub();
+      const ws = await connect("u1");
+      vi.setSystemTime(1_001_500);
+      vi.mocked(readDoc).mockResolvedValue({ v: { p: 2 } });
+      await hub.alarm();
+      expect(ws.sent[1]).toEqual({ t: "head", v: { p: 2 } });
+      expect(sharedMap().get("head:goa")).toMatchObject({ body: '{"v":{"p":2}}', updated_at: 1_001_500 });
+    });
+
+    it("an older read that lands late does not replace a newer one", async () => {
+      const { hub } = makeHub();
+      await hub.putCached("head:goa", "ttl", '{"v":{"p":2}}', 1_001_500);
+      await hub.putCached("head:goa", "ttl", '{"v":{"p":1}}', 1_000_000);
+      expect(await hub.getCached("head:goa")).toEqual({ marker: "ttl", body: '{"v":{"p":2}}', updatedAt: 1_001_500 });
+    });
+
+    it("a failed save still sends the hello", async () => {
+      vi.mocked(readDoc).mockResolvedValue({ v: { p: 1 } });
+      const { hub, connect } = makeHub();
+      vi.spyOn(hub, "putCached").mockRejectedValue(new Error("full"));
+      expect((await connect("u1")).sent[0].head).toEqual({ p: 1 });
+    });
+  });
+
   it("getCached/putCached round-trip in SQLite and overwrite", async () => {
     const { hub, sharedMap } = makeHub();
     expect(await hub.getCached("shared:notices:goa")).toBeNull();

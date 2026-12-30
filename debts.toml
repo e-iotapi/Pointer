@@ -73,16 +73,6 @@ what = "Several rules (review votes and reports, resourceReports, resourceFlags,
 where = "firestore.rules:1919"
 target = "doc states reality, or rules use mayUse()"
 [[debts]]
-id = "QUOTA-05"
-what = "The Worker read ceiling counts only alarm reads; anonymous /heads, /timetable and /calendar also read Firestore."
-where = "server/src/index.ts:103"
-target = "budget doc counts them"
-[[debts]]
-id = "QUOTA-10"
-what = "Three different DAU and per-user read targets are written down, including timings.dart."
-where = "lib/core/timings.dart:3"
-target = "one target, stated once"
-[[debts]]
 id = "QUOTA-11"
 what = "Any student can set any marker on their own campus (+2 or large jumps) and every client on that campus re-reads that path."
 where = "firestore.rules:1515"
@@ -92,11 +82,6 @@ id = "QUOTA-12"
 what = "The measured-quota placeholders hold no data, so the busy-day spec cannot gate."
 where = "tools/e2e/specs/quota.spec.mjs"
 target = "a measured table and a gating spec"
-[[debts]]
-id = "QUOTA-13"
-what = "A stranger forging pokes costs the victim extra role reads on top of the Worker's own bound."
-where = "server/src/hub.ts:129"
-target = "budget doc states the victim cost"
 [[debts]]
 id = "QUOTA-15"
 what = "A campus with no v.resources marker yet reads resources.version on every open when the Worker shared list is unavailable: _load tries the Worker first, then has no maxAge fallback when the marker is null. (25 Dec: all 3 campuses now have the marker live.)"

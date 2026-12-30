@@ -55,7 +55,10 @@ void main() {
     return c;
   }
 
-  void start({Future<String?> Function()? token}) => LiveHeads.start(
+  void start({
+    Future<String?> Function()? token,
+    Future<void> Function()? visible,
+  }) => LiveHeads.start(
     'goa',
     token ?? () async => 'tok',
     baseUrl: 'https://live.example',
@@ -67,6 +70,7 @@ void main() {
     loadRoles: () => rolesSeen,
     saveRoles: (n) => rolesSeen = n,
     retry: (_) => const Duration(milliseconds: 5),
+    visible: visible ?? () async {},
     pokeDelay: const Duration(milliseconds: 40),
     rolesGap: const Duration(milliseconds: 60),
   );
@@ -338,6 +342,119 @@ void main() {
       expect(LiveHeads.gaveUp, isFalse);
     },
   );
+
+  test('a drop on a hidden page reconnects only once it is visible', () async {
+    final shown = Completer<void>();
+    start(visible: () => shown.future);
+    await pumpEventQueue();
+    expect(dials.length, 1); // the first connect does not wait
+    chans.single.push({'t': 'hello', 'head': {'resources': 4}, 'me': 1});
+    await pumpEventQueue();
+    chans.single.drop();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(dials.length, 1); // far past the 5 ms retry
+    expect(versionsLive, isFalse);
+    expect(LiveHeads.gaveUp, isFalse); // hidden time uses up no attempts
+    shown.complete();
+    await pumpEventQueue();
+    expect(dials.length, 2);
+    chans.last.push({'t': 'hello', 'head': {'resources': 5}, 'me': 1});
+    await pumpEventQueue();
+    expect(savedV(), {'resources': 5}); // what moved meanwhile
+    expect(versionsLive, isTrue);
+  });
+
+  test('stop while waiting for a hidden page: coming back dials nothing', () async {
+    final shown = Completer<void>();
+    start(visible: () => shown.future);
+    await pumpEventQueue();
+    chans.single.drop();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    LiveHeads.stop();
+    shown.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(dials.length, 1);
+  });
+
+  group('headFor while live', () {
+    late int fetches;
+    Future<Head?> read(String campus, {bool awaitStale = false}) => headFor(
+      campus,
+      db: FakeFirebaseFirestore(),
+      awaitStale: awaitStale,
+      worker: (_) async {
+        fetches++;
+        return {'catalog': 4, 'v': {'resources': 9}};
+      },
+    );
+    Future<void> save(String campus, Duration age) => sharedCacheBox!.put(
+      'head|$campus',
+      jsonEncode({
+        'at': DateTime.now().subtract(age).millisecondsSinceEpoch,
+        'v': const Head(catalog: 3, v: {'resources': 4}).toMap(),
+        'ver': null,
+      }),
+    );
+    Future<void> hello(Map<String, int> head) async {
+      start();
+      await pumpEventQueue();
+      chans.single.push({'t': 'hello', 'head': head, 'me': 1});
+      await pumpEventQueue();
+    }
+
+    setUp(() async {
+      fetches = 0;
+      await save('goa', const Duration(hours: 7)); // past headMaxAge
+    });
+
+    test('a hello that carried the head: no HTTP fetch, its markers are used', () async {
+      await hello({'resources': 6});
+      expect(versionsLive, isTrue);
+      expect((await read('goa'))!.version('resources'), 6);
+      await pumpEventQueue();
+      expect(fetches, 0);
+    });
+
+    test('no live socket, an empty hello or a drop: it fetches as before', () async {
+      await read('goa');
+      await pumpEventQueue();
+      expect(fetches, 1);
+      await save('goa', const Duration(hours: 7));
+      await hello({}); // the hub could not read Firestore
+      await read('goa');
+      await pumpEventQueue();
+      expect(fetches, 2);
+      await save('goa', const Duration(hours: 7));
+      chans.single.push({'t': 'hello', 'head': {'resources': 6}, 'me': 1});
+      await pumpEventQueue();
+      chans.single.drop();
+      await pumpEventQueue();
+      await read('goa');
+      await pumpEventQueue();
+      expect(fetches, 3);
+    });
+
+    test('still fetches another campus, a copy over a day old, and nothing saved', () async {
+      await save('pilani', const Duration(hours: 7));
+      await hello({'resources': 6});
+      await read('pilani');
+      await pumpEventQueue();
+      expect(fetches, 1);
+      await save('goa', const Duration(hours: 25));
+      await read('goa');
+      await pumpEventQueue();
+      expect(fetches, 2);
+      await sharedCacheBox!.delete('head|goa');
+      await read('goa');
+      expect(fetches, 3);
+    });
+
+    test('the catalogue check still fetches: frames carry no catalogue version', () async {
+      await hello({'resources': 6});
+      expect((await read('goa', awaitStale: true))!.catalog, 4);
+      expect(fetches, 1);
+    });
+  });
 
   test('stop closes the socket and does not reconnect', () async {
     start();

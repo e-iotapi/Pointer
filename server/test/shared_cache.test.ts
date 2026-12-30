@@ -42,6 +42,14 @@ beforeEach(() => {
 /** Firestore reads other than the head. */
 const docReads = () => vi.mocked(readDoc).mock.calls.filter(([p]) => !p.startsWith("heads/")).map(([p]) => p);
 
+/** Hub writes other than the head's own row. */
+const sharedPuts = () => hubs.goa.putCached.mock.calls.map(([k]) => k).filter((k) => !k.startsWith("head:"));
+/** A minute passes: neither the isolate nor the hub still holds the old head. */
+const headAges = () => {
+  headMemo.clear();
+  hubs.goa.rows.delete("head:goa");
+};
+
 describe("GET /shared/<kind>/<campus>: access", () => {
   it("401s without a bearer or with a bad token, 403s a stranger, 404s an unknown kind or campus", async () => {
     expect((await call("/shared/notices/goa", {})).status).toBe(401);
@@ -97,7 +105,7 @@ describe("GET /shared/<kind>/<campus>: doc kinds", () => {
       expect(hubs.goa.getCached).toHaveBeenCalledWith(`shared:${kind}:goa`);
       expect(docReads()).toEqual([doc]);
       (head.v as Record<string, number>)[field] += 1; // the marker moves
-      headMemo.clear();
+      headAges();
       const b = await call(`/shared/${kind}/goa`);
       expect(b.headers.get("ETag")).toBe(`"${kind}:goa:${Number(marker) + 1}"`);
       expect(docReads()).toEqual([doc, doc]);
@@ -138,15 +146,15 @@ describe("GET /shared/<kind>/<campus>: doc kinds", () => {
     const r = await call("/shared/leaderboard/goa");
     expect(r.status).toBe(502);
     expect(await r.text()).toBe("upstream error");
-    expect(hubs.goa.putCached).not.toHaveBeenCalled();
+    expect(sharedPuts()).toEqual([]);
     expect(sharedMemo.size).toBe(0);
-    headMemo.clear();
+    headAges();
     vi.mocked(readDoc).mockRejectedValue(new Error("down"));
     expect((await call("/shared/leaderboard/goa")).status).toBe(502);
   });
 
   it("a failed hub store still answers", async () => {
-    hubs.goa.putCached.mockRejectedValueOnce(new Error("too big"));
+    hubs.goa.putCached.mockRejectedValue(new Error("too big"));
     expect((await call("/shared/notices/goa")).status).toBe(200);
   });
 });
@@ -178,16 +186,16 @@ describe("GET /shared/schemes/<campus>?term=", () => {
     );
     const etag = r.headers.get("ETag")!;
     expect(etag).toMatch(/^"schemes:goa:2026-1:\d+"$/);
-    expect(hubs.goa.putCached.mock.calls[0][0]).toBe("shared:schemes:goa:2026-1");
+    expect(sharedPuts()).toEqual(["shared:schemes:goa:2026-1"]);
 
     // Same offerings in another key order: same marker, no new query.
     sharedMemo.clear();
-    headMemo.clear();
+    headAges();
     head = { v: {}, offerings: { "CS F372|2025-2": 1, "MATH F111|2026-1": 1, "CS F372|2026-1": 3 } };
     expect((await call("/shared/schemes/goa?term=2026-1")).headers.get("ETag")).toBe(etag);
     expect(runCollectionGroupQuery).toHaveBeenCalledTimes(1); // another term's move changes nothing
 
-    headMemo.clear();
+    headAges();
     head = { v: {}, offerings: { "CS F372|2026-1": 4, "MATH F111|2026-1": 1 } };
     expect((await call("/shared/schemes/goa?term=2026-1")).headers.get("ETag")).not.toBe(etag);
     expect(runCollectionGroupQuery).toHaveBeenCalledTimes(2);
@@ -196,7 +204,7 @@ describe("GET /shared/schemes/<campus>?term=", () => {
   it("502s on a query error without caching", async () => {
     vi.mocked(runCollectionGroupQuery).mockRejectedValue(new Error("boom"));
     expect((await call("/shared/schemes/goa?term=2026-1")).status).toBe(502);
-    expect(hubs.goa.putCached).not.toHaveBeenCalled();
+    expect(sharedPuts()).toEqual([]);
   });
 
   it("filters by &dept= server-side from the single cached term payload, includes dept in ETag, and 400s invalid dept", async () => {
@@ -216,8 +224,7 @@ describe("GET /shared/schemes/<campus>?term=", () => {
     const cs = await call("/shared/schemes/goa?term=2026-1&dept=CS");
     const math = await call("/shared/schemes/goa?term=2026-1&dept=MATH");
     expect(runCollectionGroupQuery).toHaveBeenCalledTimes(1); // single Firestore query for all depts
-    expect(hubs.goa.putCached).toHaveBeenCalledTimes(1);
-    expect(hubs.goa.putCached.mock.calls[0][0]).toBe("shared:schemes:goa:2026-1");
+    expect(sharedPuts()).toEqual(["shared:schemes:goa:2026-1"]);
 
     expect(cs.status).toBe(200);
     expect(await cs.json()).toEqual({
