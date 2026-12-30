@@ -17,10 +17,11 @@ after(() => rmSync(tmp, { recursive: true, force: true }));
 let n = 0;
 const newDir = () => path.join(tmp, `e${n++}`);
 /** An export directory holding [rows]. */
-function exported(rows, manifest) {
+function exported(rows, manifest, state) {
   const dir = newDir();
   writeJsonl(path.join(dir, 'docs.jsonl'), rows);
   if (manifest) writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
+  if (state !== undefined) writeFileSync(path.join(dir, 'state.json'), JSON.stringify(state));
   return dir;
 }
 const docs = (collection, count) => Array.from({ length: count }, (_, i) => ({ path: `${collection}/d${i}`, data: { i } }));
@@ -70,7 +71,9 @@ test('verify: missing fields and invalid tags fail', () => {
     { path: 'a/b', data: ts },
     ...[{ __t: 'date', v: 1 }, { __t: 'toString' }, { __t: 1 }, { __t: 'ts', s: '1', n: 0 }, { __t: 'ts', s: 1 }, { __t: 'geo', lat: 91, lng: 0 },
       { __t: 'ref', path: 'users' }, { __t: 'bytes', b64: '***' }, { __t: 'num', v: '1' }, { __t: 'map', v: {} },
-      { __t: 'map', v: { __t: 'x', deep: { __t: 'nope' } } }].map((x) => ({ path: 'a/b', data: { list: [{ x }] } })),
+      { __t: 'map', v: { __t: 'x', deep: { __t: 'nope' } } },
+      { __t: 'map', v: { __t: 'x' }, extra: { __t: 'nope' } }, { ...ts, extra: 1 }, { __t: 'geo', lat: 1, lng: 1, extra: 1 },
+      { __t: 'ref', path: 'users/u1', extra: 1 }, { __t: 'bytes', b64: '', extra: 1 }, { __t: 'num', v: 'NaN', extra: 1 }].map((x) => ({ path: 'a/b', data: { list: [{ x }] } })),
   ];
   for (const row of bad) assert.equal(inspect(exported([row])).errors.length, 1, JSON.stringify(row));
 });
@@ -80,6 +83,27 @@ test('verify: an unfinished or truncated export fails', () => {
   assert.deepEqual(inspect(exported(docs('users', 3), { units, complete: true })).errors, []);
   assert.match(inspect(exported(docs('users', 3), { units, complete: false })).errors[0], /did not finish/);
   assert.match(inspect(exported(docs('users', 2), { units, complete: true })).errors[0], /3 documents were exported, 2 are here/);
+  // A subcollection sharing a top-level name: the exporter reads those documents in both units.
+  const twice = { users: { docs: 3 }, 'group:users': { docs: 3 } };
+  assert.deepEqual(inspect(exported([...docs('users', 3), ...docs('users', 3)], { units: twice, complete: true })).errors, []);
+  // Three lines, but one is a repeat and users/d2 is gone.
+  const repeated = [...docs('users', 2), ...docs('users', 1)];
+  assert.match(inspect(exported(repeated, { units, complete: true })).errors[0], /3 documents were exported, 2 are here/);
+  assert.match(inspect(exported(repeated, undefined, { queue: [], docs: 3 })).errors[0], /3 documents were exported, 2 are here/);
+});
+
+test('verify: state.json of a resumable export must show a drained queue and every document', () => {
+  const state = { queue: [], done: ['users'], reads: 3, docs: 3, after: null };
+  const errors = (s, count = 3) => inspect(exported(docs('users', count), undefined, s)).errors;
+  assert.deepEqual(errors(state), []);
+  assert.deepEqual(errors({ ...state, queue: ['reviews'] }), ['state.json: the export did not finish (its queue is not empty)']);
+  assert.deepEqual(errors(state, 2), ['state.json: 3 documents were exported, 2 are here']);
+  for (const s of [null, [], 'x']) assert.deepEqual(errors(s), ['state.json: not a valid JSON object']);
+  const dir = exported(docs('users', 3));
+  writeFileSync(path.join(dir, 'state.json'), '{"queue":[');
+  const r = cli(['verify', dir]);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /state\.json: not a valid JSON object/);
 });
 
 test('diff: growth and a drop of up to 20% pass', () => {

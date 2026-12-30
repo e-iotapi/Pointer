@@ -21,7 +21,8 @@ const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isDocPath = (p) => typeof p === 'string' && p.split('/').length % 2 === 0 && p.split('/').every(Boolean);
 const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;
 
-// The tags encode() in tools/prod_mirror/lib.mjs writes.
+// The tags encode() in tools/prod_mirror/lib.mjs writes, and the only keys each one has.
+const TAG_KEYS = { ts: ['s', 'n'], geo: ['lat', 'lng'], ref: ['path'], bytes: ['b64'], num: ['v'], map: ['v'] };
 const TAGS = {
   ts: (v) => Number.isInteger(v.s) && Number.isInteger(v.n) && v.n >= 0 && v.n < 1e9,
   geo: (v) => within(v.lat, 90) && within(v.lng, 180),
@@ -36,6 +37,7 @@ function tagsOk(v) {
   if (v === null || typeof v !== 'object') return true;
   if ('__t' in v) {
     if (!Object.hasOwn(TAGS, v.__t) || !TAGS[v.__t](v)) return false;
+    if (!Object.keys(v).every((k) => k === '__t' || TAG_KEYS[v.__t].includes(k))) return false; // decode() would drop it
     if (v.__t !== 'map') return true;
     v = v.v; // the wrapped map's own __t is plain data
   }
@@ -78,11 +80,24 @@ export function inspect(dir) {
   try {
     if (existsSync(manifest)) {
       const m = JSON.parse(readFileSync(manifest, 'utf8'));
-      const expected = Object.values(m.units ?? {}).reduce((s, u) => s + (u.docs ?? 0), 0);
+      const units = m.units ?? {};
+      // `group:X` also reads a top-level X, so an X unit beside it holds the same documents.
+      const expected = Object.entries(units).reduce((s, [id, u]) => s + (`group:${id}` in units ? 0 : u.docs ?? 0), 0);
       if (m.complete === false) errors.push('manifest.json: the export did not finish (run it again with --resume)');
-      if (rows < expected) errors.push(`manifest.json: ${expected} documents were exported, ${rows} are here`);
+      if (seen.size < expected) errors.push(`manifest.json: ${expected} documents were exported, ${seen.size} are here`);
     }
   } catch { errors.push('manifest.json: not valid JSON'); }
+  // Another resumable export keeps {queue, done, reads, docs, after} here instead.
+  const state = path.join(dir, 'state.json');
+  if (existsSync(state)) {
+    let s;
+    try { s = JSON.parse(readFileSync(state, 'utf8')); } catch { /* reported below */ }
+    if (!isMap(s)) errors.push('state.json: not a valid JSON object');
+    else {
+      if (Array.isArray(s.queue) && s.queue.length > 0) errors.push('state.json: the export did not finish (its queue is not empty)');
+      if (Number.isFinite(s.docs) && seen.size < s.docs) errors.push(`state.json: ${s.docs} documents were exported, ${seen.size} are here`);
+    }
+  }
   try { readAuth(dir); } catch { errors.push('auth.json: not a valid user list'); }
   return { counts, errors };
 }
