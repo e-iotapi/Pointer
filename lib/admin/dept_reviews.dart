@@ -277,10 +277,18 @@ class _Summary extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: SizedBox(
               height: 7,
-              child: LinearProgressIndicator(
-                value: take ?? 0,
-                color: p.text,
-                backgroundColor: p.surfaceSunken,
+              // Decorative: the text above says the value. A progress indicator
+              // would announce itself as loading on the web.
+              child: ColoredBox(
+                color: p.surfaceSunken,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: (take ?? 0).clamp(0.0, 1.0),
+                    heightFactor: 1,
+                    child: ColoredBox(color: p.text),
+                  ),
+                ),
               ),
             ),
           ),

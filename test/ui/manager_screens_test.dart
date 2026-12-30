@@ -62,8 +62,8 @@ void main() {
     (
       'm_roster',
       () => RosterPage(
-        volunteersTab: (c, onChanged) =>
-            VolunteersTab(campus: c, onChanged: onChanged),
+        volunteersTab:
+            (c, onChanged) => VolunteersTab(campus: c, onChanged: onChanged),
       ),
       As.president,
       980,
@@ -72,8 +72,8 @@ void main() {
       'm_roster_volunteers',
       () => RosterPage(
         initialVolunteers: true,
-        volunteersTab: (c, onChanged) =>
-            VolunteersTab(campus: c, onChanged: onChanged),
+        volunteersTab:
+            (c, onChanged) => VolunteersTab(campus: c, onChanged: onChanged),
       ),
       As.president,
       980,

@@ -96,12 +96,13 @@ typedef _Data =
     });
 
 Future<_Data> _loadDept(String campus, String dept) async {
-  final (profs, offerings) = await (
-    _store.department(campus, dept),
-    MaintainStore(
-      roleStore!,
-    ).offerings(deptCourses(dept).map((c) => c.id), campus, maintainedTerm),
-  ).wait;
+  final (profs, offerings) =
+      await (
+        _store.department(campus, dept),
+        MaintainStore(
+          roleStore!,
+        ).offerings(deptCourses(dept).map((c) => c.id), campus, maintainedTerm),
+      ).wait;
   final teaching = <String, List<String>>{};
   for (final o in offerings.values) {
     for (final id in o.professors) {

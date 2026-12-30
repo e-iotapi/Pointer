@@ -117,7 +117,9 @@ class _Oracle {
           c != Capability.approveContributors,
     );
     if (deptData.any((c) => mayAt(c, campus, dept))) return true;
-    if (_honoured(GrantRole.dept).any((g) => g.campus == campus && g.scope == dept) &&
+    if (_honoured(
+          GrantRole.dept,
+        ).any((g) => g.campus == campus && g.scope == dept) &&
         mayAt(Capability.approveContributors, campus, dept)) {
       return true;
     }

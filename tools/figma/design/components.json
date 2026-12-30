@@ -3765,7 +3765,12 @@
       "doc": "Roster › Volunteers (§16.3 fix 16): open CR offers in a department, by\ncourse. Copy a message for the course's WhatsApp group, appoint, or\ndismiss.",
       "kit": false,
       "slots": [],
-      "props": [],
+      "props": [
+        {
+          "name": "onChanged",
+          "kind": "enabled"
+        }
+      ],
       "texts": [
         "campus"
       ]
