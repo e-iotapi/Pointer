@@ -107,4 +107,17 @@ void main() {
     await settle(t);
     expect(find.text('open'), findsOneWidget);
   });
+
+  testWidgets('character-by-character typing keeps every character', (t) async {
+    await open(t, As.student, const ResourcesPage());
+    await t.tap(find.byType(TextField));
+    await settle(t);
+    const typed = 'EEE F311 Comm';
+    for (var i = 1; i <= typed.length; i++) {
+      await t.enterText(find.byType(TextField), typed.substring(0, i));
+      await t.pump();
+    }
+    await settle(t);
+    expect(t.widget<TextField>(find.byType(TextField)).controller!.text, typed);
+  });
 }

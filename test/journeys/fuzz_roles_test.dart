@@ -106,9 +106,24 @@ class _Oracle {
 
   bool _maintain(String route) {
     final p = Uri.parse(route).pathSegments;
-    return p[2] == 'course'
-        ? courseToolsCourseCaps.any((c) => mayAt(c, p[1], p[3]))
-        : deptHomeCaps.any((c) => mayAt(c, p[1], p[2]));
+    if (p[2] == 'course') {
+      return courseToolsCourseCaps.any((c) => mayAt(c, p[1], p[3]));
+    }
+    if (who.owner) return true;
+    final campus = p[1], dept = p[2];
+    final deptData = deptHomeCaps.where(
+      (c) =>
+          c != Capability.readAuditAndRoster &&
+          c != Capability.approveContributors,
+    );
+    if (deptData.any((c) => mayAt(c, campus, dept))) return true;
+    if (_honoured(
+          GrantRole.dept,
+        ).any((g) => g.campus == campus && g.scope == dept) &&
+        mayAt(Capability.approveContributors, campus, dept)) {
+      return true;
+    }
+    return false;
   }
 }
 

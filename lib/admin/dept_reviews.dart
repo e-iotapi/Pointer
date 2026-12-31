@@ -42,16 +42,19 @@ class _DeptReviewsState extends State<DeptReviews> {
 
   ReviewStore get _store => reviewStore!;
 
-  Future<_Lists> _load() async => (
-    all: await _store.moderation(widget.campus, widget.dept),
-    reported: await _store.moderation(
-      widget.campus,
-      widget.dept,
-      hidden: false,
-      reportedOnly: true,
-    ),
-    hidden: await _store.moderation(widget.campus, widget.dept, hidden: true),
-  );
+  Future<_Lists> _load() async {
+    final (all, reported, hidden) = await (
+      _store.moderation(widget.campus, widget.dept),
+      _store.moderation(
+        widget.campus,
+        widget.dept,
+        hidden: false,
+        reportedOnly: true,
+      ),
+      _store.moderation(widget.campus, widget.dept, hidden: true),
+    ).wait;
+    return (all: all, reported: reported, hidden: hidden);
+  }
 
   Future<void> _act(Future<void> Function() f, String done) async {
     try {
@@ -274,10 +277,18 @@ class _Summary extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: SizedBox(
               height: 7,
-              child: LinearProgressIndicator(
-                value: take ?? 0,
-                color: p.text,
-                backgroundColor: p.surfaceSunken,
+              // Decorative: the text above says the value. A progress indicator
+              // would announce itself as loading on the web.
+              child: ColoredBox(
+                color: p.surfaceSunken,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: (take ?? 0).clamp(0.0, 1.0),
+                    heightFactor: 1,
+                    child: ColoredBox(color: p.text),
+                  ),
+                ),
               ),
             ),
           ),

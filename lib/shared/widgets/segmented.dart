@@ -34,6 +34,7 @@ class SegmentedPair<T> extends StatelessWidget {
       return Expanded(
         child: Semantics(
           selected: on,
+          toggled: on,
           button: true,
           child: Material(
             color: SegmentedStyle.fill(p, on),
@@ -110,6 +111,7 @@ class SegmentedTrack<T> extends StatelessWidget {
             Expanded(
               child: Semantics(
                 selected: tab.$1 == value,
+                toggled: tab.$1 == value,
                 button: true,
                 child: Material(
                   color: SegmentedStyle.fill(p, tab.$1 == value),

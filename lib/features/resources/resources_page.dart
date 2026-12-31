@@ -96,6 +96,8 @@ class _ResourcesPageState extends State<ResourcesPage> {
     final dual = isDualDegree();
     // Back with a search open closes the search, not the page (owner,
     // 2026-10-06).
+    // Stabilize SearchBox and its subtree so toggling between home cards and
+    // search results on the first keystroke never drops a character on web.
     return PopScope(
       canPop: _q.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
@@ -142,61 +144,68 @@ class _ResourcesPageState extends State<ResourcesPage> {
                 campusPrompt(context)
               else ...[
                 SearchBox(
+                  key: const ValueKey('resources-search'),
                   controller: _c.search,
                   hint: 'Search notes, papers, courses',
                   onChanged: (_) => _c.typed(campus),
                 ),
                 const SizedBox(height: Space.sm),
-                if (_q.isNotEmpty)
-                  ..._found(campus)
-                else ...[
-                for (final (i, d) in degrees.indexed) ...[
-                  if (i > 0) const SizedBox(height: 9),
-                  _ResourceCard(
-                    code: d.code,
-                    second: i > 0,
-                    title: programmeName(d.code),
-                    subtitle: 'Department links, notes and papers',
-                    onTap:
-                        () => openRoute(
-                          context,
-                          Routes.resourceDegree(d.code),
-                          () => ResourceDegreePage(code: d.code),
-                        ),
-                  ),
-                ],
-                const SizedBox(height: 9),
-                _ResourceCard(
-                  icon: Icons.bookmark_border_rounded,
-                  title: 'Bookmarked',
-                  subtitle: switch (bookmarks.value.length) {
-                    0 => 'Tap the bookmark on any link to keep it here',
-                    1 => '1 link you saved',
-                    final n => '$n links you saved',
-                  },
-                  // The count is redrawn on the way back.
-                  onTap: () async {
-                    await openRoute(
-                      context,
-                      Routes.resourceBookmarks,
-                      () => const BookmarksPage(),
-                    );
-                    if (mounted) setState(() {});
-                  },
+                // Single child slot keeps SearchBox's sibling list identical
+                // across empty <-> non-empty queries on Flutter web.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children:
+                      _q.isNotEmpty
+                          ? _found(campus)
+                          : [
+                            for (final (i, d) in degrees.indexed) ...[
+                              if (i > 0) const SizedBox(height: 9),
+                              _ResourceCard(
+                                code: d.code,
+                                second: i > 0,
+                                title: programmeName(d.code),
+                                subtitle: 'Department links, notes and papers',
+                                onTap:
+                                    () => openRoute(
+                                      context,
+                                      Routes.resourceDegree(d.code),
+                                      () => ResourceDegreePage(code: d.code),
+                                    ),
+                              ),
+                            ],
+                            const SizedBox(height: 9),
+                            _ResourceCard(
+                              icon: Icons.bookmark_border_rounded,
+                              title: 'Bookmarked',
+                              subtitle: switch (bookmarks.value.length) {
+                                0 => 'Tap the bookmark on any link to keep it here',
+                                1 => '1 link you saved',
+                                final n => '$n links you saved',
+                              },
+                              // The count is redrawn on the way back.
+                              onTap: () async {
+                                await openRoute(
+                                  context,
+                                  Routes.resourceBookmarks,
+                                  () => const BookmarksPage(),
+                                );
+                                if (mounted) setState(() {});
+                              },
+                            ),
+                            const SizedBox(height: 9),
+                            _ResourceCard(
+                              icon: Icons.menu_book_outlined,
+                              title: 'Course resources',
+                              subtitle: 'Links for one course, with its CR’s contact',
+                              onTap:
+                                  () => openRoute(
+                                    context,
+                                    Routes.resourceCourses,
+                                    () => const ResourceCoursesPage(),
+                                  ),
+                            ),
+                          ],
                 ),
-                const SizedBox(height: 9),
-                _ResourceCard(
-                  icon: Icons.menu_book_outlined,
-                  title: 'Course resources',
-                  subtitle: 'Links for one course, with its CR’s contact',
-                  onTap:
-                      () => openRoute(
-                        context,
-                        Routes.resourceCourses,
-                        () => const ResourceCoursesPage(),
-                      ),
-                ),
-                ],
               ],
             ],
           ),

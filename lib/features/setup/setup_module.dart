@@ -11,6 +11,7 @@ final setupModule = FeatureModule(
   routes: [
     GoRoute(
       path: 'setup/owner',
+      redirect: (_, _) => myRoles.value.owner ? null : Routes.home,
       builder:
           (c, _) => OwnerSetupPage(
             email: myRoles.value.email,

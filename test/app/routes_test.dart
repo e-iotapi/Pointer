@@ -316,5 +316,120 @@ void main() {
       expect(await land(t, '/admin/publish'), isNot('/admin/publish'));
       expect(await land(t, '/admin/open-as'), isNot('/admin/open-as'));
     });
+
+    testWidgets(
+      'non-owner is redirected from /setup/owner; owner stays',
+      (t) async {
+        final setup = home.routes.whereType<GoRoute>().firstWhere(
+          (r) => r.path == 'setup/owner',
+        );
+        Future<String> goSetup() async {
+          final router = GoRouter(
+            initialLocation: '/setup/owner',
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const SizedBox()),
+              GoRoute(
+                path: '/setup/owner',
+                redirect: setup.redirect,
+                builder: (_, _) => const SizedBox(),
+              ),
+            ],
+          );
+          await t.pumpWidget(MaterialApp.router(routerConfig: router));
+          await t.pumpAndSettle();
+          return router.routerDelegate.currentConfiguration.uri.path;
+        }
+
+        myRoles.value = const MyRoles(email: goa);
+        expect(await goSetup(), '/');
+        myRoles.value = const MyRoles(email: 'owner@example.com', owner: true);
+        expect(await goSetup(), '/setup/owner');
+      },
+    );
+
+    testWidgets(
+      'pilani admin opens /admin/timetable/upload without ?campus= and is '
+      'denied /maintain/goa/ELEC/*',
+      (t) async {
+        const pilani = 'f20209991@pilani.bits-pilani.ac.in';
+        myRoles.value = MyRoles(
+          email: pilani,
+          grants: [
+            Grant(
+              role: GrantRole.admin,
+              email: pilani,
+              name: 'A',
+              campus: 'all',
+              scope: 'all',
+              active: true,
+              expiresAt: DateTime(2100),
+            ),
+          ],
+        );
+        expect(await land(t, '/admin/timetable/upload'), '/admin/timetable/upload');
+        expect(await land(t, '/maintain/pilani/ELEC'), '/maintain/pilani/ELEC');
+        expect(await land(t, '/maintain/goa/ELEC'), '/');
+        expect(await land(t, '/maintain/goa/ELEC/courses'), '/');
+        expect(await land(t, '/maintain/goa/ELEC/professors'), '/');
+        expect(await land(t, '/maintain/goa/ELEC/reviews'), '/');
+        expect(await land(t, '/maintain/goa/ELEC/succession'), '/');
+        expect(
+          await land(t, '/maintain/pilani/ELEC/succession'),
+          '/maintain/pilani/ELEC/succession',
+        );
+      },
+    );
+
+    testWidgets(
+      'goa ELEC president opens ELEC only, not CS or succession for GEN',
+      (t) async {
+        myRoles.value = MyRoles(
+          email: goa,
+          grants: [
+            Grant(
+              role: GrantRole.dept,
+              email: goa,
+              name: 'P',
+              campus: 'goa',
+              scope: 'ELEC',
+              active: true,
+              expiresAt: DateTime(2100),
+            ),
+          ],
+        );
+        expect(await land(t, '/maintain/goa/ELEC'), '/maintain/goa/ELEC');
+        expect(await land(t, '/maintain/goa/ELEC/courses'), '/maintain/goa/ELEC/courses');
+        expect(await land(t, '/maintain/goa/CS'), '/');
+        expect(await land(t, '/maintain/goa/CS/courses'), '/');
+        expect(await land(t, '/maintain/goa/GEN/succession'), '/');
+        expect(
+          await land(t, '/maintain/goa/ELEC/succession'),
+          '/maintain/goa/ELEC/succession',
+        );
+        expect(await land(t, '/admin/course-tools'), '/admin/course-tools');
+        // Secretary cannot open handover/succession.
+        myRoles.value = MyRoles(
+          email: goa,
+          grants: [
+            Grant(
+              role: GrantRole.dept,
+              email: goa,
+              name: 'S',
+              campus: 'goa',
+              scope: 'ELEC',
+              secretary: true,
+              active: true,
+              expiresAt: DateTime(2100),
+            ),
+          ],
+        );
+        expect(await land(t, '/maintain/goa/ELEC/succession'), '/');
+      },
+    );
+
+    testWidgets('student is sent Home from /admin/course-tools', (t) async {
+      myRoles.value = const MyRoles(email: goa);
+      expect(await land(t, '/admin/course-tools'), '/');
+    });
   });
 }
