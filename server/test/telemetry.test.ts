@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import worker from "../src/index";
 import { consensusTag, hmacHex, istDay, resetTelemetryCaches, scrubProps } from "../src/telemetry";
@@ -123,6 +124,23 @@ describe("helpers", () => {
     expect(consensusTag({ ...counts(30, 0), recent: counts(0, 4, 0, 0) }, 100)).toBe("CORE"); // recent < minVotes -> fallback all-time
     // Ties never return a winner
     expect(consensusTag(counts(100, 100), 100, { isNewCourse: true })).toBeNull();
+  });
+});
+
+describe("migrations", () => {
+  const indexes = () => rows("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'telemetry_events' ORDER BY name").map((r) => r.name);
+
+  it("leave telemetry_events with its day index only, and can run again", () => {
+    expect(indexes()).toEqual(["idx_te_day"]);
+    d1.raw.exec(readFileSync(new URL("../migrations/0003_drop_idx_te_name.sql", import.meta.url), "utf8"));
+    expect(indexes()).toEqual(["idx_te_day"]);
+  });
+
+  it("the event queries still search by day, not the whole table", () => {
+    for (const where of ["day < '2026-01-01'", "day >= '2026-01-01' AND campus = 'goa'"]) {
+      const plan = rows(`EXPLAIN QUERY PLAN SELECT anon_id FROM telemetry_events WHERE ${where}`).map((r) => r.detail).join();
+      expect(plan).toContain("idx_te_day");
+    }
   });
 });
 

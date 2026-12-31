@@ -1,5 +1,5 @@
 /// Non-web builds have no Worker transport.
-Future<({int status, String body, String? etag})> workerSend({
+Future<({int status, String body, String? etag, String? marker})> workerSend({
   required String method,
   required String url,
   required Map<String, String> headers,

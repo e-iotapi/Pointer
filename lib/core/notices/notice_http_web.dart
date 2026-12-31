@@ -2,7 +2,7 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
-Future<({int status, String body, String? etag})> httpGetWithAuth(
+Future<({int status, String body, String? etag, String? marker})> httpGetWithAuth(
   String url, {
   required String token,
   String? etag,
@@ -16,5 +16,10 @@ Future<({int status, String body, String? etag})> httpGetWithAuth(
       .fetch(url.toJS, web.RequestInit(method: 'GET', headers: headers))
       .toDart;
   final body = r.status == 304 ? '' : (await r.text().toDart).toDart;
-  return (status: r.status, body: body, etag: r.headers.get('etag'));
+  return (
+    status: r.status,
+    body: body,
+    etag: r.headers.get('etag'),
+    marker: r.headers.get('x-pointer-marker'),
+  );
 }

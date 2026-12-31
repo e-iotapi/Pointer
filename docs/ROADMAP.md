@@ -49,7 +49,7 @@
 | [`self-evolving-testing-layer`](#self-evolving-testing-layer) | Self-Evolving Testing Layer & Staging Sentinel | Architecture | In Progress | 6 | 4 | 0 |
 | [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 8 | 2 | 0 |
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 2 | 2 | 0 |
-| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 7 | 4 | 0 |
+| [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 8 | 4 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 7 | 2 | 0 |
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 10 | 5 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 4 | 1 | 0 |
@@ -671,6 +671,7 @@
 - **Context:** Key files: server/src/shared_cache.ts, server/src/hub.ts, lib/core/shared_feed/shared_feed.dart. D1 0002 and both staging/prod Workers are live (2026-12-30). Client code is on pointer-dev only (pointer-beta and master are at the PR #284/#285 release plus the #307/#308 loader hotfix). self-evolving-testing-layer merged (#321). Next: merge bug-fix PRs #322-#324, pass staging QA, promote pointer-dev -> pointer-beta via release.yml, and run the QUOTA-12 load test.
 
 **Built**
+- Replies name the marker of the copy they serve (X-Pointer-Marker) and the app saves it, so a copy a little behind the head is asked for again (on pointer-dev; needs a Worker deploy)
 - Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)
 - pointer-heads deployed on staging (pointer-heads-staging) and production
 - Flutter SharedFeed client (lib/core/shared_feed/) with Hive cache and Firestore fallback, used by resources, leaderboard, reviews and maintain stores

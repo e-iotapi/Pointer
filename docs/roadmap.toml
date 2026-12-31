@@ -514,6 +514,7 @@ covers = [
   "lib/core/shared_feed/**",
 ]
 built = [
+  "Replies name the marker of the copy they serve (X-Pointer-Marker) and the app saves it, so a copy a little behind the head is asked for again (on pointer-dev; needs a Worker deploy)",
   "Read shield GET /shared/{notices,resources,leaderboard,reviews-index,schemes}/<campus> in pointer-heads, cached per marker in the CampusHub DO with ETag replies (PRs #289/#291)",
   "pointer-heads deployed on staging (pointer-heads-staging) and production",
   "Flutter SharedFeed client (lib/core/shared_feed/) with Hive cache and Firestore fallback, used by resources, leaderboard, reviews and maintain stores",

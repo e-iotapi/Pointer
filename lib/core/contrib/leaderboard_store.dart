@@ -19,36 +19,42 @@ class LeaderboardStore {
   final SharedFeed _feed;
 
   /// Everyone on [campus] with points, highest first (ties by name).
-  Future<List<LeaderEntry>> of(String campus) async =>
-      cacheFirst<List<LeaderEntry>>(
-        key: 'lb|$campus',
-        maxAge: const Duration(minutes: 10),
-        version: await markerOf(db, campus, Paths.leaderboard),
-        fetch: () async {
-          final m =
-              await _feed.shared('leaderboard', campus) ??
-              (await db.collection('leaderboard').doc(campus).get()).data();
-          final p = (m?['p'] as Map?) ?? const {};
-          final tags = (m?['tags'] as Map?) ?? const {};
-          return [
-            for (final e in p.entries)
-              (
-                username: '${e.key}',
-                points: (e.value as num).toInt(),
-                tag: tags['${e.key}'] as String?,
-              ),
-          ]..sort((a, b) {
-            final d = b.points - a.points;
-            return d != 0 ? d : a.username.compareTo(b.username);
-          });
-        },
-        encode:
-            (l) => [
-              for (final e in l)
-                {'u': e.username, 'p': e.points, 't': e.tag},
-            ],
-        decode: _decode,
-      );
+  Future<List<LeaderEntry>> of(String campus) async {
+    final version = await markerOf(db, campus, Paths.leaderboard);
+    var served = version;
+    return cacheFirst<List<LeaderEntry>>(
+      key: 'lb|$campus',
+      maxAge: const Duration(minutes: 10),
+      version: version,
+      servedVersion: () => served,
+      fetch: () async {
+        final copy = await _feed.shared('leaderboard', campus);
+        served = copy == null ? version : copy.marker;
+        final m =
+            copy?.data ??
+            (await db.collection('leaderboard').doc(campus).get()).data();
+        final p = (m?['p'] as Map?) ?? const {};
+        final tags = (m?['tags'] as Map?) ?? const {};
+        return [
+          for (final e in p.entries)
+            (
+              username: '${e.key}',
+              points: (e.value as num).toInt(),
+              tag: tags['${e.key}'] as String?,
+            ),
+        ]..sort((a, b) {
+          final d = b.points - a.points;
+          return d != 0 ? d : a.username.compareTo(b.username);
+        });
+      },
+      encode:
+          (l) => [
+            for (final e in l)
+              {'u': e.username, 'p': e.points, 't': e.tag},
+          ],
+      decode: _decode,
+    );
+  }
 
   static List<LeaderEntry> _decode(Object? o) => [
     for (final m in o as List)

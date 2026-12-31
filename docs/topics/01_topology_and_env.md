@@ -101,7 +101,7 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 - Config: `server/wrangler.toml`. Top level = production. `[env.staging]` = worker `pointer-heads-staging`, `PROJECT_ID=pointer-staging`, own Durable Object binding and D1 database. Workers Logs and traces (`[observability]`) are on in both.
 - Vars: `PROJECT_ID`, `ALLOWED_ORIGINS` (prod: `https://pointer-bits-pilani.pages.dev`; staging: `https://pointer-staging.web.app`), and `POSTHOG_HOST = https://us.i.posthog.com` in production only, so staging never reaches PostHog. Bindings: `HUB`, and `DB` (D1 `pointer-data` in production, `pointer-data-staging` in staging; schema in `server/migrations/0001_init.sql` and `server/migrations/0002_course_tags_per_degree.sql`).
 - Secrets (set by the owner before deploying, never in `wrangler.toml`): `FIREBASE_SA`; `OWNER_EMAILS` (comma-separated owner addresses allowed besides students; unset = students only); `ANON_HMAC_SECRET` (keys the daily anonymous id and tag votes; unset = the write routes `POST /t` and `POST /learn/tags` answer 503; GET routes require only `DB`); `POSTHOG_API_KEY` (production only; unset = no forwarding).
-- Routes (OPTIONS answers 204 with CORS: methods GET, POST; headers `Authorization`, `Content-Type`, `If-None-Match`; `ETag` exposed):
+- Routes (OPTIONS answers 204 with CORS: methods GET, POST; headers `Authorization`, `Content-Type`, `If-None-Match`; `ETag` and `X-Pointer-Marker` exposed; `Access-Control-Max-Age: 86400`, which browsers cap lower):
 
 | Route | Answers |
 |---|---|

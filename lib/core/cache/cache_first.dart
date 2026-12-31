@@ -49,6 +49,9 @@ final _inFlight = <String, Future<Object?>>{};
 /// like [awaitStale]; one saved under it is fresh while [versionsLive] (the
 /// live socket keeps versions current), otherwise only within [maxAge], and
 /// never past [fullReadEvery].
+/// [servedVersion], asked after [fetch], is the version of what it returned
+/// when that can be older than [version] (a Worker copy); null means unknown.
+/// It is what gets saved, so an older or unknown copy is asked for again.
 Future<T> cacheFirst<T>({
   required String key,
   required Duration maxAge,
@@ -59,9 +62,11 @@ Future<T> cacheFirst<T>({
   DateTime Function()? now,
   bool awaitStale = false,
   String? version,
+  String? Function()? servedVersion,
 }) async {
   final b = box ?? sharedCacheBox;
   final at = (now ?? DateTime.now)().millisecondsSinceEpoch;
+  final ver = servedVersion ?? () => version;
   final raw = b?.get(key);
   if (raw is String) {
     try {
@@ -76,13 +81,13 @@ Future<T> cacheFirst<T>({
       if (fresh) return value;
       if (awaitStale || moved) {
         try {
-          return await _fetchAndCache(key, fetch, encode, b, at, version);
+          return await _fetchAndCache(key, fetch, encode, b, at, ver);
         } on Object {
           return value;
         }
       }
       unawaited(
-        _fetchAndCache(key, fetch, encode, b, at, version).catchError((Object e) {
+        _fetchAndCache(key, fetch, encode, b, at, ver).catchError((Object e) {
           debugPrint('[Pointer cache] $key: background refresh failed: $e');
           return value;
         }),
@@ -93,7 +98,7 @@ Future<T> cacheFirst<T>({
       await b?.delete(key);
     }
   }
-  return _fetchAndCache(key, fetch, encode, b, at, version);
+  return _fetchAndCache(key, fetch, encode, b, at, ver);
 }
 
 Future<T> _fetchAndCache<T>(
@@ -102,7 +107,7 @@ Future<T> _fetchAndCache<T>(
   Object? Function(T) encode,
   Box? box,
   int at,
-  String? version,
+  String? Function() version,
 ) {
   final existing = _inFlight[key];
   if (existing != null) return existing.then((v) => v as T);
@@ -117,14 +122,17 @@ Future<T> _run<T>(
   Object? Function(T) encode,
   Box? box,
   int at,
-  String? version,
+  String? Function() version,
 ) async {
   try {
     final value = await fetch();
     // Hive updates memory at once; the disk write need not hold the caller.
     unawaited(
       box
-          ?.put(key, jsonEncode({'at': at, 'v': encode(value), 'ver': version}))
+          ?.put(
+            key,
+            jsonEncode({'at': at, 'v': encode(value), 'ver': version()}),
+          )
           .catchError((Object e) => debugPrint('[Pointer cache] $key: $e')),
     );
     return value;

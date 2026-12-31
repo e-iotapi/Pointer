@@ -69,7 +69,7 @@ void main() {
       }) async {
         if (method == 'POST') {
           posted = jsonDecode(body!) as Map<String, dynamic>;
-          return (status: 200, body: '{"updated":60}', etag: null);
+          return (status: 200, body: '{"updated":60}', etag: null, marker: null);
         }
         gets++;
         return (
@@ -89,6 +89,7 @@ void main() {
             },
           }),
           etag: null,
+          marker: null,
         );
       },
     );
@@ -143,6 +144,7 @@ void main() {
             'actions': ['course_open'],
           }),
           etag: null,
+          marker: null,
         );
       },
     );
@@ -208,7 +210,7 @@ void main() {
         keepalive = false,
       }) async {
         posted = jsonDecode(body!) as Map<String, dynamic>;
-        return (status: 200, body: '{}', etag: null);
+        return (status: 200, body: '{}', etag: null, marker: null);
       },
     );
     final h = UserHabits(
@@ -251,7 +253,7 @@ void main() {
           keepalive = false,
         }) async {
           posted = jsonDecode(body!) as Map<String, dynamic>;
-          return (status: 200, body: '{}', etag: null);
+          return (status: 200, body: '{}', etag: null, marker: null);
         },
       );
       final h = UserHabits(
@@ -319,6 +321,7 @@ void main() {
             status: 200,
             body: jsonEncode({'campus': 'goa', 'cohortSize': 20, 'courses': {}}),
             etag: null,
+            marker: null,
           );
         },
       );

@@ -54,9 +54,13 @@ class ReviewStore {
     String campus, {
     bool fresh = false,
   }) async {
+    final version = fresh ? null : await markerOf(db, campus, Paths.reviews);
+    var served = version;
     Future<Map<String, ReviewStats>> fetch() async {
+      final copy = await _feed.shared('reviews-index', campus);
+      served = copy == null ? version : copy.marker;
       final data =
-          await _feed.shared('reviews-index', campus) ??
+          copy?.data ??
           (await Perf.time('reviews.index', () => _index(campus).get())).data();
       return {
         for (final e in ((data?['c'] as Map?) ?? const {}).entries)
@@ -68,7 +72,8 @@ class ReviewStore {
     return cacheFirst(
       key: 'rix|$campus',
       maxAge: reviewIndexMaxAge,
-      version: await markerOf(db, campus, Paths.reviews),
+      version: version,
+      servedVersion: () => served,
       fetch: fetch,
       encode: (m) => {for (final e in m.entries) e.key: _statsToMap(e.value)},
       decode: _decodeIndex,

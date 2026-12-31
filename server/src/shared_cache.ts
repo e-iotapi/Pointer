@@ -5,6 +5,9 @@ import { CAMPUSES, hashOf, type CampusHub } from "./hub";
 import { canReadCampus, verifyBearer } from "./auth";
 
 type Cached = { marker: string; body: string; updatedAt: number };
+/** The marker the served body was saved under. The app keeps this one, not the marker it expected: a copy may be a
+ *  minute or two behind the head (the head's own caches), and must then be asked for again. */
+export const MARKER_HEADER = "X-Pointer-Marker";
 export const sharedMemo = new Map<string, Cached>();
 
 export const SHARED_KINDS = new Set(["notices", "resources", "leaderboard", "reviews-index", "schemes"]);
@@ -101,8 +104,10 @@ export async function handleShared(
     sharedMemo.set(key, hit);
   }
 
-  const etag = `"${kind}:${campus}${kind === "schemes" ? ":" + term + (deptParam ? ":" + deptParam : "") : ""}:${marker}"`;
-  const headers = { "Content-Type": "application/json", "Cache-Control": "private, max-age=0", ETag: etag };
+  const etag = `"${kind}:${campus}${kind === "schemes" ? ":" + term + (deptParam ? ":" + deptParam : "") : ""}:${hit.marker}"`;
+  const headers = {
+    "Content-Type": "application/json", "Cache-Control": "private, max-age=0", ETag: etag, [MARKER_HEADER]: hit.marker,
+  };
   if (etagMatches(req.headers.get("If-None-Match"), etag)) return new Response(null, { status: 304, headers });
   if (kind === "schemes" && deptParam) {
     try {

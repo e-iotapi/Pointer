@@ -1,7 +1,7 @@
 import { readDoc, type Env } from "./firestore";
 import { verifyWsCaller } from "./auth";
 import { loadTimetable, toIcs } from "./timetable";
-import { getHubStub, handleShared } from "./shared_cache";
+import { getHubStub, handleShared, MARKER_HEADER } from "./shared_cache";
 import { handleAnalyticsSummary, handleLearnDefaultsGet, handleLearnTagsGet, handleLearnTagsPost, handleTelemetryPost } from "./telemetry";
 
 import { CAMPUSES as CAMPUS_LIST, HEAD_TTL_MS, headKey } from "./hub";
@@ -18,7 +18,9 @@ function withCors(res: Response, req: Request, env: Env): Response {
     out.headers.set("Access-Control-Allow-Origin", origin);
     out.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     out.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, If-None-Match");
-    out.headers.set("Access-Control-Expose-Headers", "ETag");
+    out.headers.set("Access-Control-Expose-Headers", `ETag, ${MARKER_HEADER}`);
+    // The browser keeps the permission (each caps it: Chrome at 2 h), so most calls skip the extra request.
+    if (req.method === "OPTIONS") out.headers.set("Access-Control-Max-Age", "86400");
   }
   out.headers.append("Vary", "Origin");
   return out;
@@ -158,7 +160,7 @@ async function built(
   }
   const headers: Record<string, string> =
     kind === "json"
-      ? { "content-type": "application/json", "cache-control": "public, max-age=300", etag: `"${tt.marker}"` }
+      ? { "content-type": "application/json", "cache-control": "public, max-age=300", etag: `"${tt.marker}"`, [MARKER_HEADER.toLowerCase()]: String(tt.marker) }
       : { "content-type": "text/calendar; charset=utf-8", "cache-control": "public, max-age=3600" };
   const body = kind === "json" ? JSON.stringify(tt) : await toIcs(tt);
   builtMemo.set(path, { body, at: Date.now(), headers });

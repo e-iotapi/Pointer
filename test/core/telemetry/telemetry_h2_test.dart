@@ -323,7 +323,7 @@ SharedFeed _enabledFeed() => SharedFeed(
         required headers,
         body,
         keepalive = false,
-      }) async => (status: 202, body: '{}', etag: null),
+      }) async => (status: 202, body: '{}', etag: null, marker: null),
 );
 
 /// Keeps each event as it would be sent (props scrubbed), without timers.

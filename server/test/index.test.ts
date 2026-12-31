@@ -91,6 +91,13 @@ describe("GET /heads/:campus", () => {
     expect(b.headers.get("Access-Control-Allow-Origin")).toBe("https://b.example");
   });
 
+  it("lets the browser keep a preflight's answer for a day, for our own origins only", async () => {
+    const ask = (method: string, origin: string) => call("/shared/notices/goa", { method, headers: { Origin: origin } });
+    expect((await ask("OPTIONS", "https://a.example")).headers.get("Access-Control-Max-Age")).toBe("86400");
+    expect((await ask("OPTIONS", "https://other.example")).headers.get("Access-Control-Max-Age")).toBeNull();
+    expect((await ask("GET", "https://a.example")).headers.get("Access-Control-Max-Age")).toBeNull();
+  });
+
   it("answers OPTIONS with 204", async () => {
     const r = await call("/heads/goa", { method: "OPTIONS", headers: { Origin: "https://a.example" } });
     expect(r.status).toBe(204);

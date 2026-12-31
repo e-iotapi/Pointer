@@ -78,7 +78,7 @@ class MaintainStore {
         maxAge: adminMaxAge,
         fetch: () async {
           final fromWorker = await _feed.shared('schemes', campus, term: term);
-          if (fromWorker?['items'] case final List items) {
+          if (fromWorker?.data['items'] case final List items) {
             return [for (final m in items) Offering.fromMap(m as Map)];
           }
           final q =

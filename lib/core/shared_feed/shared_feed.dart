@@ -27,6 +27,12 @@ const _timestampKeys = <String>{
   'lastAt',
 };
 
+/// A shared doc as the Worker served it, and the version of that copy
+/// (`X-Pointer-Marker`; null when the Worker did not say). Save the copy under
+/// this version, not the head's: the Worker can be a minute or two behind the
+/// head. Compare for equality only: a `schemes` version is a hash.
+typedef SharedCopy = ({Map<String, dynamic> data, String? marker});
+
 /// Back-off after a Worker failure so outages never hammer the Worker.
 const _transientBackoff = Duration(seconds: 30);
 const _authBackoff = Duration(seconds: 60);
@@ -87,7 +93,7 @@ class SharedFeed {
   final DateTime Function() _now;
   final bool _respectSkipWorker;
 
-  final _etags = <String, ({String etag, Map<String, dynamic> data})>{};
+  final _etags = <String, ({String etag, SharedCopy copy})>{};
   final _backoffUntil = <String, DateTime>{};
 
   String get _base =>
@@ -116,6 +122,17 @@ class SharedFeed {
   /// `null` when disabled, offline, cooling down, unauthorised, upstream error
   /// (`502`), timed out, or malformed.
   Future<Map<String, dynamic>?> getJson(
+    String path, {
+    bool ignoreSkipWorker = false,
+    bool useBackoff = true,
+  }) async =>
+      (await _get(
+        path,
+        ignoreSkipWorker: ignoreSkipWorker,
+        useBackoff: useBackoff,
+      ))?.data;
+
+  Future<SharedCopy?> _get(
     String path, {
     bool ignoreSkipWorker = false,
     bool useBackoff = true,
@@ -148,7 +165,9 @@ class SharedFeed {
         url: '$_base$path',
         headers: headers,
       ).timeout(timeout);
-      if (r.status == 304 && saved != null) return saved.data;
+      if (r.status == 304 && saved != null) {
+        return (data: saved.copy.data, marker: r.marker ?? saved.copy.marker);
+      }
       if (r.status == 401 || r.status == 403) {
         if (useBackoff) _backoffUntil[path] = _now().add(_authBackoff);
         return null;
@@ -162,13 +181,16 @@ class SharedFeed {
         if (useBackoff) _backoffUntil[path] = _now().add(_transientBackoff);
         return null;
       }
-      final data =
-          (normalizeWorkerTimestamps(decoded) as Map).cast<String, dynamic>();
+      final copy = (
+        data:
+            (normalizeWorkerTimestamps(decoded) as Map).cast<String, dynamic>(),
+        marker: r.marker,
+      );
       _backoffUntil.remove(path);
       if (r.etag != null && r.etag!.isNotEmpty) {
-        _etags[path] = (etag: r.etag!, data: data);
+        _etags[path] = (etag: r.etag!, copy: copy);
       }
-      return data;
+      return copy;
     } on Object {
       if (useBackoff) _backoffUntil[path] = _now().add(_transientBackoff);
       return null;
@@ -176,13 +198,13 @@ class SharedFeed {
   }
 
   /// Authenticated `GET /shared/<kind>/<campus>` (with `?term=` for `schemes`).
-  Future<Map<String, dynamic>?> shared(
+  Future<SharedCopy?> shared(
     String kind,
     String campus, {
     String? term,
   }) {
     final q = term == null ? '' : '?term=${Uri.encodeQueryComponent(term)}';
-    return getJson('/shared/$kind/$campus$q');
+    return _get('/shared/$kind/$campus$q');
   }
 
   /// Authenticated `POST` with JSON body and optional `keepalive: true`.

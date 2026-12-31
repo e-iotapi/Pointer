@@ -27,7 +27,7 @@ void main() {
         sentUrl = url;
         sentBody = body;
         sentKeepalive = keepalive;
-        return (status: 202, body: '{}', etag: null);
+        return (status: 202, body: '{}', etag: null, marker: null);
       },
     );
     final t = Telemetry(
@@ -85,7 +85,7 @@ void main() {
         keepalive = false,
       }) async {
         decoded = jsonDecode(body!) as Map<String, dynamic>;
-        return (status: 202, body: '{}', etag: null);
+        return (status: 202, body: '{}', etag: null, marker: null);
       },
     );
     final t = Telemetry(
@@ -137,7 +137,7 @@ void main() {
         keepalive = false,
       }) async {
         calls++;
-        return (status: 202, body: '{}', etag: null);
+        return (status: 202, body: '{}', etag: null, marker: null);
       },
     );
     final tOffline = Telemetry(
@@ -290,7 +290,7 @@ SharedFeed _enabledFeed() => SharedFeed(
     required headers,
     body,
     keepalive = false,
-  }) async => (status: 202, body: '{}', etag: null),
+  }) async => (status: 202, body: '{}', etag: null, marker: null),
 );
 
 /// Keeps each event as it would be sent (props scrubbed), without timers.

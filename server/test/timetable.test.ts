@@ -48,10 +48,23 @@ describe("GET /timetable/:campus.json", () => {
     expect(r.status).toBe(200);
     expect(r.headers.get("Cache-Control")).toBe("public, max-age=300");
     expect(r.headers.get("ETag")).toBe('"3"');
+    expect(r.headers.get("X-Pointer-Marker")).toBe("3");
     const j: any = await r.json();
     expect(j).toMatchObject({ v: 1, campus: "goa", sem: "2026-1", marker: 3, publishedAt: Date.parse("2026-09-01T00:00:00Z") });
     expect(Object.keys(j.courses)).toEqual(["AAA F111", "BBB F211"]);
     expect(j.events).toHaveLength(2);
+  });
+
+  it("an edge copy names its own marker, or none if it was saved before there was a header", async () => {
+    await call("/timetable/goa.json");
+    builtMemo.clear();
+    expect((await call("/timetable/goa.json")).headers.get("X-Pointer-Marker")).toBe("3");
+    builtMemo.clear();
+    const url = "https://w.example/timetable/goa.json";
+    store.set(url, new Response(await store.get(url)!.text(), { headers: { "content-type": "application/json", etag: '"3"' } }));
+    expect((await call("/timetable/goa.json")).headers.get("X-Pointer-Marker")).toBeNull();
+    // The calendar file is for calendar apps, which know no markers.
+    expect((await call("/calendar/goa.ics")).headers.get("X-Pointer-Marker")).toBeNull();
   });
 
   it("answers 304 to a matching ETag and reads Firestore once", async () => {

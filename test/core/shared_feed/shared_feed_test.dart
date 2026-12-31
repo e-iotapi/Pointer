@@ -59,9 +59,15 @@ void main() {
                 'nested': {'addedAt': '2026-12-26T00:00:00.000Z'},
               }),
               etag: '"resources:goa:2"',
+              marker: '2',
             );
           }
-          return (status: 304, body: '', etag: '"resources:goa:2"');
+          return (
+            status: 304,
+            body: '',
+            etag: '"resources:goa:2"',
+            marker: calls == 2 ? '2' : null,
+          );
         },
       );
 
@@ -69,16 +75,19 @@ void main() {
       final second = await feed.shared('resources', 'goa');
 
       expect(first, isNotNull);
-      expect(first!['v'], 2);
+      expect(first!.marker, '2');
+      expect(first.data['v'], 2);
       expect(
-        first['updatedAt'],
+        first.data['updatedAt'],
         DateTime.parse('2026-12-27T10:00:00.000Z').millisecondsSinceEpoch,
       );
       expect(
-        (first['nested'] as Map)['addedAt'],
+        (first.data['nested'] as Map)['addedAt'],
         DateTime.parse('2026-12-26T00:00:00.000Z').millisecondsSinceEpoch,
       );
       expect(second, equals(first));
+      // A 304 that names no marker: the copy is still the one saved as 2.
+      expect((await feed.shared('resources', 'goa'))!.marker, '2');
       expect(seen[0].url, 'https://worker.example.com/shared/resources/goa');
       expect(seen[0].headers['Authorization'], 'Bearer tok-123');
       expect(seen[0].headers.containsKey('If-None-Match'), isFalse);
@@ -95,7 +104,7 @@ void main() {
         bool keepalive = false,
       }) async {
         calls++;
-        return (status: 200, body: '{}', etag: null);
+        return (status: 200, body: '{}', etag: null, marker: null);
       }
 
       expect(
@@ -140,7 +149,7 @@ void main() {
             keepalive = false,
           }) async {
             calls++;
-            return (status: status, body: 'err', etag: null);
+            return (status: status, body: 'err', etag: null, marker: null);
           },
         );
         expect(await feed.getJson('/shared/leaderboard/goa'), isNull);
@@ -166,7 +175,7 @@ void main() {
         }) async {
           timedOutCalls++;
           await Future<void>.delayed(const Duration(milliseconds: 100));
-          return (status: 200, body: '{}', etag: null);
+          return (status: 200, body: '{}', etag: null, marker: null);
         },
       );
       expect(await timeoutFeed.getJson('/shared/resources/goa'), isNull);
@@ -188,7 +197,7 @@ void main() {
           keepalive = false,
         }) async {
           calls++;
-          return (status: 200, body: '{"ok":true}', etag: null);
+          return (status: 200, body: '{"ok":true}', etag: null, marker: null);
         },
       );
       skipWorkerUntil = DateTime.now().add(const Duration(minutes: 2));
@@ -219,7 +228,7 @@ void main() {
           gotKeepalive = keepalive;
           gotContentType = headers['Content-Type'];
           gotBody = body;
-          return (status: 202, body: '{}', etag: null);
+          return (status: 202, body: '{}', etag: null, marker: null);
         },
       );
       final status = await feed.postJson('/t', {'events': []}, keepalive: true);
@@ -246,6 +255,7 @@ void main() {
             status: 200,
             body: jsonEncode(respond(url)),
             etag: '"e1"',
+            marker: null,
           ),
         );
 
@@ -259,7 +269,7 @@ void main() {
         required headers,
         body,
         keepalive = false,
-      }) async => (status: 502, body: 'upstream error', etag: null),
+      }) async => (status: 502, body: 'upstream error', etag: null, marker: null),
     );
 
     test('ResourceStore reads from Worker and falls back on 502', () async {
@@ -349,6 +359,74 @@ void main() {
       expect(fb['CS F211']?.count, 1);
     });
 
+    // The Worker can be a minute or two behind the head. Each store keeps the
+    // marker of the copy it was served, so it asks again until they match.
+    final stores = <String, Future<Object> Function(FakeFirebaseFirestore, SharedFeed)>{
+      'ResourceStore': (db, feed) async {
+        final roles = RoleStore(db, me: 'f20240001@goa.bits-pilani.ac.in', myName: 'A');
+        final rows = await ResourceStore(roles, feed: feed).department('goa', 'CS');
+        return rows.single.title;
+      },
+      'LeaderboardStore': (db, feed) async =>
+          (await LeaderboardStore(db, feed: feed).of('goa')).single.username,
+      'ReviewStore.index': (db, feed) async =>
+          (await ReviewStore(db, uid: 'u1', feed: feed).index('goa')).keys.single,
+    };
+    for (final MapEntry(key: name, value: open) in stores.entries) {
+      test('$name keeps the marker it was served, not the one it expected', () async {
+        final db = FakeFirebaseFirestore();
+        await db.collection('heads').doc('goa').set({
+          'v': {'resources': 3, 'leaderboard': 3, 'reviews': 3},
+        });
+        var calls = 0, v = 1;
+        String? marker = '2';
+        var word = 'old';
+        final feed = SharedFeed(
+          url: 'https://w.test',
+          token: () async => 'tok',
+          online: () => true,
+          send: ({
+            required method,
+            required url,
+            required headers,
+            body,
+            keepalive = false,
+          }) async {
+            calls++;
+            return (
+              status: 200,
+              body: jsonEncode({
+                'v': v,
+                'links': {
+                  'r1': {'title': word, 'url': 'https://example.com', 'department': 'CS'},
+                },
+                'p': {word: 1},
+                'c': {
+                  word: {'count': 1, 'starSum': 5, 'recommendCount': 1},
+                },
+              }),
+              etag: null,
+              marker: marker,
+            );
+          },
+        );
+        expect(await open(db, feed), 'old');
+        expect(await open(db, feed), 'old');
+        expect(calls, 2, reason: 'a copy behind the head is asked for again');
+        (marker, word, v) = ('3', 'new', 2);
+        expect(await open(db, feed), 'new');
+        expect(await open(db, feed), 'new');
+        expect(calls, 3, reason: 'the head\'s own copy is kept');
+        // A Worker from before the header proves nothing.
+        await sharedCacheBox?.clear();
+        await Hive.box(resourcesBoxName).clear();
+        (marker, calls) = (null, 0);
+        expect(await open(db, feed), 'new');
+        expect(await open(db, feed), 'new');
+        expect(calls, 2);
+      });
+    }
+
     test('MaintainStore.campusOfferings reads schemes from Worker', () async {
       final db = FakeFirebaseFirestore();
       final roles = RoleStore(db, me: 'f20240001@goa.bits-pilani.ac.in', myName: 'A');
@@ -383,6 +461,7 @@ void main() {
               ],
             }),
             etag: '"schemes:goa:2026-27-1:1"',
+            marker: null,
           );
         },
       );
