@@ -139,7 +139,9 @@ class NoticeStore {
         await _writeBroadcastCache(
           campus,
           cached.items,
-          ver: ver ?? cached.ver,
+          // The marker of the copy that is still current, never the head's:
+          // the Worker may be a little behind it (unsaid: as it was).
+          ver: res.marker ?? cached.ver,
           etag: res.etag ?? cached.etag,
           atMs: nowMs,
         );
@@ -150,7 +152,7 @@ class NoticeStore {
         await _writeBroadcastCache(
           campus,
           items,
-          ver: ver,
+          ver: res.marker,
           etag: res.etag,
           atMs: nowMs,
         );

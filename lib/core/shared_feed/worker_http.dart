@@ -6,7 +6,8 @@ import 'package:cgpa_calculator/core/shared_feed/worker_http_stub.dart'
     as impl;
 
 /// Response from a Worker HTTP request.
-typedef WorkerResponse = ({int status, String body, String? etag});
+typedef WorkerResponse =
+    ({int status, String body, String? etag, String? marker});
 
 /// Function signature for sending Worker HTTP requests (swappable in tests).
 typedef WorkerSend =

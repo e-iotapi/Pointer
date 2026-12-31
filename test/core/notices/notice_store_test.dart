@@ -90,10 +90,11 @@ void main() {
         headLoader: (_) async => Head(v: {'notices': headVer}),
         httpGet: (url, {required token, etag}) async {
           calls.add((url: url, token: token, etag: etag));
-          if (status == 304) return (status: 304, body: '', etag: etag);
+          if (status == 304) return (status: 304, body: '', etag: etag, marker: '$headVer');
           return (
             status: status,
             etag: '"notices:goa:$headVer"',
+            marker: '$headVer',
             body: jsonEncode({
               'items': {
                 'aaaaaaaa1': {
@@ -140,6 +141,61 @@ void main() {
       expect(store.peekBroadcast('goa').single.title, 'Updated');
     });
 
+    test('keeps the marker of the copy it got: behind, unsaid or a 304, it asks again', () async {
+      var headVer = 5;
+      var reply = (status: 200, marker: '4' as String?, title: 'Old');
+      var calls = 0;
+      final store = NoticeStore(
+        db,
+        me: me,
+        myName: 'Alice',
+        cache: cache,
+        device: device,
+        idToken: () async => 'jwt',
+        workerUrl: 'https://worker.test',
+        headLoader: (_) async => Head(v: {'notices': headVer}),
+        httpGet: (_, {required token, etag}) async {
+          calls++;
+          return (
+            status: reply.status,
+            etag: '"e"',
+            marker: reply.marker,
+            body: jsonEncode({
+              'items': {
+                'aaaaaaaa1': {'title': reply.title, 'body': '', 'dept': 'all'},
+              },
+            }),
+          );
+        },
+      );
+      Object? saved() => (jsonDecode(cache.get('notices|goa') as String) as Map)['ver'];
+
+      // The Worker is a minute behind the head: shown, and asked for again.
+      expect((await store.broadcast('goa')).single.title, 'Old');
+      expect(saved(), '4');
+      // Its copy is still the same one.
+      reply = (status: 304, marker: '4', title: '');
+      expect((await store.broadcast('goa')).single.title, 'Old');
+      expect((calls, saved()), (2, '4'));
+      // A Worker from before the header says nothing: a 304 leaves the marker.
+      reply = (status: 304, marker: null, title: '');
+      await store.broadcast('goa');
+      expect((calls, saved()), (3, '4'));
+      // It caught up: saved under the new marker, and not asked for again.
+      reply = (status: 200, marker: '5', title: 'New');
+      expect((await store.broadcast('goa')).single.title, 'New');
+      expect((calls, saved()), (4, '5'));
+      expect((await store.broadcast('goa')).single.title, 'New');
+      expect(calls, 4);
+      // A new copy without a marker is shown but proves nothing.
+      headVer = 6;
+      reply = (status: 200, marker: null, title: 'Newer');
+      expect((await store.broadcast('goa')).single.title, 'Newer');
+      expect(saved(), isNull);
+      await store.broadcast('goa');
+      expect(calls, 6);
+    });
+
     test('falls back to warm cache when Worker fails', () async {
       var headVer = 1;
       var fail = false;
@@ -153,10 +209,11 @@ void main() {
         workerUrl: 'https://worker.test',
         headLoader: (_) async => Head(v: {'notices': headVer}),
         httpGet: (_, {required token, etag}) async {
-          if (fail) return (status: 502, body: 'bad gateway', etag: null);
+          if (fail) return (status: 502, body: 'bad gateway', etag: null, marker: null);
           return (
             status: 200,
             etag: '"e1"',
+            marker: '1',
             body: jsonEncode({
               'items': {
                 'aaaaaaaa1': {'title': 'Cached', 'body': '', 'dept': 'all'},

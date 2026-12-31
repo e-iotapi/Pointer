@@ -3,7 +3,7 @@ import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart' as web;
 
-Future<({int status, String body, String? etag})> workerSend({
+Future<({int status, String body, String? etag, String? marker})> workerSend({
   required String method,
   required String url,
   required Map<String, String> headers,
@@ -20,5 +20,10 @@ Future<({int status, String body, String? etag})> workerSend({
   final r = await web.window.fetch(url.toJS, init).toDart;
   final text =
       (r.status == 204 || r.status == 304) ? '' : (await r.text().toDart).toDart;
-  return (status: r.status, body: text, etag: r.headers.get('etag'));
+  return (
+    status: r.status,
+    body: text,
+    etag: r.headers.get('etag'),
+    marker: r.headers.get('x-pointer-marker'),
+  );
 }

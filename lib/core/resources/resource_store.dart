@@ -148,15 +148,19 @@ class ResourceStore {
     }
     try {
       // Worker read shield first (0 Firestore reads); silent fallback below.
-      final fromWorker = await _feed.shared('resources', campus);
-      if (fromWorker != null) {
+      final copy = await _feed.shared('resources', campus);
+      if (copy != null) {
+        final fromWorker = copy.data;
+        // The version of the copy served, which can be behind the head's (or
+        // unsaid): the next open then asks again.
+        final served = int.tryParse(copy.marker ?? '');
         final v = (fromWorker['v'] as num?)?.toInt() ?? 0;
         if (fromCache != null && v == cachedV) {
           await _cache?.put(
             key,
             jsonEncode({
               'v': v,
-              'hv': marker,
+              'hv': served,
               'rows': [for (final r in fromCache) r.toMap()],
             }),
           );
@@ -168,7 +172,7 @@ class ResourceStore {
             key,
             jsonEncode({
               'v': v,
-              'hv': marker,
+              'hv': served,
               'rows': [for (final r in rows) r.toMap()],
             }),
           );

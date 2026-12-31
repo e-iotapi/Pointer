@@ -205,6 +205,26 @@ void main() {
       expect(await get('4'), 2); // waited for, not served stale
     });
 
+    test('servedVersion is what is saved: older or unknown is asked for again', () async {
+      var n = 0;
+      String? served = 'a';
+      Future<int> read() => cacheFirst<int>(
+        key: 'served',
+        maxAge: const Duration(hours: 1),
+        version: 'b',
+        servedVersion: () => served,
+        box: box,
+        fetch: () async => ++n,
+        encode: (v) => v,
+        decode: (v) => v as int,
+      );
+      expect((await read(), await read()), (1, 2)); // behind
+      served = null;
+      expect((await read(), await read()), (3, 4)); // unknown
+      served = 'b';
+      expect((await read(), await read()), (5, 5)); // the expected one
+    });
+
     test('a moved version falls back to the saved value when the fetch fails',
         () async {
       Future<int> get(String ver, {bool fail = false}) => cacheFirst<int>(

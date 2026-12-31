@@ -138,6 +138,8 @@ CREATE TABLE IF NOT EXISTS cold_start_defaults (
 -- polls, push, logs -> polls/votes, Web Push subscriptions, pointer-logs
 ```
 
+> **Update (Wave A):** slot `0003` is `server/migrations/0003_drop_idx_te_name.sql`: no query uses `idx_te_name`.
+>
 > **Update (`#294`):** slot `0002` is now `server/migrations/0002_course_tags_per_degree.sql` (additive `prog` column on `learned_course_tags`, per-degree 7C tags, 180-day recency window). Grade curves and polls/push/logs take the next free numbers. The owner applies each migration to staging and production before the matching `wrangler deploy`.
 
 #### New/Updated Worker Modules (`server/src/`)

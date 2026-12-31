@@ -76,7 +76,7 @@ describe("GET /shared/<kind>/<campus>: access", () => {
     const r = await call("/shared/notices/goa", { Origin: "https://a.example" });
     expect(r.status).toBe(401);
     expect(r.headers.get("Access-Control-Allow-Origin")).toBe("https://a.example");
-    expect(r.headers.get("Access-Control-Expose-Headers")).toBe("ETag");
+    expect(r.headers.get("Access-Control-Expose-Headers")).toBe("ETag, X-Pointer-Marker");
     expect(r.headers.get("Access-Control-Allow-Headers")).toContain("If-None-Match");
   });
 });
@@ -112,6 +112,41 @@ describe("GET /shared/<kind>/<campus>: doc kinds", () => {
       expect(hubs.goa.rows.get(`shared:${kind}:goa`)!.marker).toBe(String(Number(marker) + 1));
     });
   }
+
+  it("names the marker of the copy it serves, while the head has already moved on", async () => {
+    const first = await call("/shared/notices/goa");
+    expect(first.headers.get("X-Pointer-Marker")).toBe("2");
+    (head.v as Record<string, number>).notices = 3; // a post; this isolate still holds the head it read before it
+    const behind = await call("/shared/notices/goa");
+    expect(behind.headers.get("X-Pointer-Marker")).toBe("2");
+    // The same for an app that already has that copy.
+    const same = await call("/shared/notices/goa", { Authorization: "Bearer tok", "If-None-Match": behind.headers.get("ETag")! });
+    expect([same.status, same.headers.get("X-Pointer-Marker")]).toEqual([304, "2"]);
+    // Another isolate, whose head comes from the hub's saved row: still the old one, still said so.
+    headMemo.clear();
+    sharedMemo.clear();
+    expect(hubs.goa.rows.has("head:goa")).toBe(true);
+    expect((await call("/shared/notices/goa")).headers.get("X-Pointer-Marker")).toBe("2");
+    expect(docReads()).toEqual(["notices/goa"]);
+    // The minute is over: the new head, a new read and its marker.
+    headAges();
+    const now = await call("/shared/notices/goa");
+    expect(now.headers.get("X-Pointer-Marker")).toBe("3");
+    expect(docReads()).toEqual(["notices/goa", "notices/goa"]);
+  });
+
+  it("an isolate behind another one serves the body under the marker it knew, never a later one", async () => {
+    await call("/shared/notices/goa"); // saved under 2
+    (head.v as Record<string, number>).notices = 3;
+    headAges();
+    sharedMemo.clear();
+    await call("/shared/notices/goa"); // saved under 3 by an isolate with the new head
+    // This isolate still has the old head: it finds a row of another marker and reads the document itself.
+    headMemo.set("goa", { body: JSON.stringify({ v: { notices: 2 } }), at: Date.now() });
+    sharedMemo.clear();
+    const r = await call("/shared/notices/goa");
+    expect(r.headers.get("X-Pointer-Marker")).toBe("2");
+  });
 
   it("an absent marker caches under 0 and a missing doc answers {}", async () => {
     head = {};
