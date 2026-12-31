@@ -105,36 +105,6 @@ void main() {
     });
   });
 
-  group('showImportOldSiteDialog', () {
-    testWidgets('Import is disabled while empty or spaces', (t) async {
-      final out = await opener(t, showImportOldSiteDialog);
-      expect(find.text('Import from old site'), findsOneWidget);
-      expect(inkOf(t, 'Import').onTap, isNull);
-      await t.enterText(find.byType(TextField), '   ');
-      await t.pump();
-      expect(inkOf(t, 'Import').onTap, isNull);
-      await tapText(t, 'Import');
-      expect(find.text('Import from old site'), findsOneWidget);
-      expect(out(), isNull);
-    });
-
-    testWidgets('filled: returns the pasted text', (t) async {
-      final out = await opener(t, showImportOldSiteDialog);
-      await t.enterText(find.byType(TextField), '{"a":1}');
-      await t.pump();
-      expect(inkOf(t, 'Import').onTap, isNotNull);
-      await tapText(t, 'Import');
-      expect(out(), '{"a":1}');
-    });
-
-    testWidgets('Cancel returns null', (t) async {
-      final out = await opener(t, showImportOldSiteDialog);
-      await t.enterText(find.byType(TextField), '{"a":1}');
-      await tapText(t, 'Cancel');
-      expect(out(), isNull);
-    });
-  });
-
   group('showReportProblemDialog', () {
     testWidgets('default type Bug, message trimmed', (t) async {
       final out = await opener(t, showReportProblemDialog);

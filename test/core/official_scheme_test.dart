@@ -162,12 +162,169 @@ void main() {
       expect(u.save['k']!.average, 12);
     });
 
-    test('a component that left the scheme goes, unless it holds marks', () {
-      final u = _apply([
+    test('a component that left the scheme goes with its marks, unless the '
+        'student made it theirs', () {
+      final mine = [
         ('empty', _mine('Quiz', 5, source: 'q')),
         ('marked', _mine('Lab', 5, marks: 4, source: 'lab')),
-      ], _off([_comp('mid', 'Mid Semester', 30)]));
-      expect(u.delete, ['empty']);
+        ('own', _mine('Project', 5, marks: 9)),
+      ];
+      final off = _off([_comp('mid', 'Mid Semester', 30)]);
+      expect(_apply(mine, off).delete, ['empty', 'marked']);
+      expect(_apply(mine, off, detached: {componentGranule('lab'): 1}).delete, [
+        'empty',
+      ]);
+      // An offering with no scheme (only an average, say) replaces nothing.
+      expect(_apply(mine, _off([])).delete, ['empty']);
+    });
+
+    test('a component back under a new id and spelling keeps its marks', () {
+      final u = _apply([
+        ('k', _mine('Mid Semester', 30, marks: 21, source: 'c1')),
+      ], _off([_comp('c9', 'Midsem', 30)]));
+      expect(u.delete, isEmpty);
+      expect(u.add, isEmpty);
+      expect(u.save['k']!.sourceId, 'c9');
+      expect(u.save['k']!.parts.single.marks, 21);
+    });
+
+    group('parts keep their marks by name', () {
+      Evaluative quizzes(
+        Map<String, double?> marks, {
+        List<double?>? averages,
+      }) => Evaluative(
+        courseId: _id,
+        name: 'Quizzes',
+        weight: 30,
+        sourceId: 'q',
+        parts: [
+          for (final (i, e) in marks.entries.indexed)
+            EvalPart(
+              name: e.key.trim(),
+              outOf: 10,
+              marks: e.value,
+              average: averages?[i],
+            ),
+        ],
+      );
+      Offering names(List<String> parts, {double? average}) => _off([
+        OfferedComponent(
+          id: 'q',
+          name: 'Quizzes',
+          weight: 30,
+          parts: [
+            for (final n in parts)
+              OfferedPart(name: n, outOf: 10, average: average),
+          ],
+        ),
+      ]);
+      List<(String, double?)> after(SchemeUpdate u) => [
+        for (final p in u.save['k']!.parts) (p.name, p.marks),
+      ];
+      final three = {'Quiz 1': 9.0, 'Quiz 2': 2.0, 'Quiz 3': 8.0};
+
+      test('a removed quiz takes its own marks and no other', () {
+        final u = _apply([('k', quizzes(three))], names(['Quiz 1', 'Quiz 3']));
+        expect(after(u), [('Quiz 1', 9.0), ('Quiz 3', 8.0)]);
+        // The same offering again changes nothing.
+        expect(
+          _apply([('k', u.save['k']!)], names(['Quiz 1', 'Quiz 3'])).save,
+          isEmpty,
+        );
+      });
+
+      test('a new quiz in the middle starts blank', () {
+        expect(
+          after(
+            _apply([
+              ('k', quizzes(three)),
+            ], names(['Quiz 1', 'Quiz 1b', 'Quiz 2', 'Quiz 3'])),
+          ),
+          [
+            ('Quiz 1', 9.0),
+            ('Quiz 1b', null),
+            ('Quiz 2', 2.0),
+            ('Quiz 3', 8.0),
+          ],
+        );
+      });
+
+      test(
+        'renamed in place, with the same count: the marks stay in place',
+        () {
+          expect(
+            after(
+              _apply([
+                ('k', quizzes(three)),
+              ], names(['Test 1', 'Test 2', 'Test 3'])),
+            ),
+            [('Test 1', 9.0), ('Test 2', 2.0), ('Test 3', 8.0)],
+          );
+          expect(
+            after(
+              _apply([
+                ('k', quizzes(three)),
+              ], names(['Quiz 1', 'Surprise', 'Quiz 3'])),
+            ),
+            [('Quiz 1', 9.0), ('Surprise', 2.0), ('Quiz 3', 8.0)],
+          );
+        },
+      );
+
+      test('one out and one in is not a rename: the new one is blank', () {
+        expect(
+          after(
+            _apply([
+              ('k', quizzes(three)),
+            ], names(['Quiz 1', 'Quiz 3', 'Quiz 4'])),
+          ),
+          [('Quiz 1', 9.0), ('Quiz 3', 8.0), ('Quiz 4', null)],
+        );
+      });
+
+      test('renamed and another count, no name left: by place, not wiped', () {
+        expect(
+          after(_apply([('k', quizzes(three))], names(['Test 1', 'Test 2']))),
+          [('Test 1', 9.0), ('Test 2', 2.0)],
+        );
+        expect(
+          after(
+            _apply([('k', quizzes(three))], names(['T1', 'T2', 'T3', 'T4'])),
+          ),
+          [('T1', 9.0), ('T2', 2.0), ('T3', 8.0), ('T4', null)],
+        );
+      });
+
+      test('parts of one name are told apart by their order', () {
+        final labs = {'Lab': 5.0, 'Lab ': 6.0, 'Viva': 7.0};
+        expect(
+          after(_apply([('k', quizzes(labs))], names(['Viva', 'Lab', 'Lab']))),
+          [('Viva', 7.0), ('Lab', 5.0), ('Lab', 6.0)],
+        );
+        expect(after(_apply([('k', quizzes(labs))], names(['Lab', 'Viva']))), [
+          ('Lab', 5.0),
+          ('Viva', 7.0),
+        ]);
+      });
+
+      test('an average the student set on a part moves or goes with it', () {
+        final mine = quizzes(three, averages: [null, 4, 6]);
+        final u = _apply(
+          [('k', mine)],
+          names(['Quiz 1', 'Quiz 3'], average: 7),
+          detached: {
+            partAverageGranule('q', 1): 5,
+            partAverageGranule('q', 2): 6,
+          },
+        );
+        // Quiz 1 follows the official average; Quiz 3 keeps theirs.
+        expect([for (final p in u.save['k']!.parts) p.average], [7, 6]);
+        expect(u.forget, {
+          partAverageGranule('q', 1),
+          partAverageGranule('q', 2),
+        });
+        expect(u.detach, {partAverageGranule('q', 1): 6});
+      });
     });
 
     test('a component removed after making it theirs stays removed', () {
@@ -302,6 +459,31 @@ void main() {
       await applyOfficial(_id, off);
       expect(evaluativesFor(_id).single.$2.weight, 30);
       expect(detachedFor(_id), isEmpty);
+    });
+
+    test('a set part average is stored under the part\'s new place', () async {
+      Offering quiz(List<String> parts, int at) => _off([
+        OfferedComponent(
+          id: 'q',
+          name: 'Quizzes',
+          weight: 30,
+          parts: [
+            for (final n in parts) OfferedPart(name: n, outOf: 10, average: 5),
+          ],
+        ),
+      ], at: at);
+      await applyOfficial(_id, quiz(['A', 'B', 'C'], 1000));
+      await detach(_id, {
+        partAverageGranule('q', 2): 1000,
+        courseAverageGranule: 7,
+      });
+      await applyOfficial(_id, quiz(['A', 'C'], 2000));
+      expect(detachedFor(_id), {
+        partAverageGranule('q', 1): 1000,
+        courseAverageGranule: 7,
+      });
+      await applyOfficial(_id, quiz(['A'], 3000));
+      expect(detachedFor(_id), {courseAverageGranule: 7});
     });
 
     test('keep mine answers the notice', () async {

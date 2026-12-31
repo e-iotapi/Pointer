@@ -59,18 +59,26 @@ class StatsData {
     );
     final tgt = target ?? defaultTarget(done.gpa);
     final remaining = remainingCredits(all, discipline);
+    final future = futureSemesters(all, discipline, order);
     final req = requiredAverage(
       target: tgt,
-      done: done,
+      done:
+          done - retakenTally(all, discipline, {for (final f in future) f.sem}),
       futureCredits: remaining,
     );
 
-    var running = done;
     final planned = <PlannedSemester>[];
-    for (final f in futureSemesters(all, discipline, order)) {
+    var ahead = GpaTally.empty;
+    final counted = <String>{};
+    for (final f in future) {
       final sgpa = plan[f.sem] ?? _snap(done.gpa);
       final included = !skipped.contains(f.sem);
-      if (included) running = withPlanned(running, f.credits, sgpa);
+      if (included) {
+        ahead = withPlanned(ahead, f.credits, sgpa);
+        counted.add(f.sem);
+      }
+      // A semester left out of the forecast replaces nothing yet.
+      final running = done - retakenTally(all, discipline, counted) + ahead;
       planned.add((
         sem: f.sem,
         credits: f.credits,

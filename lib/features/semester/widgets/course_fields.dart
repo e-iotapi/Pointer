@@ -2,6 +2,7 @@ import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/features/semester/widgets/grade_menu.dart';
+import 'package:cgpa_calculator/features/semester/widgets/more_grades.dart';
 import 'package:flutter/material.dart';
 
 /// Every grade as a six-column grid of 31 px pills, then Ongoing and Not
@@ -21,7 +22,7 @@ class GradeGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    Widget pill(String text, int grade, {bool quiet = false}) {
+    Widget pill(String text, int grade, {bool quiet = false, double pad = 2}) {
       final on = value == grade;
       return Semantics(
         button: true,
@@ -40,10 +41,7 @@ class GradeGrid extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 31),
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 2,
-                    vertical: 4,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: pad, vertical: 4),
                   child: Text(
                     text,
                     textAlign: TextAlign.center,
@@ -94,6 +92,13 @@ class GradeGrid extends StatelessWidget {
           pill('Ongoing', GradeCode.ongoing, quiet: true),
           pill('Not yet', GradeCode.clr, quiet: true),
         ]),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: MoreGrades(
+            current: value,
+            pill: (name, grade) => pill(name, grade, quiet: true, pad: 10),
+          ),
+        ),
       ],
     );
   }

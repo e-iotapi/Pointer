@@ -1959,6 +1959,16 @@
       "texts": []
     }
   ],
+  "MoreGrades": [
+    {
+      "file": "lib/features/semester/widgets/more_grades.dart",
+      "doc": "The rare official grades ([rareGrades]) of a grade picker, folded under\n\"More grades\" so the common ones stay one tap away. Open from the start\nwhen the course already has one of them.",
+      "kit": false,
+      "slots": [],
+      "props": [],
+      "texts": []
+    }
+  ],
   "MorePage": [
     {
       "file": "lib/features/more/more_page.dart",
@@ -2641,11 +2651,13 @@
   "RetiredTag": [
     {
       "file": "lib/shared/widgets/retired_tag.dart",
-      "doc": "\"Retired\", beside a course the catalogue no longer offers. The word\ncarries it; the outline only sets it apart from the title.",
+      "doc": "\"Retired\", beside a course the catalogue no longer offers, or another\n[label] that sets a course apart (\"Replaced\"). The word carries it; the\noutline only sets it apart from the title.",
       "kit": true,
       "slots": [],
       "props": [],
-      "texts": []
+      "texts": [
+        "label"
+      ]
     }
   ],
   "RevCompulsoryView": [

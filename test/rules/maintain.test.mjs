@@ -2,7 +2,7 @@
 // catalogue publish (docs/topics/03_roles_and_rules.md).
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, collectionGroup, doc, getDoc, getDocs, query, where, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, collectionGroup, doc, getDoc, getDocs, increment, query, runTransaction, where, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { ADMIN, OWNER, PRES, STUDENT, as, days, name, seed, useEmulator } from './helpers.mjs';
 
 useEmulator();
@@ -54,6 +54,26 @@ describe('offerings', () => {
     await assertSucceeds(writeOffering(as(PRES), PRES, 'INSTR F211', 'goa_2026-27-1'));
     await assertFails(writeOffering(as(PRES), PRES, 'CS F301', 'goa_2026-27-1'));
     await assertFails(writeOffering(as(PRES), PRES, 'EEE F111', 'pilani_2026-27-1'));
+  });
+
+  // MaintainStore.save: it reads the offering, then writes all four documents in one transaction.
+  test('a save in a transaction passes like a batch; without its audit entry or by a student it does not', async () => {
+    const save = (actor, { audit = true } = {}, db = as(actor)) => runTransaction(db, async (tx) => {
+      const path = 'courses/EEE F111/offerings/goa_2026-27-1';
+      const a = doc(collection(db, 'audit'));
+      const old = (await tx.get(doc(db, path))).data();
+      tx.set(doc(db, path), {
+        courseId: 'EEE F111', campus: 'goa', term: '2026-27-1', weighted: true, totalMarks: (old?.totalMarks ?? 0) + 100, components: [],
+        professors: [], updatedBy: { email: actor, name: name(actor) }, updatedAt: serverTimestamp(), auditId: a.id,
+      });
+      if (audit) tx.set(a, { actor: { email: actor, name: name(actor), role: 'test' }, action: 'scheme', path, campus: 'goa', at: serverTimestamp() });
+      tx.set(doc(db, 'heads', 'goa'), { offerings: { 'EEE F111|2026-27-1': increment(1) } }, { merge: true });
+      tx.set(doc(db, 'activity', 'goa'), { course: { 'EEE F111': serverTimestamp() }, dept: { ELEC: serverTimestamp() }, c: 'EEE F111', d: 'ELEC' }, { merge: true });
+    });
+    await assertSucceeds(save(PRES));
+    await assertSucceeds(save(PRES)); // over the first one
+    await assertFails(save(PRES, { audit: false }));
+    await assertFails(save(STUDENT));
   });
 
   test('an admin edits a course structure on their own campus only', async () => {

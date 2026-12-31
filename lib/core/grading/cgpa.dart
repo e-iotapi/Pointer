@@ -85,6 +85,13 @@ class GpaTally {
     gradedCredits: gradedCredits + o.gradedCredits,
     shownCredits: shownCredits + o.shownCredits,
   );
+
+  /// This tally without [o], which is part of it.
+  GpaTally operator -(GpaTally o) => GpaTally(
+    points: points - o.points,
+    gradedCredits: gradedCredits - o.gradedCredits,
+    shownCredits: shownCredits - o.shownCredits,
+  );
 }
 
 /// Tallies [courses] under [profile], applying the GD and negative-code
@@ -153,6 +160,24 @@ List<Course> latestAttempts(
     for (final c in list)
       if (keep(c)) c,
   ];
+}
+
+/// The attempts of [courses] that a later one replaced under [profile]: they
+/// count nowhere, though their old semester still lists them. A later NC, W or
+/// Ongoing replaces nothing, so then the older grade is not in here.
+Set<Course> replacedAttempts(
+  Iterable<Course> courses, {
+  required String discipline,
+  required Profile profile,
+}) {
+  final mine = courses.where((c) => inDiscipline(c, discipline)).toList();
+  final order = semestersFor(discipline);
+  final kept = Set.of(latestAttempts(mine, profile, order));
+  final deciding = {for (final c in kept) c.id: order.indexOf(c.sem)};
+  return {
+    for (final c in mine)
+      if (!kept.contains(c) && order.indexOf(c.sem) < deciding[c.id]!) c,
+  };
 }
 
 List<Course> _kept(Iterable<Course> courses, String discipline, Profile p) =>

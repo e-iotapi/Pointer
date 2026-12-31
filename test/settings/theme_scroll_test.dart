@@ -58,7 +58,6 @@ void main() {
                               }),
                           onRenameProfile: (_) {},
                           onExport: noop,
-                          onImportOld: noop,
                           onReport: noop,
                           onReset: noop,
                           onSignOut: noop,

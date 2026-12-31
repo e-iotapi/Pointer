@@ -5,11 +5,9 @@
 // set, each write is also appended as one JSON line to
 // RECORD_WRITES_OUT ?? build/qa/recorded_writes.jsonl.
 //
-// Writes are seen through the references `collection`, `doc` and `batch`
-// hand out. lib/ never writes through `snapshot.reference` or `parent`
-// (checked 2026-12-30), so this sees every app write but Sync's
-// transaction, which a journey never starts.
-// shortcut: runTransaction is not recorded; wrap it if a flow ever writes in one.
+// Writes are seen through the references `collection`, `doc` and `batch` hand
+// out; a transaction (TxFirestore) is one batch, as the rules see it. lib/ never writes through `snapshot.reference` or
+// `parent` (checked 2026-12-30), so this sees every app write.
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,11 +15,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 // ignore: depend_on_referenced_packages
 import 'package:cloud_firestore_platform_interface/cloud_firestore_platform_interface.dart'
     show FieldValuePlatform;
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 // ignore: implementation_imports
 import 'package:fake_cloud_firestore/src/mock_field_value_platform.dart';
 
-class RecordingFirestore extends FakeFirebaseFirestore {
+import '../helpers/tx_firestore.dart';
+
+class RecordingFirestore extends TxFirestore {
   RecordingFirestore({
     this.flow = 'unnamed',
     this.actor = 'unknown',

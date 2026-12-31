@@ -8,6 +8,7 @@ import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/core/sync/sync_codec.dart';
+import 'package:cgpa_calculator/core/sync/sync_diff.dart';
 import 'package:cgpa_calculator/core/sync/sync_storage.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/core/timings.dart';
@@ -395,6 +396,19 @@ class Sync {
     _debounce?.cancel();
     await push();
     return true;
+  }
+
+  /// What [restoreConflictBackup] would change, or null when there is no backup
+  /// or it cannot be read.
+  static SyncDiff? conflictPreview() {
+    final b = _meta.get('backup');
+    if (b is! String) return null;
+    try {
+      return diffSnapshots(snapshot(), b);
+    } on Object catch (e) {
+      debugPrint('restore preview: $e');
+      return null;
+    }
   }
 
   /// Drops the stashed offline edits: the server copy stays.

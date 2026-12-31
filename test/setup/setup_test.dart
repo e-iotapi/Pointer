@@ -40,6 +40,17 @@ Future<void> _pump(
   await t.pumpAndSettle();
 }
 
+Course _graded(String id, String discipline, int grade) => Course(
+  title: id,
+  id: id,
+  credits: 4,
+  grade1: grade,
+  grade2: -2,
+  discipline: discipline,
+  sem: '1 - 1',
+  elective: 'CDC',
+);
+
 void main() {
   group('parseBitsAddress', () {
     test('reads level, batch and campus', () {
@@ -159,6 +170,42 @@ void main() {
       await t.tap(find.text('Skip — I will enter grades myself'));
       await t.pumpAndSettle();
       expect(done, 1);
+    });
+
+    testWidgets('after a settings reset, the courses and grades stay', (
+      t,
+    ) async {
+      final box = Hive.box<Course>('coursesBox');
+      await t.runAsync(() async {
+        await box.put('CS F111', _graded('CS F111', 'A7', 9));
+        await box.put('MY F101', _graded('MY F101', 'A7', 10));
+        await AppSettings.resetSaved();
+      });
+      await _pump(
+        t,
+        DegreeSetupPage(
+          email: 'f20230123@goa.bits-pilani.ac.in',
+          onDone: () {},
+        ),
+      );
+      // Another degree than theirs, the worst pick: still nothing is lost.
+      await t.tap(find.bySemanticsLabel(RegExp('^YOUR PROGRAMME')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'mechanical');
+      await t.pump();
+      await t.tap(find.text('B.E. Mechanical'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Set up A4'));
+      await t.runAsync(() async {
+        await t.tap(find.text('Set up A4'));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await t.pumpAndSettle();
+      expect(AppSettings.instance.discipline, '--A4');
+      expect(
+        {for (final c in box.values) c.id: c.grade1},
+        {'CS F111': 9, 'MY F101': 10},
+      );
     });
 
     testWidgets('an address it cannot read asks, and checks the year', (

@@ -41,42 +41,6 @@ Future<String?> showRenameProfileDialog(
       ),
 );
 
-/// Settings › import from the old site. The pasted text; null on Cancel.
-Future<String?> showImportOldSiteDialog(BuildContext context) =>
-    showDialog<String>(
-      context: context,
-      builder:
-          (c) => _OwnedField(
-            builder:
-                (controller, setDialog) => AppDialog(
-                  title: 'Import from old site',
-                  content: TextField(
-                    controller: controller,
-                    maxLines: 8,
-                    onChanged: (_) => setDialog(() {}),
-                    style: appFieldStyle(AppPalette.of(c)),
-                    cursorColor: AppPalette.of(c).text,
-                    decoration: appFieldDecoration(
-                      AppPalette.of(c),
-                      hint: 'Paste the JSON copied from the old site',
-                    ),
-                  ),
-                  actions: [
-                    DialogAction('Cancel', onTap: () => Navigator.pop(c)),
-                    DialogAction(
-                      'Import',
-                      // Disabled while empty, not a silent no-op (BUG-44).
-                      onTap:
-                          controller.text.trim().isEmpty
-                              ? null
-                              : () => Navigator.pop(c, controller.text),
-                      ink: true,
-                    ),
-                  ],
-                ),
-          ),
-    );
-
 /// Settings › report a problem. The picked type and trimmed message; null
 /// unless Send was tapped.
 Future<({String type, String message})?> showReportProblemDialog(

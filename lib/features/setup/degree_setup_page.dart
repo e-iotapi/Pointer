@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/settings/home_state.dart';
 import 'package:cgpa_calculator/core/storage/course_ops.dart';
+import 'package:cgpa_calculator/core/storage/courses.dart';
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
 import 'package:cgpa_calculator/shared/widgets/scope_chip.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
@@ -167,11 +168,15 @@ class _DegreeSetupPageState extends State<DegreeSetupPage> {
     setState(() => _busy = true);
     await saveCampusAndBatch(_campus!, y);
     AppSettings.instance.discipline = d;
-    // A fresh profile has nothing to lose: seed from clean.
-    erase = 1;
     await AppSettings.instance.saveDiscipline();
-    await initializeCourses();
-    erase = 0;
+    // A fresh profile has nothing to lose: seed from clean. One that comes back
+    // here after a settings reset (lib/app/startup_recovery.dart) has courses
+    // and grades, so nothing is seeded over them.
+    if (allCourses().isEmpty) {
+      erase = 1;
+      await initializeCourses();
+      erase = 0;
+    }
     // Push now rather than trust the debounced watcher: Skip finishes in
     // one tap, and a reload straight after can tear the page down before an
     // unload-time push completes, losing the whole setup (BUG-43).

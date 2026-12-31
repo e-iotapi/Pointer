@@ -1,7 +1,6 @@
 {
  "errors": [],
  "issues": [
-  "contrast: \"open\" 3.26:1, needs 4.5 (13.0 px)",
   "tap: \"Grade A−\\nA−\" 54x31",
   "tap: \"Grade B\\nB\" 54x31",
   "tap: \"Grade B−\\nB−\" 54x31",

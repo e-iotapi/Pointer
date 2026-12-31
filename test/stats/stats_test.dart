@@ -134,6 +134,60 @@ void main() {
       expect(d.actual.last.cgpa, d.cgpa);
     });
 
+    // UI-13 (owner, 2026-12-31): a retake overwrites the older attempt, whatever
+    // it earns, so the forecast drops the old one when the retake counts.
+    group('a planned retake replaces the graded attempt', () {
+      Course retake({String? id, String sem = '2 - 1'}) => Course(
+        title: '',
+        id: id ?? _synthetic[0].id,
+        credits: _synthetic[0].credits,
+        grade1: GradeCode.clr,
+        grade2: GradeCode.clr,
+        discipline: 'B3',
+        sem: sem,
+        elective: 'CDC',
+      );
+      final graded = [for (final c in _synthetic) if (c.grade1 > 0 || c.grade1 == GradeCode.gd) c];
+      final old = graded.first;
+      final done = cumulativeTally(graded, discipline: 'B3--', profile: Profile.actual);
+      StatsData from(Course again, {double sgpa = 4, Set<String> skipped = const {}}) => StatsData.from(
+        all: [...graded, again],
+        discipline: 'B3--',
+        target: 9,
+        plan: {again.sem: sgpa},
+        skipped: skipped,
+      );
+
+      test('even with a lower grade or a zero', () {
+        for (final sgpa in [10.0, 4.0, 0.0]) {
+          final d = from(retake(id: old.id), sgpa: sgpa);
+          final points = done.points - old.grade1 * old.credits + sgpa * old.credits;
+          expect(d.finish, closeTo(points / done.gradedCredits, 1e-9), reason: 'sgpa $sgpa');
+        }
+      });
+
+      test('not while its semester is ticked out', () {
+        expect(from(retake(id: old.id), skipped: {'2 - 1'}).finish, closeTo(done.gpa, 1e-9));
+      });
+
+      test('the needed average is over the retake alone', () {
+        final d = from(retake(id: old.id));
+        final rest = done - tally([old], Profile.actual);
+        expect(
+          d.required,
+          closeTo((9 * (rest.gradedCredits + old.credits) - rest.points) / old.credits, 1e-9),
+        );
+      });
+
+      test('a course that is not a retake adds its credits as before', () {
+        final d = from(retake(id: 'NEW F101'), sgpa: 10);
+        expect(
+          d.finish,
+          closeTo((done.points + 10 * old.credits) / (done.gradedCredits + old.credits), 1e-9),
+        );
+      });
+    });
+
     // Board `Stats`: an unticked semester keeps its SGPA but moves nothing.
     test('a semester ticked out of the forecast is skipped', () {
       final d = StatsData.from(

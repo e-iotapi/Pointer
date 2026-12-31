@@ -6,6 +6,8 @@ import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/models/offering.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
+import 'package:cgpa_calculator/core/roles/store_error.dart';
+import 'package:cgpa_calculator/core/roles/transaction_batch.dart';
 import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/timings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -159,21 +161,36 @@ class MaintainStore {
     });
   }
 
-  /// Saves [o] as the course's offering this term.
+  /// Saves [o] as the course's offering this term. [Offering.updatedAt] is the
+  /// version it was opened at (0: there was none); throws [OfferingChanged],
+  /// writing nothing, when the stored one is another. 1 read more than a batch.
   Future<void> save(Offering o, String summary) async {
-    final b = _db.batch();
-    _put(b, o, summary);
-    bumpOfferings(b, _db, o.campus, o.term, [o.courseId]);
-    ActivityStore.touch(b, _db, o.campus,
-        courseId: o.courseId, dept: deptOf(o.courseId));
-    await b.commit();
+    final ref = _ref(o.courseId, o.campus, o.term);
+    try {
+      await _db.runTransaction((tx) async {
+        final now = (await tx.get(ref)).data();
+        if (now != null && Offering.fromMap(now).updatedAt != o.updatedAt) {
+          throw const OfferingChanged();
+        }
+        final b = TransactionBatch(tx);
+        _put(b, o, summary);
+        bumpOfferings(b, _db, o.campus, o.term, [o.courseId]);
+        ActivityStore.touch(b, _db, o.campus,
+            courseId: o.courseId, dept: deptOf(o.courseId));
+      });
+    } on OfferingChanged {
+      // The saved copies are what misled the editor: the reload reads anew.
+      await _forget([o.campus]);
+      rethrow;
+    }
     // Students online see the new scheme on their next open. ponytail: the
     // poke reaches my own campus's hub; another campus's waits for its timers.
     LiveHeads.poke('offerings');
     await _forget([o.campus]);
   }
 
-  /// Writes [offerings] five courses a batch, all tagged with one upload id
+  /// Writes [offerings] five courses a batch, whatever is stored (the sheet is
+  /// the source, on purpose: no version check), all tagged with one upload id
   /// (§16.3 fix 11). A failed chunk stops the run; [onLanded] hears each
   /// course that was written, so the rest can be retried.
   Future<({String uploadId, Object? error})> upload(

@@ -28,7 +28,6 @@ void main() {
           onTheme: (_) {},
           onRenameProfile: (i) => taps.add('profile $i'),
           onExport: () => taps.add('export'),
-          onImportOld: () => taps.add('old'),
           onReport: () {},
           onReset: () {},
           onSignOut: () {},
@@ -38,9 +37,11 @@ void main() {
     );
     await t.drag(find.byType(ListView), const Offset(0, -300));
     await t.pumpAndSettle();
-    await t.tap(find.bySemanticsLabel(RegExp('Import from old site')));
+    // The old site is gone, and its import with it.
+    expect(find.textContaining('old site'), findsNothing);
+    await t.tap(find.bySemanticsLabel(RegExp('Export grades')));
     await t.pumpAndSettle();
-    expect(taps, ['old']);
+    expect(taps, ['export']);
     h.dispose();
   });
 }

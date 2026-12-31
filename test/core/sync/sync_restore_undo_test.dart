@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:cgpa_calculator/app/notice_host.dart';
 import 'package:cgpa_calculator/core/models/marks.dart';
+import 'package:cgpa_calculator/core/sync/sync_diff.dart';
 import 'package:cgpa_calculator/course.dart';
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/sync.dart';
@@ -102,11 +103,57 @@ void main() {
   });
 
   group('NoticeHost Restore mine', () {
+    final nav = GlobalKey<NavigatorState>();
     Widget host() => MaterialApp(
       theme: AppPalette.light.materialTheme,
-      builder: (_, child) => NoticeHost(enabled: false, child: child!),
+      navigatorKey: nav,
+      builder:
+          (_, child) =>
+              NoticeHost(enabled: false, navigatorKey: nav, child: child!),
       home: const Scaffold(body: Text('Home')),
     );
+
+    Future<void> tapRestoreMine(WidgetTester t) async {
+      await t.pumpWidget(host());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 750));
+      await t.tap(find.text('Restore mine'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 750));
+    }
+
+    testWidgets('says what a restore changes first; Cancel changes nothing', (
+      t,
+    ) async {
+      late String before;
+      await t.runAsync(() async {
+        await settings().put('batch', 24);
+        await meta().put('backup', Sync.snapshot());
+        await settings().put('batch', 25);
+        before = Sync.snapshot();
+      });
+      Sync.hasConflictBackup.value = true;
+      await tapRestoreMine(t);
+      expect(find.text('Restore your offline edits?'), findsOneWidget);
+      expect(find.text('Changes 1 setting'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 750));
+      expect(Sync.snapshot(), before);
+      expect(meta().containsKey('backup'), isTrue);
+      expect(Sync.hasConflictBackup.value, isTrue);
+    });
+
+    test('the preview is what the restore then does', () async {
+      await conflict();
+      final preview = Sync.conflictPreview()!;
+      expect(preview.lines, ['Changes 1 setting']);
+      final before = Sync.snapshot();
+      expect(await Sync.restoreConflictBackup(), isTrue);
+      expect(diffSnapshots(before, Sync.snapshot()).lines, preview.lines);
+      await Sync.dismissConflictBackup();
+      expect(Sync.conflictPreview(), isNull);
+    });
 
     testWidgets('a failed restore shows an error bar', (t) async {
       // Hive writes stall under fake time: seed in real time.

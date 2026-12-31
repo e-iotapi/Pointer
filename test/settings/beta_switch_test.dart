@@ -22,7 +22,6 @@ SettingsView _view({
   onTheme: (_) {},
   onRenameProfile: (_) {},
   onExport: () {},
-  onImportOld: () {},
   onReport: () {},
   onReset: () {},
   onSignOut: () {},

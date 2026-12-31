@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/core/grading/cgpa.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
 import 'package:cgpa_calculator/core/models/course_names.dart';
+import 'package:cgpa_calculator/core/models/semesters.dart';
 import 'package:cgpa_calculator/course.dart';
 
 /// Forecasting on the Actual profile. Exact arithmetic on the same tally the
@@ -55,6 +56,30 @@ List<({String sem, double credits})> futureSemesters(
   ];
 }
 
+/// What the attempts that a retake in [sems] will replace count for now, on the
+/// Actual profile. A retake overwrites the older attempt whatever it earns, so a
+/// forecast takes these off before it adds the retake (owner, 2026-12-31).
+GpaTally retakenTally(
+  Iterable<Course> all,
+  String discipline,
+  Set<String> sems,
+) {
+  final mine = all.where((c) => inDiscipline(c, discipline)).toList();
+  final again = {
+    for (final c in mine)
+      if (_pending(c) && c.id.isNotEmpty && sems.contains(c.sem))
+        normalizeCourseId(c.id),
+  };
+  return tally(
+    latestAttempts(
+      mine,
+      Profile.actual,
+      semestersFor(discipline),
+    ).where((c) => !_pending(c) && again.contains(normalizeCourseId(c.id))),
+    Profile.actual,
+  );
+}
+
 /// The average needed over [futureCredits] to finish at [target]:
 /// (target × (done + future) − earned) / future. Null when nothing is left.
 double? requiredAverage({
@@ -67,8 +92,8 @@ double? requiredAverage({
       futureCredits;
 }
 
-/// [done] plus a planned SGPA over some credits.
-// A planned retake of a graded course counts its credits twice (debt: UI-13).
+/// [done] plus a planned SGPA over some credits. Take what the semester
+/// retakes off [done] first ([retakenTally]).
 GpaTally withPlanned(GpaTally done, double credits, double sgpa) {
   // An SGPA is not a grade code: tally the credits as A, then set the points.
   final term = tally([

@@ -40,7 +40,7 @@
 | [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`journey-discovered-bugs`](#journey-discovered-bugs) | Bugs Discovered by Interactive Journey Tests | Bugs | Ready | 0 | 6 | 1 |
-| [`sync-conflict-restore-preview`](#sync-conflict-restore-preview) | Show Diff Preview Before Restoring Sync Conflict Backup | Bugs | Ready | 1 | 3 | 0 |
+| [`sync-conflict-restore-preview`](#sync-conflict-restore-preview) | Show Diff Preview Before Restoring Sync Conflict Backup | Bugs | Ready | 2 | 1 | 0 |
 | [`controls-pending-dashboard`](#controls-pending-dashboard) | Controls At-a-Glance Pending Dashboard | UI | In Progress | 1 | 1 | 0 |
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
@@ -54,7 +54,7 @@
 | [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 10 | 5 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 4 | 1 | 0 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 7 | 4 | 1 |
-| [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
+| [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 7 | 1 | 0 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
 | [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
 | [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Shipped | 2 | 0 | 0 |
@@ -456,7 +456,7 @@
 - In open PR #323: the president department-home gate counts the campus-wide audit/roster row, allowing access to other departments' /maintain/<campus>/<dept> pages on the same campus (sub-pages lack their own guard)
 - In open PR #323: Sentinel findings (one-by-one Firestore loads on admin screens, stale Volunteers count, dropped first character in resource search, segmented button semantics)
 - Not in PR #323: ui_check baseline a11y/layout gaps: buttons announcing without action, and Week/Day calendar header overlapping hour labels
-- Not in PR #323: grade display and retake gaps, tracked in cgpa-and-semester-tracker (debt: UI-10, UI-11, UI-12, UI-13)
+- Not in PR #323: grade display and retake gaps, since closed in cgpa-and-semester-tracker
 
 **Open Decisions**
 - Owner call on president cross-department /maintain/<campus>/<dept> scope: lock presidents strictly to their own department or keep cross-department visibility
@@ -467,15 +467,14 @@
 - **Stage:** Ready (`ready`)
 - **Covers:** `lib/app/notice_host.dart`, `lib/core/sync/sync_codec.dart`, `lib/sync.dart`
 - **Specs & Artifacts:** `docs/topics/02_data_sync_and_hive.md`, `docs/topics/05_ui_and_routing.md`
-- **Context:** Owner-reported bug (2026-12-30): NoticeHost._onConflict (lib/app/notice_host.dart) calls Sync.restoreConflictBackup() immediately when 'Restore mine' is tapped without showing what will change. Queued for the fresh bug-fixes/UI session.
+- **Context:** Owner-reported (2026-12-30): 'Restore mine' used to restore at once without showing what would change.
 
 **Built**
 - PR #305 added the SYNC-01 conflict SnackBar in NoticeHost ('Restore mine') and reversible Sync.restoreConflictBackup() swap
+- Restore mine first lists what it changes (diffSnapshots in lib/core/sync/sync_diff.dart, shown in an AppDialog), with tests (on pointer-dev)
 
 **Needed**
-- Compute a human-readable diff between the current synced snapshot and syncMeta['backup'] using decodeSyncSnapshot (added/removed/modified courses, grades, marks/evaluatives, and settings)
-- Replace immediate restore on tapping 'Restore mine' in lib/app/notice_host.dart with a confirmation AppDialog listing exactly what will change before calling Sync.restoreConflictBackup()
-- Add unit tests for the snapshot diff helper and widget test for the preview dialog
+- Promote to beta and master
 
 **Open Decisions**
 - *(none)*
@@ -802,16 +801,15 @@
 - Shared tally grading engine; enforcement lint pending (debt: UI-03)
 - minor_progress and forecast routed through tally (released 2026-12-27)
 - Figma-generated semester views for actual and offshoot tabs (released 2026-12-27)
+- Short codes for word grades in course rows, a Replaced tag on repeated attempts, and all 19 rare official grades under More grades in every picker (on pointer-dev)
+- Forecast: a planned retake overwrites the older attempt whatever it earns; a semester left out of the forecast replaces nothing (owner, 2026-12-31; on pointer-dev)
+- Official scheme edits keep each mark with its part by name; a removed part or component takes its marks along (owner, 2026-12-31; on pointer-dev)
 
 **Needed**
 - Enforce GPA/credit sums through tally with a lint or test (debt: UI-03)
-- Design long descriptive grade labels in narrow semester rows (debt: UI-10)
-- Mark replaced repeat attempts in their old semester list (debt: UI-11)
-- Unify official non-letter grades across all grade pickers (debt: UI-12)
-- Drop old attempt credits when a planned retake is forecast (debt: UI-13)
 
 **Open Decisions**
-- Forecast retake rule: confirm whether a skipped semester or failed retake keeps the old attempt
+- *(none)*
 
 #### <a id="deep-linking-urls"></a>Bookmarkable Deep-Link URLs (`deep-linking-urls`)
 
@@ -954,7 +952,7 @@
 - Mobile install reminder built and live
 
 **Needed**
-- Conflict restore SnackBar landed (PR #305); diff preview dialog tracked in sync-conflict-restore-preview (debt: SYNC-01)
+- Conflict restore SnackBar landed (PR #305); the preview of what it changes is in sync-conflict-restore-preview (debt: SYNC-01)
 - Decide whether starred courses, bookmarks, and calendar overrides should sync (debt: SYNC-04)
 - Add unit tests for pullLive/Sync.init race handling (debt: SYNC-10)
 - Reduce cold load time toward the byte floor on throttled mobile links (debt: PERF-01)

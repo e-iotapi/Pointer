@@ -13,6 +13,10 @@ import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
 import 'package:cgpa_calculator/core/settings/app_settings.dart';
 import 'package:cgpa_calculator/core/storage/view_campus.dart';
+import 'package:cgpa_calculator/core/sync/sync_diff.dart';
+import 'package:cgpa_calculator/shared/theme/palette.dart';
+import 'package:cgpa_calculator/shared/theme/tokens.dart';
+import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
 import 'package:cgpa_calculator/shared/widgets/notice_popup.dart';
 import 'package:cgpa_calculator/sync.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -98,6 +102,10 @@ class _NoticeHostState extends State<NoticeHost> {
   // The flag stays up after a swap (true to true), so _onConflict does not
   // fire again: this is the only bar the tap shows.
   Future<void> _restore(BuildContext ctx) async {
+    // Say what it changes first (a backup that cannot be read goes on to the
+    // bar below, which says so).
+    final diff = Sync.conflictPreview();
+    if (diff != null && !await _confirmRestore(ctx, diff)) return;
     final ok = await Sync.restoreConflictBackup();
     if (!mounted || !ctx.mounted) return;
     ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
@@ -110,6 +118,48 @@ class _NoticeHostState extends State<NoticeHost> {
         ),
       ),
     );
+  }
+
+  Future<bool> _confirmRestore(BuildContext ctx, SyncDiff diff) async {
+    final go = await showDialog<bool>(
+      context: ctx,
+      builder: (c) {
+        final p = AppPalette.of(c);
+        return AppDialog(
+          title: 'Restore your offline edits?',
+          body:
+              diff.isEmpty
+                  ? 'They are the same as what you have now, so nothing changes.'
+                  : 'On this device and in your account, this:',
+          content:
+              diff.isEmpty
+                  ? null
+                  : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final line in diff.lines)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.xs),
+                          child: Text(
+                            line,
+                            style: TypeScale.body.copyWith(color: p.text),
+                          ),
+                        ),
+                    ],
+                  ),
+          actions: [
+            DialogAction('Cancel', onTap: () => Navigator.pop(c, false)),
+            DialogAction(
+              'Restore',
+              onTap: () => Navigator.pop(c, true),
+              ink: true,
+            ),
+          ],
+        );
+      },
+    );
+    return go == true;
   }
 
   Future<List<NoticeItem>> _defaultLoad() async {

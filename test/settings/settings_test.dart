@@ -81,7 +81,6 @@ void main() {
       onTheme: (d) => taps.add('theme $d'),
       onRenameProfile: (i) => taps.add('profile $i'),
       onExport: () => taps.add('export'),
-      onImportOld: () => taps.add('old'),
       onReport: () => taps.add('report'),
       onReset: () => taps.add('reset'),
       onSignOut: () => taps.add('signout'),

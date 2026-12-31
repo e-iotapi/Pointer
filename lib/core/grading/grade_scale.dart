@@ -148,22 +148,9 @@ String gradecalc(int s) => _letters[s] ?? '?';
 int reversegradecalc(String s) =>
     s == '' ? GradeCode.clr : gradeValues[s] ?? GradeCode.unknown;
 
-/// Order of the grade picker. "" is how a cleared grade is picked.
-const pickerGrades = [
-  'A',
-  'A-',
-  'B',
-  'B-',
-  'C',
-  'C-',
-  'D',
-  'E',
-  'NC',
-  'RC',
-  'W',
-  'CLR',
-  'GD',
-  'ONG',
+/// The official grades few courses give (project, thesis and audit grades), in
+/// their official words: every picker's "More grades", in this order.
+const rareGrades = [
   'Excellent',
   'Outstanding',
   'Very Good',
@@ -183,8 +170,46 @@ const pickerGrades = [
   'TGA',
   'I',
   'RRA',
+];
+
+/// Order of the grade picker. "" is how a cleared grade is picked.
+const pickerGrades = [
+  'A',
+  'A-',
+  'B',
+  'B-',
+  'C',
+  'C-',
+  'D',
+  'E',
+  'NC',
+  'RC',
+  'W',
+  'CLR',
+  'GD',
+  'ONG',
+  ...rareGrades,
   '',
 ];
+
+const _short = <int, String>{
+  GradeCode.excellent: 'Ex',
+  GradeCode.outstanding: 'Out',
+  GradeCode.veryGood: 'VG',
+  GradeCode.good: 'Good',
+  GradeCode.aboveAverage: 'AA',
+  GradeCode.average: 'Avg',
+  GradeCode.belowAverage: 'BA',
+  GradeCode.fair: 'Fair',
+  GradeCode.poor: 'Poor',
+  GradeCode.acceptable: 'Acc',
+  GradeCode.unacceptable: 'Unac',
+  GradeCode.continuing: 'Cont',
+};
+
+/// [s] in at most four letters, for a chip in a row (owner, 2026-12-31): "Avg"
+/// for Average. The grades that are short already are as they are.
+String gradeShort(int s) => _short[s] ?? gradecalc(s);
 
 const _words = <int, String>{
   GradeCode.satisfactory: 'Satisfactory',

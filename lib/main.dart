@@ -53,6 +53,7 @@ import 'package:cgpa_calculator/features/auth/sign_in_helpers.dart';
 import 'package:cgpa_calculator/features/auth/sign_in_view.dart';
 import 'package:cgpa_calculator/features/auth/test_account_sheet.dart';
 import 'package:cgpa_calculator/core/telemetry/error_telemetry.dart';
+import 'package:cgpa_calculator/app/startup_recovery.dart';
 
 void main() async {
   // Real paths (/calculator/stats), not #/stats (docs/topics/05_ui_and_routing.md).
@@ -80,7 +81,11 @@ void main() async {
   ));
   configureEnv();
   await initHiveStorage(); // adapters before any box opens
-  await Perf.time('startup.openBoxes', Sync.openBoxes);
+  try {
+    await Perf.time('startup.openBoxes', Sync.openBoxes);
+  } catch (e, s) {
+    return _recover(e, s);
+  }
   String? message;
   User? testUser;
   if (takeSignInRedirect()) {
@@ -128,8 +133,22 @@ void main() async {
   }
 }
 
-/// Pulls the user's data down before basicStartup() reads settings into globals.
+/// Starts the app, or shows the recovery screen when saved data stops it.
 Future<void> startApp(User user) async {
+  try {
+    await _startApp(user);
+  } catch (e, s) {
+    _recover(e, s);
+  }
+}
+
+void _recover(Object e, StackTrace s) {
+  FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s, library: 'startup'));
+  runApp(const StartupRecoveryApp());
+}
+
+/// Pulls the user's data down before basicStartup() reads settings into globals.
+Future<void> _startApp(User user) async {
   registerModules();
   // Boot from the cached or shipped catalogue; a newer published one is
   // fetched in the background and used from then on (docs/topics/02_data_sync_and_hive.md).
