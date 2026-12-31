@@ -370,10 +370,7 @@ jobs:
         run: |
           flutter build web --release --base-href /calculator/
           node .github/scripts/sw_gen.mjs build/web
-          if grep -q 'pointer-test-only' build/web/main.dart.js; then
-            echo "Test-only sign-in leaked into the production build." >&2
-            exit 1
-          fi
+          bash .github/scripts/no_test_sign_in.sh build/web
 
   # The one result release.yml, the staging deploy and branch protection read. plan, fast and
   # prod-build always run and must pass; tests, rules and crawler must pass or be skipped by the plan.

@@ -34,13 +34,13 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 | `qa.yml` | the tiers you pass (default 2): job `plan` turns them into a matrix, job `run` gives each `run.sh` step its own VM (`QA_STEPS=<step>`, 90 min timeout; Java and the emulators from T1, Playwright Chromium only for T3 and T4); job `qa` passes when every step did |
 | `e2e.yml` | manual: seed, `seed.test.mjs`, full Playwright suite on a `--profile` build |
 | `deploy-staging.yml` | job `staging-smoke` after a deploy: read-only sentinel, 12 steps, `student_full,admin,owner`; P0/P1 fail it |
-| `staging-sentinel.yml` | every 6 hours and manual: the sentinel on staging (explore by default), issue sync, reseed after explore |
+| `staging-sentinel.yml` | manual, and every 6 hours once the file is on `master` (GitHub ignores schedules on other branches; it is on `pointer-dev` only today, so nothing runs by itself). Separate from `staging-smoke`, which follows each staging deploy: the sentinel on staging (explore by default), issue sync, reseed after explore |
 
 `release.yml` calls `check.yml` and `qa.yml` tiers 3,4 before a beta release and reads their `check` and `qa` results (`docs/topics/06_release_and_deploy.md`).
 
 ### Never run by any tier or workflow
 
-`tools/backup/verify_and_restore.test.mjs`, `tools/import/plan.test.mjs`, `tools/timetable/*.test.mjs` and `commit.emu.test.mjs`, `test/backtest/rules_toolset.test.mjs`, `prod_mirror` `test:emulator` (roundtrip and `synth_rules`), `tools/test_env/seed.test.mjs` (only in manual `e2e.yml`) (debt: TOOL-08).
+`tools/timetable/commit.emu.test.mjs` (skips itself without an emulator), `prod_mirror` `test:emulator` (roundtrip and `synth_rules`), `tools/test_env/seed.test.mjs` (needs a seeded emulator; manual `e2e.yml`), and the Playwright specs, `quota.spec.mjs` among them (manual `e2e.yml`).
 
 ### Freshness checks (T0, step `t0-tools`)
 
@@ -61,7 +61,7 @@ What catches a broken flow, cheapest first.
 3. Journeys: `test/journeys/*_test.dart` drive the wired app (`harness.dart`) and classify failures; `RECORD_WRITES=1` records the Firestore writes.
 4. Rules replay: `node tools/flows/replay_rules.mjs` replays the recorded writes against the real `firestore.rules` on the emulator.
 5. Browser: `tools/e2e/specs/diagnostics.mjs` (fixture with `console.error`, `pageerror`, first-party HTTP >= 400, third-party noise dropped), `specs/golden.spec.mjs` (six journeys with writes and reloads on the emulator), and the crawler (`crawler.spec.mjs`, `crawler.config.mjs`): every contract route as its allowed personas (lands there, content, hard reload, no errors) and as its denied personas (sent to `/home`), at 1280x800 and 390x844. `:params` come from `tools/e2e/route_params.json` (seeded values or Firestore lookups); an unmapped one fails. `persona @viewport` groups run in parallel (`CRAWL_WORKERS`, default 3 on CI, 2 locally), each group in order on one signed-in page. `CRAWL_ROUTES=/calendar,/stats`, `CRAWL_MODE=readonly` (one persona each way), `E2E_BASE_URL` (no local server). `node tools/e2e/classify.mjs --in <report.json> [--markdown]` sorts failures into `ACTUAL_APP_BUG`, `UI_DRIFT`, `INFRA_FLAKE`, `TEST_DEFECT`.
-6. Speed: `node tools/qa/smart.mjs [--base <ref>|--local] [--browser] [--run [--serial] [--skip-rules]]` plans only what a change reaches. `--run` runs phases: flow check, format and Worker tests at once; then Dart tests, journeys and the write replay (emulator lane) beside the rules build and tests; then the crawler. Each step's output prints whole when it ends; `--serial` runs one by one. `node tools/e2e/smart_run.mjs [--crawler [--routes ...]|--golden] [--dry-run]` rebuilds `build/web` only when `lib/`, `web/`, `assets/` or `pubspec.*` changed (`build/web/.src_hash`), builds missing seed snapshots, reuses warm emulators (9099, 8085) or starts them with `emulators:exec`, seeds, then runs.
+6. Speed: `node tools/qa/smart.mjs [--base <ref>|--local] [--browser] [--run [--serial] [--skip-rules]]` plans only what a change reaches. `config/grades.toml`, `assets/catalog.json` and `contracts/capabilities.json` run the full Dart suite, the last one the rules tests too. `--run` runs phases: flow check, format and Worker tests at once; then Dart tests, journeys and the write replay (emulator lane) beside the rules build and tests; then the crawler. Each step's output prints whole when it ends; `--serial` runs one by one. `node tools/e2e/smart_run.mjs [--crawler [--routes ...]|--golden] [--dry-run]` rebuilds `build/web` only when `lib/`, `web/`, `assets/` or `pubspec.*` changed (`build/web/.src_hash`), builds missing seed snapshots, reuses warm emulators (9099, 8085) or starts them with `emulators:exec`, seeds, then runs.
 7. Staging sentinel (below).
 
 ### Staging sentinel
