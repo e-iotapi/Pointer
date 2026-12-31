@@ -21,7 +21,7 @@ Note: the edge cache (`caches.default`) only works on a custom-domain route, not
 
 ```
 npm i
-npx vitest run
+npm test
 ```
 
 ## Staging parity
@@ -48,6 +48,16 @@ Whenever a binding, migration or var is added to the top level, add it under `[e
 Not parity, by design: the `staging-wasm` and `staging-profile` preview builds set neither Worker URL (they read heads from Firestore, no live push) and run on preview-channel origins that `ALLOWED_ORIGINS` does not list; do not use them to judge live updates.
 
 Check the staging secret exists with `npx wrangler secret list --env staging` (names only). No workflow deploys the Worker; both environments are deployed by hand.
+
+## pointer-logs
+
+A second Worker in this folder: grouped, anonymous errors from the app (`src/logs/`, config `wrangler.logs.toml`, schema `logs_migrations/`). Routes: `docs/topics/01_topology_and_env.md`. Owner setup, staging first (production: drop `--env staging` and use the name `pointer-logs`):
+
+1. `cd server && npx wrangler d1 create pointer-logs-staging -c wrangler.logs.toml`, then put the printed `database_id` in `wrangler.logs.toml`.
+2. `npx wrangler d1 migrations apply pointer-logs-staging --remote -c wrangler.logs.toml --env staging`
+3. `npx wrangler secret put LOG_READ_KEY -c wrangler.logs.toml --env staging` (a long random string; without it the owner routes answer 503).
+4. `npx wrangler deploy -c wrangler.logs.toml --env staging`
+5. Check: `curl <worker>/health` answers `{"ok":true}`, and `curl -H "Authorization: Bearer <key>" <worker>/errors` answers `{"errors":[]}`.
 
 ## HTTP routes
 

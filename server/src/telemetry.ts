@@ -4,6 +4,7 @@ import type { Env } from "./firestore";
 import { CAMPUSES } from "./hub";
 import { canReadCampus, verifyBearer, type VerifiedCaller } from "./auth";
 import { getHubStub } from "./shared_cache";
+import { isPlain, json, readJson } from "./http";
 
 const MAX_BODY = 16_384;
 const MAX_EVENTS = 30;
@@ -129,10 +130,7 @@ export function resetTelemetryCaches(): void {
   rlDay = "";
 }
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const bytes = (s: string) => new TextEncoder().encode(s).byteLength;
-const isPlain = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 export async function hmacHex(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
@@ -172,32 +170,6 @@ function requireHmacSecret(env: Env): string | Response {
   return env.ANON_HMAC_SECRET || json({ error: "telemetry unavailable" }, 503);
 }
 
-/** The JSON body, refused past MAX_BODY bytes whatever Content-Length claims. */
-async function readJson(req: Request): Promise<{ body: unknown } | Response> {
-  if (Number(req.headers.get("Content-Length") ?? 0) > MAX_BODY) return json({ error: "too large" }, 413);
-  const reader = req.body?.getReader();
-  const chunks: Uint8Array[] = [];
-  let n = 0;
-  for (;;) {
-    const r = reader ? await reader.read() : { done: true as const, value: undefined };
-    if (r.done) break;
-    n += r.value.byteLength;
-    if (n > MAX_BODY) {
-      await reader!.cancel();
-      return json({ error: "too large" }, 413);
-    }
-    chunks.push(r.value);
-  }
-  const buf = new Uint8Array(n);
-  let o = 0;
-  for (const c of chunks) buf.set(c, (o += c.byteLength) - c.byteLength);
-  try {
-    return { body: JSON.parse(new TextDecoder().decode(buf)) };
-  } catch {
-    return json({ error: "bad json" }, 400);
-  }
-}
-
 /** Auth, D1 and the HMAC secret: the three gates every write route shares. */
 async function gate(req: Request, env: Env): Promise<{ caller: VerifiedCaller; db: D1Database; secret: string } | Response> {
   const caller = await verifyBearer(req, env);
@@ -218,7 +190,7 @@ export async function handleTelemetryPost(req: Request, env: Env, ctx: Execution
   const day = istDay(now);
   const anonId = await hmacHex(secret, `${caller.uid}:${day}`);
   if (overLimit(`t:${anonId}`, day, MAX_TELEMETRY_REQS_PER_DAY)) return rateLimited();
-  const read = await readJson(req);
+  const read = await readJson(req, MAX_BODY);
   if (read instanceof Response) return read;
   const body = read.body;
   if (!isPlain(body)) return json({ error: "bad body" }, 400);
@@ -328,7 +300,7 @@ export async function handleLearnTagsPost(req: Request, env: Env): Promise<Respo
   const now = Date.now();
   const day = istDay(now);
   if (overLimit(await hmacHex(secret, `rl:tags:${caller.uid}:${day}`), day, MAX_TAG_REQS_PER_DAY)) return rateLimited();
-  const read = await readJson(req);
+  const read = await readJson(req, MAX_BODY);
   if (read instanceof Response) return read;
   const body = read.body;
   if (!isPlain(body)) return json({ error: "bad body" }, 400);

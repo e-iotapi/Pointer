@@ -155,6 +155,7 @@ One row per thing a role may do. All rows go through `may(cap, campus, dept, cou
 - The Worker never writes Firestore and never reads `users/*`. It does see each socket's uid and email claim.
 - Frames from any connected holder: `poke {path, campuses?}`, `pokeUser {email}`, `pokeInbox {email}`, `pokeMe`. Limits: 1024 bytes per frame; `poke` 1 s per socket; `pokeUser` and `pokeInbox` each 250 ms per socket and 30 per hour per sender per hub, counted apart (the target must be a student address, else the frame is ignored); `pokeMe` 2 s. Cost bounds: `docs/topics/04_quota_and_perf.md`.
 - The deploy guide says the Worker's service account has Datastore Viewer only. The code asks for the `datastore` scope; the role is not checkable from the repo.
+- `pointer-logs` (`server/src/logs/index.ts`) has no student sign-in. `POST /e` is anonymous: it answers the app's origins and localhost only (403; a script can forge the header, so the rate limit is the real bound), refuses any key outside its list (400) and passes 10 errors a minute per Cloudflare location under one shared key (429), so no address is read. It stores a message's shape, not its text (`server/src/logs/shape.ts`): one of a fixed list of sentences the compiler, a browser or a parser writes, or the Firebase `plugin/code`, or else the error's class name alone. A stack keeps only `file:line:column`. `GET /errors` and `PATCH /errors/<fingerprint>` need `Authorization: Bearer <LOG_READ_KEY>`, compared by SHA-256 digest (401); with the secret unset they answer 503.
 
 ## Changing rules
 
