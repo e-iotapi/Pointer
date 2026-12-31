@@ -94,5 +94,10 @@
   "file": "compat_old_apps.test.mjs",
   "test": "^(stable app and beta app: a president hides, then unhides, a review \\(professor p1\\)|stable app and beta app: a president hides, then unhides, a review \\(professor none\\)|stable app and beta app: a president hides, then unhides, a review that has a grade and marks)$",
   "reason": "The old suite's unhide writes the time of the test on the campus copy; the released apps write the review's own createdAt and updatedAt, in milliseconds (ReviewStore._moderate), which the rule asks for"
+ },
+ {
+  "section": "replay",
+  "test": "^corrupt-data/heads-doc-v-has-string-value@STUDENT$",
+  "reason": "Owner ruling 2026-12-31 (PR #330): fixed campus markers require int-only values and console repair; a stored string marker on resources is intentionally refused instead of resetting to 1"
  }
 ]
