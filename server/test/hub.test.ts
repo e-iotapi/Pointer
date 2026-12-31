@@ -723,3 +723,48 @@ describe("CampusHub", () => {
     expect(healthy.sent.at(-1)).toEqual({ t: "head", v: { a: 2 } });
   });
 });
+
+// The free plan gives a Worker 10 ms of CPU per request. Cloudflare's pages do not settle whether an object gets that
+// or 30 s (docs/topics/04_quota_and_perf.md), so the hub is held to the 10. A crowded campus on a busy day: 500 open
+// apps and a marker for every course. The best of many runs is the work itself; the slow ones are the test machine.
+describe("CPU per event", () => {
+  const LIMIT_MS = 10;
+  const best = async (run: (i: number) => Promise<unknown>, n = 15) => {
+    let ms = Infinity;
+    for (let i = 0; i < n; i++) {
+      const t = performance.now();
+      await run(i);
+      ms = Math.min(ms, performance.now() - t);
+    }
+    return ms;
+  };
+  const crowd = async () => {
+    vi.useRealTimers(); // the clock is what is measured
+    const v: Record<string, number> = Object.fromEntries(Array.from({ length: 1200 }, (_, i) => [`reviews/CS F${i}`, i]));
+    vi.mocked(readDoc).mockImplementation(async () => ({ v: { ...v } }));
+    const h = makeHub();
+    let frames = 0;
+    for (let i = 0; i < 500; i++) (await h.connect(`u${i}`)).send = () => void frames++;
+    return { ...h, v, sent: () => frames };
+  };
+
+  it("one moved marker reaches 500 apps", async () => {
+    const h = await crowd();
+    await h.hub.alarm(); // the first read saves the head it compares with
+    const before = h.sent();
+    const ms = await best(async () => {
+      h.v["reviews/CS F7"]++;
+      await h.hub.alarm();
+    });
+    expect(h.sent() - before).toBe(15 * 500);
+    expect(ms).toBeLessThan(LIMIT_MS);
+  });
+
+  it("an app that connects gets every marker, and a poke only arms the read", async () => {
+    const h = await crowd();
+    const ws = await h.connect("late");
+    ws.send = () => {};
+    expect(await best(() => h.hub.sendHello(ws as any, "late", "goa"))).toBeLessThan(LIMIT_MS);
+    expect(await best((i) => h.hub.webSocketMessage(ws as any, JSON.stringify({ t: "poke", path: `reviews/${i}` })))).toBeLessThan(LIMIT_MS);
+  });
+});

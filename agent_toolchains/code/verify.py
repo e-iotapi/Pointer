@@ -42,7 +42,8 @@ from rules import KNOWN_ANALYZE, LEGACY, ROOT, changed_files, matches, sh  # noq
 
 # A change here reaches every test, so --affected runs the full suite.
 FULL_SUITE = ['lib/main.dart', 'lib/sync.dart', 'pubspec.yaml', 'pubspec.lock',
-              'test/flutter_test_config.dart', 'analysis_options.yaml']
+              'test/flutter_test_config.dart', 'analysis_options.yaml',
+              'config/grades.toml', 'assets/catalog.json', 'contracts/capabilities.json']
 IMPORT = re.compile(r"""^\s*(?:import|export|part)\s+['"]([^'"]+)['"]""", re.M)
 
 TEST_TIMEOUT = '60s'  # per test; the slowest real one takes a few seconds

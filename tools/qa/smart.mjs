@@ -21,7 +21,9 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const HEAVY_TAGS = ['ui_render', 'figma_export', 'perf', 'backtest'];
 // verify.py FULL_SUITE plus the router: a change here reaches every test and every screen.
 export const FULL_TRIGGERS = ['lib/main.dart', 'lib/sync.dart', 'lib/app/router.dart', 'pubspec.yaml', 'pubspec.lock',
-  'test/flutter_test_config.dart', 'analysis_options.yaml'];
+  'test/flutter_test_config.dart', 'analysis_options.yaml',
+  // Data the Dart code and its tests read; no import shows who does.
+  'config/grades.toml', 'assets/catalog.json', 'contracts/capabilities.json'];
 // What the heavy-tagged tests render or measure.
 const HEAVY_INPUTS = ['lib/shared/theme/**', 'lib/shared/widgets/**', 'test/ui/**', 'test/figma/**', 'test/perf/**', 'test/backtest/**'];
 // The journeys' shared machinery: a change here can break any journey.
@@ -115,8 +117,9 @@ export function planChecks({ changedFiles, flows = [], importEdges = {}, forceBr
     ? (rulesChanged || any(['test/rules/**']) ? 'the rules changed: replay the recorded app writes against them' : 'a flow that replays its writes changed')
     : 'skipped: neither the rules nor a write-replaying flow changed';
 
-  const rulesTests = any([...RULES, 'tools/rules/**', 'test/rules/**']);
-  why.rulesTests = rulesTests ? 'firestore.rules, its parts, the build or the rules tests changed' : 'skipped: rules untouched';
+  // test/rules/parity.test.mjs compares the rules with the capability contract.
+  const rulesTests = any([...RULES, 'tools/rules/**', 'test/rules/**', 'contracts/capabilities.json']);
+  why.rulesTests = rulesTests ? 'firestore.rules, its parts, the build, the rules tests or the capability contract changed' : 'skipped: rules untouched';
   const workerTests = any(['server/**']);
   why.workerTests = workerTests ? 'server/ changed' : 'skipped: server/ untouched';
   const flowCheck = any(FLOW_INPUTS);

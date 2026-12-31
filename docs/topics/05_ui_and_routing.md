@@ -49,7 +49,7 @@ Never run `dart format` on these. It rewrites them wholesale. Edit them by hand.
 - `test/settings/settings_test.dart`
 <!-- /gen:legacy -->
 
-`tools/state/inventory.mjs` lists the first seven; `agent_toolchains/code/rules.py` and `pointer.toml` list all eight (debt: SETUP-14).
+`pointer.toml` `[repo].legacy` holds these seven, and `agent_toolchains/code/rules.py` reads them from there. `tools/state/inventory.mjs` keeps its own list: it still names a deleted file and misses the test file (debt: SETUP-14).
 
 ## Deferred admin code
 

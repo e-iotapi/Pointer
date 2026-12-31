@@ -63,7 +63,7 @@
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 4 | 3 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
 | [`prod-beta-shell-overlay-bug`](#prod-beta-shell-overlay-bug) | Production Landing-Page Overlay from Missing /beta/shell | Bugs | Shipped | 4 | 0 | 0 |
-| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 10 | 9 | 4 |
+| [`release-and-qa-platform`](#release-and-qa-platform) | Release Pipeline, QA Tiers, and Roadmap Tracker | Deployment | Shipped | 13 | 7 | 4 |
 | [`reviews-and-resources`](#reviews-and-resources) | Course Reviews, Resources, and Contribute | Feature | Shipped | 5 | 3 | 1 |
 | [`stats-and-analytics`](#stats-and-analytics) | Stats and Degree Progression | Feature | Shipped | 3 | 1 | 0 |
 
@@ -945,7 +945,7 @@
 
 **Built**
 - More hub, leaderboard, representatives, and Settings
-- Sign-out confirm (mayLeave) for unpushed offline edits (debt: SYNC-02) (PR #206; released 2026-12-27)
+- Sign-out confirm (mayLeave) for unpushed offline edits (PR #206; released 2026-12-27)
 - Quota-exhausted cooldown (quota_guard) and calmMode flag plumbing (A5/A6; released 2026-12-27)
 - Offline service worker manifest generation via .github/scripts/sw_gen.mjs and learned prefetching (released 2026-12-27); tools/sw/gen.test.mjs (pointer-dev only)
 - Figma s_more generated view (PR #210; released 2026-12-27)
@@ -987,6 +987,9 @@
 - **Context:** Open, not merged: PR #322 locks .agents and keeps it off beta and master, PR #325 splits the check and qa workflows into parallel jobs, PR #328 adds a rollback runbook (debt: REL-08).
 
 **Built**
+- Production builds are checked for the test sign-in by its keys, domain and messages, deferred parts included; the deploy job's third-party actions are pinned to commits (on pointer-dev)
+- T0 runs the unit tests of every tool folder; a change to grades.toml, catalog.json or capabilities.json runs the full suite (on pointer-dev)
+- The offline worker compares each file with its manifest hash before a new version replaces the old one (on pointer-dev)
 - Tiered QA runner (T0-T4), freshness/ratchet checks, rules/app backtests, and break suite
 - Channel promotion workflow (pointer-dev -> pointer-beta -> master)
 - Immediate Prod Release mode in release.yml updating both pointer-beta and master (PR #218; released 2026-12-27)
@@ -999,8 +1002,6 @@
 - Live Projects v2 sync: ROADMAP_PROJECT_TOKEN and ROADMAP_PROJECT_NUMBER are set, and roadmap-sync.yml updates Project #1 and the [Roadmap] issues (run 52704812141 synced 46 features on 2026-12-30)
 
 **Needed**
-- Wire unexecuted tool unit tests into T0/CI (debt: TOOL-08)
-- Broaden the prod-build test-sign-in grep beyond one string (debt: TOPO-01)
 - Close tooling debts TOOL-12, TOOL-16, and SETUP-14
 - Add firestore rules to the graphify graph (debt: rules-not-in-graph)
 - Decide release hotfix policy and branch ruleset interaction with commit.py (debt: REL-13, REL-16)

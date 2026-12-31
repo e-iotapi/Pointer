@@ -23,11 +23,6 @@ what = "After a server-wins conflict, NoticeHost offers 'Restore mine' and shows
 where = "lib/sync.dart"
 target = "say so when signing out with a backup left, then promotion to prod"
 [[debts]]
-id = "SYNC-02"
-what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes. Fixed with a mayLeave confirm dialog (PR #206), on master since the 2026-12-27 release (PR #285)."
-where = "lib/features/settings/settings_page.dart:59"
-target = "done in code; close the entry with its tags in docs/roadmap.toml and docs/topics/02"
-[[debts]]
 id = "SYNC-04"
 what = "Starred courses, resource bookmarks and calendar overrides are neither synced nor refetchable, and sign-out clears them."
 where = "lib/core/prefs/prefs_store.dart"
@@ -69,9 +64,9 @@ where = "lib/sync.dart"
 target = "a unit test covers the race"
 [[debts]]
 id = "QUOTA-12"
-what = "The measured-quota placeholders hold no data, so the busy-day spec cannot gate."
+what = "quota.spec.mjs asserts the busy-day budget but runs only in the manual e2e.yml, so nothing gates on it; a load test with hundreds of clients has not been run."
 where = "tools/e2e/specs/quota.spec.mjs"
-target = "a measured table and a gating spec"
+target = "a scheduled or release run that gates, and one load test on staging"
 [[debts]]
 id = "QUOTA-15"
 what = "A campus with no v.resources marker yet reads resources.version on every open when the Worker shared list is unavailable: _load tries the Worker first, then has no maxAge fallback when the marker is null. (25 Dec: all 3 campuses now have the marker live.)"
@@ -107,16 +102,6 @@ id = "REL-15"
 what = "Beta and master carry deploy-staging workflows and release.yml, which do nothing there."
 where = "release.yml:26"
 target = "DEV_ONLY drops them, or docs say so"
-[[debts]]
-id = "TOPO-01"
-what = "The test-sign-in leak check greps only for the literal pointer-test-only; a changed default password or a leaked account map would pass."
-where = "check.yml:56"
-target = "a check covers more than the literal"
-[[debts]]
-id = "TOOL-08"
-what = "Tool unit tests in tools/import, tools/timetable, tools/sw, tools/tiers and tools/figma run in no tier or workflow (tools/state runs in t0-tools)."
-where = "tools/qa/run.sh"
-target = "T0 runs them"
 [[debts]]
 id = "TOOL-19"
 what = "perf_run.mjs, export_course_reviews.py and edit.py have no caller in the repo."

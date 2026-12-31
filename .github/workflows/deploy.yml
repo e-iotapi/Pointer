@@ -37,7 +37,8 @@ jobs:
         with:
           ref: pointer-beta
           path: beta
-      - uses: subosito/flutter-action@v2
+      # This job holds the Cloudflare token, so its third-party actions are pinned to a commit.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           # [toolchain].flutter in pointer.toml (tools/state/config.py check keeps them equal).
@@ -50,16 +51,16 @@ jobs:
       # (web/index.html) and is stored under /beta/.
       - name: Build master and pointer-beta at /calculator/
         run: |
+          # From the branch this workflow runs from: the other one may not have it yet.
+          guard=$(ls "$PWD"/{prod,beta}/.github/scripts/no_test_sign_in.sh 2>/dev/null | head -1 || true)
+          [ -n "$guard" ] || { echo "no_test_sign_in.sh is in neither branch." >&2; exit 1; }
           build() {
             (cd "$1" && flutter pub get && flutter build web --release --base-href "/calculator/" \
               --dart-define=POINTER_HEADS_URL=${{ vars.PROD_POINTER_HEADS_URL }} \
               --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }} \
               --dart-define=POINTER_CONTRIB_LOG=true)
             # Test sign-in must never reach a public build.
-            if grep -q 'pointer-test-only' "$1/build/web/main.dart.js"; then
-              echo "Test-only sign-in leaked into the $1 build." >&2
-              exit 1
-            fi
+            bash "$guard" "$1/build/web"
           }
           build prod
           # Each tree uses its own gen.mjs; master has none until the first release.
@@ -109,7 +110,7 @@ jobs:
             printf '\n/beta/shell\n  Cache-Control: no-cache\n' >> site/_headers
             printf '\nDisallow: /beta/\n' >> site/robots.txt
           fi
-      - uses: cloudflare/wrangler-action@v4
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

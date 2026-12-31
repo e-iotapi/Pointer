@@ -240,3 +240,13 @@ test('runSteps runs a phase at once, --serial one by one in order, each output p
     assert.equal(out.at(-1), 'smart: FAILED flow check');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('the data files alone run the full Dart suite; the capability contract runs the rules tests too', () => {
+  for (const f of ['config/grades.toml', 'assets/catalog.json', 'contracts/capabilities.json']) {
+    const p = plan([f]);
+    assert.equal(p.dartFull, true, f);
+    assert.deepEqual(p.journeyTests, JOURNEYS, f);
+    assert.equal(p.rulesTests, f === 'contracts/capabilities.json', f);
+    assert.ok(stepsFor(p).some(([name]) => name === 'dart tests (full)'), f);
+  }
+});

@@ -42,7 +42,7 @@ If your change would break one, stop and ask the owner.
 
 | Invariant | Enforced by |
 |---|---|
-| No `?as=` test sign-in or `pointer-test-only` in a prod build | `check.yml` and `deploy.yml` grep for `pointer-test-only` (that string only; debt: TOPO-01); pre-commit scans staged diffs for keys and BITS student emails |
+| No `?as=` test sign-in or `pointer-test-only` in a prod build | `check.yml` and `deploy.yml` run `.github/scripts/no_test_sign_in.sh` over `main.dart.js` and its deferred parts; pre-commit scans staged diffs for keys and BITS student emails |
 | New analyzer issues are not allowed | `tools/check_analyze_baseline.mjs` in T0 (`check.yml`), baseline in `ratchet.toml` |
 | Rules changes have rules tests | `cd test/rules && npm test` in T1 (`check.yml`). That a test exists for your change: not enforced yet |
 | Dart capability table equals `contracts/capabilities.json` | `test/core/capabilities_test.dart`; `test/rules/parity.test.mjs` for the rules' inline defaults |

@@ -95,14 +95,14 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 <!-- gen:workflows -->
 | Workflow | Trigger | Does |
 |---|---|---|
-| `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | parallel jobs `plan` (`tools/qa/smart.mjs` on PRs), `fast` (`tools/flows/check.mjs`, analyzer and T0 tool gates, gitleaks, npm audit, docs, ratchet and roadmap gates), `tests` (push and `workflow_call`: all Dart and Worker tests; PR: the impact plan with `--skip-rules`), `rules` (T1), `crawler` (PR, touched routes), `prod-build` (the `pointer-test-only` grep); job `check` passes when each ran and passed or was skipped by the plan |
+| `check.yml` | push to `pointer-dev`, PR into `pointer-dev`, `workflow_call` | parallel jobs `plan` (`tools/qa/smart.mjs` on PRs), `fast` (`tools/flows/check.mjs`, analyzer and T0 tool gates, gitleaks, npm audit, docs, ratchet and roadmap gates), `tests` (push and `workflow_call`: all Dart and Worker tests; PR: the impact plan with `--skip-rules`), `rules` (T1), `crawler` (PR, touched routes), `prod-build` (no test sign-in in it); job `check` passes when each ran and passed or was skipped by the plan |
 | `qa.yml` | push to `pointer-dev` touching `firestore.rules`, `lib/core/roles/**`, `lib/admin/**`, `test/rules/**`, `tools/backtest/**`; manual; `workflow_call` | `tools/qa/run.sh --tier <tiers>` (default 2), one VM per step (`QA_STEPS`); job `qa` passes when every step did |
 | `roadmap-sync.yml` | push to `pointer-dev`, `pointer-beta`, `master`; PR (`opened`, `closed`, `reopened`, `synchronize`) into `pointer-dev`; `issues` (`opened`, `edited`, `closed`, `reopened`, `labeled`); manual | syncs `docs/roadmap.toml` from `pointer-dev` to GitHub issues and Projects v2 via `tools/roadmap/sync_project.mjs`: closes `shipped` issues, reopens ones moved out of `shipped`, adds open `roadmap` Issue Form submissions (`.github/ISSUE_TEMPLATE/roadmap_item.yml`, not dev-only so `master` shows it) with Status, Category and `cat:` label (no-op exit 0 when token or project number is unset) |
 | `e2e.yml` | manual only | seed, `seed.test.mjs`, the whole Playwright suite including perf and quota |
 | `release.yml` | manual | promote a branch (above) |
 | `deploy.yml` | push to `master` or `pointer-beta`; manual | build both channels, deploy to Cloudflare Pages |
 | `deploy-staging.yml` | `workflow_call` from `check.yml` after a passing push to `pointer-dev`; manual (input `reseed`) | rules and indexes, build, Firebase Hosting `staging`, then `staging-smoke`: a read-only `tools/e2e/sentinel.mjs` run as three personas |
-| `staging-sentinel.yml` | every 6 hours (schedule); manual | `tools/e2e/sentinel.mjs` on staging (explore by default), perf vs rolling median, `sentinel_issues.mjs` issue sync, reseed after explore |
+| `staging-sentinel.yml` | every 6 hours, only once it is on `master` (GitHub reads schedules from the default branch); manual | `tools/e2e/sentinel.mjs` on staging (explore by default), perf vs rolling median, `sentinel_issues.mjs` issue sync, reseed after explore |
 | `deploy-staging-wasm.yml` | push to branch `staging-wasm` | preview channel `wasm` of staging, 7 days |
 | `deploy-staging-profile.yml` | push to branch `staging-profile` | preview channel `profile` of staging, 7 days |
 <!-- /gen:workflows -->

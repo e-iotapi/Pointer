@@ -112,7 +112,7 @@ tools/qa/run.sh --tier all                            # about 30 minutes
 |---|---|---|
 | Analyzer issues beyond the baseline | `check.yml` (T0), `tools/check_analyze_baseline.mjs` | PRs into `pointer-dev` |
 | Dart tests, Worker tests, rules tests | `check.yml` (T0, T1) | PRs into `pointer-dev` |
-| `pointer-test-only` not in a prod build | `check.yml`, `deploy.yml` | the build |
+| No test sign-in in a prod build (`.github/scripts/no_test_sign_in.sh`) | `check.yml`, `deploy.yml` | the build |
 | Owner review of rules, indexes, `firebase.json`, `server/`, `.github/`, `pointer.toml`, `tools/qa/`, `tools/state/` | `.github/CODEOWNERS` | review requested from the owner |
 | Doc freshness: every path a doc or code comment names exists, `covers:` globs match, size caps, `(debt: ID)` tags exist (`node tools/fresh/check.mjs`) | T0 (`check.yml`) | docs and comments |
 | Gen blocks match their sources (`node tools/fresh/gen.mjs --check`) | T0 | docs |

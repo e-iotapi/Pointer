@@ -18,6 +18,13 @@ const clearAll = async () => {
   for (const k of await caches.keys()) if (k.startsWith(PREFIX)) await caches.delete(k);
 };
 
+// Whether [res] is the file the manifest lists: [h] is the first 16 hex digits of its SHA-256
+// (sw_gen.mjs). A file from another build, or cut short, must not go into this build's cache.
+async function intact(res, h) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer()));
+  return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('').startsWith(h);
+}
+
 async function install() {
   // A network error or a 5xx throws: the install fails and is retried on a
   // later update check. A 404, or a 200 that is not JSON (an SPA fallback), is "no manifest".
@@ -36,18 +43,24 @@ async function install() {
   // inside the same atomic set. Flutter also wants ImageDecoder on Blink, but ImageDecoder
   // is not exposed in a service worker (adding it picks 'full' on Chrome and breaks offline). (No variant listed: nothing extra.)
   const variant = self.Intl?.v8BreakIterator && self.Intl?.Segmenter ? 'chromium' : 'full';
+  // Not checked: the SDK files, which have no hash (other host, version in the URL), and HTML,
+  // which a host may rewrite on the way (an analytics or e-mail setting in its dashboard): a check
+  // there would stop every install at the flip of that switch. (31 Dec 2026: served unchanged.)
   const jobs = [
-    ...[...m.files, ...(m.engine?.[variant] || [])].map((f) => [new Request(f.u, { cache: 'no-cache' }), f.u]),
-    ...(m.ext || []).map((u) => [new Request(u, { mode: 'cors', cache: 'default' }), u]),
+    ...[...m.files, ...(m.engine?.[variant] || [])].map((f) => [
+      new Request(f.u, { cache: 'no-cache' }), f.u, f.u.endsWith('.html') ? null : f.h,
+    ]),
+    ...(m.ext || []).map((u) => [new Request(u, { mode: 'cors', cache: 'default' }), u, null]),
   ];
   try {
     let i = 0;
     await Promise.all(
       Array.from({ length: 6 }, async () => {
         while (i < jobs.length) {
-          const [req, key] = jobs[i++];
+          const [req, key, hash] = jobs[i++];
           const res = await fetch(req);
           if (!res.ok) throw new Error(`${key}: ${res.status}`);
+          if (hash && !(await intact(res, hash))) throw new Error(`${key}: not the file in the manifest`);
           // A redirected response cannot answer a navigation.
           await cache.put(key, res.redirected ? new Response(res.body, res) : res);
         }

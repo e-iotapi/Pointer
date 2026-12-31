@@ -1,6 +1,8 @@
 // The "busy student day" from docs/topics/04_quota_and_perf.md, played against
-// window.pointerPerf's counters (P0). Skipped until P0 exists; the budgets
-// below (pointer.toml [budget] user_daily_reads_target and user_daily_writes_target) are not guesses. Writes nothing tracked.
+// window.pointerPerf's counters. It runs in e2e.yml (started by hand) and locally
+// (`npm test -- quota`), in no tier: nothing gates a pull request or a release on
+// it. The budget is pointer.toml [budget] user_daily_reads_target and
+// user_daily_writes_target. Writes nothing tracked.
 //
 // window.pointerPerf resets on every fresh app load (it's in-memory), but a
 // real day is many separate opens — so this snapshots the counters right
@@ -43,7 +45,7 @@ async function open(page, accountKey, totals, before) {
 async function busyDay(page, accountKey) {
   const totals = { reads: 0, writes: 0 };
   let last = await open(page, accountKey, totals, null);
-  if (last == null) return null; // P0 not built yet
+  if (last == null) return null; // no counters: the tests fail on it
 
   await page.getByText('More', { exact: true }).click();
   for (const rowTitle of MORE_ROWS) {
@@ -77,14 +79,14 @@ test.describe('quota', () => {
   test.describe.configure({ timeout: 180_000 });
   test('a busy day as student_full stays within budget', async ({ page }) => {
     const counters = await busyDay(page, 'student_full');
-    test.skip(counters == null, 'window.pointerPerf not built yet (P0)');
+    expect(counters, 'window.pointerPerf is missing: not a test build').not.toBeNull();
     expect(counters.reads, 'reads/user/day').toBeLessThanOrEqual(budget.user_daily_reads_target);
     expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(budget.user_daily_writes_target);
   });
 
   test('a busy day as president stays within budget', async ({ page }) => {
     const counters = await busyDay(page, 'president');
-    test.skip(counters == null, 'window.pointerPerf not built yet (P0)');
+    expect(counters, 'window.pointerPerf is missing: not a test build').not.toBeNull();
     expect(counters.reads, 'reads/user/day').toBeLessThanOrEqual(budget.user_daily_reads_target);
     expect(counters.writes, 'writes/user/day').toBeLessThanOrEqual(budget.user_daily_writes_target);
   });
