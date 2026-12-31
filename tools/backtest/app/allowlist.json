@@ -18,6 +18,12 @@
    "kind": "surface",
    "reason": "Reviewed diffs vs origin/master (278ac7ad): app_settings/course_ops/startup only move initHiveStorage, readBootCampus, and loadPinnedCategories; courses.dart adds anonymous debounced voteCourseTag; offerings.dart adds readCachedOffering (with unapplied flag); main.dart extracts pure boot helpers and live notice inbox hook. QA run 52683754596 passed may 6480/0, docs 117/0, device 25/0, mixedFleet 29/29, sync identical, export 50/0.",
    "keyRegex": "^(lib/core/settings/app_settings|lib/core/storage/(course_ops|courses|offerings|startup)|lib/main)\\.dart$"
+  },
+  {
+   "id": "surface-wave-a-20261231",
+   "kind": "surface",
+   "reason": "Reviewed Wave A diffs vs origin/master (PRs #330-#332): cache_first/parse_each cache served X-Pointer-Marker and skip malformed shared items; cgpa/forecast/grade_scale add replacedAttempts, retake forecast overwrite, and canonical rare/short grade labels; official_scheme matches surviving parts by nameKey, re-keys part averages, and drops removed official parts/components. No stored Hive/users/{uid} wire format changes; QA run 52930502909 passed may 6480/0, docs 117/0, device 25/0, mixedFleet 29/29, sync identical, rulesMixed 2/0, export 50/0.",
+   "keyRegex": "^lib/core/(cache/(cache_first|parse_each)|grading/(cgpa|forecast|grade_scale|official_scheme))\\.dart$"
   }
  ]
 }
