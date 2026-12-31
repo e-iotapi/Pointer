@@ -40,7 +40,7 @@ One entry point: `tools/qa/run.sh --tier 0|1|2|3|4[,..]|all [--base <ref>]`. Def
 
 ### Never run by any tier or workflow
 
-`tools/import/plan.test.mjs`, `tools/timetable/*.test.mjs` and `commit.emu.test.mjs`, `test/backtest/rules_toolset.test.mjs`, `prod_mirror` `test:emulator` (roundtrip and `synth_rules`), `tools/test_env/seed.test.mjs` (only in manual `e2e.yml`) (debt: TOOL-08).
+`tools/backup/verify_and_restore.test.mjs`, `tools/import/plan.test.mjs`, `tools/timetable/*.test.mjs` and `commit.emu.test.mjs`, `test/backtest/rules_toolset.test.mjs`, `prod_mirror` `test:emulator` (roundtrip and `synth_rules`), `tools/test_env/seed.test.mjs` (only in manual `e2e.yml`) (debt: TOOL-08).
 
 ### Freshness checks (T0, step `t0-tools`)
 
@@ -155,6 +155,7 @@ Never commit these. The list is `pointer.toml` `[repo].forbidden`; `commit.py` r
 | `tools/mac/` | macOS: `setup.sh` installs the pinned toolchain and packages, `env.sh` puts it on PATH for one shell, `clean.sh` lists and (with `--yes`) deletes rebuildable caches | a person on a Mac |
 | `tools/test_env/` | emulators, seed, staging helper, `gen_accounts.mjs` | `up.sh`, CI |
 | `tools/prod_mirror/` | export prod, anonymise, load into staging, synthetic people (`synth.mjs`), `combine.mjs` | T4, owner |
+| `tools/backup/` | `verify_and_restore.mjs`: `verify` a Firestore export, `diff` two (refuses a missing collection or a drop over 20%), `restore` into a local emulator with a `demo-` project only (through `tools/prod_mirror/load.mjs`) | owner, by hand (`docs/runbooks/rollback.md`) |
 | `tools/import/` | course reviews and faculty import, `rebuild` backfill | owner (runbook) |
 | `tools/timetable/` | timetable PDF extractor with a prod guard; browser modules (`web_api.mjs` `extract`, `semOf`, `pack`, `recheck`, each tested; `checks.mjs` gives section warnings an `items` list of `course|section` for the Check step's fix-before-publish), parity test (needs the sample PDF, skipped without) | owner (runbook) |
 | `tools/state/` | `inventory.mjs` (repo facts as JSON), `config.py` (validates and merges `pointer.toml`, `ratchet.toml`, `docs/annotations.toml`, `debts.toml`), `state.mjs` (writes `STATE.md` on demand), `record-deploy.sh` (appends to `deploys.jsonl`), `github_rules.sh` | you, CODEOWNERS-protected |

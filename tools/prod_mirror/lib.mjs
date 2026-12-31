@@ -70,13 +70,19 @@ export function writeJsonl(file, rows) {
   writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''));
 }
 
-/** Every doc of an export or anonymised directory, deduped by path, sorted. */
-export function readDocs(dir) {
+/** The files an export directory's docs are in. */
+export function docFiles(dir) {
   const files = [];
   if (existsSync(path.join(dir, 'docs.jsonl'))) files.push(path.join(dir, 'docs.jsonl'));
   const dataDir = path.join(dir, 'data');
   if (existsSync(dataDir)) for (const f of readdirSync(dataDir).sort()) if (f.endsWith('.ndjson')) files.push(path.join(dataDir, f));
   if (!files.length) throw new Error(`${dir} has no docs.jsonl: not an export.`);
+  return files;
+}
+
+/** Every doc of an export or anonymised directory, deduped by path, sorted. */
+export function readDocs(dir) {
+  const files = docFiles(dir);
   const byPath = new Map();
   for (const f of files) {
     for (const line of readFileSync(f, 'utf8').split('\n')) {
