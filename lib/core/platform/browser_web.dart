@@ -211,6 +211,15 @@ void onPageHidden(void Function() run) {
   web.window.addEventListener('pagehide', ((web.Event _) => run()).toJS);
 }
 
+Future<void> whenPageVisible() async {
+  bool visible() => web.document.visibilityState != 'hidden';
+  if (visible()) return;
+  // By name: package:web's own provider picks the old webkit-prefixed event.
+  await const web.EventStreamProvider<web.Event>('visibilitychange')
+      .forTarget(web.document)
+      .firstWhere((_) => visible());
+}
+
 void onDomPointerDown(void Function(double x, double y) run) {
   web.window.addEventListener(
     'pointerdown',

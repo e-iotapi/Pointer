@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import worker, { headMemo } from "../src/index";
 import { readDoc } from "../src/firestore";
+import { fakeHub } from "./d1";
 import { student } from "./accounts";
 
 vi.mock("../src/firestore", () => ({ readDoc: vi.fn() }));
@@ -94,6 +95,61 @@ describe("GET /heads/:campus", () => {
     const r = await call("/heads/goa", { method: "OPTIONS", headers: { Origin: "https://a.example" } });
     expect(r.status).toBe(204);
     expect(r.headers.get("Access-Control-Allow-Origin")).toBe("https://a.example");
+  });
+});
+
+describe("GET /heads/:campus through the hub's saved copy (head:<campus>)", () => {
+  const T0 = 1_000_000;
+  let hub: ReturnType<typeof fakeHub>;
+  const get = () => {
+    const hubEnv = { ...env, HUB: { idFromName: (n: string) => n, get: () => hub } } as any;
+    return worker.fetch(new Request("https://w.example/heads/goa"), hubEnv, ctx);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+    hub = fakeHub();
+    vi.stubGlobal("caches", { default: { match: async () => undefined, put: async () => {} } }); // workers.dev
+    vi.mocked(readDoc).mockResolvedValue({ catalog: 3, v: { p: 1 } });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("a new isolate reuses it under 60 s from the read, then reads again", async () => {
+    await get();
+    expect(hub.rows.get("head:goa")).toEqual({ marker: "ttl", body: '{"catalog":3,"v":{"p":1}}', updatedAt: T0 });
+    vi.setSystemTime(T0 + 59_999);
+    headMemo.clear();
+    expect(await (await get()).json()).toEqual({ catalog: 3, v: { p: 1 } });
+    expect(readDoc).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(T0 + 60_000); // the isolate's memo took the row's age, not a new minute
+    await get();
+    expect(readDoc).toHaveBeenCalledTimes(2);
+    expect(hub.rows.get("head:goa")!.updatedAt).toBe(T0 + 60_000);
+  });
+
+  it("a hub that fails falls through to Firestore", async () => {
+    hub.getCached.mockRejectedValue(new Error("down"));
+    hub.putCached.mockRejectedValue(new Error("down"));
+    expect((await get()).status).toBe(200);
+    expect(readDoc).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("GET /version", () => {
+  it("names the service, the deployed version and the campuses, with CORS and no Firestore read", async () => {
+    const req = new Request("https://w.example/version", { headers: { Origin: "https://a.example" } });
+    const r = await worker.fetch(req, { ...env, WORKER_VERSION: "979323b8" }, ctx);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toContain("application/json");
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("https://a.example");
+    expect(r.headers.get("Vary")).toContain("Origin");
+    expect(await r.json()).toEqual({ service: "pointer-heads", version: "979323b8", campuses: ["goa", "hyderabad", "pilani"] });
+    expect(readDoc).not.toHaveBeenCalled();
+  });
+
+  it('says "dev" without WORKER_VERSION, and is GET only', async () => {
+    expect(await (await call("/version")).json()).toMatchObject({ version: "dev" });
+    expect((await call("/version", { method: "POST" })).status).toBe(404);
   });
 });
 

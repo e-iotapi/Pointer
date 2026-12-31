@@ -1,10 +1,10 @@
 import { readDoc, type Env } from "./firestore";
 import { verifyWsCaller } from "./auth";
 import { loadTimetable, toIcs } from "./timetable";
-import { handleShared } from "./shared_cache";
+import { getHubStub, handleShared } from "./shared_cache";
 import { handleAnalyticsSummary, handleLearnDefaultsGet, handleLearnTagsGet, handleLearnTagsPost, handleTelemetryPost } from "./telemetry";
 
-import { CAMPUSES as CAMPUS_LIST } from "./hub";
+import { CAMPUSES as CAMPUS_LIST, HEAD_TTL_MS, headKey } from "./hub";
 
 export { CampusHub } from "./hub";
 
@@ -38,13 +38,27 @@ async function liveSocket(campus: string, req: Request, env: Env): Promise<Respo
   return env.HUB.get(env.HUB.idFromName(campus)).fetch(fwd);
 }
 
-const HEAD_MEMO_MS = 60_000;
+/** The hub's saved row for `key`; null when absent or the hub fails (that only costs a read). */
+async function hubGet(env: Env, campus: string, key: string) {
+  try {
+    return await getHubStub(env, campus).getCached(key);
+  } catch {
+    return null;
+  }
+}
+
+async function hubPut(env: Env, campus: string, key: string, marker: string, body: string, at: number): Promise<void> {
+  try {
+    await getHubStub(env, campus).putCached(key, marker, body, at);
+  } catch {}
+}
+
 export const headMemo = new Map<string, { body: string; at: number }>();
 
-/** The campus head doc as JSON text: isolate memo, then edge cache (60 s), then Firestore. Throws on a Firestore error. */
+/** The campus head doc as JSON text: isolate memo, then edge cache, then the hub's SQLite (60 s each), then Firestore. Throws on a Firestore error. */
 async function headDoc(campus: string, req: Request, env: Env, ctx: ExecutionContext): Promise<string> {
   const memo = headMemo.get(campus);
-  if (memo && Date.now() - memo.at < HEAD_MEMO_MS) return memo.body;
+  if (memo && Date.now() - memo.at < HEAD_TTL_MS) return memo.body;
   const cache = caches.default;
   const key = new Request(new URL(req.url).origin + `/heads/${campus}`);
   const hit = await cache.match(key);
@@ -53,8 +67,15 @@ async function headDoc(campus: string, req: Request, env: Env, ctx: ExecutionCon
     headMemo.set(campus, { body, at: Date.now() });
     return body;
   }
+  const saved = await hubGet(env, campus, headKey(campus));
+  if (saved && Date.now() - saved.updatedAt < HEAD_TTL_MS) {
+    headMemo.set(campus, { body: saved.body, at: saved.updatedAt }); // its own age, so the limits do not add up
+    return saved.body;
+  }
+  const at = Date.now();
   const body = JSON.stringify((await readDoc(`heads/${campus}`, env)) ?? {});
-  headMemo.set(campus, { body, at: Date.now() });
+  headMemo.set(campus, { body, at });
+  ctx.waitUntil(hubPut(env, campus, headKey(campus), "ttl", body, at));
   // The edge copy lives 60 s; the browser is told max-age=0 so it always asks the edge.
   ctx.waitUntil(
     cache.put(key, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } }))
@@ -63,9 +84,17 @@ async function headDoc(campus: string, req: Request, env: Env, ctx: ExecutionCon
 }
 
 // /timetable/<campus>.json and /calendar/<campus>.ics: built from Firestore, memoized per isolate
-// and cached at the edge, like /heads. 404 (not published) is never cached.
+// and cached at the edge, like /heads. A 404 (not published) is remembered for 5 min in the isolate and the hub,
+// never at the edge.
 const BUILT_MEMO_MS = 300_000;
 export const builtMemo = new Map<string, { body: string; at: number; headers: Record<string, string> }>();
+
+// Both routes render the same Firestore docs, so one entry per campus covers them. It holds only while the head's
+// timetable counter is the one it was seen under: a first publish shows as soon as the head moves.
+type Miss = { marker: string; updatedAt: number };
+export const missMemo = new Map<string, Miss>();
+const missKey = (campus: string) => `tt404:${campus}`;
+const NOT_PUBLISHED = '{"error":"not published"}';
 
 async function built(
   req: Request, env: Env, ctx: ExecutionContext, campus: string, kind: "json" | "ics",
@@ -105,6 +134,17 @@ async function built(
       return reply(body, headers);
     }
   }
+  const notPublished = () =>
+    withCors(new Response(NOT_PUBLISHED, { status: 404, headers: { "Content-Type": "application/json" } }), req, env);
+  const marker = String(m ?? "none");
+  const holds = (x: Miss | null | undefined) => x?.marker === marker && Date.now() - x.updatedAt < BUILT_MEMO_MS;
+  if (holds(missMemo.get(campus))) return notPublished();
+  const miss = await hubGet(env, campus, missKey(campus));
+  if (miss && holds(miss)) {
+    missMemo.set(campus, { marker, updatedAt: miss.updatedAt });
+    return notPublished();
+  }
+  const at = Date.now();
   let tt;
   try {
     tt = await loadTimetable(campus, env);
@@ -112,7 +152,9 @@ async function built(
     return withCors(new Response("upstream error", { status: 502 }), req, env);
   }
   if (!tt) {
-    return withCors(new Response('{"error":"not published"}', { status: 404, headers: { "Content-Type": "application/json" } }), req, env);
+    missMemo.set(campus, { marker, updatedAt: at });
+    ctx.waitUntil(hubPut(env, campus, missKey(campus), marker, NOT_PUBLISHED, at));
+    return notPublished();
   }
   const headers: Record<string, string> =
     kind === "json"
@@ -150,6 +192,10 @@ export default {
     const path = new URL(req.url).pathname;
     const live = req.method === "GET" ? path.match(/^\/live\/([^/]+)$/) : null;
     if (live) return liveSocket(live[1], req, env);
+    if (req.method === "GET" && path === "/version") {
+      const body = { service: "pointer-heads", version: env.WORKER_VERSION ?? "dev", campuses: CAMPUS_LIST };
+      return withCors(Response.json(body, { headers: { "Cache-Control": "max-age=0" } }), req, env);
+    }
     const routed = await route(path, req, env, ctx);
     if (routed) return withCors(routed, req, env);
     const b = req.method === "GET" ? new URL(req.url).pathname.match(/^\/(?:timetable\/([^/]+)\.json|calendar\/([^/]+)\.ics)$/) : null;

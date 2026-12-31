@@ -8,10 +8,10 @@ Cloudflare Worker that reads Firestore via the REST API using a service-account 
 2. `cd server && npx wrangler secret put FIREBASE_SA` — paste the full service-account JSON key when prompted.
 3. `npx wrangler secret put ANON_HMAC_SECRET` (a long random string; keys the anonymous telemetry id) and, production only, `npx wrangler secret put POSTHOG_API_KEY`.
 4. `npx wrangler d1 migrations apply pointer-data --remote` (every deploy that adds a file to `migrations/`; staging: `pointer-data-staging --remote --env staging`).
-5. `npx wrangler deploy`.
+5. `npx wrangler deploy --var WORKER_VERSION:$(git rev-parse --short HEAD)` (`GET /version` answers this value; without it, `dev`).
 
 Staging (its own Worker, `pointer-heads-staging`) uses `[env.staging]` in `wrangler.toml`:
-`npx wrangler secret put FIREBASE_SA --env staging` (a service account of the staging project), then `npx wrangler deploy --env staging`.
+`npx wrangler secret put FIREBASE_SA --env staging` (a service account of the staging project), then the deploy command of step 5 with `--env staging`.
 
 `PROJECT_ID` is per environment, in `wrangler.toml`: `cgpa-calculator-fb90c` for production, `pointer-staging` for staging. It must match the Firebase project of the ID tokens and of the `FIREBASE_SA` key.
 
@@ -51,7 +51,7 @@ Check the staging secret exists with `npx wrangler secret list --env staging` (n
 
 ## HTTP routes
 
-`GET /heads/<campus>` (markers, 60 s per instance), `/timetable/<campus>.json` and `/calendar/<campus>.ics` (the academic calendar feed), all built from Firestore. With `Authorization: Bearer <idToken>`: `GET /shared/<kind>/<campus>` (read shield, `src/shared_cache.ts`), `POST /t`, `POST /learn/tags`, `GET /learn/tags/<campus>`, `GET /learn/defaults/<campus>`, and the owner-only `GET /analytics/summary` (D1, `src/telemetry.ts`). `src/index.ts` has the full list.
+`GET /version` (service, deployed version, campuses; no Firestore read). `GET /heads/<campus>` (markers, 60 s per instance and in the campus hub's SQLite), `/timetable/<campus>.json` and `/calendar/<campus>.ics` (the academic calendar feed; "not published" is remembered for 5 min), all built from Firestore. With `Authorization: Bearer <idToken>`: `GET /shared/<kind>/<campus>` (read shield, `src/shared_cache.ts`), `POST /t`, `POST /learn/tags`, `GET /learn/tags/<campus>`, `GET /learn/defaults/<campus>`, and the owner-only `GET /analytics/summary` (D1, `src/telemetry.ts`). `src/index.ts` has the full list.
 
 ## Live socket frames
 

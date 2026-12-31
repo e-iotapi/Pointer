@@ -3,7 +3,9 @@ import { readDoc, type Env } from "./firestore";
 
 type Versions = Record<string, number>;
 
-const HEAD_TTL_MS = 60_000;
+export const HEAD_TTL_MS = 60_000;
+/** `shared_cache` key of the campus head doc (JSON), shared by `hello`, the alarm and `GET /heads`. */
+export const headKey = (campus: string) => `head:${campus}`;
 const ALARM_DELAY_MS = 1_500;
 const MIN_READ_GAP_MS = 20_000;
 const RETRY_MS = 5_000;
@@ -94,7 +96,7 @@ export class CampusHub extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, v INTEGER NOT NULL DEFAULT 0)");
-    // How many times each person's roles were announced (every hub counts them: pokeUser reaches all four).
+    // How many times each person's roles were announced (every hub counts them: pokeUser reaches every campus).
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS roles (email TEXT PRIMARY KEY, v INTEGER NOT NULL DEFAULT 0)");
     // How many times each person's inbox was poked (like roles: pokeInbox reaches every hub).
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS inbox (email TEXT PRIMARY KEY, v INTEGER NOT NULL DEFAULT 0)");
@@ -127,15 +129,29 @@ export class CampusHub extends DurableObject<Env> {
     if (this.cache && now - this.cache.at < HEAD_TTL_MS) head = good = this.cache.head;
     else {
       try {
-        head = good = markers(await readDoc(`heads/${campus}`, this.env));
-        this.cache = { head, at: now };
+        // After hibernation or a restart the saved copy still answers, under the same limit.
+        const saved = await this.getCached(headKey(campus)).catch(() => null);
+        if (saved && now - saved.updatedAt < HEAD_TTL_MS) {
+          head = good = markers(JSON.parse(saved.body));
+          this.cache = { head, at: saved.updatedAt };
+        } else head = good = await this.readHead(campus);
       } catch {
-        head = {}; // the cache here is older than HEAD_TTL_MS: better nothing than a number that may be behind
+        head = {}; // the copies here are older than HEAD_TTL_MS: better nothing than a number that may be behind
       }
     }
     this.last ??= (await this.ctx.storage.get<Versions>("last")) ?? good;
     const email = this.ctx.getTags(ws).find((t) => t.startsWith("e:"))?.slice(2);
     ws.send(JSON.stringify({ t: "hello", head, me: this.me(uid), roles: email ? this.rolesV(email) : 0, inbox: email ? this.inboxV(email) : 0 }));
+  }
+
+  /** One Firestore read of the head, kept in memory and in `shared_cache`; aged from before the read. */
+  private async readHead(campus: string): Promise<Versions> {
+    const at = Date.now();
+    const doc = (await readDoc(`heads/${campus}`, this.env)) ?? {};
+    const head = markers(doc);
+    this.cache = { head, at };
+    await this.putCached(headKey(campus), "ttl", JSON.stringify(doc), at).catch(() => {}); // only costs a later read
+    return head;
   }
 
   private rolesV(email: string): number {
@@ -191,6 +207,11 @@ export class CampusHub extends DurableObject<Env> {
     // Perform async compression before any SQL write so chunk deletion + replacement happen synchronously.
     const stored = encoder.encode(body).byteLength > GZIP_THRESHOLD_BYTES ? await gzipToBase64(body) : body;
     const at = updatedAt ?? Date.now();
+    // An isolate's slow head read must not replace the newer head an alarm saved meanwhile.
+    if (key.startsWith("head:")) {
+      const [old] = this.ctx.storage.sql.exec("SELECT updated_at FROM shared_cache WHERE k = ?", key).toArray();
+      if (old && Number(old.updated_at) > at) return;
+    }
     this.ctx.storage.sql.exec("DELETE FROM shared_cache_chunks WHERE k = ?", key);
     if (stored.length > CHUNK_SIZE) {
       const count = Math.ceil(stored.length / CHUNK_SIZE);
@@ -320,7 +341,7 @@ export class CampusHub extends DurableObject<Env> {
     if (!campus) return;
     let next: Versions;
     try {
-      next = markers(await readDoc(`heads/${campus}`, this.env));
+      next = await this.readHead(campus); // never the saved copy: a poke says it is behind
     } catch {
       if (this.retries++ < MAX_RETRIES) {
         this.armed = true;
@@ -329,7 +350,6 @@ export class CampusHub extends DurableObject<Env> {
       return;
     }
     this.retries = 0;
-    this.cache = { head: next, at: Date.now() };
     const prev = this.last ?? (await this.ctx.storage.get<Versions>("last")) ?? {};
     const diff = diffVersions(prev, next);
     this.last = next;

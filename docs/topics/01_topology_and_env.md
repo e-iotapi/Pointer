@@ -106,8 +106,9 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 | Route | Answers |
 |---|---|
 | `/live/<campus>` | WebSocket (426 without Upgrade, 401 bad token, 403 unless a verified student address or in `OWNER_EMAILS`) |
+| `GET /version` | `{service, version, campuses}`; `version` is the `WORKER_VERSION` var given at deploy, else `dev`. Shows which build is live, for a rollback check |
 | `/heads/<campus>` | the `heads/<campus>` doc; 502 if Firestore fails |
-| `/timetable/<campus>.json` | the published timetable |
+| `/timetable/<campus>.json` | the published timetable; 404 `{error}` when none, as for the calendar |
 | `/calendar/<campus>.ics` | the timetable as a calendar |
 | `GET /shared/<kind>/<campus>` | read shield (`server/src/shared_cache.ts`): `notices`, `resources`, `leaderboard`, `reviews-index`, or `schemes?term=<term>[&dept=<DEPT>]` (filtered server-side from one cached campus term payload); RFC 9110 `If-None-Match` (`*`, comma lists, `W/`), 304 on match; 502 if Firestore fails |
 | `POST /t` | telemetry batch, up to 30 events in 16 KB; 202 `{accepted}` (`server/src/telemetry.ts`) |

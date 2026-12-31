@@ -10,6 +10,7 @@ export interface Env {
   ANON_HMAC_SECRET?: string; // secret: keys the daily anon id and tag voter hashes
   POSTHOG_API_KEY?: string; // secret: prod only; unset = no forwarding
   POSTHOG_HOST?: string;
+  WORKER_VERSION?: string; // set per deploy (`--var WORKER_VERSION:<sha>`); `GET /version` says "dev" without it
 }
 
 export type FirestoreValue =

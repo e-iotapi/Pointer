@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import worker, { builtMemo, headMemo } from "../src/index";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import worker, { builtMemo, headMemo, missMemo } from "../src/index";
 import { readDoc } from "../src/firestore";
 import { esc, fold } from "../src/timetable";
+import { fakeHub } from "./d1";
 
 vi.mock("../src/firestore", () => ({ readDoc: vi.fn() }));
 
@@ -30,6 +31,7 @@ beforeEach(() => {
   store.clear();
   builtMemo.clear();
   headMemo.clear();
+  missMemo.clear();
   vi.mocked(readDoc).mockReset();
   vi.mocked(readDoc).mockImplementation(async (p: string) => docs[p] ?? null);
   vi.stubGlobal("caches", {
@@ -96,7 +98,7 @@ describe("GET /timetable/:campus.json", () => {
     docs["heads/goa"] = { v: { timetable: 7 } };
   });
 
-  it("404 {error} when nothing is published, and does not cache it", async () => {
+  it("404 {error} when nothing is published, and keeps it out of the edge cache", async () => {
     vi.mocked(readDoc).mockResolvedValue(null);
     const r = await call("/timetable/goa.json");
     expect(r.status).toBe(404);
@@ -153,6 +155,86 @@ describe("GET /calendar/:campus.ics", () => {
   it("404 when nothing is published", async () => {
     vi.mocked(readDoc).mockResolvedValue(null);
     expect((await call("/calendar/goa.ics")).status).toBe(404);
+  });
+});
+
+describe("not published (tt404:<campus>)", () => {
+  const T0 = 1_000_000;
+  let hub: ReturnType<typeof fakeHub>;
+  let head: Record<string, unknown>;
+  let published: boolean;
+  const hubEnv = () => ({ ...env, HUB: { idFromName: (n: string) => n, get: () => hub } });
+  const get = (path: string, e: any = hubEnv()) => worker.fetch(new Request("https://w.example" + path), e, ctx);
+  const ttReads = () => vi.mocked(readDoc).mock.calls.filter(([p]) => p.startsWith("timetable/")).length;
+  const newIsolate = () => {
+    headMemo.clear();
+    missMemo.clear();
+    builtMemo.clear();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+    hub = fakeHub();
+    head = {};
+    published = false;
+    vi.stubGlobal("caches", { default: { match: async () => undefined, put: async () => {} } }); // workers.dev
+    vi.mocked(readDoc).mockImplementation(async (p: string) => (p.startsWith("heads/") ? head : published ? docs[p] ?? null : null));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("is remembered 5 min in the isolate, for the timetable and the calendar alike", async () => {
+    const a = await get("/timetable/goa.json");
+    expect(a.status).toBe(404);
+    expect(ttReads()).toBe(1);
+    const b = await get("/calendar/goa.ics");
+    expect(b.status).toBe(404);
+    expect(await b.json()).toEqual({ error: "not published" });
+    vi.setSystemTime(T0 + 299_999);
+    expect((await get("/timetable/goa.json")).status).toBe(404);
+    expect(ttReads()).toBe(1);
+    vi.setSystemTime(T0 + 300_000);
+    expect((await get("/timetable/goa.json")).status).toBe(404);
+    expect(ttReads()).toBe(2);
+  });
+
+  it("is remembered in the hub under its first age, so a new isolate reads nothing and does not extend it", async () => {
+    await get("/timetable/goa.json");
+    expect(hub.rows.get("tt404:goa")).toEqual({ marker: "none", body: '{"error":"not published"}', updatedAt: T0 });
+    vi.setSystemTime(T0 + 200_000);
+    newIsolate();
+    expect((await get("/calendar/goa.ics")).status).toBe(404);
+    expect(ttReads()).toBe(1);
+    vi.setSystemTime(T0 + 300_000);
+    expect((await get("/calendar/goa.ics")).status).toBe(404);
+    expect(ttReads()).toBe(2);
+  });
+
+  it("ends early when the head's timetable counter moves: a first publish is not hidden for 5 min", async () => {
+    await get("/timetable/goa.json");
+    published = true;
+    head = { v: { timetable: 1 } };
+    vi.setSystemTime(T0 + 60_000); // the head copies have aged out, the 404 has not
+    expect((await get("/timetable/goa.json")).status).toBe(200);
+    expect((await get("/calendar/goa.ics")).status).toBe(200);
+  });
+
+  it("is per campus, and a Firestore error is never remembered as a 404", async () => {
+    await get("/timetable/goa.json");
+    await get("/timetable/pilani.json");
+    expect([...hub.rows.keys()].filter((k) => k.startsWith("tt404:"))).toEqual(["tt404:goa", "tt404:pilani"]);
+    vi.mocked(readDoc).mockRejectedValue(new Error("boom"));
+    expect((await get("/timetable/hyderabad.json")).status).toBe(502);
+    expect(hub.rows.has("tt404:hyderabad")).toBe(false);
+  });
+
+  it("a hub that fails only costs the read", async () => {
+    hub.getCached.mockRejectedValue(new Error("down"));
+    hub.putCached.mockRejectedValue(new Error("down"));
+    expect((await get("/timetable/goa.json")).status).toBe(404);
+    published = true;
+    newIsolate();
+    expect((await get("/timetable/goa.json")).status).toBe(200);
   });
 });
 

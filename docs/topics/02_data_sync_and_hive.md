@@ -94,10 +94,10 @@ Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 2
 
 - A writer bumps the marker in the same batch as its data: `bumpPath`, `bumpOfferings`, `bumpPathOnAllHeads`, `setOnAllHeads` (`lib/core/heads/heads.dart`). The rules force exactly +1 (`docs/topics/03_roles_and_rules.md`).
 - A client treats any difference between its saved marker and the new one as "moved". Equality, not order.
-- `headFor(campus)` is `cacheFirst` under key `head|<campus>`, max age 6 h. It asks the Worker (`GET /heads/<campus>`, 3 s timeout, back-off via `skipWorkerUntil`), then Firestore. A writer that just changed a head skips the Worker for 3 minutes so its next read is fresh.
+- `headFor(campus)` is `cacheFirst` under key `head|<campus>`, max age 6 h, or 1 day while the live socket is on that campus (`LiveHeads.liveOn`; not for `awaitStale` callers, since frames carry no `catalog` or `calm`). It asks the Worker (`GET /heads/<campus>`, 3 s timeout, back-off via `skipWorkerUntil`), then Firestore. A writer that just changed a head skips the Worker for 3 minutes so its next read is fresh.
 - `cacheFirst` (`lib/core/cache/cache_first.dart`) returns the cached value now and refreshes behind it. With a `version`: a copy saved under another version is awaited (blocking refetch). A copy under the same version is fresh while the live socket is up (`versionsLive`), otherwise while younger than its max age, and never past `fullReadEvery` (1 day). Concurrent calls for one key share one fetch.
 - Max ages for each cache are in `lib/core/timings.dart`.
-- Live socket (`POINTER_LIVE_URL`, `lib/core/live/live_heads.dart`): merges `head` frames into the saved head entry, bumps `liveMoved` (open screens listen), and calls `Sync.pullLive` on a `me` frame. It gives up after 3 connects with no hello. Without the URL it never starts and heads come from the Worker or Firestore.
+- Live socket (`POINTER_LIVE_URL`, `lib/core/live/live_heads.dart`): merges `head` frames into the saved head entry, bumps `liveMoved` (open screens listen), and calls `Sync.pullLive` on a `me` frame. It gives up after 3 connects with no hello, and after a drop reconnects only once the page is visible. Without the URL it never starts and heads come from the Worker or Firestore.
 
 ## Quota cooldown and sign-out warning
 

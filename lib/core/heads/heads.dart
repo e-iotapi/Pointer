@@ -101,6 +101,11 @@ DateTime? skipWorkerUntil;
 /// check does, so a publish lands on the first open past [headMaxAge] rather
 /// than the one after; same single read).
 ///
+/// While the live socket is on this campus ([LiveHeads.liveOn]) its hello and
+/// frames keep the saved markers current, so the refresh waits for
+/// [fullReadEvery]. Frames carry no `catalog` or `calm`: an [awaitStale]
+/// caller (the catalogue check at each open) keeps [headMaxAge].
+///
 /// The fetch asks the Worker first when [headsUrl] is set ([worker] swaps it
 /// out for tests), then Firestore if it has nothing or fails.
 Future<Head?> headFor(
@@ -112,7 +117,8 @@ Future<Head?> headFor(
   try {
     final head = await cacheFirst<Head?>(
       key: 'head|$campus',
-      maxAge: headMaxAge,
+      maxAge:
+          !awaitStale && LiveHeads.liveOn(campus) ? fullReadEvery : headMaxAge,
       awaitStale: awaitStale,
       fetch: () async {
         Head? fetched;

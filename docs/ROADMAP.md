@@ -51,14 +51,14 @@
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 2 | 2 | 0 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 7 | 4 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 7 | 2 | 0 |
-| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 9 | 1 |
+| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 8 | 1 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 4 | 1 | 0 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 7 | 4 | 1 |
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
 | [`deep-linking-urls`](#deep-linking-urls) | Bookmarkable Deep-Link URLs | Feature | Shipped | 5 | 3 | 0 |
 | [`erp-import`](#erp-import) | ERP Performance Sheet Import | Feature | Shipped | 2 | 0 | 0 |
 | [`external-pr-213-wasm-startup`](#external-pr-213-wasm-startup) | Wasm Build & Parallel Startup (External PR #213) | Architecture | Shipped | 2 | 0 | 0 |
-| [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 7 | 7 | 2 |
+| [`heads-worker`](#heads-worker) | Read-Only Heads, Timetable, and Live Hub Worker | Backend | Shipped | 11 | 4 | 2 |
 | [`llm-review-ratings`](#llm-review-ratings) | LLM-Estimated Review Ratings for Legacy Import | Feature | Shipped | 1 | 1 | 0 |
 | [`marks-and-evaluatives`](#marks-and-evaluatives) | Marks and Evaluative Breakdown | Feature | Shipped | 4 | 3 | 0 |
 | [`more-and-settings`](#more-and-settings) | More Hub, Settings, and Offline Support | Feature | Shipped | 6 | 5 | 1 |
@@ -737,7 +737,6 @@
 - Harden remaining rule gaps: SEC-07, SEC-08, SEC-09, SEC-10, SEC-12, and QUOTA-11 marker jumps
 - Tighten bare isBits() checks to mayUse() where intended (debt: ROLE-11)
 - Auth or rate-limit the public Pages Function signin-log endpoint (debt: TOPO-06)
-- Account for forged poke victim reads (debt: QUOTA-13)
 - Close the e2e sign-in flake: fixed in code, and t3-live passed on 979323b8 on 2026-12-30 (debt: E2E-1)
 - Owner security follow-ups: Firebase web key referrer restrictions and 2 open GitHub alerts
 - Add per-user save rate limiting on users/{uid} after verifying live sync timing
@@ -877,7 +876,7 @@
 - **Category:** Backend (`backend`)
 - **Stage:** Shipped (`shipped`)
 - **Covers:** `server/**`, `lib/core/live/**`
-- **Context:** Open PR #327 (not merged) covers: head and tt404 caching in DO SQLite, GET /version, no /heads refresh while the WebSocket is live, reconnect only while the page is visible, and the QUOTA-05/10/13 reconciliation. After CI and the owner merge it still needs a manual Worker deploy.
+- **Context:** Covers head and tt404 caching in DO SQLite, GET /version, no /heads refresh while the WebSocket is live, reconnect only while the page is visible, and the QUOTA-05/10/13 reconciliation. Needs a manual Worker deploy after merge.
 
 **Built**
 - Cloudflare Worker pointer-heads serving version markers, timetable, calendar, and WebSocket live pushes
@@ -887,14 +886,15 @@
 - pokeUser cross-campus fan-out and head hash for #contact
 - calm: true flag (released 2026-12-27)
 - Worker logs and traces on in wrangler.toml for production and staging
+- Head doc (60 s) and 'not published' answers (5 min) kept in hub SQLite, so a cold isolate or restarted hub reuses them (pointer-dev only; Worker not deployed yet)
+- GET /version for rollback checks (pointer-dev only; Worker not deployed yet)
+- No background /heads request while the live socket is on the campus; reconnects wait for a visible page (pointer-dev only)
+- One read/write target (pointer.toml [budget]) and a Worker read ceiling that counts anonymous routes and poke costs
 
 **Needed**
-- Persist version document and 'not published' responses in hub storage so workers.dev avoids repeated Firestore reads (edge cache is a no-op on workers.dev)
+- Owner deploys the Worker with WORKER_VERSION set (staging, then production)
 - Reset module-level WeakMap memo state correctly across Durable Object hibernation
-- Add a /version route for rollback checks (debt: REL-02)
-- Reduce /heads requests per open by skipping redundant fetches when WebSocket delivers fresh state
-- Account for anonymous endpoint reads and forged poke victim reads in the quota budget (debt: QUOTA-05, QUOTA-13)
-- Reconcile conflicting DAU/read targets into one authoritative number (debt: QUOTA-10)
+- Share the built timetable and calendar between isolates: on workers.dev each isolate still rebuilds them every 5 min
 - Measured quota thresholds and load test: see worker-shared-lists (debt: QUOTA-12)
 
 **Open Decisions**

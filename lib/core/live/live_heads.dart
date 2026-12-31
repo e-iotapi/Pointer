@@ -12,6 +12,7 @@ import 'dart:math';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/live/live_channel.dart';
 import 'package:cgpa_calculator/core/live/live_socket.dart';
+import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:flutter/foundation.dart';
 
 /// The live server's base URL; empty turns the socket off.
@@ -28,6 +29,7 @@ abstract final class LiveHeads {
   static int _gen = 0; // bumped by stop(): a loop from an older run quits
   static bool _started = false, _gaveUp = false;
   static int _failures = 0;
+  static String? _campus; // whose hub the socket is on
   static int? _lastMe;
   static int _ownPokes = 0; // pokeMe frames sent whose echo hasn't come back
   static int? Function()? _loadMe;
@@ -57,12 +59,17 @@ abstract final class LiveHeads {
   /// True once three connects failed: the socket stays off for the session.
   static bool get gaveUp => _gaveUp;
 
+  /// True while the socket keeps [campus]'s saved markers current: its hello
+  /// carried a head. Another campus's head gets no frames here.
+  static bool liveOn(String campus) => versionsLive && campus == _campus;
+
   /// Opens the socket for [campus] and keeps it open, reconnecting after a
-  /// real drop. [idToken] is asked for at every connect. The rest is for
-  /// tests: [baseUrl], [connect], [onMe] (the pull to run when the account
+  /// real drop once the page is [visible]: a background tab does not redial and
+  /// uses up no attempts. [idToken] is asked for at every connect. The rest is
+  /// for tests: [baseUrl], [connect], [onMe] (the pull to run when the account
   /// moved elsewhere), [onRoles] with [loadRoles] and [saveRoles] (the same
-  /// for this person's roles, which an appointer announces), [retry] (the wait before connect number n) and
-  /// [pokeDelay].
+  /// for this person's roles, which an appointer announces), [retry] (the wait
+  /// before connect number n) and [pokeDelay].
   static void start(
     String campus,
     Future<String?> Function() idToken, {
@@ -79,12 +86,14 @@ abstract final class LiveHeads {
     int? Function()? loadInbox,
     void Function(int)? saveInbox,
     Duration Function(int attempt)? retry,
+    Future<void> Function() visible = whenPageVisible,
     Duration pokeDelay = const Duration(seconds: 2),
     Duration rolesGap = const Duration(seconds: 10),
     Duration inboxGap = const Duration(seconds: 10),
   }) {
     if (baseUrl.isEmpty || _started) return;
     _started = true;
+    _campus = campus;
     _pokeDelay = pokeDelay;
     _rolesGap = rolesGap;
     _inboxGap = inboxGap;
@@ -102,7 +111,9 @@ abstract final class LiveHeads {
             ? baseUrl.substring(0, baseUrl.length - 1)
             : baseUrl;
     final url = '${base.replaceFirst(RegExp('^http'), 'ws')}/live/$campus';
-    unawaited(_run(_gen, campus, url, idToken, connect, retry ?? _backoff));
+    unawaited(
+      _run(_gen, campus, url, idToken, connect, retry ?? _backoff, visible),
+    );
   }
 
   /// Notes that a batch moves [path] on [campus]'s head (called by
@@ -157,6 +168,7 @@ abstract final class LiveHeads {
     _gen++;
     _started = _gaveUp = _pulling = _again = false;
     _failures = 0;
+    _campus = null;
     _lastMe = null;
     _lastRoles = _wantRoles = null;
     _rolesTimer?.cancel();
@@ -206,6 +218,7 @@ abstract final class LiveHeads {
     Future<String?> Function() idToken,
     Future<LiveChannel> Function(String, List<String>) connect,
     Duration Function(int) retry,
+    Future<void> Function() visible,
   ) async {
     var attempt = 0;
     while (gen == _gen) {
@@ -245,6 +258,7 @@ abstract final class LiveHeads {
         return;
       }
       await Future<void>.delayed(retry(attempt++));
+      await visible();
     }
   }
 

@@ -1,8 +1,10 @@
 // Edit these to trade freshness for Firestore quota; each line says what it costs.
 //
-// Spark budget (docs/topics/04_quota_and_perf.md): at 8,000 users an
-// average user should cost <= ~4 reads and <= ~1.5 writes a day. Shorter
-// durations mean more reads/writes; longer ones mean staler data.
+// Spark budget: at most 8 reads and 3 writes per active user a day, the one
+// target, set in pointer.toml [budget] and explained in
+// docs/topics/04_quota_and_perf.md. Shared docs are per campus (goa,
+// hyderabad, pilani). Shorter durations mean more reads/writes; longer ones
+// mean staler data.
 
 // --- Sync of a student's own data (lib/sync.dart) ---
 
@@ -17,7 +19,10 @@ const syncFullReadEvery = Duration(days: 7);
 
 // --- Cache-first reads (lib/core/cache/cache_first.dart): 1 read per refresh ---
 
-/// Campus head (version marker): a publish lands on the first open past this.
+/// Campus head (version markers): a publish lands on the first open past this.
+/// While the live socket is on the campus its frames keep the markers current,
+/// and a background refresh waits for [fullReadEvery] instead. The refresh asks
+/// the Worker (0 app reads); Firestore, 1 read, only when that fails.
 const headMaxAge = Duration(hours: 6);
 
 /// Catalogue bundle refresh check.
