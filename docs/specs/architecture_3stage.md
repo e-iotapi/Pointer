@@ -1,6 +1,6 @@
 # Pointer 3-Lane Architecture & 3-Stage Implementation Spec
 
-> **Status:** Approved design record (2026-12-27). Stage 1 and Stage 2 are built and merged on `pointer-dev` (`#289`–`#294`, hardening `#303`/`#305`); beta and production get them through `release.yml`. Stage 3 is open. How it works today: [architecture_readthrough.md](architecture_readthrough.md).  
+> **Status:** Approved design record (2026-12-27). Stage 1 and Stage 2 are built and merged on `pointer-dev` (`#289`–`#294`, hardening `#303`/`#305`), as of `origin/pointer-dev` `979323b8`, which also has `#313`–`#315` and the `#321` testing layer and Staging Sentinel; beta and production get them through `release.yml`. Open, not merged: pre-beta PRs `#322`–`#324` and Infra Phase 1 PRs `#326`–`#328`. Stage 3 is open. How it works today: [architecture_readthrough.md](architecture_readthrough.md).  
 > **Scale baseline:** 1,028 users (Spark hard limits: 50k reads / 20k writes / 20k deletes per day)  
 > **Locked owner decisions:** `1B` cleanup · `2A` D1 + PostHog proxy (+ optional landing analytics) · `3A` Full Read Shield in DO `ctx.storage` + DO SQLite `inbox` counter · `7A–7D` Learning Behaviors · **Elective Planner** ASAP after architecture · **Grade Curves** queued after (automatic de-identified HMAC submission, **no opt-out UI**, view-only UI) · **Custom free domain** migration noted
 

@@ -19,14 +19,14 @@ where = "graphify-out/"
 target = "rules in the graph"
 [[debts]]
 id = "SYNC-01"
-what = "syncMeta['backup'] is written on a server-wins conflict but nothing reads it, and clearLocal wipes it."
-where = "lib/sync.dart:232"
-target = "a restore UI, or the backup dropped"
+what = "After a server-wins conflict, NoticeHost offers 'Restore mine' in a SnackBar, which swaps syncMeta['backup'] back in (PRs #303/#305, on pointer-dev). It restores without showing what will change, and sign-out (clearLocal) still wipes the backup."
+where = "lib/app/notice_host.dart:80"
+target = "a diff preview dialog before restoring (sync-conflict-restore-preview in docs/roadmap.toml), then promotion to prod"
 [[debts]]
 id = "SYNC-02"
-what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes. Fixed on pointer-dev (PR #206) with a mayLeave confirm dialog; awaiting promotion to prod."
+what = "Signing out while offline: Sync.flush() cannot push, then sign-out wipes the boxes. Fixed with a mayLeave confirm dialog (PR #206), on master since the 2026-12-27 release (PR #285)."
 where = "lib/features/settings/settings_page.dart:59"
-target = "warn before signing out with unpushed edits (needs a drawing)"
+target = "done in code; close the entry with its tags in docs/roadmap.toml and docs/topics/02"
 [[debts]]
 id = "SYNC-04"
 what = "Starred courses, resource bookmarks and calendar overrides are neither synced nor refetchable, and sign-out clears them."
@@ -39,7 +39,7 @@ where = "lib/app/admin_module.dart:363"
 target = "each sub-route guarded"
 [[debts]]
 id = "REL-03"
-what = "origin/master's release.yml is older than pointer-dev's (no qa job, shorter DEV_ONLY), so dispatching from master uses it."
+what = "master's release.yml is only as new as the last release, so dispatching from master can use an old DEV_ONLY or gate. The two are identical at 979323b8, until a change such as open PR #322 merges."
 where = ".github/workflows/release.yml"
 target = "release is always run from pointer-dev"
 [[debts]]
@@ -59,8 +59,8 @@ where = "tools/qa/heavy.sh:28"
 target = "timeout added"
 [[debts]]
 id = "TOOL-16"
-what = "The e2e page helper asserts non-empty text, not the URL or a heading, so a redirect passes."
-where = "tools/e2e/specs/helpers.mjs:104"
+what = "The e2e page helper asserts the URL and refuses the not-found and sign-in pages since PR #321, but its expectedHeading check is optional and no spec passes one."
+where = "tools/e2e/specs/helpers.mjs:146"
 target = "helper asserts URL and heading"
 [[debts]]
 id = "SYNC-10"
@@ -99,7 +99,7 @@ where = "server/src/hub.ts:129"
 target = "budget doc states the victim cost"
 [[debts]]
 id = "QUOTA-15"
-what = "A campus with no v.resources marker yet reads resources.version on every open: _load has no maxAge fallback when the marker is null. (25 Dec: all 3 campuses now have the marker live.)"
+what = "A campus with no v.resources marker yet reads resources.version on every open when the Worker shared list is unavailable: _load tries the Worker first, then has no maxAge fallback when the marker is null. (25 Dec: all 3 campuses now have the marker live.)"
 where = "lib/core/resources/resource_store.dart:138"
 target = "fall back to a maxAge when the head has no resources marker"
 [[debts]]
@@ -144,7 +144,7 @@ where = "functions/api/signin-log.js"
 target = "a test and a limit"
 [[debts]]
 id = "TOOL-08"
-what = "Tool unit tests (tools/import, tools/timetable, tools/state, backtest) run in no tier or workflow."
+what = "Tool unit tests in tools/import, tools/timetable, tools/sw, tools/tiers and tools/figma run in no tier or workflow (tools/state runs in t0-tools)."
 where = "tools/qa/run.sh"
 target = "T0 runs them"
 [[debts]]
@@ -159,7 +159,7 @@ where = "tools/qa/t4.sh"
 target = "owner decides the build mode"
 [[debts]]
 id = "SETUP-14"
-what = "Nothing checks that the legacy and CRLF files stay unformatted; inventory.mjs lists 7 of rules.py's 8 legacy paths."
+what = "Nothing checks that the legacy and CRLF files stay unformatted; inventory.mjs keeps its own list, which still names the deleted lib/script.dart and misses test/settings/settings_test.dart from pointer.toml."
 where = "tools/state/inventory.mjs"
 target = "one legacy list, enforced by a check"
 [[debts]]
@@ -201,7 +201,7 @@ target = "a test that the stable adapters read the beta's boxes"
 # Still-open items from the QA tracker (2026-09-29 onward). Same IDs as the tracker.
 [[debts]]
 id = "E2E-1"
-what = "Both causes are fixed in code (lib/main.dart uses the test user without waiting for an auth stream; the seed gives staff contacts to owner, admin, president and CR), but no tier-3 run has confirmed it: CI qa.yml runs tier 2 unless dispatched."
+what = "Both causes are fixed in code (lib/main.dart uses the test user without waiting for an auth stream; the seed gives staff contacts to owner, admin, president and CR), and t3-live passed on 979323b8 in the dispatched qa run of 2026-12-30 (22 tests, app opened with ?as=). CI qa.yml runs tier 2 unless dispatched."
 where = "lib/main.dart"
 target = "one tier-3 run passes sign-in"
 [[debts]]
@@ -261,6 +261,6 @@ where = "firestore/rules/17_notices.rules"
 target = "phone and browser push on top of the same documents"
 [[debts]]
 id = "A6-01"
-what = "An auto-dated Midsem or Compre part listed in the Month for a course whose exams the student switched off (examsOff). The examsOff filter is fixed on pointer-dev (PR #208); the Calendar still merges the published exam separately from the parts (both agree on the date)."
+what = "An auto-dated Midsem or Compre part listed in the Month for a course whose exams the student switched off (examsOff). The examsOff filter is fixed (PR #208, on master since 2026-12-27); the Calendar still merges the published exam separately from the parts (both agree on the date)."
 where = "lib/features/calendar/calendar_controller.dart evalEntries; lib/features/calendar/sources/exams_source.dart"
 target = "ExamsSource reads the eval parts only (spec A6), filtering examsOff"
