@@ -4,9 +4,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { vi } from "vitest";
 
-const MIGRATIONS_DIR = new URL("../migrations/", import.meta.url);
-
-export function fakeD1() {
+/** `folder`: the Worker's migrations under `server/` (`logs_migrations` for pointer-logs). */
+export function fakeD1(folder = "migrations") {
+  const MIGRATIONS_DIR = new URL(`../${folder}/`, import.meta.url);
   const raw = new DatabaseSync(":memory:");
   const files = readdirSync(fileURLToPath(MIGRATIONS_DIR))
     .filter((f) => f.endsWith(".sql"))

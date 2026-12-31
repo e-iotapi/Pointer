@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run",
+    "test": "tsc && vitest run",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },

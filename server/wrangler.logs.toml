@@ -1,0 +1,58 @@
+# pointer-logs: anonymous error groups from the app (src/logs/index.ts). Every command needs `-c wrangler.logs.toml`.
+# Wrangler does not pass bindings, vars or observability down to an environment, so staging repeats them.
+name = "pointer-logs"
+main = "src/logs/index.ts"
+compatibility_date = "2026-09-01"
+
+# invocation_logs = false: a stored invocation would hold the request headers, the student's IP among them.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[triggers]
+crons = ["30 21 * * *"] # 03:00 in India: prune
+
+[vars]
+ALLOWED_ORIGINS = "https://pointer-bits-pilani.pages.dev"
+
+# Counted per Cloudflare location. PER_MINUTE in src/logs/index.ts is the same number.
+[[ratelimits]]
+name = "INGEST_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[d1_databases]]
+binding = "LOG_DB"
+database_name = "pointer-logs"
+database_id = "00000000-0000-0000-0000-000000000000" # owner: from `wrangler d1 create pointer-logs`
+migrations_dir = "logs_migrations"
+
+[env.staging]
+name = "pointer-logs-staging"
+
+[env.staging.observability.logs]
+enabled = true
+invocation_logs = false
+
+[env.staging.observability.traces]
+enabled = false
+
+[env.staging.triggers]
+crons = ["30 21 * * *"]
+
+[env.staging.vars]
+ALLOWED_ORIGINS = "https://pointer-staging.web.app"
+
+[[env.staging.ratelimits]]
+name = "INGEST_LIMIT"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
+
+[[env.staging.d1_databases]]
+binding = "LOG_DB"
+database_name = "pointer-logs-staging"
+database_id = "00000000-0000-0000-0000-000000000000" # owner: from `wrangler d1 create pointer-logs-staging`
+migrations_dir = "logs_migrations"
