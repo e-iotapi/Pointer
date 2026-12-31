@@ -58,6 +58,8 @@ jobs:
             (cd "$1" && flutter pub get && flutter build web --release --base-href "/calculator/" \
               --dart-define=POINTER_HEADS_URL=${{ vars.PROD_POINTER_HEADS_URL }} \
               --dart-define=POINTER_LIVE_URL=${{ vars.PROD_POINTER_LIVE_URL }} \
+              --dart-define=POINTER_LOG_URL=${{ vars.PROD_POINTER_LOG_URL }} \
+              --dart-define=POINTER_BUILD=$(git rev-parse --short=12 HEAD) \
               --dart-define=POINTER_CONTRIB_LOG=true)
             # Test sign-in must never reach a public build.
             bash "$guard" "$1/build/web"

@@ -60,6 +60,8 @@ What is deployed, where, and how a build picks its backend.
 <!-- gen:defines -->
 | Define | Type, default | Effect |
 |---|---|---|
+| `POINTER_LOG_URL` | String, empty | `pointer-logs` base URL; empty = no error reports |
+| `POINTER_BUILD` | String, `dev` | the commit built, 12 characters; names the build in error reports |
 | `POINTER_ENV` | String, `prod` | `staging`, `emulator`; anything else is prod |
 | `POINTER_EMULATOR_HOST` | String, `localhost` | host of the Auth and Firestore emulators |
 | `POINTER_TEST_AS` | String, empty | test account key when `?as=` is absent |
@@ -71,7 +73,7 @@ What is deployed, where, and how a build picks its backend.
 | `POINTER_CONTRIB_LOG` | bool, false | contributor writes go to contributorLog, not audit; rules must be deployed first (topic 03) |
 <!-- /gen:defines -->
 
-Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo variables `PROD_POINTER_HEADS_URL` and `PROD_POINTER_LIVE_URL`) and `POINTER_CONTRIB_LOG=true`. Unset variables build empty.
+Prod builds pass only `POINTER_HEADS_URL`, `POINTER_LIVE_URL` and `POINTER_LOG_URL` (from repo variables of the same names after `PROD_`), `POINTER_BUILD` and `POINTER_CONTRIB_LOG=true`. Unset variables build empty.
 
 ## `?as=` test sign-in
 
@@ -123,7 +125,7 @@ Prod builds pass only `POINTER_HEADS_URL` and `POINTER_LIVE_URL` (from repo vari
 
 ### pointer-logs
 
-A second Worker in `server/`, for grouped errors from devices. It holds no person: no uid, email, campus or role. `POST /t` stays the count of errors; a group's `count` is a lower bound, because the app and the Worker both drop repeats.
+A second Worker in `server/`, for grouped errors from devices. It holds no person: no uid, email, campus or role. `POST /t` stays the count of errors; a group's `count` is a lower bound, because the app and the Worker both drop repeats. The app's side is `lib/core/diag/error_log.dart`, off until `POINTER_LOG_URL` is set.
 
 - Config: `server/wrangler.logs.toml` (every Wrangler command needs `-c wrangler.logs.toml`), with `[env.staging]` = `pointer-logs-staging`. Bindings: `LOG_DB` (D1, schema in `server/logs_migrations/0001_init.sql`; the ids are placeholders until the owner creates the databases) and `INGEST_LIMIT` (rate limit). Var: `ALLOWED_ORIGINS`. Secret: `LOG_READ_KEY`. Stored logs leave out invocations, which would hold request headers, and traces are off.
 

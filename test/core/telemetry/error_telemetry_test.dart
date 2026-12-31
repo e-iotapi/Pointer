@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:cgpa_calculator/core/diag/error_log.dart';
 import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/telemetry/error_telemetry.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
@@ -30,73 +33,95 @@ void main() {
     expect(safeErrorType(() {}), 'Object'); // closure types are not identifiers
   });
 
-  test('chains both handlers once and sends only the type', () {
-    final oldFlutter = FlutterError.onError;
-    final oldAsync = PlatformDispatcher.instance.onError;
-    addTearDown(() {
+  group('captureAnonymousErrors', () {
+    late void Function(String text, String stack) throwInWindow;
+    late FlutterExceptionHandler? oldFlutter;
+    final t = _Rec();
+    final reports = <Map<String, Object?>>[];
+
+    void capture({Telemetry? sink}) => captureAnonymousErrors(
+      sink: sink ?? t,
+      log: ErrorLog(
+        url: 'https://logs.test',
+        send:
+            (_, body) =>
+                reports.add((jsonDecode(body) as Map).cast<String, Object?>()),
+      ),
+      listen: (run) => throwInWindow = run,
+    );
+
+    setUp(() {
+      oldFlutter = FlutterError.onError;
+      t.events.clear();
+      reports.clear();
+      resetAnonymousErrorsForTest();
+    });
+    tearDown(() {
       FlutterError.onError = oldFlutter;
-      PlatformDispatcher.instance.onError = oldAsync;
       resetAnonymousErrorsForTest();
     });
 
-    final flutterSeen = <FlutterErrorDetails>[];
-    final asyncSeen = <Object>[];
-    FlutterError.onError = flutterSeen.add;
-    PlatformDispatcher.instance.onError = (e, _) {
-      asyncSeen.add(e);
-      return true;
-    };
+    test('counts and reports a Flutter error, then passes it on', () {
+      final seen = <FlutterErrorDetails>[];
+      FlutterError.onError = seen.add;
+      capture();
+      capture(sink: _Rec()); // idempotent: not chained twice
 
-    final t = _Rec();
-    resetAnonymousErrorsForTest();
-    captureAnonymousErrors(sink: t);
-    captureAnonymousErrors(sink: _Rec()); // idempotent: not chained twice
-
-    final details = FlutterErrorDetails(
-      exception: _LeakyError(),
-      stack: StackTrace.current,
-    );
-    FlutterError.onError!(details);
-    final handled = PlatformDispatcher.instance.onError!(
-      _Generic<String>(),
-      StackTrace.current,
-    );
-
-    expect(flutterSeen.single, same(details));
-    expect(asyncSeen.single, isA<_Generic<String>>());
-    expect(handled, isTrue);
-    expect(
-      [for (final e in t.events) '${e.event} ${e.name} ${e.props}'],
-      [
-        'error flutter_error {type: _LeakyError}',
-        'error async_error {type: _Generic}',
-      ],
-    );
-    final sent = t.events.toString();
-    expect(sent, isNot(contains('@')));
-    expect(sent, isNot(contains('bits-pilani')));
-    expect(sent, isNot(contains('.dart'))); // no stack frames
-  });
-
-  test(
-    'an unhandled async error stays unhandled without a previous handler',
-    () {
-      final oldAsync = PlatformDispatcher.instance.onError;
-      final oldFlutter = FlutterError.onError;
-      addTearDown(() {
-        FlutterError.onError = oldFlutter;
-        PlatformDispatcher.instance.onError = oldAsync;
-        resetAnonymousErrorsForTest();
-      });
-      PlatformDispatcher.instance.onError = null;
-      resetAnonymousErrorsForTest();
-      final t = _Rec();
-      captureAnonymousErrors(sink: t);
-      expect(
-        PlatformDispatcher.instance.onError!(StateError('x'), StackTrace.empty),
-        isFalse,
+      final details = FlutterErrorDetails(
+        exception: _LeakyError(),
+        stack: StackTrace.fromString('#0 a (package:x/marks_page.dart:12:3)'),
       );
-      expect(t.events.single.props, {'type': 'StateError'});
-    },
-  );
+      FlutterError.onError!(details);
+
+      expect(seen.single, same(details));
+      expect(
+        [for (final e in t.events) '${e.event} ${e.name} ${e.props}'],
+        ['error flutter_error {type: _LeakyError}'],
+      );
+      expect(reports.single, containsPair('code', 'flutter_error'));
+      // Its text is free, so only its class goes.
+      expect(reports.single['message'], "Instance of '_LeakyError'");
+      expect(reports.single['stack'], 'marks_page.dart:12:3');
+      expect('${t.events}$reports', isNot(contains('bits-pilani')));
+    });
+
+    test('counts but does not report a silent Flutter error', () {
+      FlutterError.onError = (_) {};
+      capture();
+      FlutterError.onError!(
+        FlutterErrorDetails(exception: StateError('x'), silent: true),
+      );
+      expect(t.events, hasLength(1));
+      expect(reports, isEmpty);
+    });
+
+    test('counts and reports an error nothing caught', () {
+      capture();
+      throwInWindow(
+        "TypeError: \"Alice\": type 'String' is not a subtype of type 'int'",
+        'Error: Alice at a (https://p.test/calculator/main.dart.js:133:19)',
+      );
+      throwInWindow('minified:a8: Alice', 'main.dart.js:1:1');
+      expect(
+        [for (final e in t.events) '${e.name} ${e.props}'],
+        ['async_error {type: TypeError}', 'async_error {type: Object}'],
+      );
+      expect(reports.first, {
+        'code': 'async_error',
+        'message': "TypeError: type 'String' is not a subtype of type 'int'",
+        'stack': 'main.dart.js:133:19',
+        'channel': 'local',
+        'build': 'dev',
+      });
+      expect('${t.events}$reports', isNot(contains('Alice')));
+    });
+
+    test('ignores errors of browser extensions and other scripts', () {
+      capture();
+      throwInWindow('Error: x', 'at a (chrome-extension://abc/content.js:1:2)');
+      throwInWindow('Script error.', '');
+      expect(t.events, isEmpty);
+      expect(reports, isEmpty);
+    });
+  });
 }

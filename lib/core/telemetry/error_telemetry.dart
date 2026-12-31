@@ -1,7 +1,10 @@
-/// Anonymous uncaught-error counter: only the error's class name is sent,
-/// never its message, stack trace or anything personal.
+/// Hears uncaught errors for two anonymous sinks: a count by class name
+/// ([Telemetry]) and a report of what broke where ([ErrorLog]). Neither gets
+/// the error's own text or anything personal.
 library;
 
+import 'package:cgpa_calculator/core/diag/error_log.dart';
+import 'package:cgpa_calculator/core/platform/browser.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
 import 'package:flutter/foundation.dart';
 
@@ -14,22 +17,46 @@ String safeErrorType(Object error) {
   return _typeRe.hasMatch(type) ? type : 'Object';
 }
 
+/// The class at the start of an error's text, or `Object` as above.
+String _typeIn(String text) {
+  final name = messageShape(text).split(': ').first;
+  return _typeRe.hasMatch(name) ? name : 'Object';
+}
+
 bool _captured = false;
 
-/// Chains [FlutterError.onError] and [PlatformDispatcher.onError] to count
-/// uncaught errors as `error` events on [sink]. Later calls do nothing.
-void captureAnonymousErrors({Telemetry? sink}) {
+/// Chains [FlutterError.onError] and listens for errors nothing caught, to
+/// count both as `error` events on [sink] and report them to [log]. Later
+/// calls do nothing.
+///
+/// `PlatformDispatcher.onError` is not used: Flutter never calls it on the
+/// web (flutter/flutter#100277), so [listen] hears the browser instead.
+void captureAnonymousErrors({
+  Telemetry? sink,
+  ErrorLog? log,
+  void Function(void Function(String text, String stack) run) listen =
+      onUncaughtError,
+}) {
   if (_captured) return;
   _captured = true;
   final out = sink ?? telemetry;
+  final reports = log ?? errorLog;
 
   final previousFlutter = FlutterError.onError;
   FlutterError.onError = (details) {
     try {
-      out.error(
-        'flutter_error',
-        props: {'type': safeErrorType(details.exception)},
-      );
+      final e = details.exception;
+      out.error('flutter_error', props: {'type': safeErrorType(e)});
+      if (!details.silent) {
+        final text = '$e';
+        reports.report(
+          'flutter_error',
+          messageShape(text) == 'Unknown'
+              ? "Instance of '${e.runtimeType}'"
+              : text,
+          '${details.stack ?? ''}',
+        );
+      }
     } on Object {
       // Counting must never hide the error itself.
     }
@@ -40,15 +67,16 @@ void captureAnonymousErrors({Telemetry? sink}) {
     }
   };
 
-  final previousAsync = PlatformDispatcher.instance.onError;
-  PlatformDispatcher.instance.onError = (error, stack) {
+  listen((text, stack) {
+    // Browser extensions throw in the page too; ours come from `main.dart.js`.
+    if (!stack.contains('.dart')) return;
     try {
-      out.error('async_error', props: {'type': safeErrorType(error)});
+      out.error('async_error', props: {'type': _typeIn(text)});
     } on Object {
       // As above.
     }
-    return previousAsync?.call(error, stack) ?? false;
-  };
+    reports.report('async_error', text, stack);
+  });
 }
 
 /// Lets a test install the handlers again.

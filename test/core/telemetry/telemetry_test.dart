@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cgpa_calculator/core/diag/error_log.dart';
 import 'package:cgpa_calculator/core/shared_feed/shared_feed.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
@@ -213,6 +214,9 @@ void main() {
         'screen_view /home',
       ],
     );
+    router.go('/home/reviews/CS%20F342');
+    await tester.pumpAndSettle();
+    expect(errorLog.route, '/home/reviews/id'); // where an error happened
   });
 
   test('funnel helpers send only safe, allowlisted props', () {

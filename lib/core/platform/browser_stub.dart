@@ -12,6 +12,8 @@ String userAgent() => 'vm';
 
 void sendBeacon(String url, String body) {}
 
+void onUncaughtError(void Function(String text, String stack) run) {}
+
 void markSignInRedirect() {}
 
 bool takeSignInRedirect() => false;

@@ -58,6 +58,7 @@ A second Worker in this folder: grouped, anonymous errors from the app (`src/log
 3. `npx wrangler secret put LOG_READ_KEY -c wrangler.logs.toml --env staging` (a long random string; without it the owner routes answer 503).
 4. `npx wrangler deploy -c wrangler.logs.toml --env staging`
 5. Check: `curl <worker>/health` answers `{"ok":true}`, and `curl -H "Authorization: Bearer <key>" <worker>/errors` answers `{"errors":[]}`.
+6. Set the repo variable `POINTER_LOG_URL` (production: `PROD_POINTER_LOG_URL`) to the Worker's https URL. The next build of the app starts reporting.
 
 ## HTTP routes
 
