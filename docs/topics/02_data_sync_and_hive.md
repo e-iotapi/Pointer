@@ -69,7 +69,7 @@ M2 resets a stored campus of `dubai` (`settingsBox` `campus`, `deviceBox` `previ
 | `v1` | one-time copy from before format 2; rules cap it under 500000 chars |
 | `prefs` | map of three bool flags, `offshootHidden`, `tourSeen` and `betaOptIn` (the beta choice, QA-25); written by `PrefsStore` with merge. `betaOptIn` is mirrored in localStorage `pointer.betaOptIn` (the loader runs before Flutter); `pull()` makes the mirror match the account and reloads once if the build differs (not on a `?channel=` load) |
 
-Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 24 h, a whole-doc read at least every 7 d. A page hide flushes a pending push.
+Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 24 h, a whole-doc read at least every 7 d. A page hide flushes a pending push. The rules want 2 s between two pushes (`docs/topics/03_roles_and_rules.md`); one refused for that stays dirty and goes with the next change or launch.
 
 - **Startup pull** runs only if `pulledAt` is empty or older than 24 h.
 - **Pull:** if not forced, local `rev` > 0 and the last full read is under 7 d old, it queries `users where uid == id and rev > local` (1 read, empty when unchanged). Otherwise it reads the doc and stamps `fullAt`.
@@ -96,6 +96,7 @@ Timings are in `lib/core/timings.dart`: push debounce 30 s, pull at most every 2
 - A client treats any difference between its saved marker and the new one as "moved". Equality, not order.
 - `headFor(campus)` is `cacheFirst` under key `head|<campus>`, max age 6 h, or 1 day while the live socket is on that campus (`LiveHeads.liveOn`; not for `awaitStale` callers, since frames carry no `catalog` or `calm`). It asks the Worker (`GET /heads/<campus>`, 3 s timeout, back-off via `skipWorkerUntil`), then Firestore. A writer that just changed a head skips the Worker for 3 minutes so its next read is fresh.
 - `cacheFirst` (`lib/core/cache/cache_first.dart`) returns the cached value now and refreshes behind it. With a `version`: a copy saved under another version is awaited (blocking refetch). A copy under the same version is fresh while the live socket is up (`versionsLive`), otherwise while younger than its max age, and never past `fullReadEvery` (1 day). Concurrent calls for one key share one fetch.
+- `parseEach` (`lib/core/cache/parse_each.dart`) decodes a shared list entry by entry: one it cannot read is skipped, and the others still show (links, reviews, link reports).
 - Max ages for each cache are in `lib/core/timings.dart`.
 - Live socket (`POINTER_LIVE_URL`, `lib/core/live/live_heads.dart`): merges `head` frames into the saved head entry, bumps `liveMoved` (open screens listen), and calls `Sync.pullLive` on a `me` frame. It gives up after 3 connects with no hello, and after a drop reconnects only once the page is visible. Without the URL it never starts and heads come from the Worker or Firestore.
 

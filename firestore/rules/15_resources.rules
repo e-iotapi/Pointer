@@ -7,11 +7,44 @@
         && url.matches('^https?://[^/?#@\\s]+[.][^/?#@\\s]+([/?#].*)?$');
     }
 
-    function resourceOk(d) {
+    // At most 20 course codes (courseCodeOk's shape, all in one match: a
+    // number, a map or other text in the list does not fit it).
+    function courseListOk(x) {
+      let l = x;
+      return l is list && (l.size() == 0 || (l.size() <= 20 && ('|' + l.join('|')).matches(
+        '^([|][A-Z]{2,5} [A-Z]?([0-9]{3}[A-Z]?|[0-9]{2}l))+$')));
+    }
+
+    // Text of at most n characters, or nothing.
+    function textOrNone(v, n) {
+      let t = v;
+      return t == null || (t is string && t.size() <= n);
+    }
+
+    // A new link carries the app's own fields and no others.
+    function resourceNew(x) {
+      let d = x;
+      return resourceOk(d)
+        && d.keys().hasOnly(['title', 'url', 'host', 'kind', 'campus', 'department',
+             'scope', 'courseIds', 'pinnedToDepartment', 'removed', 'addedBy', 'addedAt',
+             'approved', 'publishedAt', 'batchId', 'rejectedReason', 'auditId',
+             'actingFor', 'order'])
+        && d.kind.matches('video|doc|folder|link')
+        && d.addedBy.keys().hasOnly(['email', 'name'])
+        && textOrNone(d.addedBy.get('name', null), 200)
+        && textOrNone(d.get('batchId', null), 64)
+        && textOrNone(d.get('rejectedReason', null), 200)
+        && textOrNone(d.get('actingFor', null), 40);
+    }
+
+    function resourceOk(x) {
+      let d = x;
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && linkOk(d.url)
         && d.scope in ['department', 'course']
-        && d.courseIds is list && d.courseIds.size() <= 20
+        && courseListOk(d.courseIds)
+        && textOrNone(d.get('host', null), 500) && textOrNone(d.get('kind', null), 20)
+        && d.get('order', 0) is int
         && (d.scope == 'department'
             || (d.courseIds.size() > 0 && managingDept(d.campus, d.courseIds[0]) == d.department))
         && d.removed is bool && d.pinnedToDepartment is bool;
@@ -35,31 +68,38 @@
         && isCr(campus, a);
     }
 
+    // A new link by staff, live at once. (An argument is evaluated again at
+    // each use, so the document is bound first: a request has 1000 expressions.)
+    function staffLink(id, x) {
+      let d = x;
+      let c = d.campus;
+      let acting = d.get('actingFor', '');
+      return d.get('approved', true) == true
+        && mayUse()
+        && resourceNew(d)
+        && (c == campusOf(me()) || isOwner())
+        // The kind of link names the row; a role that publishes directly may
+        // add either kind. A CR acts for their course, named by actingFor.
+        && (customMay('publishDirectly', c, d.department)
+            || (d.scope == 'department'
+              ? may('departmentResources', c, d.department, '')
+              : may('courseResources', c, d.department, acting == d.courseIds[0] ? acting : ''))
+            || may('publishDirectly', c, d.department, ''))
+        && d.addedBy.email == me()
+        && d.addedAt == request.time
+        && audited('resources/' + id)
+        && versionBumped(c)
+        && pathBumped(c, 'resources');
+    }
+
     match /resources/{id} {
       allow read: if mayUse()
         && (resource.data.campus == campusOf(me()) || isOwner());
-      allow create: if request.resource.data.get('approved', true) == true
-        && mayUse()
-        && resourceOk(request.resource.data)
-        && (isOwner() || request.resource.data.campus == campusOf(me()))
-        // The kind of link names the row; a role that publishes directly may
-        // add either kind. A CR acts for their course, named by actingFor.
-        && ((request.resource.data.scope == 'department'
-              ? may('departmentResources', request.resource.data.campus,
-                    request.resource.data.department, '')
-              : may('courseResources', request.resource.data.campus, request.resource.data.department,
-                    request.resource.data.get('actingFor', '') == request.resource.data.courseIds[0]
-                    ? request.resource.data.get('actingFor', '') : ''))
-            || may('publishDirectly', request.resource.data.campus, request.resource.data.department, ''))
-        && request.resource.data.addedBy.email == me()
-        && request.resource.data.addedAt == request.time
-        && audited('resources/' + id)
-        && versionBumped(request.resource.data.campus)
-        && pathBumped(request.resource.data.campus, 'resources');
+      allow create: if staffLink(id, request.resource.data);
       // A contributor's link is live but unapproved (B7), listed in pending.
       allow create: if request.resource.data.get('approved', true) == false
         && mayUse()
-        && resourceOk(request.resource.data)
+        && resourceNew(request.resource.data)
         && request.resource.data.removed == false
         && (isOwner() || request.resource.data.campus == campusOf(me()))
         // Contributors queue links; so do a role ticked "Contribute links" and
@@ -108,12 +148,13 @@
         && pathBumped(resource.data.campus, 'resources');
       // A contributor edits their own link: approval and window untouched
       // (an edited approved link stays approved, no new points), never removed.
-      allow update: if mayUse()
-        && resourceOk(request.resource.data)
-        && resource.data.removed == false
+      // (The cheap refusals come first: a request has 1000 expressions.)
+      allow update: if resource.data.removed == false
         && resource.data.addedBy.email == me()
+        && mayUse()
         && (holds('contributor', resource.data.campus, resource.data.campus)
             || customMay('contribute', resource.data.campus, 'all'))
+        && resourceOk(request.resource.data)
         && request.resource.data.diff(resource.data).unchangedKeys()
              .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt', 'removed',
                       'approved', 'publishedAt', 'batchId'])
@@ -126,8 +167,11 @@
       allow update: if request.resource.data.get('approved', true) == resource.data.get('approved', true)
         && mayUse()
         && resourceOk(request.resource.data)
-        && request.resource.data.diff(resource.data).unchangedKeys()
-             .hasAll(['campus', 'department', 'scope', 'addedBy', 'addedAt'])
+        // What ResourceStore.update writes, and the order; so never the
+        // campus, department, scope or who added it.
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['title', 'url', 'host', 'kind', 'courseIds', 'pinnedToDepartment',
+                       'removed', 'actingFor', 'order', 'auditId'])
         && (resource.data.campus == campusOf(me()) || isOwner())
         // The CR's act is cheap to rule out, so it goes first (rules stop at
         // 1000 evaluated expressions per request).
@@ -165,21 +209,33 @@
       let now = request.resource.data.get('links', {});
       let k = request.resource.data.get('k', '');
       let ks = now.diff(was).affectedKeys();
-      return ks.size() == 0
-        || (ks.hasOnly([k]) && linkCopy(campus, k, now));
+      return k is string && k.size() <= 64 && now.size() <= 3000
+        && (ks.size() == 0
+            || (ks.hasOnly([k]) && linkCopy(campus, k, now)));
     }
 
+    // The copy says what the link says. It has no field the link lacks, so a
+    // link's own rule bounds the copy too; only who added it and when may be
+    // written differently (a name as the app knew it, epoch milliseconds).
     function linkCopy(campus, k, now) {
       let r = getAfter(/databases/$(db)/documents/resources/$(k)).data;
       return r.campus == campus
-        && (r.get('removed', false) == true
-            ? !(k in now)
-            : now[k].title == r.title && now[k].url == r.url
-              && now[k].department == r.department && now[k].scope == r.scope
-              && now[k].courseIds == r.courseIds
-              && now[k].pinnedToDepartment == r.pinnedToDepartment
-              && now[k].get('approved', true) == r.get('approved', true)
-              && now[k].get('publishedAt', null) == r.get('publishedAt', null));
+        && (r.get('removed', false) == true ? !(k in now) : copyOf(r, now[k], now[k].diff(r)));
+    }
+
+    function copyOf(r, e, df) {
+      return df.unchangedKeys().hasAll(['title', 'url', 'department', 'scope', 'courseIds',
+             'pinnedToDepartment'])
+        && df.changedKeys().hasOnly(['addedBy', 'addedAt'])
+        && df.addedKeys().hasOnly(['approved'])
+        && e.get('approved', true) == r.get('approved', true)
+        && e.get('publishedAt', null) == r.get('publishedAt', null)
+        && e.get('order', null) == r.get('order', null)
+        // Epoch milliseconds (the app and the import) or a timestamp.
+        && (e.get('addedAt', 0) is int || e.addedAt is timestamp)
+        && e.get('addedBy', {}).keys().hasOnly(['name', 'email'])
+        && textOrNone(e.get(['addedBy', 'name'], null), 200)
+        && textOrNone(e.get(['addedBy', 'email'], null), 254);
     }
 
     // Reports: one per person per link, id sha256(uid + resourceId), no uid
@@ -194,6 +250,7 @@
         && entry == hashing.sha256(request.auth.uid + rid).toHexString().lower()
         && request.resource.data.keys().hasOnly(['reason', 'note', 'campus', 'createdAt'])
         && request.resource.data.reason in ['broken', 'wrong', 'spam', 'other']
+        && request.resource.data.get('note', '') is string
         && request.resource.data.get('note', '').size() <= 300
         && request.resource.data.campus == campusOf(me())
         && request.resource.data.createdAt == request.time
@@ -208,6 +265,15 @@
         && (d.department in s.presidentOf || d.courseIds.hasAny(s.courses)));
     }
 
+    // How often each reason was given: the app's four, whole numbers.
+    function reasonsOk(m) {
+      return m is map && m.keys().hasOnly(['broken', 'wrong', 'spam', 'other'])
+        && m.get('broken', 0) is int && m.get('wrong', 0) is int
+        && m.get('spam', 0) is int && m.get('other', 0) is int;
+    }
+
+    // The course list is the reporter's copy of the link, which may be behind
+    // it, so it is checked for shape and not compared.
     match /resourceFlags/{rid} {
       // Anyone on the campus may see a link's count (to report it); the
       // lists are for the people who can fix it.
@@ -221,6 +287,10 @@
         && request.resource.data.keys().hasOnly(['campus', 'department',
              'courseIds', 'open', 'count', 'reasons', 'lastAt', 'auditId'])
         && request.resource.data.open == true
+        && courseListOk(request.resource.data.courseIds)
+        && reasonsOk(request.resource.data.reasons)
+        && request.resource.data.get('auditId', '') is string
+        && request.resource.data.count is int
         && request.resource.data.count
              == (resource == null ? 0 : resource.data.count) + 1
         && request.resource.data.lastAt == request.time

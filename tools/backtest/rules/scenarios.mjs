@@ -224,7 +224,8 @@ export function scenarios(h) {
   });
   add('res/soft-remove', 'resources', async (h_, db, e, w) => {
     const b = writeBatch(db); const a = audit(b, db, e, w, 'resources/r1', 'goa');
-    b.update(doc(db, 'resources', 'r1'), { removed: true, removedBy: { email: e, name: name(e) }, removedAt: serverTimestamp(), auditId: a });
+    // ResourceStore.update with removed: true (it never wrote removedBy or removedAt; those are a professor's).
+    b.update(doc(db, 'resources', 'r1'), { removed: true, actingFor: '', auditId: a });
     bumpOne(b, db, 'goa', 'resources');
     const v = (await getDoc(doc(db, 'resourceVersions', 'goa'))).data()?.v ?? 0;
     b.set(doc(db, 'resourceVersions', 'goa'), { v: v + 1 }, { merge: true });

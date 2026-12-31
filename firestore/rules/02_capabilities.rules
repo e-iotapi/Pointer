@@ -135,10 +135,8 @@
     // A course's structure and class averages. Saves of the whole scheme (and
     // a bulk upload, which writes the same documents) need courseStructures,
     // bulkUpload or averages; a save that moves only courseAverage needs
-    // averages. ponytail: component and part averages live inside the
-    // components list, which rules cannot compare field by field, so an
-    // averages-only holder can also edit a scheme; the app only offers them
-    // the averages.
+    // averages. Component and part averages live inside the scheme, so a role
+    // with averages holds courseStructures too (avgOk).
     function mayOffering(campus, course, avgOnly) {
       let d = managingDept(campus, course);
       return avgOnly ? may('averages', campus, d, course)

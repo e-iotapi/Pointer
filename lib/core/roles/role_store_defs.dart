@@ -342,17 +342,21 @@ mixin RoleStoreDefs on RoleStoreAudit {
     return ref.id;
   }
 
-  /// Deletes custom role [id]; its holders lose its rights at once.
+  /// Deletes custom role [id]; its holders lose its rights at once. The
+  /// deleted doc cannot name its audit entry, so the entry takes an id the
+  /// rules can derive (`del|<id>|<updated at>`), as for a course claim.
   Future<void> deleteCustomRole(String id) async {
     final ref = db.collection('roles').doc(id);
     final was = (await ref.get()).data();
+    if (was == null) return _rolesMoved(); // someone else deleted it
     final b = db.batch();
     logInto(
       b,
       path: 'roles/$id',
-      summary: 'Deleted the role ${was?['name'] ?? id}',
+      summary: 'Deleted the role ${was['name'] ?? id}',
       campus: 'all',
-      before: was == null ? null : {'name': was['name'], 'caps': was['caps']},
+      before: {'name': was['name'], 'caps': was['caps']},
+      auditId: 'del|$id|${CourseClaim.ms(was['updatedAt'])}',
     );
     b.delete(ref);
     bumpPath(b, db, 'goa', Paths.roles);

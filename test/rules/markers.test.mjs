@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, doc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import {
   ADMIN, ADMIN_GOA, adminGoa, OTHER, OWNER, PRES, STUDENT,
   appoint, as, bump, days, name, seed, useEmulator,
@@ -58,14 +58,89 @@ describe('the head rule', () => {
   });
 });
 
+// lib/core/heads/paths.dart; parity.test.mjs checks the rules hold the same list.
+const FIXED = ['resources', 'reps', 'reviews', 'grants', 'owners', 'terms', 'staff', 'reviewGate',
+  'timetable', 'leaderboard', 'courseClaims', 'roles', 'notices'];
+
+describe('the fixed marker paths hold whole numbers, one step at a time', () => {
+  const set = (db, v) => setDoc(doc(db, 'heads', 'goa'), { v }, { merge: true });
+  const stored = (v) => seed((db) => setDoc(doc(db, 'heads', 'goa'), { v }));
+
+  for (const k of FIXED) test(k, async () => {
+    const st = as(STUDENT);
+    await assertFails(set(st, { [k]: 5 })); // a first value is 1
+    await assertSucceeds(set(st, { [k]: increment(1) }));
+    await assertSucceeds(set(st, { [k]: increment(1) }));
+    await assertFails(set(st, { [k]: increment(2) }));
+    await assertFails(set(st, { [k]: increment(-1) }));
+    await assertFails(set(st, { [k]: increment(0.5) }));
+    for (const bad of ['3', 'x', 2.5, -1, null, true, {}, [], Number.NaN, Number.POSITIVE_INFINITY]) {
+      await assertFails(set(st, { [k]: bad }));
+    }
+  });
+
+  test('an upper bound, and no step from a negative number', async () => {
+    await stored({ resources: 1e9 - 1, staff: -4 });
+    await assertSucceeds(set(as(STUDENT), { resources: increment(1) }));
+    await assertFails(set(as(STUDENT), { resources: increment(1) }));
+    await assertFails(set(as(STUDENT), { staff: increment(1) }));
+  });
+
+  for (const bad of [3.5, 'x', null]) test(`a stored ${bad} waits for the console, an owner included; the other markers still move`, async () => {
+    await stored({ resources: bad, staff: 2 });
+    for (const who of [STUDENT, OWNER]) {
+      await assertFails(set(as(who), { resources: increment(1) }));
+      await assertFails(set(as(who), { resources: 4 }));
+      await assertFails(set(as(who), { resources: 1 }));
+    }
+    await assertSucceeds(set(as(STUDENT), { staff: increment(1) }));
+  });
+
+  test('a per-course or per-department marker takes whole numbers too', async () => {
+    await stored({ [`reviews/${C}`]: 3 });
+    for (const key of [`reviews/${C}`, 'reviews/CS F111', 'pending/ELEC', 'anything']) {
+      for (const bad of ['x', 2.5, -1, null, true, [1], { a: 1 }, 1e11]) await assertFails(set(as(STUDENT), { [key]: bad }));
+    }
+    await assertSucceeds(set(as(STUDENT), { [`reviews/${C}`]: increment(1), 'reviews/CS F111': increment(1) }));
+    for (const text of ['', '3', '4']) await assertFails(set(as(STUDENT), { 'reviews/CS F211': text }));
+  });
+
+  test('no marker jumps, so none can be put where the next step is refused', async () => {
+    await stored({ [`reviews/${C}`]: 3, 'reviews/CS F111': 7 });
+    for (const key of [`reviews/${C}`, 'reviews/CS F999']) {
+      for (const far of [9, 9999999999, Number.MAX_SAFE_INTEGER]) await assertFails(set(as(STUDENT), { [key]: far }));
+      await assertFails(set(as(STUDENT), { [key]: increment(1000) }));
+    }
+    // Four at once, each its own step; one bad one among them is enough to refuse.
+    const four = { [`reviews/${C}`]: increment(1), 'reviews/CS F111': increment(1), 'pending/ELEC': increment(1), 'professors/ELEC': increment(1) };
+    await assertFails(set(as(STUDENT), { ...four, 'professors/ELEC': 50 }));
+    await assertSucceeds(set(as(STUDENT), four));
+  });
+
+  test('a marker already at a large number keeps moving', async () => {
+    await stored({ [`reviews/${C}`]: 9999999999, 'reviews/CS F111': 7 });
+    await assertSucceeds(set(as(STUDENT), { [`reviews/${C}`]: increment(1) }));
+    await assertSucceeds(set(as(STUDENT), { [`reviews/${C}`]: increment(1), 'reviews/CS F111': increment(1) }));
+  });
+
+  test('a fixed path beside open ones: each is still held to one step', async () => {
+    await stored({ reviews: 7, [`reviews/${C}`]: 3 });
+    await assertSucceeds(set(as(STUDENT), { reviews: increment(1), [`reviews/${C}`]: increment(1), 'professors/ELEC': increment(1) }));
+    await assertFails(set(as(STUDENT), { reviews: increment(3), [`reviews/${C}`]: increment(1) }));
+  });
+});
+
 describe('a marker moves by exactly one, on the right path', () => {
   const link = {
     title: 'T', url: 'https://example.com/a', host: 'example.com', kind: 'folder', campus: 'goa',
     department: 'ELEC', scope: 'department', courseIds: [], pinnedToDepartment: false, removed: false, actingFor: '',
   };
 
-  for (const poison of ['x', 3.5]) test(`resources (a ${typeof poison} marker heals on the next bump)`, async () => {
-    await seed(async (db) => { await setDoc(doc(db, 'heads', 'goa'), { v: { resources: poison } }); });
+  // This test used to start from a stored 'x' and 3.5 and see the next bump heal
+  // them. Neither heals now, repairs included (owner, 2026-12-31): a marker is a
+  // whole number one above the last and no other value can be written, so one that
+  // is there is corrected in the console. See 'waits for the console' below.
+  test('resources', async () => {
     const put = async (by, path = 'resources') => {
       const db = as(PRES);
       const b = writeBatch(db);
@@ -245,7 +320,8 @@ describe('a marker moves by exactly one, on the right path', () => {
     await assertSucceeds(b.commit());
   });
 
-  test('reviewIndex moves reviews; the campus copy moves reviews/<course>', async () => {
+  for (const text of [null, '3', 'x']) test(`reviewIndex moves reviews; the campus copy moves reviews/<course>${text ? `; text on a per-course marker (${text}) is put right by the next review` : ''}`, async () => {
+    if (text) await seed((db) => setDoc(doc(db, 'heads', 'goa'), { v: { reviews: 4, [`reviews/${C}`]: text } }));
     await seed((db) => setDoc(doc(db, 'professors', 'p1'), { name: 'p1', campus: 'goa', department: 'ELEC' }));
     const id = hash(STUDENT, C);
     const post = (paths) => {
@@ -275,6 +351,8 @@ describe('a marker moves by exactly one, on the right path', () => {
     await assertFails(post(['reviews']));
     await assertFails(post([`reviews/${C}`]));
     await assertSucceeds(post(['reviews', `reviews/${C}`]));
+    const v = (await getDoc(doc(as(STUDENT), 'heads', 'goa'))).data().v;
+    if (v[`reviews/${C}`] !== 1) throw new Error(`marker is ${JSON.stringify(v[`reviews/${C}`])}`);
   });
 
   test('owners and terms: the goa head, which the app moves with the others', async () => {

@@ -28,6 +28,15 @@
         && useVal(u, 'tour');
     }
 
+    // A push stamps the server's time and comes 2 s after the last one. The
+    // app waits 30 s after an edit and keeps a refused push for later. A
+    // document from before the stamp takes its first one freely.
+    function pushSpaced() {
+      let last = resource.data.get('updatedAt', null);
+      return request.resource.data.get('updatedAt', null) == request.time
+        && (!(last is timestamp) || request.time >= last + duration.value(2, 's'));
+    }
+
     match /users/{uid} {
       allow get, delete: if mayUse() && request.auth.uid == uid;
       // The pull check: where uid == me and rev > mine (§A.4).
@@ -46,7 +55,8 @@
       // the app pulls (docs/topics/04_quota_and_perf.md).
       allow create, update: if mayUse() && request.auth.uid == uid
         && request.resource.data.rev is int
-        && (resource == null || request.resource.data.rev == resource.data.rev + 1)
+        && (resource == null
+            || (request.resource.data.rev == resource.data.rev + 1 && pushSpaced()))
         && request.resource.data.get('uid', uid) == uid
         && request.resource.data.data is string
         && request.resource.data.data.size() < 500000
@@ -65,9 +75,21 @@
     // Bug reports / course requests. Write-only from the app: a signed-in user
     // can file one under their own uid, but nothing can be read back from the
     // client. Read them in the Firebase console, which bypasses these rules.
+    function shortText(s, n) { return s is string && s.size() <= n; }
+
     match /reports/{reportId} {
       allow create: if mayUse()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'type', 'message',
+             'discipline', 'batch', 'appVersion', 'userAgent', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
+        && shortText(request.resource.data.get('email', ''), 254)
+        && shortText(request.resource.data.get('type', ''), 40)
+        && shortText(request.resource.data.get('discipline', ''), 20)
+        && (request.resource.data.get('batch', 0) is int
+            || shortText(request.resource.data.get('batch', ''), 10))
+        && shortText(request.resource.data.get('appVersion', ''), 40)
+        && shortText(request.resource.data.get('userAgent', ''), 1000)
+        && request.resource.data.get('createdAt', request.time) == request.time
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
         && request.resource.data.message.size() < 5000;

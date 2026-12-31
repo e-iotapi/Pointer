@@ -29,6 +29,19 @@
 
     function rec(d) { return d.recommend ? 1 : 0; }
 
+    // The counter at s is as it was: a write that shows or hides nothing
+    // counts nothing. One never written stays unwritten.
+    function statSame(c, s) {
+      let p = statsPath(c, s);
+      return existsAfter(p) ? exists(p) && getAfter(p).data == get(p).data : !exists(p);
+    }
+
+    function uncounted(c, d) {
+      return statSame(c, d.campus)
+        && (d.get('professorId', null) == null
+            || statSame(c, d.campus + '_' + d.professorId));
+    }
+
     function reviewOk(d) {
       return d.stars is int && d.stars >= 1 && d.stars <= 5
         && d.recommend is bool
@@ -81,7 +94,8 @@
       let was = resource == null ? {} : resource.data.get('r', {});
       let now = request.resource.data.r;
       let e = getAfter(reviewPath(c, k)).data;
-      return now.diff(was).affectedKeys().hasOnly([k])
+      return now.size() <= 3000
+        && now.diff(was).affectedKeys().hasOnly([k])
         && e.campus == campus
         && (e.hidden
             ? !(k in now)
@@ -94,8 +108,18 @@
               && now[k].get('text', null) == e.get('text', null)
               && now[k].term == e.term
               && now[k].professorId == e.professorId
-              && now[k].helpful == e.helpful);
+              && now[k].helpful == e.helpful
+              && dateKept(k, 'createdAt', was, now, e) && dateKept(k, 'updatedAt', was, now, e));
     }
+
+    // A date on the copy is as it was, or the review's own to the millisecond
+    // (an unhide writes them back from the app, which keeps no finer part).
+    function dateKept(k, f, was, now, e) {
+      let a = now[k].get(f, null);
+      return (k in was && a == was[k].get(f, null)) || a == e.get(f, null)
+        || (a is timestamp && a.toMillis() == e[f].toMillis());
+    }
+
 
     match /reviews/{c}/entries/{id} {
       allow get: if mayUse()
@@ -107,6 +131,8 @@
             || readsModeration(resource.data));
 
       allow create: if isBits() && id == hashOf(c)
+        && courseCodeOk(c)
+        && request.resource.data.term is string && request.resource.data.term.size() <= 20
         && request.resource.data.keys().hasOnly(['courseId', 'department', 'stars',
              'recommend', 'text', 'campus', 'term', 'professorId', 'hidden',
              'helpful', 'reports', 'createdAt', 'updatedAt', 'grade', 'marks'])
@@ -154,8 +180,12 @@
              .hasOnly(['hidden', 'reason', 'hiddenBy', 'reports', 'auditId', 'moderatedAt'])
         && request.resource.data.moderatedAt == request.time
         && audited('reviews/' + c + '/entries/' + id)
+        && request.resource.data.hidden is bool
+        && request.resource.data.get('reports', 0) is int
         && (request.resource.data.hidden == resource.data.hidden
-            || (request.resource.data.hidden
+            // Keep: nothing shown or hidden, so no counter moves.
+            ? uncounted(c, resource.data)
+            : (request.resource.data.hidden
                 ? request.resource.data.reason is string
                   && request.resource.data.reason.size() > 0
                   && request.resource.data.hiddenBy.email == me()
@@ -202,8 +232,11 @@
 
     // Most reviewed on a campus (§16.3 fix 14): counters are public to
     // anyone signed in, across courses too.
+    // Across courses a query names its limit, 50 at most (a course's own
+    // counters are read below, unlimited).
     match /{path=**}/stats/{s} {
-      allow list: if mayUse();
+      allow list: if mayUse()
+        && request.query.limit != null && request.query.limit <= 50;
     }
 
     match /courses/{c}/stats/{s} {

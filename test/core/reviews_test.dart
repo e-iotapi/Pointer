@@ -43,6 +43,51 @@ void main() {
     expect(statsId('goa', 'p1'), 'goa_p1');
   });
 
+  test('one review of the wrong shape does not hide the others', () async {
+    final db = FakeFirebaseFirestore();
+    Map<String, Object?> review([Map<String, Object?> odd = const {}]) => {
+      'stars': 4,
+      'recommend': true,
+      'term': '2025-1',
+      'professorId': null,
+      'helpful': 0,
+      'createdAt': 5,
+      'updatedAt': 5,
+      ...odd,
+    };
+    await db.doc('reviews/CS F111/campus/goa').set({
+      'k': 'ok',
+      'r': {
+        'ok': review(),
+        'stars': review({'stars': 'five'}),
+        'date': review({'createdAt': 'yesterday'}),
+        'prof': review({'professorId': 5}),
+        'text': review({
+          'text': {'a': 1},
+        }),
+        'word': 'not a review',
+        'bare': <String, Object?>{},
+      },
+    });
+    final got = await ReviewStore(db, uid: 'u1').all('CS F111', 'goa');
+    expect({for (final r in got) r.id}, {'ok', 'bare'});
+  });
+
+  test('a moderator\'s list skips a review of the wrong shape', () async {
+    final db = FakeFirebaseFirestore();
+    for (final (id, stars) in [('a', 4 as Object), ('b', 'x'), ('c', 5)]) {
+      await db.doc('reviews/CS F111/entries/$id').set({
+        'courseId': 'CS F111',
+        'campus': 'goa',
+        'department': 'CS',
+        'stars': stars,
+        'createdAt': 5,
+      });
+    }
+    final got = await ReviewStore(db, uid: 'u1').moderation('goa', 'CS');
+    expect({for (final r in got) r.id}, {'a', 'c'});
+  });
+
   test('post, edit, vote, hide and unhide move the counters', () async {
     final db = FakeFirebaseFirestore();
     final roles = RoleStore(db, me: 'p@goa.bits-pilani.ac.in', myName: 'P');

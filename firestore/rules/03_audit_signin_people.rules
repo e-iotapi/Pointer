@@ -35,8 +35,7 @@
 
     // ---- Sign-in failures (lib/core/diag/sign_in_log.dart) -------------------
 
-    // Creates are refused so signed-out clients cannot exhaust the daily write
-    // quota; failed sign-ins still go to /api/signin-log. Owners read old ones.
+    // Closed: failed sign-ins go to /api/signin-log. Owners read the old ones.
     match /signInLog/{id} {
       allow create: if false;
       allow read: if isOwner();

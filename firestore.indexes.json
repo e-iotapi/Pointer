@@ -403,5 +403,12 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "resourceVersions",
+      "fieldPath": "links",
+      "ttl": false,
+      "indexes": []
+    }
+  ]
 }

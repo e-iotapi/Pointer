@@ -51,7 +51,7 @@
 | [`unified-search`](#unified-search) | Unified Course, Professor & Admin Search | Feature | In Progress | 2 | 2 | 0 |
 | [`worker-shared-lists`](#worker-shared-lists) | Worker-Served Shared Lists and Schemes | Backend | In Progress | 7 | 4 | 0 |
 | [`admin-portal`](#admin-portal) | Deferred Admin, Dept, and CR Portal | Feature | Shipped | 7 | 2 | 0 |
-| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 8 | 8 | 1 |
+| [`auth-roles-and-setup`](#auth-roles-and-setup) | BITS Auth, Roles, Setup, and Tour | Feature | Shipped | 10 | 5 | 0 |
 | [`beta-channel-opt-in`](#beta-channel-opt-in) | In-App Beta Channel Opt-In | Feature | Shipped | 4 | 1 | 0 |
 | [`calendar-and-timetable`](#calendar-and-timetable) | Calendar, Timetable, and Past Semesters | Feature | Shipped | 7 | 4 | 1 |
 | [`cgpa-and-semester-tracker`](#cgpa-and-semester-tracker) | CGPA, SGPA, and Semester Tracker | Feature | Shipped | 4 | 5 | 1 |
@@ -402,7 +402,7 @@
 
 **Built**
 - Complete architecture for standalone Cloudflare Worker + D1 database (0 Firestore reads/writes, free tier)
-- Plans to replace the public unauthenticated signin-log.js endpoint (debt: TOPO-06); Firestore signInLog writes already removed (PR #211; released 2026-12-27)
+- Plans to replace the signin-log.js endpoint; Firestore signInLog writes already removed (PR #211; released 2026-12-27)
 
 **Needed**
 - Create logserver Worker, D1 schema, secret-key /logs CLI endpoints, and daily retention cron
@@ -730,20 +730,19 @@
 - contracts/capabilities.json, tools/rules/build.mjs modular rules parts, test/rules/parity.test.mjs, and test/core/capabilities_test.dart (pointer-dev only)
 - Figma Section 1 generated views (PR #216; released 2026-12-27)
 - SEC-05: unauthenticated signInLog creates refused and client Firestore signInLog write removed (PR #211; released 2026-12-27)
+- Rules: field, type and size checks on shared documents, whole-number markers, spaced account saves, audited role deletes (on pointer-dev)
+- Sign-in log endpoint: method, origin, field and size checks, a request limit and a test (on pointer-dev; live with a master release)
 - Capability to UI door map in capabilities.dart, effectiveRoles for the Open as lens, and custom-role reach() matching may() across campuses (released 2026-12-27)
 
 **Needed**
 - SEC-05: swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException), promote to prod, owner deploys rules
-- Harden remaining rule gaps: SEC-07, SEC-08, SEC-09, SEC-10, SEC-12, and QUOTA-11 marker jumps
-- Tighten bare isBits() checks to mayUse() where intended (debt: ROLE-11)
-- Auth or rate-limit the public Pages Function signin-log endpoint (debt: TOPO-06)
+- Owner deploys the tightened rules and indexes (SEC-07 to SEC-10, SEC-12), before the next release
 - Close the e2e sign-in flake: fixed in code, and t3-live passed on 979323b8 on 2026-12-30 (debt: E2E-1)
 - Owner security follow-ups: Firebase web key referrer restrictions and 2 open GitHub alerts
-- Add per-user save rate limiting on users/{uid} after verifying live sync timing
 - Keep custom roles disabled in production until stable app tolerates custom|email grants
 
 **Open Decisions**
-- Decide whether to enforce exact +1 head marker bumps for students (debt: QUOTA-11)
+- *(none)*
 
 #### <a id="beta-channel-opt-in"></a>In-App Beta Channel Opt-In (`beta-channel-opt-in`)
 
@@ -1036,7 +1035,7 @@
 - Promote Worker-served shared lists (built on pointer-dev, see worker-shared-lists) to beta and master
 
 **Open Decisions**
-- Confirm whether admins and custom resource roles should read link reports (resourceFlags; also affected by debt: ROLE-11)
+- Confirm whether admins and custom resource roles should read link reports (resourceFlags)
 
 #### <a id="stats-and-analytics"></a>Stats and Degree Progression (`stats-and-analytics`)
 

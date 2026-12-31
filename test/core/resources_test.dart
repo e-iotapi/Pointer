@@ -80,6 +80,100 @@ void main() {
       expect((await db.collection('audit').get()).docs, hasLength(1));
     });
 
+    test('one link of the wrong shape does not hide the others', () async {
+      Map<String, Object?> link(
+        String title, [
+        Map<String, Object?> odd = const {},
+      ]) => {
+        'title': title,
+        'url': 'https://drive.google.com/n',
+        'department': 'CS',
+        'scope': 'department',
+        'courseIds': <String>[],
+        'pinnedToDepartment': false,
+        'addedAt': 5,
+        ...odd,
+      };
+      await db.doc('resourceVersions/goa').set({
+        'v': 1,
+        'links': {
+          'ok1': link('Notes'),
+          'title': link('x', {'title': 5}),
+          'date': link('x', {'addedAt': 'yesterday'}),
+          'window': link('x', {'publishedAt': 'soon'}),
+          'courses': link('x', {'courseIds': 'CS F111'}),
+          'by': link('x', {'addedBy': 'me'}),
+          'flag': link('x', {'removed': 'no'}),
+          'text': 'not a link',
+          'ok2': link('Papers'),
+          'bare': {'department': 'CS'},
+        },
+      });
+      final got = await store.department('goa', 'CS');
+      expect({for (final r in got) r.id}, {'ok1', 'ok2', 'bare'});
+      // The saved copy reads the same, and one bad saved row is skipped too.
+      expect(store.peekDepartment('goa', 'CS'), hasLength(3));
+      await Hive.box(resourcesBoxName).put(
+        'goa|CS',
+        '{"v":1,"rows":[{"id":"a","title":"A","url":"https://a.com"},'
+            '{"id":"b","title":7},{"title":"no id"}]}',
+      );
+      expect(store.peekDepartment('goa', 'CS')!.single.id, 'a');
+    });
+
+    test('one report of the wrong shape does not empty the list', () async {
+      Map<String, Object?> flag([Map<String, Object?> odd = const {}]) => {
+        'campus': 'goa',
+        'department': 'CS',
+        'courseIds': ['CS F111'],
+        'open': true,
+        'count': 2,
+        'reasons': {'broken': 2},
+        ...odd,
+      };
+      final flags = db.collection('resourceFlags');
+      await flags.doc('ok').set(flag());
+      await flags.doc('courses').set(flag({'courseIds': 5}));
+      await flags.doc('count').set(flag({'count': 'two'}));
+      await flags.doc('counts').set(flag({'reasons': 'broken'}));
+      await flags
+          .doc('part')
+          .set(
+            flag({
+              'reasons': {'broken': 'x', 'wrong': 1},
+            }),
+          );
+      final got = {
+        for (final f in await store.flags('goa', 'CS')) f.resourceId: f,
+      };
+      // Bad counts by reason cost only themselves: staff still see the report.
+      expect(got.keys, unorderedEquals(['ok', 'counts', 'part']));
+      expect(got['counts']!.reasons, isEmpty);
+      expect(got['part']!.reasons, {'wrong': 1});
+      expect(got['part']!.top, ReportReason.wrong);
+    });
+
+    test(
+      'a report on a link whose stored counts are bad still sends',
+      () async {
+        const r = Resource(
+          id: 'r1',
+          title: 'Notes',
+          url: 'https://drive.google.com/n',
+          campus: 'goa',
+          department: 'CS',
+        );
+        await db.doc('resourceFlags/r1').set({
+          'count': 1,
+          'reasons': {'broken': 'x'},
+        });
+        expect(await store.report(r, ReportReason.broken), true);
+        final f = (await db.doc('resourceFlags/r1').get()).data()!;
+        expect(f['reasons'], {'broken': 1});
+        expect(f['count'], 2);
+      },
+    );
+
     test('a report counts once per person and opens the flag', () async {
       const r = Resource(
         id: 'r1',

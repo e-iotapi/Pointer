@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,9 +84,21 @@ void main() {
       campus: 'all',
       dept: 'all',
     );
+    final saved = (await db.doc('roles/$id').get()).data()!['updatedAt'];
     await owner.deleteCustomRole(id);
     expect((await owner.roleDefs())[id], isNull);
     expect((await db.collection('audit').get()).docs.length, 2);
+    // The rules look the entry up by this id (10_roles_config.rules).
+    final at = (saved as Timestamp).millisecondsSinceEpoch;
+    final entry = (await db.doc('audit/del|$id|$at').get()).data()!;
+    expect(entry['path'], 'roles/$id');
+    expect(entry['summary'], 'Deleted the role Temp');
+  });
+
+  test('deleting a role that is already gone writes nothing', () async {
+    await owner.deleteCustomRole('gone');
+    expect((await db.collection('audit').get()).docs, isEmpty);
+    expect(await rolesMarker(), 0);
   });
 
   test('a custom grant has id custom|email and carries its roleId', () {

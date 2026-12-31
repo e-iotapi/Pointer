@@ -76,5 +76,23 @@
   "file": "signin_log.test.mjs",
   "test": "^(a\\ signed-out\\ person\\ adds\\ one\\ entry\\ of\\ the\\ exact\\ shape|only\\ owners\\ read\\;\\ nobody\\ edits)$",
   "reason": "intended (PR #211, SEC-05): match /signInLog/{id} now sets allow create: if false; failed sign-in logs go through /api/signin-log"
+ },
+ {
+  "section": "suites",
+  "file": "users.test.mjs",
+  "test": "^(the first push creates the doc; later pushes move rev by exactly one|a normal push may carry a use map \\(create and update\\); the rev rule still holds|a stable-shaped push \\(no use\\) still works, create and update|a valid use passes, including an empty-ish one with only at|a stored use is not re-checked by a stable-shaped update that leaves it alone|writing an invalid use is still denied, on update and create|prefs with data but no rev bump is refused; a rev \\+ 1 push may carry them|a doc that carries prefs still takes normal pushes and still needs rev \\+ 1)$",
+  "reason": "Owner ruling 2026-12-31: a push carries the server time and comes 2 s after the last. The old suite writes without updatedAt, or a number in it, back to back; the released apps always send FieldValue.serverTimestamp() (lib/sync.dart) and wait 30 s after an edit"
+ },
+ {
+  "section": "suites",
+  "file": "markers.test.mjs",
+  "test": "^(resources \\(a string marker heals on the next bump\\)|resources \\(a number marker heals on the next bump\\))$",
+  "reason": "Owner ruling 2026-12-31: a fixed marker is a whole number one above the last, repairs included; another stored value is corrected in the console"
+ },
+ {
+  "section": "suites",
+  "file": "compat_old_apps.test.mjs",
+  "test": "^(stable app and beta app: a president hides, then unhides, a review \\(professor p1\\)|stable app and beta app: a president hides, then unhides, a review \\(professor none\\)|stable app and beta app: a president hides, then unhides, a review that has a grade and marks)$",
+  "reason": "The old suite's unhide writes the time of the test on the campus copy; the released apps write the review's own createdAt and updatedAt, in milliseconds (ReviewStore._moderate), which the rule asks for"
  }
 ]

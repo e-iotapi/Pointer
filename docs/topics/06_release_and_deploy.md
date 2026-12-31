@@ -139,6 +139,7 @@ Owner-run, in this order. Do not run any of it as an agent. Production: Firebase
 Why the order matters:
 - The rules require most staff writes and every review write to bump `heads/<campus>` in the same batch. An old cached app cannot post a review or make a staff edit until it reloads (the write fails with "Not allowed"; nothing is lost). Keep steps 3 to 5 close together, at a quiet hour.
 - New queries need their composite indexes built before the new app runs.
+- `resourceVersions.links` is exempt from automatic indexing (`fieldOverrides`): no query filters on it, and a campus's link map would near Firestore's 40,000 index entries per document. The exemption deploys with the indexes.
 - A missing `heads/<campus>` doc is fine: the rules read it as version 0 and the app falls back to cache max ages.
 
 | Step | Do | Check |
