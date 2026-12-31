@@ -84,6 +84,7 @@ These do not reach `master` or `pointer-beta`. The list is in `release.yml` (`DE
 - `pointer.toml`
 - `.githooks`
 - `.claude`
+- `.agents`
 - `.graphifyignore`
 <!-- /gen:dev_only -->
 
@@ -125,7 +126,7 @@ A new dev-only path goes in both `release.yml` and `pointer.toml`; `config.py ch
 
 ## What CI and CODEOWNERS enforce
 
-- `.github/CODEOWNERS` makes the owner the reviewer for: `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `server/`, `.github/`, `pointer.toml`, `agent_toolchains/code/rules.py`, `tools/check_analyze_baseline.mjs`, `tools/state/`, `tools/qa/`. It also covers `/firestore/rules/`, `/tools/rules/`, `/.githooks/`, `/.claude/settings.json`.
+- `.github/CODEOWNERS` makes the owner the reviewer for: `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `server/`, `.github/`, `pointer.toml`, `agent_toolchains/code/rules.py`, `tools/check_analyze_baseline.mjs`, `tools/state/`, `tools/qa/`. It also covers `/firestore/rules/`, `/tools/rules/`, `/.githooks/`, `/.claude/settings.json`, `/.agents/`.
 - `tools/state/github_rules.sh` is a dry run unless given `--apply`. Applied, it would require a PR with code-owner review and a passing `check` on `pointer-dev`, and a PR with code-owner review on `pointer-beta` and `master`. Whether it is applied is not visible from the repo. `agent_toolchains/code/commit.py` pushes the current branch straight to `origin`, which such a rule would refuse on `pointer-dev` (debt: REL-13).
 - `python3 tools/state/config.py check` validates `pointer.toml`, `ratchet.toml`, `docs/annotations.toml` and `debts.toml` (each file holds only its own keys). It warns that `deploy.yml` has no Flutter version.
 
