@@ -3,6 +3,9 @@
 // judges every step with the Break Oracle (sentinel_oracle.mjs), while measuring performance.
 //   node tools/e2e/sentinel.mjs [--target staging|local] [--base-url <url>] [--seed <N>] [--mode explore|readonly]
 //        [--steps <N>] [--personas <csv>] [--route-budget <N>] [--out build/qa/sentinel] [--history-in <file>] [--strict]
+//        [--concurrency <N>]
+// Personas run in parallel browser contexts (readonly: --concurrency, default 3 on CI, 2 here; explore: always 1),
+// each on its own seeded PRNG, merged in --personas order so the report does not depend on scheduling.
 // Phase A: least-visited routes per persona (open + hard reload, desktop and mobile) and denied-route probes.
 // Phase B: stateful flows (search typing, tabs, back/forward/reload); in explore mode real mutations
 //          (theme toggle, volunteer/withdraw) verified across a reload and put back.
@@ -16,7 +19,6 @@ import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { VIEWPORTS, bodyText, crButton, dismissNudge, lookupId, waitReady, withAs } from './browse.mjs';
 import { ROOT, expectedPath, loadContract, loadRegistry, pathOf, resolveRoute, routeTable } from './contract.mjs';
-import { attachDiagnostics } from './specs/diagnostics.mjs';
 import { evaluatePerf, evaluateStep, renderPerfMarkdown, summarizePerf } from './sentinel_oracle.mjs';
 
 export const DEFAULT_PERSONAS = 'student_full,student_dual,cr,president,admin,owner';
@@ -40,7 +42,34 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const seedFor = (seed, s) => (seed ^ parseInt(createHash('sha256').update(s).digest('hex').slice(0, 8), 16)) >>> 0;
+/// [baseSeed] mixed with [persona] (a persona or `persona@viewport` key): each persona's stream is the same
+/// whichever worker runs it and whatever ran before, so a one-persona replay reproduces it.
+export const derivePersonaSeed = (baseSeed, persona) =>
+  (baseSeed ^ parseInt(createHash('sha256').update(persona).digest('hex').slice(0, 8), 16)) >>> 0;
+
+/// How many personas run at once. explore writes to staging, so it never runs personas side by side.
+export function resolveConcurrency({ mode, requested, isCi = Boolean(process.env.CI) }) {
+  if (mode !== 'readonly') return 1;
+  const n = Math.floor(Number(requested));
+  return requested != null && requested !== '' && Number.isFinite(n) && n >= 1 ? n : isCi ? 3 : 2;
+}
+
+/// Output files already being written this process (shots, traces): true for the first caller only.
+const claimed = new Set();
+const claim = (path) => !claimed.has(path) && Boolean(claimed.add(path));
+
+/// Flutter web's hidden "Enable accessibility" button (flt-semantics-placeholder): pressing it only turns
+/// semantics on, so the walk would report it as a dead control.
+export const isAccessibilityPlaceholder = (label) => /^enable accessibility$/i.test(String(label ?? '').trim());
+
+/// Runs [fn](item, index) over [items], at most [n] at a time; results in [items] order.
+export async function runPool(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(n, items.length)) }, worker));
+  return out;
+}
 
 export function parseArgs(argv) {
   const val = (f, d) => { const i = argv.indexOf(f); return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : d; };
@@ -51,6 +80,7 @@ export function parseArgs(argv) {
   const seedArg = val('--seed', '');
   return {
     target, mode,
+    concurrency: resolveConcurrency({ mode, requested: val('--concurrency', null) }),
     baseUrl: val('--base-url', target === 'staging' ? STAGING_URL : LOCAL_URL).replace(/\/$/, ''),
     seed: seedArg === '' ? Math.floor(Date.now() / 1000) : Number(seedArg) >>> 0,
     steps: Math.max(0, Number(val('--steps', '20'))),
@@ -92,8 +122,9 @@ export function byCoverage(items, keyOf, history, rand) {
 // ---- the run ------------------------------------------------------------------------------------
 
 class Run {
-  constructor(o) {
+  constructor(o, { traceCap = 8 } = {}) {
     this.o = o;
+    this.traceCap = traceCap;
     this.findings = new Map();
     this.notes = [];
     this.samples = { bootMs: null, nav: [], reload: [], action: [], longTasks: [], transferBytes: 0, requestCount: 0, heapBytes: null, pointerPerf: null };
@@ -119,7 +150,8 @@ class Run {
           .observe({ entryTypes: ['longtask'] });
       } catch { /* no longtask support */ }
     });
-    const s = { persona, vpName, context, page, diag: attachDiagnostics(page), log: [], requests: 0, rand: mulberry32(seedFor(this.o.seed, `${persona}@${vpName}`)), booted: false };
+    const { attachDiagnostics } = await import('./specs/diagnostics.mjs'); // pulls @playwright/test; keep it off the t0-tools import path
+    const s = { persona, vpName, context, page, diag: attachDiagnostics(page), log: [], requests: 0, rand: mulberry32(derivePersonaSeed(this.o.seed, `${persona}@${vpName}`)), booted: false };
     page.on('request', () => { s.requests++; this.samples.requestCount++; });
     page.on('popup', (p) => p.close().catch(() => {}));
     try {
@@ -229,18 +261,23 @@ class Run {
       screenshot: null, trace: null,
     };
     if (s) {
-      mkdirSync(join(this.o.out, 'shots'), { recursive: true });
+      // Personas run side by side in separate Runs: claim each file synchronously so only one writes it.
       const shot = join(this.o.out, 'shots', `${id}.png`);
-      if (await s.page.screenshot({ path: shot }).then(() => true, () => false)) entry.screenshot = shot;
-      if (this.traces < 8) {
+      const trace = join(this.o.out, 'traces', `${id}.zip`);
+      const ownShot = claim(shot);
+      const ownTrace = this.traces < this.traceCap && claim(trace);
+      if (ownShot) {
+        mkdirSync(join(this.o.out, 'shots'), { recursive: true });
+        if (await s.page.screenshot({ path: shot }).then(() => true, () => false)) entry.screenshot = shot;
+      }
+      if (ownTrace) {
         mkdirSync(join(this.o.out, 'traces'), { recursive: true });
-        const trace = join(this.o.out, 'traces', `${id}.zip`);
         if (await s.context.tracing.stopChunk({ path: trace }).then(() => true, () => false)) { entry.trace = trace; this.traces++; }
         await s.context.tracing.startChunk().catch(() => {});
       }
     }
     this.findings.set(f.fingerprint, entry);
-    console.log(`  ${f.severity} ${f.code} ${f.route}: ${f.message}`);
+    console.log(`  ${f.severity} ${f.code} ${f.route}${s ? ` (${s.persona})` : ''}: ${f.message}`);
   }
 
   // Phase A ---------------------------------------------------------------------------------------
@@ -445,6 +482,7 @@ class Run {
 
   async walkControl(s, history, route, preferInput) {
     const all = (await this.controls(s.page)).filter((c) => c.enabled && c.width > 0 && c.height > 0 && c.x < c.vw && !NEVER.test(c.label)
+      && !isAccessibilityPlaceholder(c.label)
       && (this.o.mode === 'explore' || !WRITES.test(c.label)));
     const inputs = all.filter((c) => c.role === 'textbox');
     const pool = preferInput && inputs.length ? inputs : all.filter((c) => c.role !== 'textbox');
@@ -467,6 +505,30 @@ class Run {
     }
     const a = await this.clickTimed(s, { click: () => s.page.mouse.click(x, y) }, c.label);
     return this.observe(s, 'click', { action: { ...a, role: c.role, enabled: c.enabled, active: c.active } });
+  }
+}
+
+/// Severity, then route, then fingerprint: the same findings always come out in the same order.
+export const sortFindings = (findings) => findings.sort((a, b) => a.severity.localeCompare(b.severity)
+  || String(a.route).localeCompare(String(b.route)) || a.fingerprint.localeCompare(b.fingerprint));
+
+/// Folds the per-persona runs into [into] and [history] in --personas order (not finish order): a
+/// fingerprint seen by several personas keeps the first persona's entry and sums the occurrences.
+export function mergeRuns(into, history, personaRuns) {
+  for (const { persona, run: r, visits } of personaRuns) {
+    for (const [fp, f] of r.findings) {
+      const prev = into.findings.get(fp);
+      if (prev) { prev.occurrences += f.occurrences; prev.screenshot ??= f.screenshot; prev.trace ??= f.trace; } else into.findings.set(fp, f);
+    }
+    into.notes.push(...r.notes);
+    const a = into.samples, b = r.samples;
+    a.bootMs ??= b.bootMs;
+    for (const k of ['nav', 'reload', 'action', 'longTasks']) a[k].push(...b[k]);
+    a.transferBytes += b.transferBytes;
+    a.requestCount += b.requestCount;
+    if (b.heapBytes != null) a.heapBytes = Math.max(a.heapBytes ?? 0, b.heapBytes);
+    a.pointerPerf ??= b.pointerPerf;
+    for (const [k, v] of Object.entries(visits)) if (k.startsWith(`${persona}|`)) history.visits[k] = v;
   }
 }
 
@@ -499,34 +561,46 @@ export async function main(argv) {
   process.env.E2E_WORKERS = '1';
   const run = new Run(o);
   const started = new Date().toISOString();
-  console.log(`sentinel: ${o.target} ${o.baseUrl} seed ${o.seed} mode ${o.mode} steps ${o.steps} personas ${o.personas.join(',')}`);
-  let server = null, crashed = null;
+  console.log(`sentinel: ${o.target} ${o.baseUrl} seed ${o.seed} mode ${o.mode} steps ${o.steps} personas ${o.personas.join(',')} concurrency ${o.concurrency}`);
+  let server = null, crashed = null, personaRuns = [];
   const { chromium } = await import('@playwright/test');
   try {
     if (o.target === 'local') server = await ensureLocalServer(o.baseUrl);
     run.browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
     const perPersona = Math.max(1, Math.ceil(o.steps / o.personas.length));
-    for (const persona of o.personas) {
+    const traceCap = Math.max(1, Math.ceil(8 / o.personas.length));
+    // Each persona: its own Run (findings, notes, samples) and its own copy of the visit counts; its keys
+    // start with `persona|`, so the copies never overlap.
+    personaRuns = await runPool(o.personas, o.concurrency, async (persona) => {
+      const pr = new Run(o, { traceCap });
+      pr.browser = run.browser;
+      const ph = { visits: { ...history.visits }, perfHistory: history.perfHistory };
       console.log(`- ${persona}`);
-      const desk = await run.session(persona, 'desktop');
       try {
-        const warm = await run.open(desk, '/');
-        desk.booted = warm.booted;
-        run.samples.bootMs ??= warm.ms;
-        await run.observe(desk, 'route', { booted: warm.booted, stuckMs: warm.stuck ? 15_001 : 0, bootMs: warm.ms }, {});
-        await desk.page.waitForTimeout(4000); // roles load and are saved before deep links
-        await run.phaseA(desk, history, { budget: o.routeBudget, probes: true });
-        await run.phaseB(desk);
-        await run.phaseC(desk, history, perPersona);
-      } finally { await run.close(desk); }
-      const mob = await run.session(persona, 'mobile');
-      try {
-        const warm = await run.open(mob, '/');
-        mob.booted = warm.booted;
-        await mob.page.waitForTimeout(4000);
-        await run.phaseA(mob, history, { budget: Math.max(1, Math.ceil(o.routeBudget / 2)), probes: false });
-      } finally { await run.close(mob); }
-    }
+        const desk = await pr.session(persona, 'desktop');
+        try {
+          const warm = await pr.open(desk, '/');
+          desk.booted = warm.booted;
+          pr.samples.bootMs ??= warm.ms;
+          await pr.observe(desk, 'route', { booted: warm.booted, stuckMs: warm.stuck ? 15_001 : 0, bootMs: warm.ms }, {});
+          await desk.page.waitForTimeout(4000); // roles load and are saved before deep links
+          await pr.phaseA(desk, ph, { budget: o.routeBudget, probes: true });
+          await pr.phaseB(desk);
+          await pr.phaseC(desk, ph, perPersona);
+        } finally { await pr.close(desk); }
+        const mob = await pr.session(persona, 'mobile');
+        try {
+          const warm = await pr.open(mob, '/');
+          mob.booted = warm.booted;
+          await mob.page.waitForTimeout(4000);
+          await pr.phaseA(mob, ph, { budget: Math.max(1, Math.ceil(o.routeBudget / 2)), probes: false });
+        } finally { await pr.close(mob); }
+      } catch (e) {
+        pr.crashed = e;
+        console.error(`sentinel: ${persona} stopped early: ${e.stack ?? e}`);
+      }
+      return { persona, run: pr, visits: ph.visits };
+    });
   } catch (e) {
     crashed = e;
     console.error(`sentinel: stopped early: ${e.stack ?? e}`);
@@ -535,21 +609,25 @@ export async function main(argv) {
     server?.kill();
   }
 
+  mergeRuns(run, history, personaRuns);
+  crashed ??= personaRuns.find((p) => p.run.crashed)?.run.crashed ?? null;
   const perf = summarizePerf(run.samples);
-  for (const f of evaluatePerf(perf, history.perfHistory)) await run.record(f, null, null);
-  const findings = [...run.findings.values()].sort((a, b) => a.severity.localeCompare(b.severity) || a.code.localeCompare(b.code));
+  // Compare only with runs at the same concurrency; entries from before concurrency existed ran one at a time.
+  const sameConc = history.perfHistory.filter((h) => (h.concurrency ?? 1) === o.concurrency);
+  for (const f of evaluatePerf(perf, sameConc)) await run.record(f, null, null);
+  const findings = sortFindings([...run.findings.values()]);
   const counts = { P0: 0, P1: 0, P2: 0 };
   for (const f of findings) counts[f.severity]++;
   const sha = await stagingSha(o);
   const report = {
-    run: { target: o.target, baseUrl: o.baseUrl, seed: o.seed, mode: o.mode, steps: o.steps, personas: o.personas, sha, startedAt: started, finishedAt: new Date().toISOString(), crashed: crashed ? String(crashed.message ?? crashed) : null },
+    run: { target: o.target, baseUrl: o.baseUrl, seed: o.seed, mode: o.mode, steps: o.steps, personas: o.personas, concurrency: o.concurrency, sha, startedAt: started, finishedAt: new Date().toISOString(), crashed: crashed ? String(crashed.message ?? crashed) : null },
     counts, findings, notes: run.notes,
   };
   writeFileSync(join(o.out, 'findings.json'), JSON.stringify(report, null, 2));
-  const md = renderPerfMarkdown(perf, history.perfHistory);
-  writeFileSync(join(o.out, 'perf.json'), JSON.stringify({ sha, seed: o.seed, at: report.run.finishedAt, ...perf }, null, 2));
+  const md = renderPerfMarkdown(perf, sameConc);
+  writeFileSync(join(o.out, 'perf.json'), JSON.stringify({ sha, seed: o.seed, concurrency: o.concurrency, at: report.run.finishedAt, ...perf }, null, 2));
   writeFileSync(join(o.out, 'perf_summary.md'), md);
-  if (!crashed) history.perfHistory = [...history.perfHistory, { sha, at: report.run.finishedAt, ...perf, pointerPerf: undefined }].slice(-20);
+  if (!crashed) history.perfHistory = [...history.perfHistory, { sha, at: report.run.finishedAt, concurrency: o.concurrency, ...perf, pointerPerf: undefined }].slice(-20);
   writeFileSync(histFile, JSON.stringify(history, null, 1));
 
   console.log(`\n${md}`);

@@ -3,7 +3,8 @@ name: qa
 # T2 (compatibility with the stable app and old data) on every push to
 # pointer-dev that touches the rules or roles; release.yml calls T3 (live
 # system) + T4 (production-like) before a beta release. Run by hand from the
-# Actions tab with any tiers.
+# Actions tab with any tiers. Each run.sh step gets its own VM (job `run`, QA_STEPS=<step>);
+# job `qa` is the one result release.yml and branch protection read.
 on:
   push:
     branches: [pointer-dev]
@@ -37,9 +38,37 @@ on:
         default: origin/master
 
 jobs:
-  qa:
+  # tiers -> one matrix entry per tools/qa/run.sh step (the step names and tiers of run.sh; t0-ui is local only).
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          TIERS: ${{ inputs.tiers || '2' }}
+        run: |
+          node -e '
+            const all = { 0: ["t0-analyze", "t0-dart", "t0-worker", "t0-tools"], 1: ["t1-rules"],
+              2: ["t2-rules", "t2-app", "t2-break"], 3: ["t3-live"], 4: ["t4-prodlike"] };
+            const raw = process.env.TIERS.trim();
+            const tiers = raw === "all" ? ["0", "1", "2", "3", "4"] : raw.split(",");
+            if (tiers.some((t) => !/^[0-4]$/.test(t))) { console.error(`unknown tiers "${raw}": use 0..4, comma-separated, or all`); process.exit(2); }
+            const include = [...new Set(tiers)].sort().flatMap((t) => all[t].map((step) =>
+              ({ step, tier: Number(t), needs_browser: Number(t) >= 3, needs_emulators: Number(t) >= 1 })));
+            console.log(JSON.stringify(include, null, 1));
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(include)}\n`);
+          '
+
+  run:
+    needs: plan
+    name: ${{ matrix.step }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,13 +82,31 @@ jobs:
           flutter-version: 3.47.5
           cache: true
       - uses: actions/setup-java@v6
+        if: matrix.needs_emulators
         with:
           distribution: temurin
           java-version: '21'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # npm downloads, the emulator JARs and Playwright's Chromium survive between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - uses: actions/cache@v4
+        if: matrix.needs_emulators
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-tools15
+      - uses: actions/cache@v4
+        if: matrix.needs_browser
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tools/e2e/package-lock.json') }}
       - run: npm install -g firebase-tools@15
+        if: matrix.needs_emulators
       - run: flutter pub get
       - run: npm ci
         working-directory: test/rules
@@ -67,22 +114,41 @@ jobs:
         working-directory: tools/test_env
       - run: npm ci
         working-directory: server
+      # Only T3 and T4 drive a browser.
       - run: npm ci && npx playwright install --with-deps chromium
+        if: matrix.needs_browser
         working-directory: tools/e2e
-      - name: tools/qa/run.sh
+      - name: tools/qa/run.sh (${{ matrix.step }})
         env:
-          TIERS: ${{ inputs.tiers || '2' }}
+          STEP: ${{ matrix.step }}
+          TIER: ${{ matrix.tier }}
           BASE: ${{ inputs.base || 'origin/master' }}
-        run: tools/qa/run.sh --tier "$TIERS" --base "$BASE"
+        run: |
+          # A step name run.sh does not know would keep nothing and pass.
+          [ "$(QA_STEPS="$STEP" QA_LIST=1 tools/qa/run.sh --tier "$TIER")" = "$STEP" ] || { echo "run.sh has no step $STEP in tier $TIER" >&2; exit 1; }
+          QA_STEPS="$STEP" tools/qa/run.sh --tier "$TIER" --base "$BASE"
       - name: logs
         if: failure()
         run: tail -n 80 build/qa/run/*.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: qa-${{ github.run_id }}
+          name: qa-${{ github.run_id }}-${{ matrix.step }}
           path: |
             build/qa/run
             build/backtest/**/summary.md
             tools/e2e/out/results.json
           if-no-files-found: ignore
+
+  # The result release.yml (workflow_call) and branch protection read: every planned step passed.
+  qa:
+    needs: [plan, run]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          RUN: ${{ needs.run.result }}
+        run: |
+          echo "plan: $PLAN, run: $RUN"
+          [ "$PLAN" = success ] && [ "$RUN" = success ]

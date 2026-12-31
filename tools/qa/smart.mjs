@@ -3,12 +3,14 @@
 // Dart tests that import a change, the journeys whose flow covers it, the rules replay, rules,
 // Worker, flow registry, browser crawl routes) and why each heavy suite runs or is skipped.
 // Usage (repo root): node tools/qa/smart.mjs [--base origin/pointer-dev | --local] [--browser]
-//                                            [--dry-run] [--json] [--run]
+//                                            [--dry-run] [--json] [--run [--serial] [--skip-rules]]
 //   Prints the plan (JSON with --json) and exits 0; --run executes it (heavy steps through
 //   tools/qa/heavy.sh, flutter test with --timeout 60s) and exits 1 when a step fails.
-//   The browser crawl runs only with --browser (it needs a web build).
+//   --run runs independent steps at once (groupPhases), each step's output printed whole when it ends;
+//   --serial runs them one by one. --skip-rules leaves out the rules build and tests (check.yml runs them
+//   in their own job). The browser crawl runs only with --browser (it needs a web build).
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { connect } from 'node:net';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -194,7 +196,7 @@ const portOpen = (port) => new Promise((ok) => {
 });
 
 /// The commands --run executes, in order: [name, argv, env?].
-export function stepsFor(plan, { base = null, browser = false, rulesWarm = false } = {}) {
+export function stepsFor(plan, { base = null, browser = false, rulesWarm = false, skipRules = false } = {}) {
   const H = 'tools/qa/heavy.sh';
   const flutter = (files, tags) => [H, 'flutter', 'test', '--timeout', '60s',
     ...(tags.length ? ['--exclude-tags', tags.join(',')] : []), ...files];
@@ -206,8 +208,9 @@ export function stepsFor(plan, { base = null, browser = false, rulesWarm = false
   if (plan.journeyTests.length) {
     s.push(['journeys', flutter(plan.journeyTests, []), plan.replayRules ? { RECORD_WRITES: '1' } : undefined]);
   }
-  if (plan.replayRules) s.push(['rules replay', ['node', 'tools/flows/replay_rules.mjs']]);
-  if (plan.rulesTests) {
+  // Queues on the emulator lane: it binds 8085 unless the rules tests' emulator already holds it.
+  if (plan.replayRules) s.push(['rules replay', [H, 'node', 'tools/flows/replay_rules.mjs'], { POINTER_LANE: 'emu' }]);
+  if (plan.rulesTests && !skipRules) {
     s.push(['rules build', ['node', 'tools/rules/build.mjs', '--check']]);
     // The word "emulators" puts the cold run on heavy.sh's emu lane.
     s.push(['rules tests', rulesWarm ? [H, 'npm', '--prefix', 'test/rules', 'run', 'test:warm']
@@ -221,39 +224,70 @@ export function stepsFor(plan, { base = null, browser = false, rulesWarm = false
   return s;
 }
 
-function run(steps, { formatBaseRef = 'HEAD' } = {}) {
-  const failed = [];
-  for (const [name, argv, env] of steps) {
+// step name -> [phase, chain]. Chains of a phase run at once, the steps of a chain one after the other:
+// the Dart tests, journeys and the replay of the writes they recorded share the `compute` chain (the
+// replay itself runs on the emu lane, POINTER_LANE: 'emu'), alongside the rules build and tests chain;
+// the crawler last.
+const PHASE_OF = {
+  'flow check': [0, 'flow check'], format: [0, 'format'], 'worker tests': [0, 'worker tests'],
+  'dart tests (full)': [1, 'compute'], 'dart tests': [1, 'compute'], journeys: [1, 'compute'], 'rules replay': [1, 'compute'],
+  'rules build': [1, 'emu'], 'rules tests': [1, 'emu'],
+  crawler: [2, 'crawler'],
+};
+
+/// [steps] (stepsFor) as ordered phases of concurrent chains: [[[step, ...], ...], ...]. Empty phases dropped.
+export function groupPhases(steps) {
+  const phases = [new Map(), new Map(), new Map()];
+  for (const st of steps) {
+    const [p, chain] = PHASE_OF[st[0]] ?? [2, st[0]];
+    (phases[p].get(chain) ?? phases[p].set(chain, []).get(chain)).push(st);
+  }
+  return phases.map((m) => [...m.values()]).filter((p) => p.length);
+}
+
+/// format exits 1 on any unformatted file; only files this change broke count, not ones already
+/// unformatted at [ref].
+function formatOk(r, ref, log) {
+  if (r.status === 0) return true;
+  const changed = [...(r.stdout ?? '').matchAll(/^Changed (.+)$/gm)].map((m) => m[1]);
+  if (!changed.length) return false;
+  const { bad, skipped } = filterPreexistingUnformatted(changed, { ref });
+  if (skipped.length) log(`smart: format skipped ${skipped.length} file(s) already unformatted at ${ref}: ${skipped.join(', ')}`);
+  return bad.length === 0;
+}
+
+/// Runs argv; resolves { status, out (stdout and stderr as they came), stdout }.
+const spawnBuffered = (argv, env) => new Promise((done) => {
+  let out = '', stdout = '', settled = false;
+  const end = (status) => { if (!settled) { settled = true; done({ status, out, stdout }); } };
+  const c = spawn(argv[0], argv.slice(1), { cwd: ROOT, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  c.stdout.on('data', (d) => { out += d; stdout += d; });
+  c.stderr.on('data', (d) => { out += d; });
+  c.on('error', (e) => { out += `${e.message}\n`; end(null); });
+  c.on('close', (status) => end(status));
+});
+
+/// Runs [steps]: by groupPhases, or one by one with [serial]. Exit code 1 when a step failed.
+export async function runSteps(steps, { formatBaseRef = 'HEAD', serial = false, log = console.log } = {}) {
+  const failed = new Set();
+  const one = async ([name, argv, env]) => {
     if (name === 'crawler' && !existsSync(join(ROOT, 'tools/e2e/crawler.config.mjs'))) {
-      console.log('smart: crawler skipped: tools/e2e/crawler.config.mjs is not in this tree yet');
-      continue;
+      log('smart: crawler skipped: tools/e2e/crawler.config.mjs is not in this tree yet');
+      return;
     }
     // Journeys append to the recording: start it fresh so the replay sees only this run.
     if (env?.RECORD_WRITES) rmSync(join(ROOT, 'build/qa/recorded_writes.jsonl'), { force: true });
-    console.log(`smart: ${name}: ${argv.join(' ')}`);
-    if (name === 'format') {
-      const r = spawnSync(argv[0], argv.slice(1), { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ...env } });
-      if (r.stdout) process.stdout.write(r.stdout);
-      if (r.stderr) process.stderr.write(r.stderr);
-      if (r.status !== 0) {
-        const changed = [...(r.stdout ?? '').matchAll(/^Changed (.+)$/gm)].map((m) => m[1]);
-        if (changed.length > 0) {
-          const { bad, skipped } = filterPreexistingUnformatted(changed, { ref: formatBaseRef });
-          if (skipped.length) {
-            console.log(`smart: format skipped ${skipped.length} file(s) already unformatted at ${formatBaseRef}: ${skipped.join(', ')}`);
-          }
-          if (bad.length > 0) failed.push(name);
-        } else {
-          failed.push(name);
-        }
-      }
-      continue;
-    }
-    const r = spawnSync(argv[0], argv.slice(1), { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
-    if (r.status !== 0) failed.push(name);
-  }
-  console.log(failed.length ? `smart: FAILED ${failed.join(', ')}` : `smart: ok (${steps.length} step(s))`);
-  return failed.length ? 1 : 0;
+    const r = await spawnBuffered(argv, env);
+    const notes = [];
+    const ok = name === 'format' ? formatOk(r, formatBaseRef, (l) => notes.push(l)) : r.status === 0;
+    log([`smart: ${name}: ${argv.join(' ')}`, r.out.trimEnd(), ...notes, `smart: ${name}: ${ok ? 'ok' : 'FAILED'}`].filter(Boolean).join('\n'));
+    if (!ok) failed.add(name);
+  };
+  const phases = serial ? steps.map((st) => [[st]]) : groupPhases(steps);
+  for (const phase of phases) await Promise.all(phase.map(async (chain) => { for (const st of chain) await one(st); }));
+  const names = steps.map((st) => st[0]).filter((n) => failed.has(n));
+  log(names.length ? `smart: FAILED ${names.join(', ')}` : `smart: ok (${steps.length} step(s))`);
+  return names.length ? 1 : 0;
 }
 
 async function main(argv) {
@@ -282,7 +316,8 @@ async function main(argv) {
   }
   console.log(renderPlan(plan));
   const formatBaseRef = base ? git('merge-base', base, 'HEAD')[0] : 'HEAD';
-  return run(stepsFor(plan, { base, browser, rulesWarm: await portOpen(8085) }), { formatBaseRef });
+  const steps = stepsFor(plan, { base, browser, rulesWarm: await portOpen(8085), skipRules: argv.includes('--skip-rules') });
+  return runSteps(steps, { formatBaseRef, serial: argv.includes('--serial') });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

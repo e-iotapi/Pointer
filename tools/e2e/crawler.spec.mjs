@@ -46,6 +46,9 @@ async function reloadHard(page, persona) {
 for (const vp of parseViewports(process.env.CRAWL_VIEWPORTS ?? 'desktop,mobile')) {
   for (const [persona, { allowed, denied }] of plan) {
     test.describe(`${persona} @${vp.name}`, () => {
+      // One worker per group, in order, sharing the signed-in page; groups spread over the workers.
+      // Not 'serial': a failing route must not skip the rest of the group.
+      test.describe.configure({ mode: 'default' });
       let context, page, diag;
       test.beforeAll(async ({ browser }) => {
         context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });

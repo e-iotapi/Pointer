@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { planChecks, affectedTests, dartImports, stepsFor, renderPlan, changedFiles, filterPreexistingUnformatted, HEAVY_TAGS, ROOT } from './smart.mjs';
+import { planChecks, affectedTests, dartImports, stepsFor, groupPhases, runSteps, renderPlan, changedFiles, filterPreexistingUnformatted, HEAVY_TAGS, ROOT } from './smart.mjs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { loadToml } from '../flows/check.mjs';
 
 // The real registry, so a test breaks when a flow's covers stop matching what it claims.
@@ -193,4 +195,48 @@ test('filterPreexistingUnformatted separates new, pre-existing unformatted, and 
   };
   const res = filterPreexistingUnformatted(['new.dart', 'old_unformatted.dart', 'was_formatted.dart'], { ref: 'base123', runCmd: stub });
   assert.deepEqual(res, { bad: ['new.dart', 'was_formatted.dart'], skipped: ['old_unformatted.dart'] });
+});
+
+test('stepsFor --skip-rules drops the rules build and tests, keeps the replay on the emulator lane', () => {
+  const p = plan([CAL, 'firestore.rules']);
+  const names = (o) => stepsFor(p, o).map((st) => st[0]);
+  assert.ok(names().includes('rules tests') && names().includes('rules build'));
+  assert.deepEqual(names({ skipRules: true }).filter((n) => n.startsWith('rules')), ['rules replay']);
+  const replay = stepsFor(p, { skipRules: true }).find((st) => st[0] === 'rules replay');
+  assert.deepEqual(replay.slice(1), [['tools/qa/heavy.sh', 'node', 'tools/flows/replay_rules.mjs'], { POINTER_LANE: 'emu' }]);
+});
+
+test('groupPhases: light steps at once, then the compute chain beside the emulator chain, then the crawler', () => {
+  const steps = stepsFor(plan([CAL, 'firestore.rules', 'server/src/x.ts']), { browser: true });
+  const shape = groupPhases(steps).map((phase) => phase.map((chain) => chain.map((st) => st[0])));
+  assert.deepEqual(shape, [
+    [['flow check'], ['format'], ['worker tests']],
+    [['dart tests', 'journeys', 'rules replay'], ['rules build', 'rules tests']],
+    [['crawler']],
+  ]);
+  const full = groupPhases(stepsFor(plan(['lib/app/router.dart']), { skipRules: true })).map((ph) => ph.map((c) => c.map((st) => st[0])));
+  assert.deepEqual(full[1][0][0], 'dart tests (full)');
+  assert.deepEqual(groupPhases([]), []);
+});
+
+// Two phase-1 steps: "flow check" waits up to 3 s for the file "worker tests" writes. Only side by side
+// can it see it, so --serial (flow check first) fails it, and the default run passes.
+test('runSteps runs a phase at once, --serial one by one in order, each output printed whole; exit 1 on a failure', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smart-'));
+  try {
+    const mark = join(dir, 'mark'), order = join(dir, 'order');
+    const wait = `const fs=require('fs');fs.appendFileSync(${JSON.stringify(order)},'a');const t=Date.now();`
+      + `(function p(){if(fs.existsSync(${JSON.stringify(mark)})){console.log('saw it');process.exit(0)}if(Date.now()-t>3000)process.exit(1);setTimeout(p,20)})()`;
+    const write = `const fs=require('fs');fs.appendFileSync(${JSON.stringify(order)},'b');fs.writeFileSync(${JSON.stringify(mark)},'');console.log('wrote it')`;
+    const steps = [['flow check', ['node', '-e', wait]], ['worker tests', ['node', '-e', write]]];
+    const out = [];
+    assert.equal(await runSteps(steps, { log: (l) => out.push(l) }), 0);
+    assert.ok(out.some((l) => l.startsWith('smart: flow check:') && l.includes('saw it') && l.endsWith('smart: flow check: ok')), out.join('\n'));
+    assert.equal(out.at(-1), 'smart: ok (2 step(s))');
+    rmSync(mark); rmSync(order);
+    out.length = 0;
+    assert.equal(await runSteps(steps, { serial: true, log: (l) => out.push(l) }), 1);
+    assert.equal(readFileSync(order, 'utf8'), 'ab');
+    assert.equal(out.at(-1), 'smart: FAILED flow check');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
