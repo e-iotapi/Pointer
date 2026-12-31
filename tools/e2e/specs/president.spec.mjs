@@ -40,8 +40,9 @@ test.describe('president', () => {
     await assertNoErrors(page);
   });
 
-  test('/admin/people redirects home (owner/admin only)', async ({ page }) => {
-    await goto(page, '/admin/people');
+  test('/admin/people loads for presidents (appoint CRs), /admin/owners redirects home', async ({ page }) => {
+    await visitAndCheck(page, '/admin/people');
+    await goto(page, '/admin/owners');
     await expect(page).toHaveURL(/\/home(\?.*)?$/);
   });
 });

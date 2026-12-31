@@ -26,7 +26,7 @@ const STAGING_URL = 'https://pointer-staging.web.app';
 const LOCAL_URL = 'http://127.0.0.1:5050';
 const INTERACTIVE = ['button', 'link', 'tab', 'textbox', 'checkbox', 'switch', 'combobox'];
 // Never pressed by the walk: leaving the session, external hand-offs, and writes no reseed undoes cleanly.
-const NEVER = /sign ?out|log ?out|delete|revoke|publish|merge|upload|appoint|grant|approve|reject|succession|confirm|reset|import|export|download|install|report|whatsapp|mail|call|telegram|instagram|linkedin|open in|switch to (beta|stable)/i;
+const NEVER = /sign ?out|log ?out|enable accessibility|delete|revoke|publish|merge|upload|appoint|grant|approve|reject|succession|confirm|reset|import|export|download|install|report|whatsapp|mail|call|telegram|instagram|linkedin|open in|switch to (beta|stable)/i;
 // Writes the walk may make only in explore mode (staging is reseeded after an explore run).
 const WRITES = /save|submit|post|send|add|volunteer|withdraw|dismiss|remove|clear|bookmark|apply|edit|rename|vote|flag|rate|stars?\b/i;
 const PROBES = ['/admin/people', '/admin/owners', '/admin/notices'];
@@ -214,7 +214,7 @@ class Run {
             scrollable: scrollableX(el),
           };
         })
-        .filter((c) => c.label);
+        .filter((c) => c.label && !/^enable accessibility$/i.test(c.label));
     }, INTERACTIVE).catch(() => []);
   }
 
@@ -307,7 +307,7 @@ class Run {
       try { url = await resolveRoute(r.route, { persona: s.persona, resolveQuery: lookupId }); } catch (e) { this.notes.push(`${r.route}: ${e.message}`); continue; }
       const nav = await this.open(s, url);
       // The role gate may take a moment to load before it sends the persona home.
-      if (nav.booted) await s.page.waitForURL((u) => pathOf(u.href) === '/home', { timeout: 10_000 }).catch(() => {});
+      if (nav.booted) await s.page.waitForURL((u) => /^\/(home|expected|compare|offshoot)$/.test(pathOf(u.href)), { timeout: 10_000 }).catch(() => {});
       await this.observe(s, 'deny', { booted: nav.booted }, { denied: true, expectedPath: url });
       visit(history, s.persona, r.route, '(deny)');
     }

@@ -1,7 +1,7 @@
 {
   "_comment": "Seeded values for the :params of test/app/route_contract.txt (tools/test_env/seed.mjs, build_snapshots_test.dart). A value is a string, a per-persona map with a '*' fallback, or a Firestore lookup for ids the seed generates. tools/e2e/contract.mjs reads it; an unmapped param fails the crawler and the sentinel.",
   "defaults": {
-    ":campus": "goa",
+    ":campus": { "admin": "pilani", "*": "goa" },
     ":dept": "ELEC",
     ":courseId": "EEE F311",
     ":id": "EEE F311"
