@@ -1,4 +1,5 @@
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
+import 'package:cgpa_calculator/core/cache/parse_each.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
@@ -257,13 +258,13 @@ class ReviewStore {
           () => _mirror(courseId, campus).get(),
         );
         base = d.data()?['base'];
-        return [
-          for (final e in ((d.data()?['r'] as Map?) ?? const {}).entries)
-            Review.fromMap('${e.key}', courseId, {
-              ...e.value as Map,
-              'campus': campus,
-            }),
-        ];
+        return parseEach(
+          ((d.data()?['r'] as Map?) ?? const {}).entries,
+          (e) => Review.fromMap('${e.key}', courseId, {
+            ...e.value as Map,
+            'campus': campus,
+          }),
+        );
       },
       encode:
           (rs) => {
@@ -286,11 +287,10 @@ class ReviewStore {
 
   String _rcdKey(String courseId, String campus) => 'rcd|$courseId|$campus';
 
-  static List<Review> _decodePage(Object? o, String courseId) => [
-    for (final e in (o as Map).entries)
-      if (e.key != _baseKey)
-        Review.fromMap('${e.key}', courseId, e.value as Map),
-  ];
+  static List<Review> _decodePage(Object? o, String courseId) => parseEach(
+    (o as Map).entries.where((e) => e.key != _baseKey),
+    (e) => Review.fromMap('${e.key}', courseId, e.value as Map),
+  );
 
   static const _baseKey = '_base';
 
@@ -643,10 +643,11 @@ class ReviewStore {
             ? q.orderBy('reports', descending: true)
             : q.orderBy('createdAt', descending: true);
     final r = await q.limit(limit).get();
-    return [
-      for (final d in r.docs)
-        Review.fromMap(d.id, d.data()['courseId'] as String? ?? '', d.data()),
-    ];
+    return parseEach(
+      r.docs,
+      (d) =>
+          Review.fromMap(d.id, d.data()['courseId'] as String? ?? '', d.data()),
+    );
   }
 
   Future<void> _moderate(

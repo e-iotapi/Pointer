@@ -56,6 +56,11 @@
       allow delete: if false;
     }
 
+    function roleDeleteLogged(id, at) {
+      let a = getAfter(/databases/$(db)/documents/audit/$('del|' + id + '|' + at)).data;
+      return a.path == 'roles/' + id && a.actor.email == me() && a.at == request.time;
+    }
+
     // Custom roles: an owner, or a manager whose own rows include every row
     // of the role, before and after.
     match /roles/{id} {
@@ -79,6 +84,9 @@
         && audited('roles/' + id)
         && pathBumped('goa', 'roles');
       allow delete: if id != 'builtin'
+        // A deleted doc cannot name its audit entry; its id is derived, as for
+        // courseClaims (RoleStore.deleteCustomRole writes it).
+        && roleDeleteLogged(id, string(resource.data.updatedAt.toMillis()))
         && (isOwner() || (may('manageRoles', 'all', 'all', '')
                           && withinMyRows(resource.data.caps, resource.data.campus,
                                resource.data.dept)))

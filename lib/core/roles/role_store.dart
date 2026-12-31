@@ -10,6 +10,7 @@ import 'package:cgpa_calculator/core/live/live_heads.dart';
 import 'package:cgpa_calculator/core/models/programmes.dart' show Campus;
 import 'package:cgpa_calculator/core/perf/perf.dart';
 import 'package:cgpa_calculator/core/roles/capabilities.dart';
+import 'package:cgpa_calculator/core/roles/course_claim.dart';
 import 'package:cgpa_calculator/core/roles/role_defs.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/timings.dart';

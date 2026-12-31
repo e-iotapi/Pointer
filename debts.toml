@@ -68,16 +68,6 @@ what = "pullLive/Sync.init race handling had no unit test. Covered by test/sync/
 where = "lib/sync.dart"
 target = "a unit test covers the race"
 [[debts]]
-id = "ROLE-11"
-what = "Several rules (review votes and reports, resourceReports, resourceFlags, usernames) use bare isBits() instead of mayUse()."
-where = "firestore.rules:1919"
-target = "doc states reality, or rules use mayUse()"
-[[debts]]
-id = "QUOTA-11"
-what = "Any student can set any marker on their own campus (+2 or large jumps) and every client on that campus re-reads that path."
-where = "firestore.rules:1515"
-target = "owner decides on enforcing +1"
-[[debts]]
 id = "QUOTA-12"
 what = "The measured-quota placeholders hold no data, so the busy-day spec cannot gate."
 where = "tools/e2e/specs/quota.spec.mjs"
@@ -122,11 +112,6 @@ id = "TOPO-01"
 what = "The test-sign-in leak check greps only for the literal pointer-test-only; a changed default password or a leaked account map would pass."
 where = "check.yml:56"
 target = "a check covers more than the literal"
-[[debts]]
-id = "TOPO-06"
-what = "functions/api/signin-log.js is a public unauthenticated POST that logs request JSON, with no rate limit and no test."
-where = "functions/api/signin-log.js"
-target = "a test and a limit"
 [[debts]]
 id = "TOOL-08"
 what = "Tool unit tests in tools/import, tools/timetable, tools/sw, tools/tiers and tools/figma run in no tier or workflow (tools/state runs in t0-tools)."

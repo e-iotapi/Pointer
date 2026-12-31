@@ -206,6 +206,58 @@ describe('custom roles', () => {
   });
 });
 
+describe('deleting a custom role', () => {
+  const AT = 1760000000000;
+  // The batch RoleStore.deleteCustomRole writes; [audit] replaces parts of the entry.
+  const remove = (actor, id, { auditId = `del|${id}|${AT}`, audit = {}, marker = true, log = true } = {}) => {
+    const db = as(actor);
+    const b = writeBatch(db);
+    if (log) {
+      b.set(doc(db, 'audit', auditId), {
+        actor: { email: actor, name: name(actor), role: 'test' }, action: 'delete role',
+        path: `roles/${id}`, campus: 'all', at: serverTimestamp(), ...audit,
+      });
+    }
+    b.delete(doc(db, 'roles', id));
+    if (marker) bump(b, db, 'goa', 'roles');
+    return b.commit();
+  };
+  const role = (id, caps = ['averages', 'courseStructures'], extra = {}) =>
+    customRole(id, caps, 365, 'goa', 'ELEC', { updatedAt: new Date(AT), ...extra });
+
+  test('it leaves an audit entry under the derived id', async () => {
+    await role('avg');
+    await assertFails(remove(OWNER, 'avg', { log: false }));
+    await assertFails(remove(OWNER, 'avg', { auditId: 'someid' }));
+    await assertFails(remove(OWNER, 'avg', { auditId: `del|avg|${AT + 1}` }));
+    await assertFails(remove(OWNER, 'avg', { audit: { path: 'roles/other' } }));
+    await assertFails(remove(OWNER, 'avg', { audit: { actor: { email: ADMIN, name: name(ADMIN) } } }));
+    await assertFails(remove(OWNER, 'avg', { marker: false }));
+    await assertSucceeds(remove(OWNER, 'avg'));
+  });
+
+  test('an admin deletes a role inside their rows; a student and a president do not', async () => {
+    await role('avg');
+    await assertFails(remove(STUDENT, 'avg'));
+    await assertFails(remove(PRES, 'avg'));
+    await assertSucceeds(remove(ADMIN, 'avg'));
+    await role('pub', ['publish']);
+    await assertFails(remove(ADMIN, 'pub'));
+  });
+
+  test('an entry from an earlier delete does not serve a second one', async () => {
+    await role('avg');
+    await assertSucceeds(remove(OWNER, 'avg'));
+    await role('avg');
+    await assertFails(remove(OWNER, 'avg', { log: false }));
+  });
+
+  test('the built-in roles stay', async () => {
+    await seed((db) => setDoc(doc(db, 'roles', 'builtin'), { updatedAt: new Date(AT) }));
+    await assertFails(remove(OWNER, 'builtin'));
+  });
+});
+
 describe('custom grants', () => {
   test('an owner grants a custom role; a president cannot', async () => {
     await customRole('avg', ['averages'], 365, 'goa', 'ELEC');

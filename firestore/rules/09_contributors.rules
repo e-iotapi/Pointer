@@ -172,9 +172,7 @@
         && request.resource.data.keys().hasOnly(['course', 'dept', 'c', 'd'])
         && touchedNow('course', request.resource.data.c)
         && touchedNow('dept', request.resource.data.d)
-        // A stamped course belongs to the stamped department (B4). Not tied to
-        // a resource/structure/professor write in the same batch: rules cannot
-        // tell which of those documents the batch touched.
+        // A stamped course belongs to the stamped department (B4).
         && (request.resource.data.c == ''
             || request.resource.data.d == deptOf(request.resource.data.c)
             || request.resource.data.d == managingDept(campus, request.resource.data.c));
@@ -275,7 +273,7 @@
     // +2 for a review, in the batch that creates the writer's own review of
     // course c (owner, 2026-10-06); edits earn nothing.
     function reviewedNow(c) {
-      return c is string
+      return courseCodeOk(c)
         && existsAfter(/databases/$(db)/documents/reviews/$(c)/entries/$(hashOf(c)))
         && !exists(/databases/$(db)/documents/reviews/$(c)/entries/$(hashOf(c)));
     }

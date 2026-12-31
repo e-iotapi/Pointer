@@ -57,11 +57,13 @@
       let h = headPath(campus);
       let now = getAfter(h).data.get('v', {}).get(path, 0);
       let w = get(h).data.get('v', {}).get(path, 0);
-      // From the head as it stands (a non-int counts as 0), or from no head
-      // at all. (The head is read first and exists() asked only when that
-      // finds none: the usual case is one lookup less of the twenty a batch
-      // gets.)
-      return (now == 1 && !exists(h)) || now == (w is number ? w : 0) + 1;
+      // From the head as it stands (text counts as 0, so a per-course or
+      // per-department marker holding some is put right by the next write; the
+      // fixed paths are stricter, in fixedMarkersOk), or from no head at all.
+      // (The head is read first and exists() asked only when that finds none:
+      // the usual case is one lookup less of the twenty a batch gets.)
+      return now is int
+        && ((now == 1 && !exists(h)) || now == (w is number ? w : 0) + 1);
     }
 
     // Admin grants (campus 'all') count on the goa head, as owners and terms
@@ -81,6 +83,7 @@
       return a.keys().hasOnly(['q', 'k', 't'])
         && hintKey(a.k) && hintKey(a.t) && a.k != a.t
         && a.q is map && a.q.size() <= 500
+        && a.q[a.k][a.t] is int
         && a.q.diff(b).affectedKeys().hasOnly([a.k])
         && a.q[a.k] is map && a.q[a.k].size() <= 20
         && a.q[a.k].diff(before).affectedKeys().hasOnly([a.t])
@@ -93,40 +96,81 @@
       allow delete: if false;
     }
 
+    // A whole number one above the last. A stored value that is not a whole
+    // number stays until it is corrected in the console.
+    function markerStep(after, before) {
+      let n = after;
+      let w = before;
+      return n is int && w is int && n >= 1 && n <= 1000000000 && n == w + 1;
+    }
+
+    // Every value a write brings in is 1 or one above a value that was there,
+    // the open families' too: rules cannot name the key that moved, but at most
+    // four values are new. So no marker can jump to a number it cannot leave.
+    function stepsOk(nv, was) {
+      let old = was.values();
+      let fresh = nv.values().removeAll(old);
+      return (fresh.size() < 1 || oneAbove(fresh[0], old))
+        && (fresh.size() < 2 || oneAbove(fresh[1], old))
+        && (fresh.size() < 3 || oneAbove(fresh[2], old))
+        && (fresh.size() < 4 || oneAbove(fresh[3], old));
+    }
+
+    function oneAbove(n, old) { return n is int && (n == 1 || (n - 1) in old); }
+
+    // Above, 4.0 beside a stored 4 counts as there already, so the whole map is
+    // matched as text too. (One that already holds another kind of value is let
+    // through, so that it cannot stop the campus's other writes.)
+    function wholeNumbers(v) { return v.values().join(',').matches('^([0-9]+(,[0-9]+)*)?$'); }
+
+    // The fixed marker paths (lib/core/heads/paths.dart; parity.test.mjs
+    // compares the two). The per-course and per-department families have open
+    // key sets, which rules cannot loop over: the rule of the document written
+    // checks those, with pathBumped. [m] is the keys that moved; the terms are
+    // few on purpose, as every batch that moves a marker pays for them.
+    function fixedMarkersOk(m, n, w) {
+      return (!('resources' in m) || markerStep(n.resources, w.get('resources', 0)))
+        && (!('reviews' in m) || markerStep(n.reviews, w.get('reviews', 0)))
+        && (!('leaderboard' in m) || markerStep(n.leaderboard, w.get('leaderboard', 0)))
+        && (!('grants' in m) || markerStep(n.grants, w.get('grants', 0)))
+        && (!('staff' in m) || markerStep(n.staff, w.get('staff', 0)))
+        && (!('reps' in m) || markerStep(n.reps, w.get('reps', 0)))
+        && (!('owners' in m) || markerStep(n.owners, w.get('owners', 0)))
+        && (!('terms' in m) || markerStep(n.terms, w.get('terms', 0)))
+        && (!('roles' in m) || markerStep(n.roles, w.get('roles', 0)))
+        && (!('notices' in m) || markerStep(n.notices, w.get('notices', 0)))
+        && (!('timetable' in m) || markerStep(n.timetable, w.get('timetable', 0)))
+        && (!('reviewGate' in m) || markerStep(n.reviewGate, w.get('reviewGate', 0)))
+        && (!('courseClaims' in m) || markerStep(n.courseClaims, w.get('courseClaims', 0)));
+    }
+
     // Who may move markers on [campus]'s head and how: [nv] is the new `v`
     // map, its diff bound once (this runs in every batch that bumps a marker,
     // and the diff and the head lookups are most of its expressions).
     function markersOk(campus, nv) {
-      let dv = nv.diff(resource == null ? {} : resource.data.get('v', {}));
+      let was = resource == null ? {} : resource.data.get('v', {});
+      let dv = nv.diff(was);
       return (campus == campusOf(me()) || isOwner() || isAdmin() || wideCustom()
                 // The global roles marker lives on goa: any custom role manager
                 // may move it (that key only).
                 || (campus == 'goa' && dv.affectedKeys().hasOnly(['roles'])
                     && customMay('manageRoles', 'all', 'all')))
-        // SEC-02: junk keys can fill the map to the cap, so the cap stops only
-        // NEW keys; a write that moves existing keys always passes, and every
-        // real shared write moves one. Only an owner removes keys (the clean-up).
-        // ponytail: rules cannot iterate keys, so a key's shape (and reviews/<course>,
-        // an open family) is not checked; seeding every reviews/<course> key and
-        // then refusing all new keys would close it.
+        // SEC-02: the size cap applies to new keys only, so moving an existing
+        // key always passes. Only an owner removes keys (the clean-up).
         && (dv.addedKeys().size() == 0 || nv.size() <= 3000)
         && (dv.removedKeys().size() == 0 || isOwner())
-        && dv.affectedKeys().size() <= 4;
+        && dv.affectedKeys().size() <= 4
+        && stepsOk(nv, was)
+        && (wholeNumbers(nv) || !wholeNumbers(was))
+        && fixedMarkersOk(dv.affectedKeys(), nv, was);
     }
 
     match /heads/{campus} {
       allow read: if mayUse() && (campus == campusOf(me()) || isOwner() || isAdmin());
-      // Offering versions move in the batch that saves a scheme. ponytail:
-      // not tied to the offering written; a stray bump only costs students
-      // one re-read of that course, never wrong data.
-        // Markers move by writes that bumped them elsewhere (pathBumped, in
-        // the source rule, enforces the exact +1). This only limits who moves
-        // markers, how many at once, how big the map grows, and that none is
-        // removed. ponytail: decreases and +2 are not checkable in rules (no
-        // Set to List, so no per-key value check); clients compare markers by
-        // equality, so a decrease costs a re-read, never a freeze. A stray
-        // string is healed by pathBumped (a non-int counts as 0) and skipped
-        // by Head.fromMap.
+      // Offering versions move in the batch that saves a scheme.
+      // Markers move beside the write they announce: the rule of that document
+      // checks its own marker (pathBumped), and this one checks who moves
+      // markers, how many at once, the size of the map and the fixed paths.
       allow create, update: if (mayUse() && headDiff().hasOnly(['v']) && request.resource.data.v is map
             && markersOk(campus, request.resource.data.v))
         || (

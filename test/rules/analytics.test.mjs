@@ -24,6 +24,15 @@ describe('analytics', () => {
     await assertSucceeds(ping(OTHER, 'hyderabad'));
   });
 
+  test('the hour is two digits, 00 to 23', async () => {
+    for (const hour of ['00', '09', '19', '20', '23']) await assertSucceeds(ping(STUDENT, 'goa', { dau: 0, hour }));
+    for (const hour of ['24', '30', '7', '007', 'ab', '1 ', '', 'x'.repeat(200)]) {
+      await assertFails(ping(STUDENT, 'goa', { dau: 0, hour: hour || 'none' }));
+    }
+    await assertFails(setDoc(doc(as(STUDENT), 'analytics', DAY),
+      { sample: 20, goa: { h: { 13: increment(1) }, at: 13 } }, { merge: true }));
+  });
+
   test('owners read the days and count people; nobody else', async () => {
     await ping(STUDENT, 'goa');
     await assertFails(getDoc(doc(as(STUDENT), 'analytics', DAY)));

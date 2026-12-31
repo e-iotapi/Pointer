@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
 import { ADMIN, OTHER, OWNER, PRES, STUDENT, as, bump as mark, days, name, seed, useEmulator } from './helpers.mjs';
 
 useEmulator();
@@ -114,6 +114,88 @@ describe('resources', () => {
     if (v.data().links.r1.url !== b.url) throw new Error('no copy');
   });
 
+  test('a new link has the app\'s fields with the right types, and no others', async () => {
+    const long = (n) => 'x'.repeat(n);
+    const bad = [
+      { extra: 1 }, { notes: long(900000) }, { host: 5 }, { host: long(501) }, { kind: 'page' }, { kind: 5 },
+      { courseIds: [{ a: 1 }] }, { courseIds: [long(500)] }, { courseIds: [5] }, { courseIds: [true] }, { courseIds: ['notes'] }, { courseIds: [''] }, { courseIds: ['CS F111', ''] }, { courseIds: ['', 'CS F111'] }, { order: 'first' }, { order: 1.5 },
+      { batchId: 5 }, { actingFor: { a: 1 } }, { rejectedReason: long(201) },
+    ];
+    for (const [i, extra] of bad.entries()) {
+      await assertFails(put(as(PRES), PRES, `b${i}`, base(extra))).catch((e) => { throw new Error(`${JSON.stringify(extra).slice(0, 60)}: ${e.message}`); });
+    }
+    for (const [i, kind] of ['video', 'doc', 'folder', 'link'].entries()) await assertSucceeds(put(as(PRES), PRES, `k${i}`, base({ kind })));
+  });
+
+  test('the campus copy takes the app\'s fields, short and typed', async () => {
+    const d = base();
+    const { title, url, department, scope, courseIds, pinnedToDepartment } = d;
+    const copy = { title, url, department, scope, courseIds, pinnedToDepartment };
+    const long = 'x'.repeat(100000);
+    const bad = [
+      { extra: 1 }, { host: 5 }, { host: 'elsewhere.com' }, { host: long }, { kind: { a: 1 } }, { addedAt: 'today' }, { addedAt: { a: long } },
+      { addedBy: 'me' }, { addedBy: { name: 5 } }, { addedBy: { name: long } }, { addedBy: { name: 'P', phone: '1' } }, { order: 3 },
+    ];
+    for (const extra of bad) await assertFails(put(as(PRES), PRES, 'r1', d, { link: { ...copy, ...extra } }));
+    const k = { ...copy, host: d.host, kind: d.kind };
+    for (const top of [{ k: long }, { k: 5 }]) {
+      await existing('r9', {});
+      await assertFails(setDoc(doc(as(STUDENT), 'resourceVersions', 'goa'), { v: 6, ...top }, { merge: true }));
+    }
+    await seed((db) => deleteDoc(doc(db, 'resourceVersions', 'goa')));
+    // What ResourceStore._bump writes.
+    await assertSucceeds(put(as(PRES), PRES, 'r1', d, { link: {
+      ...k, addedBy: { name: name(PRES), email: PRES }, addedAt: Date.now(),
+    } }));
+  });
+
+  // tools/import planRebuild copies a contributor's link with its batch and reason fields.
+  test('a copy the import rebuilt can still be edited', async () => {
+    const d = base({ batchId: 'b1' });
+    const added = { addedBy: { name: name(PRES), email: PRES } };
+    await seed(async (db) => {
+      await setDoc(doc(db, 'resources', 'i1'), { ...d, ...added, addedAt: new Date(), auditId: 'x' });
+      const { campus, removed, actingFor, ...copy } = d;
+      await setDoc(doc(db, 'resourceVersions', 'goa'), { v: 1, k: 'rebuild', links: { i1: { ...copy, ...added, addedAt: 5 } } });
+    });
+    await assertSucceeds(put(as(PRES), PRES, 'i1', { title: 'Renamed' }, { update: true, link: { title: 'Renamed' } }));
+  });
+
+  test('a link may carry a whole-number order, the same on its copy', async () => {
+    const d = base({ order: 3 });
+    const { title, url, department, scope, courseIds, pinnedToDepartment } = d;
+    const copy = { title, url, department, scope, courseIds, pinnedToDepartment };
+    await assertFails(put(as(PRES), PRES, 'r1', d, { link: { ...copy, order: 4 } }));
+    await assertFails(put(as(PRES), PRES, 'r1', d, { link: copy }));
+    await assertSucceeds(put(as(PRES), PRES, 'r1', d, { link: { ...copy, order: 3 } }));
+    await assertFails(put(as(PRES), PRES, 'r1', { order: 'x' }, { update: true }));
+  });
+
+  test('a link stored before host and kind were checked can still be edited', async () => {
+    await seed(async (db) => {
+      const { host, kind, ...old } = base();
+      await setDoc(doc(db, 'resources', 'o1'), { ...old, addedBy: { email: PRES, name: name(PRES) }, addedAt: new Date(), auditId: 'x' });
+      await setDoc(doc(db, 'resourceVersions', 'goa'), { v: 5 });
+    });
+    await assertSucceeds(put(as(PRES), PRES, 'o1', { title: 'Renamed' }, { update: true }));
+    await assertFails(put(as(PRES), PRES, 'o1', { host: 5 }, { update: true }));
+    await assertSucceeds(put(as(PRES), PRES, 'o1', { host: null }, { update: true })); // none
+    await assertFails(put(as(PRES), PRES, 'o1', { courseIds: [{ a: 1 }] }, { update: true }));
+  });
+
+  test('an edit changes the app\'s fields only, staff and owners included', async () => {
+    await existing('d1', {});
+    for (const extra of [{ notes: 1 }, { campus: 'pilani' }, { department: 'CS' }, { scope: 'course' }, { addedBy: { email: PRES, name: 'X' } }, { addedAt: 5 }, { batchId: 'b' }]) {
+      await assertFails(put(as(PRES), PRES, 'd1', { title: 'T2', ...extra }, { update: true, campus: 'goa' }));
+      await assertFails(put(as(OWNER), OWNER, 'd1', { title: 'T2', ...extra }, { update: true, campus: 'goa' }));
+    }
+    // ResourceStore.update, whole.
+    await assertSucceeds(put(as(PRES), PRES, 'd1', {
+      title: 'T2', url: 'https://youtu.be/x', host: 'youtu.be', kind: 'video', courseIds: ['BITS F10l', 'EEE F211'],
+      pinnedToDepartment: true, removed: false, actingFor: '',
+    }, { update: true }));
+  });
+
   test('a CR adds course links for their own course only', async () => {
     await withCr();
     const course = { scope: 'course', courseIds: ['EEE F211'], actingFor: 'EEE F211', pinnedToDepartment: true };
@@ -153,6 +235,40 @@ describe('reports', () => {
     await assertFails(report(as(CR), CR, 'd1', 5));
     await assertSucceeds(report(as(CR), CR, 'd1', 2));
     await assertFails(report(as(OTHER), OTHER, 'd1', 3));
+  });
+
+  // A report with parts of its flag and entry replaced.
+  const odd = (flag = {}, entry = {}, rid = 'd1') => {
+    const db = as(STUDENT);
+    const b = writeBatch(db);
+    b.set(doc(db, 'resourceReports', rid, 'entries', hash(STUDENT, rid)), {
+      reason: 'broken', campus: 'goa', createdAt: serverTimestamp(), ...entry,
+    });
+    b.set(doc(db, 'resourceFlags', rid), {
+      campus: 'goa', department: 'ELEC', courseIds: [], open: true, count: 1, reasons: { broken: 1 }, lastAt: serverTimestamp(), ...flag,
+    });
+    return b.commit();
+  };
+
+  test('the counts by reason and the course list are plain and short', async () => {
+    await existing('d1', {});
+    const long = 'x'.repeat(100000);
+    const bad = [
+      { reasons: { broken: 'one' } }, { reasons: { broken: 1.5 } }, { reasons: { rude: 1 } }, { reasons: [1] }, { reasons: 'broken' },
+      { reasons: { broken: 1, [long.slice(0, 1000)]: 1 } }, { reasons: null }, { courseIds: 'EEE F211' }, { courseIds: [{ a: 1 }] }, { courseIds: [long] }, { courseIds: [5] }, { courseIds: ['x'] },
+      { courseIds: Array(21).fill('CS F111') }, { count: '1' }, { auditId: { a: 1 } }, { extra: 1 },
+    ];
+    for (const flag of bad) await assertFails(odd(flag));
+    for (const entry of [{ note: 5 }, { note: { a: 1 } }, { note: 'x'.repeat(301) }, { reason: 'rude' }, { extra: 1 }]) await assertFails(odd({}, entry));
+    await assertSucceeds(odd({ reasons: { broken: 1, wrong: 0, spam: 0, other: 0 } }, { note: 'It is gone' }));
+  });
+
+  test('the link exists and names its campus and department; its course list may have moved on', async () => {
+    await existing('d1', { courseIds: ['EEE F211', 'EEE F212'] });
+    await assertFails(odd({}, {}, 'nothing'));
+    await assertFails(odd({ department: 'CS' }));
+    await assertFails(odd({ campus: 'hyderabad' }));
+    await assertSucceeds(odd({ courseIds: ['EEE F211'] })); // the reporter's saved copy, a little old
   });
 
   test('the fixers list and dismiss; students do not', async () => {

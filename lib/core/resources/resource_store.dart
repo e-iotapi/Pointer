@@ -3,6 +3,7 @@ import 'package:cgpa_calculator/core/roles/activity_store.dart';
 import 'dart:convert';
 
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
+import 'package:cgpa_calculator/core/cache/parse_each.dart';
 import 'package:cgpa_calculator/core/heads/heads.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
 import 'package:cgpa_calculator/core/live/live_heads.dart';
@@ -85,10 +86,10 @@ class ResourceStore {
     final cached = _cache?.get('$campus|${department ?? '*'}');
     if (cached is! String) return null;
     try {
-      return [
-        for (final r in (jsonDecode(cached) as Map)['rows'] as List)
-          Resource.fromMap(r),
-      ];
+      return parseEach(
+        (jsonDecode(cached) as Map)['rows'] as List,
+        (r) => Resource.fromMap(r as Map),
+      );
     } on Object {
       return null;
     }
@@ -135,7 +136,10 @@ class ResourceStore {
       final m = jsonDecode(cached) as Map;
       cachedV = m['v'] as int;
       cachedMarker = m['hv'] as int?;
-      fromCache = [for (final r in m['rows'] as List) Resource.fromMap(r)];
+      fromCache = parseEach(
+        m['rows'] as List,
+        (r) => Resource.fromMap(r as Map),
+      );
     }
     // The head's marker moves with every write here: unmoved, no read.
     final marker = (await headFor(campus, db: _db))?.version(Paths.resources);
@@ -159,17 +163,7 @@ class ResourceStore {
           return fromCache;
         }
         if (fromWorker['links'] case final Map links) {
-          final rows = [
-            for (final e in links.entries)
-              if (Resource.fromMap({
-                    ...e.value as Map,
-                    'campus': campus,
-                  }, '${e.key}')
-                  case final r
-                  when (department == null || r.department == department) &&
-                      !r.removed)
-                r,
-          ];
+          final rows = _rows(links, campus, department);
           await _cache?.put(
             key,
             jsonEncode({
@@ -202,17 +196,7 @@ class ResourceStore {
       }
       final List<Resource> rows;
       if (vd.data()?['links'] case final Map links) {
-        rows = [
-          for (final e in links.entries)
-            if (Resource.fromMap({
-                  ...e.value as Map,
-                  'campus': campus,
-                }, '${e.key}')
-                case final r
-                when (department == null || r.department == department) &&
-                    !r.removed)
-              r,
-        ];
+        rows = _rows(links, campus, department);
       } else {
         // ponytail: campuses whose links predate the index; drop once
         // every campus has been re-saved or backfilled.
@@ -222,9 +206,11 @@ class ResourceStore {
         }
         final q = await Perf.time('resources.department', query.get);
         rows = [
-          for (final d in q.docs)
-            if (Resource.fromMap(d.data(), d.id) case final r when !r.removed)
-              r,
+          for (final r in parseEach(
+            q.docs,
+            (d) => Resource.fromMap(d.data(), d.id),
+          ))
+            if (!r.removed) r,
         ];
       }
       await _cache?.put(
@@ -241,6 +227,18 @@ class ResourceStore {
       rethrow;
     }
   }
+
+  /// The live links of a version doc's `links` map, one department's or all.
+  static List<Resource> _rows(Map links, String campus, String? department) => [
+    for (final r in parseEach(
+      links.entries,
+      (e) => Resource.fromMap({
+        ...e.value as Map,
+        'campus': campus,
+      }, '${e.key}'),
+    ))
+      if ((department == null || r.department == department) && !r.removed) r,
+  ];
 
   /// Moves the campus version and, for [r], its copy in `links` (gone
   /// once removed).
@@ -733,16 +731,15 @@ class ResourceStore {
               .where('campus', isEqualTo: campus)
               .where('addedBy.email', isEqualTo: roles.me)
               .get();
-      return [for (final d in q.docs) Resource.fromMap(d.data(), d.id)]
+      return parseEach(q.docs, (d) => Resource.fromMap(d.data(), d.id))
         ..sort((a, b) => b.addedAt - a.addedAt);
     },
     encode: (l) => [for (final r in l) r.toMap()],
     decode: _decodeMine,
   );
 
-  static List<Resource> _decodeMine(Object? o) => [
-    for (final m in o as List) Resource.fromMap(m as Map),
-  ];
+  static List<Resource> _decodeMine(Object? o) =>
+      parseEach(o as List, (m) => Resource.fromMap(m as Map));
 
   /// The saved [mine], read synchronously; null when none is saved.
   List<Resource>? peekMine(String campus) =>
@@ -757,8 +754,9 @@ class ResourceStore {
     final entry = _db.doc('resourceReports/${r.id}/entries/$id');
     final old = (await flagRef.get()).data();
     final reasons = <String, int>{
-      for (final e in (old?['reasons'] as Map? ?? const {}).entries)
-        '${e.key}': (e.value as num).toInt(),
+      if (old?['reasons'] case final Map counts)
+        for (final e in counts.entries)
+          if (e.value case final num n) '${e.key}': n.toInt(),
     };
     reasons[reason.name] = (reasons[reason.name] ?? 0) + 1;
     final b =
@@ -817,7 +815,7 @@ class ResourceStore {
           await filter(
             _db.collection('resourceFlags'),
           ).where('open', isEqualTo: true).get();
-      return [for (final d in q.docs) ResourceFlag.fromMap(d.id, d.data())];
+      return parseEach(q.docs, (d) => ResourceFlag.fromMap(d.id, d.data()));
     } on Object {
       return const [];
     }

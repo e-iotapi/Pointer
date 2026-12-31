@@ -178,18 +178,20 @@ describe('compat: review writes', () => {
   });
 
   /// A shown review with its counters and its campus-doc copy, as the app left them.
+  // The app keeps a review's dates and its copy's the same (to the millisecond after an unhide).
+  const AT = Timestamp.fromMillis(Date.now() - 60000);
   const seedReview = (who, professorId, { grade = 'A', marks = null } = {}) => seed(async (db) => {
     const id = hash(who, C);
     const g = { ...(grade ? { grade } : {}), ...(marks == null ? {} : { marks }) };
     await setDoc(doc(db, 'professors', 'p1'), { name: 'p1', campus: 'goa', department: 'ELEC' });
     await setDoc(doc(db, 'reviews', C, 'entries', id), entry({
-      professorId, ...g, createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      professorId, ...g, createdAt: AT, updatedAt: AT,
     }));
     const stat = { count: 1, starSum: 4, recommendCount: 1, campus: 'goa', courseId: C, touchedBy: id };
     await setDoc(doc(db, 'courses', C, 'stats', 'goa'), { ...stat, scope: 'course', professorId: null });
     if (professorId) await setDoc(doc(db, 'courses', C, 'stats', `goa_${professorId}`), { ...stat, scope: 'professor', professorId });
     await setDoc(doc(db, 'reviews', C, 'campus', 'goa'), {
-      k: id, r: { [id]: { stars: 4, recommend: true, text: 'Good', ...g, term: '2025-26-2', professorId, helpful: 0, createdAt: Timestamp.now(), updatedAt: Timestamp.now() } },
+      k: id, r: { [id]: { stars: 4, recommend: true, text: 'Good', ...g, term: '2025-26-2', professorId, helpful: 0, createdAt: AT, updatedAt: AT } },
     });
   });
 
@@ -217,7 +219,7 @@ describe('compat: review writes', () => {
     b.update(doc(db, 'reviews', C, 'entries', id), { ...change, auditId, moderatedAt: serverTimestamp() });
     mirror(b, db, id, sign < 0 ? deleteField() : {
       stars: 4, recommend: true, text: 'Good', ...shown, term: '2025-26-2', professorId, helpful: 0,
-      createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      createdAt: AT, updatedAt: AT,
     });
     count(b, db, id, professorId, { c: sign, s: sign * 4, r: sign });
     return b.commit();

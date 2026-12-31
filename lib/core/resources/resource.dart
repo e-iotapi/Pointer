@@ -317,9 +317,11 @@ class ResourceFlag {
     department: m['department'] as String? ?? '',
     courseIds: [for (final c in m['courseIds'] as List? ?? const []) '$c'],
     count: (m['count'] as num?)?.toInt() ?? 0,
+    // A count that is not a number is left out: the report still lists.
     reasons: {
-      for (final e in (m['reasons'] as Map? ?? const {}).entries)
-        '${e.key}': (e.value as num).toInt(),
+      if (m['reasons'] case final Map counts)
+        for (final e in counts.entries)
+          if (e.value case final num n) '${e.key}': n.toInt(),
     },
     open: m['open'] as bool? ?? false,
   );

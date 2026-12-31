@@ -174,6 +174,70 @@ describe('reviews', () => {
     await assertFails(getDoc(doc(as(OTHER), 'reviews', C, 'campus', 'goa')));
   });
 
+  test('the term is short text, on the review and its campus copy', async () => {
+    await professors();
+    for (const term of [5, null, { a: 1 }, ['x'], 'x'.repeat(21)]) await assertFails(post(as(STUDENT), STUDENT, { term }));
+    await assertFails(post(as(STUDENT), STUDENT, { term: undefined }, { m: null }));
+    await assertSucceeds(post(as(STUDENT), STUDENT, { term: '2025-26-2' }));
+  });
+
+  test('the campus copy has known fields with the right types', async () => {
+    await professors();
+    const bad = [{ createdAt: 'yesterday' }, { updatedAt: { a: 1 } }, { createdAt: 0 }, { updatedAt: null }, { createdAt: new Date(0) }, { extra: 1 }, { hidden: false }];
+    for (const m of bad) await assertFails(post(as(STUDENT), STUDENT, {}, { m }));
+    await assertSucceeds(post(as(STUDENT), STUDENT));
+  });
+
+  test('nobody moves the dates of a review on its campus copy; a vote after an unhide still counts', async () => {
+    await professors();
+    await post(as(STUDENT), STUDENT);
+    const id = hash(STUDENT, C);
+    const own = (await getDoc(doc(as(STUDENT), 'reviews', C, 'entries', id))).data();
+    for (const entry of [{ createdAt: new Date(0) }, { updatedAt: serverTimestamp() }, { createdAt: deleteField() }]) {
+      const db = as(S2);
+      const b = writeBatch(db);
+      mirror(b, db, id, entry);
+      await assertFails(b.commit());
+    }
+    // The app keeps milliseconds: what an unhide writes back.
+    const ms = (t) => new Date(t.toMillis());
+    await seed((db) => setDoc(doc(db, 'reviews', C, 'campus', 'goa'), { r: { [id]: { createdAt: ms(own.createdAt), updatedAt: ms(own.updatedAt) } } }, { merge: true }));
+    const db = as(S2);
+    const b = writeBatch(db);
+    b.set(doc(db, 'reviews', C, 'entries', id, 'votes', hash(S2, id)), { createdAt: serverTimestamp() });
+    b.update(doc(db, 'reviews', C, 'entries', id), { helpful: increment(1) });
+    mirror(b, db, id, { helpful: increment(1) });
+    await assertSucceeds(b.commit());
+  });
+
+  test('a copy whose stored dates differ from the review still takes a vote', async () => {
+    await professors();
+    await post(as(STUDENT), STUDENT);
+    const id = hash(STUDENT, C);
+    await seed((db) => setDoc(doc(db, 'reviews', C, 'campus', 'goa'), { r: { [id]: { createdAt: 5, updatedAt: null } } }, { merge: true }));
+    const db = as(S2);
+    const b = writeBatch(db);
+    b.set(doc(db, 'reviews', C, 'entries', id, 'votes', hash(S2, id)), { createdAt: serverTimestamp() });
+    b.update(doc(db, 'reviews', C, 'entries', id), { helpful: increment(1) });
+    mirror(b, db, id, { helpful: increment(1) });
+    await assertSucceeds(b.commit());
+  });
+
+  test('the course of a review has a course code', async () => {
+    const junk = 'not a course';
+    const id = hash(STUDENT, junk);
+    const db = as(STUDENT);
+    const b = writeBatch(db);
+    b.set(doc(db, 'reviews', junk, 'entries', id), {
+      courseId: junk, department: 'GEN', stars: 4, recommend: true, campus: 'goa', term: '2025-26-2',
+      professorId: null, hidden: false, helpful: 0, reports: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+    b.set(doc(db, 'courses', junk, 'stats', 'goa'), {
+      count: 1, starSum: 4, recommendCount: 1, campus: 'goa', courseId: junk, scope: 'course', professorId: null, touchedBy: id,
+    });
+    await assertFails(b.commit());
+  });
+
   test('the imported class averages stay as the import left them', async () => {
     await professors();
     const base = { '2024-25-1': { g: 8, gn: 3, m: 64, t: 100, mn: 2 } };
@@ -323,6 +387,41 @@ describe('reviews', () => {
     await assertFails(deleteDoc(doc(as(PRES), 'reviews', C, 'entries', id)));
   });
 
+  // Keep: the reports were looked at and the review stays (ReviewStore.keep).
+  const keep = (who, { also, change = {} } = {}) => {
+    const db = as(who);
+    const id = hash(STUDENT, C);
+    const b = writeBatch(db);
+    const a = doc(collection(db, 'audit'));
+    b.update(doc(db, 'reviews', C, 'entries', id), { reports: 0, auditId: a.id, moderatedAt: serverTimestamp(), ...change });
+    b.set(a, { actor: { email: who, name: name(who), role: 'test' }, action: 'keep', path: `reviews/${C}/entries/${id}`, campus: 'goa', at: serverTimestamp() });
+    also?.(b, db, id);
+    return b.commit();
+  };
+  const stat = (s, d) => (b, db, id) => b.set(doc(db, 'courses', C, 'stats', s), {
+    campus: 'goa', courseId: C, scope: 'course', professorId: null, touchedBy: id, ...d,
+  }, { merge: true });
+
+  test('Keep moves no counter', async () => {
+    await professors();
+    await post(as(STUDENT), STUDENT);
+    await assertFails(keep(PRES, { also: stat('goa', { count: 5 }) }));
+    await assertFails(keep(PRES, { also: stat('goa', { starSum: increment(1) }) }));
+    await assertFails(keep(PRES, { also: stat('goa_p1', { recommendCount: 0 }) }));
+    await assertFails(keep(S2));
+    await assertFails(keep(PRES, { change: { reports: 'none' } }));
+    await assertSucceeds(keep(PRES));
+  });
+
+  test('Keep works when the course has no counter yet, and makes none', async () => {
+    await seed((db) => setDoc(doc(db, 'reviews', C, 'entries', hash(STUDENT, C)), {
+      courseId: C, department: 'ELEC', stars: 4, recommend: true, campus: 'goa', term: '2025-26-2',
+      hidden: false, helpful: 0, reports: 2, createdAt: new Date(), updatedAt: new Date(),
+    }));
+    await assertFails(keep(PRES, { also: stat('goa', { count: 5, starSum: 25, recommendCount: 5 }) }));
+    await assertSucceeds(keep(PRES));
+  });
+
   test('an admin hides a review on their own campus only; a student cannot', async () => {
     await adminGoa();
     await professors();
@@ -356,5 +455,15 @@ describe('review counters across courses', () => {
       orderBy('count', 'desc'), limit(10));
     await assertSucceeds(getDocs(q(as(STUDENT))));
     await assertFails(getDocs(q(env.unauthenticatedContext().firestore())));
+  });
+
+  test('a query across courses names a limit, 50 at most; one course needs none', async () => {
+    const db = as(STUDENT);
+    const across = (...c) => getDocs(query(collectionGroup(db, 'stats'), where('campus', '==', 'goa'), ...c));
+    await assertSucceeds(across(limit(50)));
+    await assertFails(across(limit(51)));
+    await assertFails(across());
+    // ReviewStore.byProfessor, on the stable app too.
+    await assertSucceeds(getDocs(query(collection(db, 'courses', C, 'stats'), where('campus', '==', 'goa'), where('scope', '==', 'professor'))));
   });
 });

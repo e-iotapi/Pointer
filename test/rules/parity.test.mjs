@@ -54,6 +54,10 @@ describe('head marker paths', () => {
   test('the paths the rules bump equal lib/core/heads/paths.dart', () => {
     same('heads', 'rules', fromRules, 'Dart', fromDart);
   });
+  test('the fixed paths whose steps the head rule checks are every fixed path in Dart', () => {
+    const fixed = [...rules.matchAll(/\('([^']+)' in m\)/g)].map((m) => m[1]);
+    same('heads', 'rules', fixed, 'Dart', fromDart.filter((p) => !p.endsWith('/*')));
+  });
   test('both parsers found the paths', () => {
     assert.ok(uniq(fromRules).length >= 15, `rules: ${uniq(fromRules).length}`);
     assert.ok(uniq(fromDart).length >= 15, `Dart: ${uniq(fromDart).length}`);
