@@ -50,6 +50,10 @@ String userAgent() => impl.userAgent();
 /// Posts [body] to [url] in the background, even as the page unloads.
 void sendBeacon(String url, String body) => impl.sendBeacon(url, body);
 
+/// Runs [run] with the text and stack of every error nothing caught.
+void onUncaughtError(void Function(String text, String stack) run) =>
+    impl.onUncaughtError(run);
+
 /// Notes, for this tab, that sign-in left for Google by redirect.
 void markSignInRedirect() => impl.markSignInRedirect();
 

@@ -695,32 +695,32 @@ context = "Key files: lib/sync.dart, lib/main.dart, lib/home_page.dart, lib/feat
 [[features]]
 id = "logging-worker"
 title = "Dedicated Error Logging Worker (pointer-logs)"
-stage = "architecture"
+stage = "in_progress"
 category = "backend"
 covers = [
   "functions/api/signin-log.js",
   "lib/core/diag/**",
+  "server/src/logs/**",
+  "server/logs_migrations/**",
+  "server/wrangler.logs.toml",
 ]
 built = [
-  "Complete architecture for standalone Cloudflare Worker + D1 database (0 Firestore reads/writes, free tier)",
-  "Plans to replace the signin-log.js endpoint; Firestore signInLog writes already removed (PR #211; released 2026-12-27)",
+  "pointer-logs Worker in server/: POST /e, owner routes GET /errors and PATCH /errors/<fingerprint> behind LOG_READ_KEY, daily prune after 30 days, its own D1 schema (not deployed)",
+  "App side: uncaught Flutter and async errors as a message shape, code positions, route, channel and build; three a session, off until POINTER_LOG_URL is set",
+  "Firestore signInLog writes removed (PR #211; released 2026-12-27); sign_in_log.dart no longer imports cloud_firestore (PR #326)",
 ]
 needed = [
-  "Create logserver Worker, D1 schema, secret-key /logs CLI endpoints, and daily retention cron",
-  "Wire FlutterError.onError, PlatformDispatcher.onError, sync, rules, worker, and timetable PDF reporters",
-  "Add POINTER_LOG_URL to release builds and retire legacy signin-log.js endpoint",
-  "Swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException)",
-  "Owner sets up D1 and LOG_READ_KEY",
+  "Owner creates the two D1 databases, puts their ids in server/wrangler.logs.toml, sets LOG_READ_KEY and deploys (steps in server/README.md)",
+  "Owner sets the repo variables POINTER_LOG_URL and PROD_POINTER_LOG_URL",
+  "Report caught sync, rules, Worker and timetable PDF failures too",
+  "Retire signin-log.js once pointer-logs covers sign-in failures",
 ]
-decisions = [
-  "Confirm whether initial launch sends errors/screen/build only (no student data) or full state for 30 days",
-  "Confirm whether Settings/privacy copy should mention error reporting",
-]
+decisions = []
 specs = [
   "docs/topics/01_topology_and_env.md",
   "docs/topics/04_quota_and_perf.md",
 ]
-context = "Key files: functions/api/signin-log.js, lib/core/diag/. Nothing built yet; open PR #326 (not merged) does the sign_in_log.dart import swap. Owner gate: D1 database and LOG_READ_KEY. Next: answer the two open decisions, then build the Worker skeleton."
+context = "Key files: server/src/logs/, server/wrangler.logs.toml, lib/core/diag/error_log.dart. Settled: errors only, no student data, and the Settings privacy copy stays as it is. Next: the owner's setup on staging, then watch one staging build report."
 
 [[features]]
 id = "backend-push-worker"

@@ -7,7 +7,6 @@ import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/features/reviews/review_form.dart';
 import 'package:cgpa_calculator/shared/widgets/notice_popup.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -233,23 +232,21 @@ void main() {
 
   test('error capture never throws from the sink', () {
     final oldFlutter = FlutterError.onError;
-    final oldAsync = PlatformDispatcher.instance.onError;
     addTearDown(() {
       FlutterError.onError = oldFlutter;
-      PlatformDispatcher.instance.onError = oldAsync;
       resetAnonymousErrorsForTest();
     });
     var presented = 0;
     FlutterError.onError = (_) => presented++;
-    PlatformDispatcher.instance.onError = (_, _) => true;
+    late void Function(String text, String stack) throwInWindow;
     resetAnonymousErrorsForTest();
-    captureAnonymousErrors(sink: _ThrowingTelemetry());
+    captureAnonymousErrors(
+      sink: _ThrowingTelemetry(),
+      listen: (run) => throwInWindow = run,
+    );
     FlutterError.onError!(FlutterErrorDetails(exception: StateError('x')));
     expect(presented, 1);
-    expect(
-      PlatformDispatcher.instance.onError!(StateError('y'), StackTrace.empty),
-      isTrue,
-    );
+    throwInWindow('Bad state: y', 'main.dart.js:1:1');
   });
 
   testWidgets('notice popup counts shown and how it closed', (tester) async {

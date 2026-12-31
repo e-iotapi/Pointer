@@ -2,6 +2,7 @@
 library;
 
 import 'package:cgpa_calculator/core/catalog/catalog.dart';
+import 'package:cgpa_calculator/core/diag/error_log.dart';
 import 'package:cgpa_calculator/core/telemetry/error_telemetry.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry.dart';
 import 'package:go_router/go_router.dart';
@@ -83,6 +84,7 @@ void attachTelemetryRouter(
         cfg.fullPath.isNotEmpty
             ? telemetryRouteName(cfg.fullPath, pattern: true)
             : telemetryRouteName(cfg.uri.path);
+    errorLog.route = name;
     if (name == last) return;
     final at = clock();
     out.screenView(

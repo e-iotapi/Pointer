@@ -9,9 +9,9 @@
 |---|---|---:|
 | `raw_idea` | Raw Idea | 5 |
 | `ideation` | Ideation | 9 |
-| `architecture` | Architecture | 5 |
+| `architecture` | Architecture | 4 |
 | `ready` | Ready | 2 |
-| `in_progress` | In Progress | 9 |
+| `in_progress` | In Progress | 10 |
 | `beta` | Beta | 0 |
 | `shipped` | Shipped | 16 |
 | **Total** | | **46** |
@@ -37,7 +37,6 @@
 | [`app-check-turnstile`](#app-check-turnstile) | Firebase App Check via Cloudflare Turnstile | Backend | Architecture | 3 | 5 | 2 |
 | [`backend-push-worker`](#backend-push-worker) | Backend Worker and Web Push Notifications | Backend | Architecture | 3 | 6 | 1 |
 | [`in-app-notifications-bell`](#in-app-notifications-bell) | In-App Notifications Bell & Center | UI | Architecture | 0 | 2 | 0 |
-| [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | Architecture | 2 | 5 | 2 |
 | [`pickable-themes-and-schemes`](#pickable-themes-and-schemes) | Pickable Styles and Colour Schemes | UI | Architecture | 4 | 3 | 1 |
 | [`journey-discovered-bugs`](#journey-discovered-bugs) | Bugs Discovered by Interactive Journey Tests | Bugs | Ready | 0 | 6 | 1 |
 | [`sync-conflict-restore-preview`](#sync-conflict-restore-preview) | Show Diff Preview Before Restoring Sync Conflict Backup | Bugs | Ready | 2 | 1 | 0 |
@@ -45,6 +44,7 @@
 | [`figma-design-codegen`](#figma-design-codegen) | Figma Design System and Screen Codegen | UI | In Progress | 9 | 2 | 0 |
 | [`in-app-notices`](#in-app-notices) | In-App Broadcast and Per-User Notices | Feature | In Progress | 5 | 2 | 0 |
 | [`learned-category-mapping`](#learned-category-mapping) | Learned DEL/OPEL Course Category Mapping | Feature | In Progress | 6 | 1 | 1 |
+| [`logging-worker`](#logging-worker) | Dedicated Error Logging Worker (pointer-logs) | Backend | In Progress | 3 | 4 | 0 |
 | [`modular-debt-and-legacy-split`](#modular-debt-and-legacy-split) | Modular Debt and Legacy File Split | Architecture | In Progress | 5 | 3 | 0 |
 | [`self-evolving-testing-layer`](#self-evolving-testing-layer) | Self-Evolving Testing Layer & Staging Sentinel | Architecture | In Progress | 6 | 4 | 0 |
 | [`telemetry-and-learning`](#telemetry-and-learning) | Hybrid Telemetry (D1 + PostHog) and Learning Behaviors | Backend | In Progress | 8 | 2 | 0 |
@@ -392,29 +392,6 @@
 **Open Decisions**
 - *(none)*
 
-#### <a id="logging-worker"></a>Dedicated Error Logging Worker (pointer-logs) (`logging-worker`)
-
-- **Category:** Backend (`backend`)
-- **Stage:** Architecture (`architecture`)
-- **Covers:** `functions/api/signin-log.js`, `lib/core/diag/**`
-- **Specs & Artifacts:** `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
-- **Context:** Key files: functions/api/signin-log.js, lib/core/diag/. Nothing built yet; open PR #326 (not merged) does the sign_in_log.dart import swap. Owner gate: D1 database and LOG_READ_KEY. Next: answer the two open decisions, then build the Worker skeleton.
-
-**Built**
-- Complete architecture for standalone Cloudflare Worker + D1 database (0 Firestore reads/writes, free tier)
-- Plans to replace the signin-log.js endpoint; Firestore signInLog writes already removed (PR #211; released 2026-12-27)
-
-**Needed**
-- Create logserver Worker, D1 schema, secret-key /logs CLI endpoints, and daily retention cron
-- Wire FlutterError.onError, PlatformDispatcher.onError, sync, rules, worker, and timetable PDF reporters
-- Add POINTER_LOG_URL to release builds and retire legacy signin-log.js endpoint
-- Swap cloud_firestore import for firebase_core in lib/core/diag/sign_in_log.dart:9 (uses FirebaseException)
-- Owner sets up D1 and LOG_READ_KEY
-
-**Open Decisions**
-- Confirm whether initial launch sends errors/screen/build only (no student data) or full state for 30 days
-- Confirm whether Settings/privacy copy should mention error reporting
-
 #### <a id="pickable-themes-and-schemes"></a>Pickable Styles and Colour Schemes (`pickable-themes-and-schemes`)
 
 - **Category:** UI (`ui`)
@@ -568,6 +545,28 @@
 
 **Open Decisions**
 - Confirm whether degree key excludes campus (full discipline code only)
+
+#### <a id="logging-worker"></a>Dedicated Error Logging Worker (pointer-logs) (`logging-worker`)
+
+- **Category:** Backend (`backend`)
+- **Stage:** In Progress (`in_progress`)
+- **Covers:** `functions/api/signin-log.js`, `lib/core/diag/**`, `server/src/logs/**`, `server/logs_migrations/**`, `server/wrangler.logs.toml`
+- **Specs & Artifacts:** `docs/topics/01_topology_and_env.md`, `docs/topics/04_quota_and_perf.md`
+- **Context:** Key files: server/src/logs/, server/wrangler.logs.toml, lib/core/diag/error_log.dart. Settled: errors only, no student data, and the Settings privacy copy stays as it is. Next: the owner's setup on staging, then watch one staging build report.
+
+**Built**
+- pointer-logs Worker in server/: POST /e, owner routes GET /errors and PATCH /errors/<fingerprint> behind LOG_READ_KEY, daily prune after 30 days, its own D1 schema (not deployed)
+- App side: uncaught Flutter and async errors as a message shape, code positions, route, channel and build; three a session, off until POINTER_LOG_URL is set
+- Firestore signInLog writes removed (PR #211; released 2026-12-27); sign_in_log.dart no longer imports cloud_firestore (PR #326)
+
+**Needed**
+- Owner creates the two D1 databases, puts their ids in server/wrangler.logs.toml, sets LOG_READ_KEY and deploys (steps in server/README.md)
+- Owner sets the repo variables POINTER_LOG_URL and PROD_POINTER_LOG_URL
+- Report caught sync, rules, Worker and timetable PDF failures too
+- Retire signin-log.js once pointer-logs covers sign-in failures
+
+**Open Decisions**
+- *(none)*
 
 #### <a id="modular-debt-and-legacy-split"></a>Modular Debt and Legacy File Split (`modular-debt-and-legacy-split`)
 

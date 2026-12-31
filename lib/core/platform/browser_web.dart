@@ -71,6 +71,28 @@ void sendBeacon(String url, String body) {
   web.window.navigator.sendBeacon(url, body.toJS);
 }
 
+void onUncaughtError(void Function(String text, String stack) run) {
+  web.window.addEventListener(
+    'error',
+    ((web.Event e) {
+      try {
+        if (!e.isA<web.ErrorEvent>()) return;
+        final error = (e as web.ErrorEvent).error;
+        if (!error.isA<JSObject>()) return;
+        final o = error as JSObject;
+        final stack = o.getProperty<JSAny?>('stack'.toJS);
+        // A Dart error is wrapped in a JS one whose text is its toString().
+        run(
+          o.callMethod<JSString>('toString'.toJS).toDart,
+          stack.isA<JSString>() ? (stack as JSString).toDart : '',
+        );
+      } on Object {
+        // Throwing here would come straight back as another error.
+      }
+    }).toJS,
+  );
+}
+
 const _redirectKey = 'pointer.signInRedirect';
 
 void markSignInRedirect() {

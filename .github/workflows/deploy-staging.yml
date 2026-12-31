@@ -134,6 +134,8 @@ jobs:
             --dart-define=POINTER_ENV=staging \
             --dart-define=POINTER_HEADS_URL=${{ vars.POINTER_HEADS_URL }} \
             --dart-define=POINTER_LIVE_URL=${{ vars.POINTER_LIVE_URL }} \
+            --dart-define=POINTER_LOG_URL=${{ vars.POINTER_LOG_URL }} \
+            --dart-define=POINTER_BUILD=$(git rev-parse --short=12 HEAD) \
             --dart-define=POINTER_TEST_PASSWORD="$STAGING_PASSWORD" \
             --build-number="$(date +%s)"
           # Staging serves the app at /, not /calculator/ (prod's path).
