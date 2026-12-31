@@ -6,7 +6,7 @@ library;
 import 'dart:convert';
 
 import 'package:cgpa_calculator/core/platform/browser.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter/foundation.dart';
 
 int _attempt = 0, _failed = 0;

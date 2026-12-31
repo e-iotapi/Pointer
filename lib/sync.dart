@@ -8,12 +8,12 @@ import 'package:cgpa_calculator/core/storage/cache_boxes.dart';
 import 'package:cgpa_calculator/core/usage/screen_score.dart';
 import 'package:cgpa_calculator/core/storage/migrations.dart';
 import 'package:cgpa_calculator/core/sync/sync_codec.dart';
+import 'package:cgpa_calculator/core/sync/sync_storage.dart';
 import 'package:cgpa_calculator/core/telemetry/telemetry_hooks.dart';
 import 'package:cgpa_calculator/core/timings.dart';
-import 'package:cgpa_calculator/course.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hive_ce/hive.dart';
+import 'package:hive_ce/hive.dart' show Box;
 
 /// Keeps the three Hive boxes mirrored into a single Firestore document.
 ///
@@ -26,15 +26,8 @@ import 'package:hive_ce/hive.dart';
 /// check runs at most once a day (plus on a conflict) and returns nothing,
 /// billed as 1 read, when the server copy has not moved.
 class Sync {
-  static const _boxes = [
-    'settingsBox',
-    'coursesBox',
-    'offshootBox',
-    'marksBox',
-  ];
+  static const _boxes = syncBoxNames;
 
-  /// The boxes mirrored into users/{uid}. Caches of shared data never
-  /// belong here (core/storage/cache_boxes.dart).
   @visibleForTesting
   static List<String> get syncedBoxes => _boxes;
 
@@ -57,25 +50,15 @@ class Sync {
   /// (SYNC-01): NoticeHost offers to restore them.
   static final ValueNotifier<bool> hasConflictBackup = ValueNotifier(false);
 
-  static Box _box(String n) =>
-      n == 'settingsBox' || n == 'marksBox' ? Hive.box(n) : Hive.box<Course>(n);
-
   /// Opens the sync metadata box and every synced box.
   static Future<void> openBoxes() async {
-    final boxes = await Future.wait<Box>([
-      Hive.openBox('syncMeta'),
-      Hive.openBox('settingsBox'),
-      Hive.openBox<Course>('coursesBox'),
-      Hive.openBox<Course>('offshootBox'),
-      Hive.openBox('marksBox'),
-    ]);
-    _meta = boxes[0];
+    _meta = await openSyncBoxes();
   }
 
   /// Empties every synced box and the sync metadata, for sign-out.
   static Future<void> clearLocal() async {
     for (final n in _boxes) {
-      await _box(n).clear();
+      await syncBox(n).clear();
     }
     await _meta.clear();
     hasConflictBackup.value = false;
@@ -101,7 +84,7 @@ class Sync {
     if (_dirty) _debounce = Timer(syncPushDebounce, push);
     for (final n in _boxes) {
       _subs.add(
-        _box(n).watch().listen((_) {
+        syncBox(n).watch().listen((_) {
           _dirty = true;
           _debounce?.cancel();
           _debounce = Timer(syncPushDebounce, push);
@@ -163,7 +146,7 @@ class Sync {
   }
 
   /// The synced boxes as one JSON string, compared with the last pushed one.
-  static String snapshot() => encodeSyncSnapshot(_boxes, _box);
+  static String snapshot() => encodeSyncSnapshot(_boxes, syncBox);
 
   /// Checks the server copy and applies it when newer. A device that has
   /// synced asks only for a copy with a higher rev, so an unchanged server
@@ -432,13 +415,7 @@ class Sync {
     // local data is still intact (BRK-004), not after a clear.
     final decoded = decodeSyncSnapshot(json, _boxes);
     for (final e in decoded.entries) {
-      final box = _box(e.key);
-      await box.clear();
-      if (box is Box<Course>) {
-        await box.putAll(e.value.cast<dynamic, Course>());
-      } else {
-        await box.putAll(e.value);
-      }
+      await replaceSyncBox(e.key, e.value);
     }
   }
 }
