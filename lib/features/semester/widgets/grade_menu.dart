@@ -1,6 +1,7 @@
 import 'package:cgpa_calculator/shared/theme/palette.dart';
 import 'package:cgpa_calculator/shared/theme/tokens.dart';
 import 'package:cgpa_calculator/core/grading/grade_scale.dart';
+import 'package:cgpa_calculator/features/semester/widgets/more_grades.dart';
 import 'package:flutter/material.dart';
 
 /// The eight letter grades, which all count the same way.
@@ -108,7 +109,12 @@ class GradeMenu extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     final small = TypeScale.label.copyWith(fontSize: 9.5, color: p.textMuted);
 
-    Widget pill(String letter, {bool quiet = false, String? text}) {
+    Widget pill(
+      String letter, {
+      bool quiet = false,
+      String? text,
+      double pad = 2,
+    }) {
       final value = reversegradecalc(letter);
       final on = value == current;
       return Semantics(
@@ -129,7 +135,7 @@ class GradeMenu extends StatelessWidget {
             child: Container(
               constraints: const BoxConstraints(minHeight: 32),
               alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: pad, vertical: 4),
               child: Text(
                 text ?? letter.replaceAll('-', '−'),
                 textAlign: TextAlign.center,
@@ -242,6 +248,12 @@ class GradeMenu extends StatelessWidget {
                       height: 1.45,
                     ),
                   ),
+                ),
+                const SizedBox(height: 9),
+                rule(),
+                MoreGrades(
+                  current: current,
+                  pill: (name, _) => pill(name, quiet: true, pad: 10),
                 ),
               ],
             ),

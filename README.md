@@ -52,12 +52,6 @@ Code moves `pointer-dev` to `pointer-beta` to `master` only through the `release
 | `docs/` | topic docs, glossary |
 | `AGENTS.md` | the map for coding agents |
 
-## Moving grades from the old site
-
-1. Open the old site and press F12, then Console.
-2. Paste `docs/export_from_old_site.js` and press Enter. The JSON is copied.
-3. Sign in here, open Settings, then Import from old site, and paste it.
-
 ## Contributing and security
 
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)

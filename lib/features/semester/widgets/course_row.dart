@@ -28,6 +28,7 @@ class CourseRow extends StatelessWidget {
     this.compared = (1, 2),
     this.onCompareGradePicked,
     this.chipKey,
+    this.replacedIn = const {},
   });
 
   final Course course;
@@ -48,6 +49,10 @@ class CourseRow extends StatelessWidget {
 
   /// The guided tour's key for the (first) grade chip, when it tours it.
   final Key? chipKey;
+
+  /// The profiles shown in which a later attempt replaced this one: its grade
+  /// is greyed out there, as it counts nowhere.
+  final Set<int> replacedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +83,13 @@ class CourseRow extends StatelessWidget {
             if (isRetired(course.id)) ...[
               const SizedBox(width: 6),
               const RetiredTag(),
+            ],
+            if (replacedIn.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              const Tooltip(
+                message: 'A later attempt replaced this one',
+                child: RetiredTag(label: 'Replaced'),
+              ),
             ],
             if (classDelta case final d?) ...[
               const SizedBox(width: 3),
@@ -149,19 +161,35 @@ class CourseRow extends StatelessWidget {
                 );
                 if (g != null) picked(g);
               },
-      child: _chip(grade),
+      child: _chip(
+        grade,
+        replaced: replacedIn.contains(
+          profile ?? (mode == SemesterMode.expected ? 2 : 1),
+        ),
+      ),
     );
     return tourKey == null
         ? scrubber
         : KeyedSubtree(key: tourKey, child: scrubber);
   }
 
-  static Widget _chip(int grade) {
+  static Widget _chip(int grade, {bool replaced = false}) {
     final ungraded = grade == GradeCode.clr;
+    final words = ungraded ? 'No grade' : gradeWords(grade);
     return Semantics(
-      label: ungraded ? 'No grade' : 'Grade ${gradeWords(grade)}',
+      label:
+          '${ungraded ? words : 'Grade $words'}'
+          '${replaced ? ', replaced by a later attempt' : ''}',
       excludeSemantics: true,
-      child: GradeChip(ungraded ? '–' : gradecalc(grade), muted: ungraded),
+      child: Tooltip(
+        message: words,
+        // On hover only: a hold opens the grade wheel.
+        triggerMode: TooltipTriggerMode.manual,
+        child: GradeChip(
+          ungraded ? '–' : gradeShort(grade),
+          muted: ungraded || replaced,
+        ),
+      ),
     );
   }
 }

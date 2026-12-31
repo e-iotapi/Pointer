@@ -20,7 +20,6 @@ Widget _view({VoidCallback? onReplayTour}) => MaterialApp(
     onTheme: (_) {},
     onRenameProfile: (_) {},
     onExport: () {},
-    onImportOld: () {},
     onReport: () {},
     onReset: () {},
     onSignOut: () {},

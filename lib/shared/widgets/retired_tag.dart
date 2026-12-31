@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 
 part 'retired_tag.style.g.dart';
 
-/// "Retired", beside a course the catalogue no longer offers. The word
-/// carries it; the outline only sets it apart from the title.
+/// "Retired", beside a course the catalogue no longer offers, or another
+/// [label] that sets a course apart ("Replaced"). The word carries it; the
+/// outline only sets it apart from the title.
 class RetiredTag extends StatelessWidget {
-  const RetiredTag({super.key});
+  const RetiredTag({super.key, this.label = 'Retired'});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,7 @@ class RetiredTag extends StatelessWidget {
         ),
       ),
       child: Text(
-        'Retired',
+        label,
         maxLines: 1,
         style: RetiredTagStyle.label(
           AppStyle.of(context),

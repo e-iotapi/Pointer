@@ -61,6 +61,7 @@ class SchemeUpdate {
     required this.delete,
     required this.config,
     required this.detach,
+    this.forget = const {},
   });
 
   /// Existing evaluatives, changed.
@@ -79,13 +80,18 @@ class SchemeUpdate {
   /// difference is shown until they choose.
   final Map<String, int> detach;
 
+  /// Granules dropped before [detach] is added: the averages a student set on
+  /// parts that are gone, or that [detach] adds back at the part's new place.
+  final Set<String> forget;
+
   /// Whether applying the offering changes nothing.
   bool get isEmpty =>
       save.isEmpty &&
       add.isEmpty &&
       delete.isEmpty &&
       config == null &&
-      detach.isEmpty;
+      detach.isEmpty &&
+      forget.isEmpty;
 }
 
 String _json(Object o) =>
@@ -109,7 +115,9 @@ SchemeUpdate applyOffering({
   final add = <Evaluative>[];
   final delete = <String>[];
   final detach = <String, int>{};
-  bool isDetached(String g) => detached.containsKey(g) || detach.containsKey(g);
+  final forget = <String>{};
+  bool isDetached(String g) =>
+      detach.containsKey(g) || detached.containsKey(g) && !forget.contains(g);
 
   final published = {for (final c in off.components) c.id};
   final claimed = <String>{};
@@ -137,6 +145,19 @@ SchemeUpdate applyOffering({
               .firstOrNull;
       adopted = match != null;
     }
+    // A published component that came back under a new id (an upload that
+    // spells its name another way) is still the one the student has marks in.
+    match ??=
+        mine
+            .where(
+              (m) =>
+                  m.$2.sourceId != null &&
+                  !published.contains(m.$2.sourceId) &&
+                  !claimed.contains(m.$1) &&
+                  !detached.keys.any((g) => ofComponent(g, m.$2.sourceId!)) &&
+                  nameKey(m.$2.name) == nameKey(c.name),
+            )
+            .firstOrNull;
     if (match == null) {
       // Removed by the student after making it theirs: stays removed.
       if (!isDetached(componentGranule(c.id))) {
@@ -148,14 +169,25 @@ SchemeUpdate applyOffering({
     claimed.add(key);
     final before = _json(e);
     final next = Evaluative.fromJson(e.toJson());
+    next.sourceId = c.id;
     if (adopted) {
-      next.sourceId = c.id;
       if (!_sameStructure(e, c, applied[examKeyOf(e.name)])) detach[componentGranule(c.id)] = 0;
       if (e.average != null && c.average != null && e.average != c.average) {
         detach[componentAverageGranule(c.id)] = 0;
       }
     }
-    if (!isDetached(componentGranule(c.id))) _copyStructure(next, c);
+    if (!isDetached(componentGranule(c.id))) {
+      final from = _partsFrom(e, c);
+      _copyStructure(next, c, from);
+      // An average they set on a part goes where the part went, or away.
+      for (final (j, _) in e.parts.indexed) {
+        final g = partAverageGranule(c.id, j);
+        final to = from.indexOf(j);
+        if (to == j || !detached.containsKey(g)) continue;
+        forget.add(g);
+        if (to >= 0) detach[partAverageGranule(c.id, to)] = detached[g]!;
+      }
+    }
     if (c.average != null && !isDetached(componentAverageGranule(c.id))) {
       next.average = c.average;
     }
@@ -168,14 +200,15 @@ SchemeUpdate applyOffering({
     if (_json(next) != before) save[key] = next;
   }
 
-  // A component that left the official scheme goes, unless the student holds
-  // marks in it or made it theirs; then it stays, marked, until they clear it.
+  // A component that left the official scheme goes, marks and all (owner,
+  // 2026-12-31: a class representative removes it on purpose, and a notice
+  // says so), unless the student made it theirs. An offering without a scheme
+  // replaces nothing, so marks stay then.
   for (final (k, e) in mine) {
     final id = e.sourceId;
-    if (id == null || published.contains(id)) continue;
-    if (!_hasMarks(e) && !detached.keys.any((g) => ofComponent(g, id))) {
-      delete.add(k);
-    }
+    if (id == null || published.contains(id) || claimed.contains(k)) continue;
+    if (!off.hasScheme && _hasMarks(e)) continue;
+    if (!detached.keys.any((g) => ofComponent(g, id))) delete.add(k);
   }
 
   final was = config ?? CourseConfig(courseId: courseId);
@@ -212,7 +245,31 @@ SchemeUpdate applyOffering({
     delete: delete,
     config: changed || _json(cfg) != _json(was) ? cfg : null,
     detach: detach,
+    forget: forget,
   );
+}
+
+/// For each part of [c], the index of the part of [e] it carries on, or -1 for
+/// a new one. Parts are the same by name ([nameKey]; the first "Lab" is the
+/// first "Lab"). One that was renamed is found by its place: the part there
+/// when the count is the same and nothing else claims it, or every part when
+/// no name matches at all.
+List<int> _partsFrom(Evaluative e, OfferedComponent c) {
+  final free = {for (final (j, p) in e.parts.indexed) j: nameKey(p.name)};
+  final from = <int>[];
+  for (final p in c.parts) {
+    final key = nameKey(p.name);
+    final j = free.keys.where((j) => free[j] == key).firstOrNull ?? -1;
+    free.remove(j);
+    from.add(j);
+  }
+  final noneMatch = from.every((j) => j < 0);
+  if (noneMatch || c.parts.length == e.parts.length) {
+    for (final (i, j) in from.indexed) {
+      if (j < 0 && free.remove(i) != null) from[i] = i;
+    }
+  }
+  return from;
 }
 
 Evaluative _fromPublished(String courseId, OfferedComponent c) => Evaluative(
@@ -240,26 +297,25 @@ bool _sameStructure(Evaluative e, OfferedComponent c, String? filled) =>
                 e.parts[i].date == filled),
     ].every((same) => same);
 
-/// Name, weight, rule and each part's name, out of and date from [c]. Marks
-/// stay; a part beyond the published ones stays only if it holds marks.
-void _copyStructure(Evaluative e, OfferedComponent c) {
+/// Name, weight, rule and each part's name, out of and date from [c]. Marks and
+/// averages stay with their part ([from], see [_partsFrom]); a part that was
+/// removed takes its marks along.
+void _copyStructure(Evaluative e, OfferedComponent c, List<int> from) {
   e
     ..name = c.name
     ..weight = c.weight
     ..countBest = c.countBest;
-  final parts = <EvalPart>[
+  final old = e.parts;
+  e.parts = [
     for (final (i, p) in c.parts.indexed)
       EvalPart(
         name: p.name,
-        marks: i < e.parts.length ? e.parts[i].marks : null,
+        marks: from[i] < 0 ? null : old[from[i]].marks,
         outOf: p.outOf,
         date: p.date,
-        average: i < e.parts.length ? e.parts[i].average : null,
+        average: from[i] < 0 ? null : old[from[i]].average,
       ),
-    for (final extra in e.parts.skip(c.parts.length))
-      if (extra.marks != null) extra,
   ];
-  e.parts = parts;
 }
 
 /// The granules of a course that detached from an older official version

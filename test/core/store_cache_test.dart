@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cgpa_calculator/core/load/problem.dart';
+import 'package:cgpa_calculator/core/roles/store_error.dart';
 import 'package:cgpa_calculator/core/analytics/analytics_store.dart';
 import 'package:cgpa_calculator/core/cache/cache_first.dart';
 import 'package:cgpa_calculator/core/heads/paths.dart';
@@ -19,6 +21,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+
+import '../helpers/tx_firestore.dart';
 
 /// A Firestore that is unreachable.
 class _Down implements FirebaseFirestore {
@@ -39,7 +43,7 @@ void main() {
     Hive.init(dir.path);
     await openSharedCache();
     await openResources();
-    db = FakeFirebaseFirestore();
+    db = TxFirestore();
     roles = RoleStore(db, me: _me, myName: 'P');
   });
 
@@ -287,9 +291,74 @@ void main() {
     expect(ms.peekOfferings(['CS F111', 'CS F113'], 'goa', 'T1'), isNull);
     expect((await ms.campusOfferings('goa', 'T1')).single.courseId, 'CS F111');
     expect(ms.peekCampusOfferings('goa', 'T1')!.single.courseId, 'CS F111');
-    await ms.save(o, 'Again');
+    await ms.save((await ms.offering('CS F111', 'goa', 'T1'))!, 'Again');
     expect(ms.peekOffering('CS F111', 'goa', 'T1'), isNull);
     expect(ms.peekCampusOfferings('goa', 'T1'), isNull);
+  });
+
+  group('two editors of one offering', () {
+    const path = 'courses/CS F111/offerings/goa_T1';
+    Offering at(int updatedAt, {double? average, double total = 100}) => Offering(
+      courseId: 'CS F111',
+      campus: 'goa',
+      term: 'T1',
+      components: const [],
+      totalMarks: total,
+      courseAverage: average,
+      updatedAt: updatedAt,
+    );
+    Future<Map<String, dynamic>> stored() async => (await db.doc(path).get()).data()!;
+    Future<int> count(String c) async => (await db.collection(c).get()).docs.length;
+
+    test('the second save is refused, writes nothing, and works after a reload', () async {
+      final ms = MaintainStore(roles);
+      await db.doc(path).set({...at(0).toMap(), 'updatedAt': Timestamp.fromMillisecondsSinceEpoch(1000)});
+      final mine = (await ms.offering('CS F111', 'goa', 'T1'))!;
+      expect(mine.updatedAt, 1000);
+      // Someone else saves in between.
+      await db.doc(path).set({...at(0, average: 61).toMap(), 'updatedAt': Timestamp.fromMillisecondsSinceEpoch(2000)});
+      final before = await stored();
+      await expectLater(ms.save(at(mine.updatedAt, total: 200), 'Mine'), throwsA(isA<OfferingChanged>()));
+      expect(await stored(), before);
+      expect((await count('audit'), await count('activity'), await count('heads')), (0, 0, 0));
+      await db.doc('heads/goa').set({'v': {'reviews': 4}});
+      expect(problem(const OfferingChanged()), 'Updated by someone else. Reload before saving.');
+      // The reload is not the copy that misled them.
+      final now = (await ms.offering('CS F111', 'goa', 'T1'))!;
+      expect((now.updatedAt, now.courseAverage), (2000, 61));
+      await ms.save(at(now.updatedAt, average: 61, total: 200), 'Mine again');
+      expect((await stored())['totalMarks'], 200);
+      expect((await count('audit'), await count('activity'), await count('heads')), (1, 1, 1));
+      final head = (await db.doc('heads/goa').get()).data()!;
+      expect(head['offerings'], {'CS F111|T1': 1});
+      expect(head['v'], {'reviews': 4}, reason: 'the other markers stay');
+      final audit = (await db.collection('audit').get()).docs.single;
+      expect((await stored())['auditId'], audit.id);
+      expect(audit.data()['path'], path);
+    });
+
+    test('two first saves: the second finds the first', () async {
+      final ms = MaintainStore(roles);
+      await ms.save(at(0), 'First');
+      await expectLater(ms.save(at(0, total: 50), 'Also first'), throwsA(isA<OfferingChanged>()));
+      expect((await stored())['totalMarks'], 100);
+    });
+
+    test('an upload replaces whatever is there', () async {
+      final ms = MaintainStore(roles);
+      const doc = 'courses/CS F111/offerings/goa_2026-27-1';
+      await db.doc(doc).set({...at(0).toMap(), 'updatedAt': Timestamp.fromMillisecondsSinceEpoch(9000)});
+      const sheet = Offering(
+        courseId: 'CS F111',
+        campus: 'goa',
+        term: '2026-27-1',
+        components: [],
+        totalMarks: 300,
+        updatedAt: 1,
+      );
+      expect((await ms.upload([sheet])).error, isNull);
+      expect((await db.doc(doc).get()).data()!['totalMarks'], 300);
+    });
   });
 
   test('a fresh offering read skips the saved copy and saves the result', () async {

@@ -16,7 +16,6 @@ import 'package:cgpa_calculator/shared/theme/style.dart';
 import 'package:cgpa_calculator/core/roles/role_store.dart';
 import 'package:cgpa_calculator/core/roles/roles.dart';
 import 'package:cgpa_calculator/core/roles/session.dart';
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -25,13 +24,14 @@ import '../../agent_toolchains/ui_check/ui_checks.dart';
 export 'fake_seed.dart';
 import 'fake_seed.dart';
 import 'figma_frames.dart';
+import 'tx_firestore.dart';
 
 /// Fills the device and one shared fake Firestore. Call once from
 /// `setUpAll`, which runs in real time: seeding inside a widget test's fake
 /// clock can stall after a screen has listened to an earlier database.
 Future<void> seedAll() async {
   await seedDevice();
-  sharedDb = FakeFirebaseFirestore();
+  sharedDb = TxFirestore();
   await seedFirestore(sharedDb);
 }
 

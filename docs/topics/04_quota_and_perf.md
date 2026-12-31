@@ -84,6 +84,7 @@ Rough sum for a student who opens daily, before prefetch: `k + 1 + (1..4) + C` r
 | Write | Rate |
 |---|---|
 | Sync push | one per burst of changes (30 s debounce, and at least 2 s apart by the rules); the first push from a device is a transaction (1 read + 1 write) |
+| Saving one course's structure, average or professors (`MaintainStore.save`) | a transaction: 1 read, then the same writes as before; refused with `OfferingChanged` when someone else saved it since it was opened. A bulk upload has no check, on purpose |
 | Sign-in record | at most 1 a week per device |
 | Analytics ping | sampled 1 in 20 users, at most 1 per IST hour per device |
 | `pokeMe` | a socket frame, not a write |

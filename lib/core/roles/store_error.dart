@@ -9,3 +9,9 @@ class StoreError implements Exception {
   @override
   String toString() => '$runtimeType($code)';
 }
+
+/// Someone else saved the offering after it was opened here: saving would put
+/// back what they changed.
+class OfferingChanged extends StoreError {
+  const OfferingChanged() : super('changed');
+}

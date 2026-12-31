@@ -25,7 +25,6 @@ class SettingsView extends StatelessWidget {
     required this.onTheme,
     required this.onRenameProfile,
     required this.onExport,
-    required this.onImportOld,
     required this.onReport,
     required this.onReset,
     required this.onSignOut,
@@ -72,7 +71,6 @@ class SettingsView extends StatelessWidget {
   /// 1 or 2.
   final ValueChanged<int> onRenameProfile;
   final VoidCallback onExport;
-  final VoidCallback onImportOld;
 
   /// Imports grades from the ERP performance sheet PDF; web only.
   final VoidCallback onReport;
@@ -348,11 +346,6 @@ class SettingsView extends StatelessWidget {
                     onTap: onExport,
                   ),
                   ..._rows(context, SettingsSection.data),
-                  _Item(
-                    icon: Icons.content_paste_rounded,
-                    label: 'Import from old site',
-                    onTap: onImportOld,
-                  ),
                 ]),
                 const SizedBox(height: Space.md),
                 Row(

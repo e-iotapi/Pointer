@@ -15,7 +15,10 @@ Future<void> initHiveStorage() async {
 
 /// The campus saved in settings, or null before setup. Reads the box, so it
 /// works before [basicStartup] attaches the settings.
-String? readBootCampus() => Hive.box('settingsBox').get('campus') as String?;
+String? readBootCampus() => switch (Hive.box('settingsBox').get('campus')) {
+  final String c => c,
+  _ => null,
+};
 
 /// Reads the saved settings into the globals.
 void _loadSettings(Box settingsBox) {

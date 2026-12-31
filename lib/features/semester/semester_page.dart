@@ -315,6 +315,7 @@ class _SemesterViewState extends State<SemesterView> {
                           onGradePicked:
                               (g) => widget.onGradePicked(d.courses[i], g),
                           compared: d.compared,
+                          replacedIn: d.replacedIn(d.courses[i]),
                           onCompareGradePicked:
                               widget.onCompareGradePicked == null
                                   ? null

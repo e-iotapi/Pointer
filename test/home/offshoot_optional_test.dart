@@ -119,7 +119,6 @@ void main() {
         onTheme: (_) {},
         onRenameProfile: (_) {},
         onExport: () {},
-        onImportOld: () {},
         onReport: () {},
         onReset: () {},
         onSignOut: () {},

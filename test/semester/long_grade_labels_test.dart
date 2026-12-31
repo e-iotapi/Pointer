@@ -36,6 +36,12 @@ Future<void> _pump(WidgetTester t, Size size, Widget child) async {
 void main() {
   setUpAll(loadAppFonts);
 
+  test('no short grade is longer than four letters, and no two are alike', () {
+    final short = [for (final g in rareGrades) gradeShort(reversegradecalc(g))];
+    expect(short.toSet(), hasLength(rareGrades.length));
+    expect(short.every((s) => s.length <= 4), isTrue);
+  });
+
   for (final size in const [Size(320, 640), Size(800, 600)]) {
     for (final label in ['Above Average', 'Unacceptable']) {
       testWidgets('wheel opened on $label does not overflow at ${size.width}', (
@@ -59,18 +65,50 @@ void main() {
       });
     }
 
-    testWidgets('course row with Above Average at ${size.width}', (t) async {
-      await _pump(
+    // UI-10 (owner, 2026-12-31): short in the row at every width, in full for
+    // a screen reader and on hover.
+    for (final MapEntry(key: label, value: short)
+        in const {
+          'Outstanding': 'Out',
+          'Excellent': 'Ex',
+          'Very Good': 'VG',
+          'Good': 'Good',
+          'Above Average': 'AA',
+          'Average': 'Avg',
+          'Below Average': 'BA',
+          'Fair': 'Fair',
+          'Poor': 'Poor',
+          'Acceptable': 'Acc',
+          'Unacceptable': 'Unac',
+          'Continuing': 'Cont',
+          'ONG': 'ONG',
+          'TGA': 'TGA',
+        }.entries) {
+      testWidgets('course row shows $label as $short at ${size.width}', (
         t,
-        size,
-        CourseRow(
-          course: _course(reversegradecalc('Above Average')),
-          mode: SemesterMode.actual,
-        ),
-      );
-      expect(find.byType(GradeChip), findsOneWidget);
-      expect(find.text('Above Average'), findsOneWidget);
-      expect(t.takeException(), isNull);
-    });
+      ) async {
+        final h = t.ensureSemantics();
+        final grade = reversegradecalc(label);
+        await _pump(
+          t,
+          size,
+          CourseRow(course: _course(grade), mode: SemesterMode.actual),
+        );
+        expect(
+          find.descendant(
+            of: find.byType(GradeChip),
+            matching: find.text(short),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp('Grade ${gradeWords(grade)}')),
+          findsOneWidget,
+        );
+        expect(find.byTooltip(gradeWords(grade)), findsOneWidget);
+        expect(t.takeException(), isNull);
+        h.dispose();
+      });
+    }
   }
 }

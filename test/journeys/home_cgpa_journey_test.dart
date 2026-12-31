@@ -61,6 +61,37 @@ void main() {
       expect(find.text(cgpa1), findsWidgets);
     });
 
+    // A pick redraws once its save lands, which a busy machine can make later
+    // than one settle.
+    Future<void> shown(String text) async {
+      for (var i = 0; i < 100 && find.text(text).evaluate().isEmpty; i++) {
+        await h.settle(1);
+      }
+    }
+
+    await h.step('a rare grade, under More grades', () async {
+      await h.tap(find.bySemanticsLabel('Grade C'));
+      h.expectAbsent('Very Good');
+      await h.tapText('More grades');
+      await h.tapText('Very Good');
+      await shown('VG');
+    });
+    h.check('it is saved, and short in the row', () {
+      expect(h.course('CHEM F111')!.grade1, GradeCode.veryGood);
+      expect(find.text('VG'), findsOneWidget);
+    });
+    await h.step('and back to C', () async {
+      await h.tap(find.bySemanticsLabel('Grade Very Good'));
+      await h.tap(
+        find.descendant(of: find.byType(GradeMenu), matching: find.text('C')),
+      );
+      await shown(sgpa1);
+    });
+    h.check('the figures are as before', () {
+      expect(figures('1 - 1', Profile.actual), (sgpa1, cgpa1));
+      expect(find.text(sgpa1), findsWidgets);
+    });
+
     await h.step('switch to semester 2 - 1', () => h.tapText('2 - 1'));
     h.check('semester saved and figures follow it', () {
       expect(Hive.box('settingsBox').get('currentsem'), '2 - 1');

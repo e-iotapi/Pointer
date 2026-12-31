@@ -147,7 +147,6 @@ class _SettingsPageState extends State<SettingsPage> {
               entries: settingsEntriesOf(),
               onRenameProfile: (i) => _renameProfile(context, i),
               onExport: () => _exportCsv(context),
-              onImportOld: () => _importFromOldSite(context),
               onReport: () => _submitReport(context),
               onReset: () => _reset(context),
               onSignOut: _signOut,
@@ -317,20 +316,6 @@ class _SettingsPageState extends State<SettingsPage> {
       TelemetryFunnels.gradesExported();
     } catch (e) {
       _toast(context, 'Export failed: $e');
-    }
-  }
-
-  Future<void> _importFromOldSite(BuildContext context) async {
-    final text = await showImportOldSiteDialog(context);
-    if (text == null) return;
-    try {
-      await Sync.apply(text);
-      await Sync.push();
-      reloadPage();
-    } catch (e) {
-      if (context.mounted) {
-        _toast(context, "That doesn't look like exported data. Import failed.");
-      }
     }
   }
 

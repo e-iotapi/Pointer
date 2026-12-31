@@ -57,6 +57,63 @@ void main() {
     expect(a.comparePair, (2, 4));
   });
 
+  test(
+    'a value of the wrong type reads as its default and does not throw',
+    () async {
+      final box = await Hive.openBox('settingsBox');
+      for (final bad in <Object>[
+        7,
+        1.5,
+        true,
+        'text',
+        [1],
+        {'a': 1},
+      ]) {
+        await box.putAll({for (final k in AppSettings.savedKeys) k: bad});
+        final a = AppSettings.attach(box);
+        if (bad is! String) {
+          expect(
+            (a.discipline, a.sem, a.profile1, a.moreProfiles.first),
+            ('----', '1 - 1', 'Actual', 'Profile 3'),
+            reason: '$bad',
+          );
+        }
+        if (bad is! num) expect(a.batch, 24, reason: '$bad');
+        if (bad is! bool) expect(a.degreeSelected, false, reason: '$bad');
+        expect(a.campus, isNull, reason: '$bad');
+        expect(a.comparePair, (1, 2), reason: '$bad');
+        expect(a.theme, 'White', reason: '$bad');
+      }
+      // A pair of the right shape with a wrong element, and a batch as a double.
+      await box.putAll({
+        'comparePair': [1, 'x'],
+        'batch': 23.0,
+      });
+      expect(
+        (AppSettings.attach(box).comparePair, AppSettings.attach(box).batch),
+        ((1, 2), 23),
+      );
+    },
+  );
+
+  test('a value a newer version saved is not lost', () async {
+    final box = await Hive.openBox('settingsBox');
+    const newer = {
+      'selected_theme': 'System',
+      'currentsort': 'Sort by Mood',
+      'campus': 'mumbai',
+      'some_new_key': {'a': 1},
+    };
+    await box.putAll(newer);
+    final a = AppSettings.attach(box);
+    expect((a.theme, a.sort, a.campus), ('White', 'Sort by Mood', null));
+    await a.saveSem();
+    await a.saveProfiles();
+    for (final e in newer.entries) {
+      expect(box.get(e.key), e.value, reason: e.key);
+    }
+  });
+
   test('setters stay in memory; save writes the same keys and types', () async {
     final box = await Hive.openBox('settingsBox');
     AppSettings.attach(box);

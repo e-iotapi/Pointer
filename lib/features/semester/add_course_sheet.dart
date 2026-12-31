@@ -18,6 +18,7 @@ import 'package:cgpa_calculator/features/semester/add_course_helpers.dart';
 import 'package:cgpa_calculator/features/semester/widgets/course_fields.dart';
 import 'package:cgpa_calculator/shared/widgets/category_dropdown.dart';
 import 'package:cgpa_calculator/features/semester/widgets/grade_menu.dart';
+import 'package:cgpa_calculator/features/semester/widgets/more_grades.dart';
 import 'package:cgpa_calculator/shared/widgets/app_card.dart';
 import 'package:cgpa_calculator/mastercourselist.dart';
 import 'package:cgpa_calculator/shared/widgets/confirm_dialog.dart';
@@ -578,6 +579,11 @@ class _AddCourseSheetState extends _AddCourseState {
               pill('Ongoing', GradeCode.ongoing, quiet: true),
               pill('Not yet', GradeCode.clr, quiet: true),
             ],
+          ),
+          MoreGrades(
+            current: _grade,
+            color: p.onHeroMuted,
+            pill: (name, value) => pill(name, value, quiet: true),
           ),
         ],
       ),

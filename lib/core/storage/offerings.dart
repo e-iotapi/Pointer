@@ -177,6 +177,7 @@ Future<void> applyOfficial(String courseId, Offering off) async {
     await saveEvaluative(e, key: 'eval:$courseId:${base + i}');
   }
   if (u.config case final c?) await saveConfig(c);
+  if (u.forget.isNotEmpty) await reattach(courseId, u.forget.contains);
   await detach(courseId, u.detach);
   if (!seenOfficial(courseId)) await markSeen(courseId, off.updatedAt);
   // After the scheme, so a refresh cannot wipe the exam dates.

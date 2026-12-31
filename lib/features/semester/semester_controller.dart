@@ -75,6 +75,7 @@ class SemesterData {
     required this.profileNames,
     required this.compared,
     required this.comparedFigures,
+    this.replaced = const {},
   });
 
   factory SemesterData.from({
@@ -129,6 +130,14 @@ class SemesterData {
         figures(Profile.fromId(compared.$1)!),
         figures(Profile.fromId(compared.$2)!),
       ),
+      replaced: {
+        for (final id in {1, 2, compared.$1, compared.$2})
+          id: replacedAttempts(
+            allCourses,
+            discipline: discipline,
+            profile: Profile.fromId(id)!,
+          ),
+      },
     );
   }
 
@@ -148,6 +157,19 @@ class SemesterData {
   /// The two profile ids Compare shows, and their figures.
   final (int, int) compared;
   final (ProfileFigures, ProfileFigures) comparedFigures;
+
+  /// By profile id, the attempts a later repeat replaced ([replacedAttempts]).
+  final Map<int, Set<Course>> replaced;
+
+  /// The profiles shown now in which [c] was replaced.
+  Set<int> replacedIn(Course c) => {
+    for (final id in switch (mode) {
+      SemesterMode.compare => {compared.$1, compared.$2},
+      SemesterMode.expected => {2},
+      _ => {1},
+    })
+      if (replaced[id]?.contains(c) ?? false) id,
+  };
 
   /// Figures for the tab being shown; Actual's for compare and offshoot.
   ProfileFigures get current =>
